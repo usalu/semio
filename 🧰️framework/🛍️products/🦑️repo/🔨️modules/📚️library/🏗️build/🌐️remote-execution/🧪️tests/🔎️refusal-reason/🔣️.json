@@ -1,0 +1,25 @@
+{
+  "capacityRefusal": {
+    "http": 507,
+    "summary": "Insufficient storage: The partition has 11.66 GiB free with a hard reserve of 9.91 GiB.",
+    "cap": "The cache-host store holds 38.51 GiB of its 37.27 GiB cap in force.",
+    "paddingCharacters": 1000,
+    "reasonCharacters": 512
+  },
+  "cases": [
+    {
+      "name": "entry too large",
+      "http": 413,
+      "grpc": 11,
+      "reason": "infrastructure",
+      "transient": false
+    },
+    {
+      "name": "store full",
+      "http": 507,
+      "grpc": 8,
+      "reason": "no-idle-machine",
+      "transient": false
+    }
+  ]
+}

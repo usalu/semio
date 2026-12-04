@@ -186,10 +186,14 @@ impl<W: Write> Write for Bounded<W> {
 }
 
 fn scan(request:&Value,cancelled:&dyn Fn()->bool) -> io::Result<usize> {
-    let root=std::env::current_dir()?.canonicalize()?;
-    let paths:Vec<_>=names(&request["paths"]).collect();
-    let maximum=POLICY["limits"]["maximumFiles"].as_u64().unwrap() as usize;
-    let inventory=collect(&root,&paths,maximum,cancelled)?;
+    let paths: Vec<String> = names(&request["paths"]).map(str::to_owned).collect();
+    let idle = std::time::Duration::from_millis(bound("maximumIdleReadMilliseconds") as u64);
+    let inventory = semio_framework_store_gate::read_progressing(idle, Some(cancelled), move |checkpoint| {
+        let root = std::env::current_dir()?.canonicalize()?;
+        let paths: Vec<_> = paths.iter().map(String::as_str).collect();
+        collect(&root, &paths, POLICY["limits"]["maximumFiles"].as_u64().unwrap() as usize, checkpoint)
+    })??;
+    checkpoint(cancelled)?;
     let output=Path::new(request["output"].as_str().unwrap());
     let parent=output.parent().ok_or_else(unsupported)?;
     if !output.is_absolute() || output.components().any(|component| matches!(component,Component::ParentDir|Component::CurDir))
@@ -197,6 +201,12 @@ fn scan(request:&Value,cancelled:&dyn Fn()->bool) -> io::Result<usize> {
         return Err(unsupported());
     }
     let file=OpenOptions::new().create_new(true).write(true).open(output)?;
+    let result = write_inventory(file, &inventory, cancelled);
+    if result.is_err() { let _ = fs::remove_file(output); }
+    result
+}
+
+fn write_inventory(file: fs::File, inventory: &Inventory, cancelled: &dyn Fn() -> bool) -> io::Result<usize> {
     let mut writer=Bounded { writer:BufWriter::new(file), written:0, limit:bound("maximumInventoryBytes") };
     writer.write_all(b"{\"files\":")?;
     serde_json::to_writer(&mut writer,&inventory.files).map_err(io::Error::other)?;
@@ -214,17 +224,32 @@ fn scan(request:&Value,cancelled:&dyn Fn()->bool) -> io::Result<usize> {
     Ok(writer.written)
 }
 
+fn failure_status(_error:&io::Error,cancelled:&dyn Fn()->bool,fallback:i32)->i32 {
+    if cancelled() { 130 } else { fallback }
+}
+
 /// 📤️ Prints the receipt for a complete inventory in the caller's private spool.
-pub fn try_run(arguments:&[OsString],cancelled:&dyn Fn()->bool)->Option<i32> {
+pub fn try_run(arguments:&[OsString], cancelled:&dyn Fn()->bool)->Option<i32> {
     if arguments.len()!=1||arguments[0]!=PORT["argument"].as_str().unwrap() {return None;}
-    let mut payload=String::new();
-    if io::stdin().lock().take((bound("maximumRequestBytes")+1) as u64).read_to_string(&mut payload).is_err(){return Some(2);}
     let unavailable=PORT["unavailable"].as_i64().unwrap() as i32;
+    let limit = std::time::Duration::from_millis(bound("maximumInputMilliseconds") as u64);
+    let bytes = match semio_framework_process_stdio::read_stdin_prefix(bound("maximumRequestBytes") as u64 + 1, limit, &cancelled) {
+        Ok(bytes) => bytes,
+        Err(error) => return Some(match error.kind() {
+            io::ErrorKind::Interrupted => failure_status(&error,&cancelled,2),
+            io::ErrorKind::TimedOut => failure_status(&error,&cancelled,unavailable),
+            _ => 2,
+        }),
+    };
+    let Ok(payload) = String::from_utf8(bytes) else { return Some(2); };
     if payload.len()>bound("maximumRequestBytes")||VALIDATOR.validate_json(&payload).is_err(){return Some(unavailable);}
-    Some(match scan(&parse(&payload),cancelled){
-        Ok(bytes)=>if writeln!(io::stdout().lock(),"{}",json!({"version":1,"bytes":bytes})).is_ok(){0}else{1},
-        Err(error) if error.kind()==io::ErrorKind::Interrupted=>130,
-        Err(_)=>unavailable,
+    Some(match scan(&parse(&payload),&cancelled){
+        Ok(bytes) => {
+            let receipt = format!("{}\n",json!({"version":1,"bytes":bytes}));
+            let written = semio_framework_process_stdio::WorkerOutput::stdout(&cancelled).and_then(|out| out.send(receipt.into_bytes()));
+            if cancelled() { 130 } else if written.is_ok() { 0 } else { 1 }
+        }
+        Err(error)=>failure_status(&error,&cancelled,unavailable),
     })
 }
 

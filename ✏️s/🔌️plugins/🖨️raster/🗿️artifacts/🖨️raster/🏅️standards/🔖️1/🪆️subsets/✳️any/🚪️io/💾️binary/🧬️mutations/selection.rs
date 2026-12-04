@@ -105,7 +105,9 @@ impl Selection {
                 let mut grant=effect.grant();
                 let header=size_of::<Option<DslValue>>();
                 grant.maximum_copy_bytes=grant.maximum_copy_bytes.saturating_sub(header);
-                let parsed=parser.step(source,1,native,&mut effect.nested(grant));
+                let parsed=native.scoped_maximum(native.maximum_bytes(), |native| {
+                    parser.step(source, 1, native, &mut effect.nested(grant))
+                });
                 let mut progress=parser.normal_step_progress();
                 match parsed {
                     Ok(Some(value))=>{

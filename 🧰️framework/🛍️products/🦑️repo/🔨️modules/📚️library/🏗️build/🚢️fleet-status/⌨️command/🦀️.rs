@@ -27,8 +27,19 @@ mod sealed_drift;
 
 pub use semio_framework_repo_dashboard_fleet::configure_reader;
 
+fn worker_options(options: &[std::ffi::OsString]) -> Option<(bool, Option<String>, bool)> {
+    let (details, options) = if let [flag, rest @ ..] = options { if flag == "--details" {(true,rest)} else {(false,options)} } else {(false,options)};
+    match options {
+        [] => Some((details, None, false)),
+        [value] if value != "--origin-only" => Some((details, Some(value.to_str()?.to_owned()), false)),
+        [flag, value] if !details && flag == "--origin-only" && value.to_str().is_some_and(semio_framework_repo_dashboard_fleet::readiness::valid_origin) => Some((false, Some(value.to_str()?.to_owned()), true)),
+        _ => None,
+    }
+}
+
 /// 🔌️ Runs a private fleet observation task before CLI dispatch.
 pub fn run_reader(args: &[std::ffi::OsString]) -> Option<i32> {
+    if let Some(code) = semio_framework_repo_dashboard_fleet::remote_arguments::try_run(args) { return Some(code); }
     let [flag, section, store, now, options @ ..] = args else { return None };
     if flag != "--read-fleet" { return None; }
     let section = section.to_str()?;
@@ -44,17 +55,12 @@ pub fn run_reader(args: &[std::ffi::OsString]) -> Option<i32> {
     }
     let base = Path::new(store).join("v1").join("origins");
     if section == "workers" {
-        let (details, options) = if let [flag, rest @ ..] = options { if flag == "--details" {(true,rest)} else {(false,options)} } else {(false,options)};
+        let Some((details, origin, origin_only)) = worker_options(options) else { return Some(2) };
         let enrich = details.then(|| {
             let readers = &policy()["readers"];
             (PathBuf::from(store), workers::EnrichmentPolicy { maximum_bytes: readers["maximumMemoryRecordBytes"].as_u64().unwrap(), mapping_fresh_seconds: readers["mappingFreshSeconds"].as_u64().unwrap(), deadline: std::time::Instant::now() + std::time::Duration::from_millis(readers["timeoutMilliseconds"].as_u64().unwrap()) })
         });
-        let origin = match options {
-            [] => None,
-            [value] => Some(value.to_str()?.to_owned()),
-            _ => return Some(2),
-        };
-        return Some(stream_reader(move |send| workers::collect(base, now, origin, enrich, send)));
+        return Some(stream_reader(move |send| workers::collect(base, now, origin, origin_only, enrich, send)));
     }
     if section == "backlog" {
         if !options.is_empty() { return Some(2); }
@@ -317,6 +323,15 @@ pub fn try_run(argv: &[String]) -> Option<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn worker_exact_origin_requires_a_valid_name() {
+        let args = |values: &[&str]| values.iter().map(|value| std::ffi::OsString::from(*value)).collect::<Vec<_>>();
+        assert_eq!(worker_options(&args(&["--origin-only"])), None);
+        assert_eq!(worker_options(&args(&["--origin-only", "../other"])), None);
+        assert_eq!(worker_options(&args(&["--details", "--origin-only", "worker-1"])), None);
+        assert_eq!(worker_options(&args(&["--origin-only", "worker-1"])), Some((false, Some("worker-1".into()), true)));
+        assert_eq!(worker_options(&args(&["--details", "worker-1"])), Some((true, Some("worker-1".into()), false)));
+    }
     #[test]
     fn scheduler_section_selects_native_detail() {
         let args = ["fleet", "status", "--section=scheduler", "--json"].map(str::to_owned);

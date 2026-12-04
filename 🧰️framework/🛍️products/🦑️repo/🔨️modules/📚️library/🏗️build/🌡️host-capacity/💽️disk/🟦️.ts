@@ -54,7 +54,7 @@ async function waitForDiskReclaimV1(input:Readonly<{environment:Readonly<Record<
  await awaitDiskWatermarkV1({facts:()=>measureDiskWatermarkFactsV1(places,input.measure),marks:facts=>{const value=override().value;try{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes});}},state,needBytes:input.need,images:input.watermark?.images??(()=>measureDiskImageFactsV1(input.workspace)),imageMarks:image=>{const value=override().value;try{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes});}},now,sleep:input.watermark?.sleep??sleepUnlessAborted,...input.signal===undefined?{}:{signal:input.signal},report:input.write,language:input.language});
 }
 
-/** ⏭️ The recovery that only keeps the reserve and never blocks a command: it is not started while the command is admitted but handed back to run after the command ended (once, never failing). */
+/** ⏭️ Reserve maintenance offered after admitted work. An effect-free read can finish after returning its leases, leaving optional collection to the warden and future writers. */
 export type DeferredReliefV1=()=>Promise<void>;
 const noRelief:DeferredReliefV1=async()=>undefined;
 const recoveries=new Map<string,Promise<unknown>>();

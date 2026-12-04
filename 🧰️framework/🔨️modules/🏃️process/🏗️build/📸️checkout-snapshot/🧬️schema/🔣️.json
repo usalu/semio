@@ -112,11 +112,30 @@
         "bytes": {
           "type": "integer",
           "minimum": 0
-        }
+        },
+        "selection": { "$ref": "#/definitions/Selection" }
       }
     },
     "VerificationPolicy": {
-      "const": { "maximumBatchFiles": 4096 }
+      "const": { "maximumBatchFiles": 4096, "maximumPendingBatches": 2 }
+    },
+    "ReusePolicy": {
+      "const": {
+        "lockDirectory": ".locks",
+        "lockWaitMilliseconds": 10000,
+        "candidateLimit": 16,
+        "maximumReceiptBytes": 65536,
+        "maximumRowsBytes": 268435456
+      }
+    },
+    "Selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entries", "omitGeneratedOutputLinks"],
+      "properties": {
+        "entries": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "omitGeneratedOutputLinks": { "type": "boolean" }
+      }
     },
     "Protocol": {
       "const": {

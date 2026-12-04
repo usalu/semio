@@ -1,0 +1,4 @@
+[
+  {"failure":"concurrent-edit","completion":"retry","outstanding":0},
+  {"failure":"terminal","completion":"reject","outstanding":0}
+]

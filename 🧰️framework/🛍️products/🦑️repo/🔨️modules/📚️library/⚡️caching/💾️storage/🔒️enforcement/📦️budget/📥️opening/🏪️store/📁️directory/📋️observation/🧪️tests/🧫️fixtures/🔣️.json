@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "filesystemBytes": 33554432,
+  "maximumPhysicalBytes": 34603008,
+  "rows": [
+    {
+      "case": "attached",
+      "expected": "current"
+    },
+    {
+      "case": "placeholder-exchanged",
+      "expected": "invalid"
+    },
+    {
+      "case": "placeholder-replaced",
+      "expected": "invalid"
+    },
+    {
+      "case": "placeholder-mode",
+      "expected": "invalid"
+    },
+    {
+      "case": "volume-mode",
+      "expected": "changed"
+    },
+    {
+      "case": "wrong-receipt-platform",
+      "expected": "invalid"
+    },
+    {
+      "case": "wrong-receipt-device",
+      "expected": "invalid"
+    },
+    {
+      "case": "wrong-receipt-size",
+      "expected": "invalid"
+    },
+    {
+      "case": "wrong-anchor-envelope",
+      "expected": "invalid"
+    },
+    {
+      "case": "wrong-request-envelope",
+      "expected": "invalid"
+    },
+    {
+      "case": "noncanonical-anchor",
+      "expected": "invalid"
+    },
+    {
+      "case": "case-fold-anchor",
+      "expected": "unsupported"
+    },
+    {
+      "case": "symlink-anchor",
+      "expected": "unavailable"
+    },
+    {
+      "case": "hardlink-anchor",
+      "expected": "unavailable"
+    },
+    {
+      "case": "hardlink-receipt",
+      "expected": "unavailable"
+    },
+    {
+      "case": "oversize-receipt",
+      "expected": "unavailable"
+    },
+    {
+      "case": "interrupted-swap",
+      "expected": "unavailable"
+    },
+    {
+      "case": "interrupted-publication",
+      "expected": "unavailable"
+    },
+    {
+      "case": "interrupted-retirement",
+      "expected": "unavailable"
+    },
+    {
+      "case": "physical-receipt-replaced",
+      "expected": "changed"
+    },
+    {
+      "case": "cancelled",
+      "expected": "cancelled"
+    }
+  ]
+}

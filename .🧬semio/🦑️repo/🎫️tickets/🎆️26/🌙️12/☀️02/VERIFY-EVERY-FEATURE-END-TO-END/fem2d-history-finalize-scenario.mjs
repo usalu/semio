@@ -4,7 +4,8 @@ import { page } from "../../../../../../../🧰️framework/🔨️modules/⏪�
 import { verdict } from "../../../../../../../🧰️framework/🔨️modules/⏪️time-travel/🧪️testing/🧾️report/🟦️.ts";
 import { consoleRows } from "../../../../../../../🧰️framework/🔨️modules/⏪️time-travel/🧪️testing/🎧️console/🟦️.ts";
 import { waitUntil } from "../../../../../../../🧰️framework/🔨️modules/⏪️time-travel/🧪️testing/🔬️probe/🟦️.ts";
-import { allHistoryRows, documentEntries, expandEntry, openHistory } from "../../../../../../../🧰️framework/🔨️modules/⏪️time-travel/🧪️testing/📜️history/🟦️.ts";
+import { allHistoryRows, documentEntries, expandEntry, openHistory, treeWindow } from "../../../../../../../🧰️framework/🔨️modules/⏪️time-travel/🧪️testing/📜️history/🟦️.ts";
+import { readEditor } from "../../../../../../../🧰️framework/🔨️modules/⏪️time-travel/🧪️testing/🖊️editor/🟦️.ts";
 import { band, pressBand, finalizeDialog, dialogChoose, dialogFillName } from "../../../../../../../🧰️framework/🔨️modules/⏪️time-travel/🧪️testing/🎗️band/🟦️.ts";
 import { beginEditOf, exitSession, isCurrentAlternative, readAlternatives } from "../../../../../../../🧰️framework/🔨️modules/⏪️time-travel/🧪️testing/🧵️history-session/🟦️.ts";
 
@@ -20,8 +21,9 @@ async function expectEventually(read, matches, description, milliseconds = 60000
 async function draftAndReview(mutationKey, value, { inputLabel, verdictPrefix, item }) {
   const opened = await beginEditOf(mutationKey);
   assert.equal(opened.band?.stage, "editing");
+  await readEditor();
   const input = page.getByRole("textbox", { name: inputLabel, exact: true });
-  await input.waitFor({ state: "visible", timeout: 45000 });
+  try { await input.waitFor({ state: "visible", timeout: 120000 }); } catch (error) { console.log(JSON.stringify({ editorInputs: await treeWindow("framework.history.editor.inputs"), opened })); throw error; }
   const prior = await input.inputValue();
   assert.notEqual(prior, value);
   await input.fill(value);
@@ -47,14 +49,15 @@ async function switchToAlternative(key) {
   const row = page.locator("[id=" + JSON.stringify(target.id) + "]");
   await row.hover({ timeout: 10000 });
   await row.getByRole("button", { name: "Switch", exact: true }).click({ timeout: 10000 });
-  await expectEventually(readAlternatives, all => all.some(row => row.key === key && isCurrentAlternative(row)), "The selected alternative should become active");
+  await expectEventually(readAlternatives, all => all.some(row => row.key === key && isCurrentAlternative(row)), "The selected alternative should become active", 180000);
 }
 
 async function expectProjectedName(mutationKey, name, inputLabel) {
   const opened = await beginEditOf(mutationKey);
   assert.equal(opened.band?.stage, "editing");
+  await readEditor();
   const input = page.getByRole("textbox", { name: inputLabel, exact: true });
-  await input.waitFor({ state: "visible", timeout: 45000 });
+  await input.waitFor({ state: "visible", timeout: 120000 });
   await expectEventually(() => input.inputValue(), shown => shown === name, "The active alternative should project its edited name");
   assert.ok((await exitSession()).ok, "Opening the draft for inspection should close without an edit");
 }

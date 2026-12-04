@@ -12,9 +12,40 @@ import {buildOsRunnerV1} from "./👁️watch/🏗️build/🟦️.ts";
 import {superviseStudioWatchV1} from "./👁️watch/🧵️supervision/🟦️.ts";
 
 //#region 🔖️OsScript
+/** 🔎️ Finds an OS runner flag while respecting options that consume the next argument. */
+export function osRunHasFlagV1(args:readonly string[],flag:string):boolean{
+ let found=false;
+ for(let i=0;i<args.length;i++){
+  const arg=args[i]!;
+  if(arg===flag)found=true;
+  if(["--host-driver-policy","--node","--param","--policy"].includes(arg)){
+   const value=args[++i];if(value===undefined)return flag==="--watch"?false:found;
+   if(arg==="--param"&&!value.includes("="))return flag==="--watch"?false:found;
+   if(arg==="--policy"&&!["laissez-faire","normal","vigilant"].includes(value))return flag==="--watch"?false:found;
+  }else if(arg.startsWith("--")&&arg!=="--watch"&&arg!=="--dry")return flag==="--watch"?false:found;
+ }
+ return found;
+}
+
+/** ✅ Rejects arguments the native OS runner cannot parse before starting a build. */
+export function validateOsRunArgumentsV1(args:readonly string[]):void{
+ let bundle:string|undefined;
+ for(let i=0;i<args.length;i++){
+  const arg=args[i]!;
+  if(["--host-driver-policy","--node","--param","--policy"].includes(arg)){
+   const value=args[++i];if(value===undefined)throw Error(arg+" requires a value");
+   if(arg==="--param"&&!value.includes("="))throw Error("--param must be of the form <parameter_id>=<value>");
+   if(arg==="--policy"&&!["laissez-faire","normal","vigilant"].includes(value))throw Error("--policy must be one of: laissez-faire, normal, vigilant");
+  }else if(arg==="--watch"||arg==="--dry")continue;
+  else if(arg.startsWith("--"))throw Error("unknown flag "+arg);
+  else bundle=arg;
+ }
+ if(bundle===undefined)throw Error("usage: os run <bundle>.studio [--node <id>] [--watch] [--dry] [--param <parameter_id>=<value>]* [--policy <laissez-faire|normal|vigilant>]");
+}
+
 /** ⚙️ Supplies the runner's authored host policy unless the caller chose one. */
 export function osRunArgumentsV1(args: readonly string[], policy: string): string[] {
-  return args.includes("--host-driver-policy") ? [...args] : [...args, "--host-driver-policy", policy];
+  return osRunHasFlagV1(args,"--host-driver-policy") ? [...args] : [...args, "--host-driver-policy", policy];
 }
 
 /** 🗂️ Resolves the same positional bundle accepted by the runner, skipping option values. */
@@ -37,8 +68,9 @@ export class OsScript extends Script {
     const sub = segments[0];
     if (sub === "run") {
       const rest = segments.slice(1);
+      validateOsRunArgumentsV1(rest);
       const repoRoot = getWorkspaceRoot();
-      const watch = rest.includes("--watch");
+      const watch = osRunHasFlagV1(rest,"--watch");
       const policy = join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🎚️config/🏛️host-driver-policy.json");
       const args=osRunArgumentsV1(rest,policy),env={...process.env,SEMIO_REPO_ROOT:repoRoot};
       if(!watch){runCmd("cargo",["run","-p","semio-os-run","--",...args],{cwd:this.root,env,budgetMs:buildBudgetMs()});return;}

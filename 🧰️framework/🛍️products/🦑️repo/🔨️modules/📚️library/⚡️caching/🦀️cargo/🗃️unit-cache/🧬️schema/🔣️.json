@@ -522,6 +522,14 @@
           "en": "[repo cargo] no fleet closure record for this request yet ({reason}); units are looked up one by one and the record is published after this run",
           "de": "[repo cargo] Für diese Anfrage gibt es noch keinen Flotten-Hüllenbericht ({reason}); Units werden einzeln nachgeschlagen und der Bericht nach diesem Lauf veröffentlicht"
         },
+        "seedLocal": {
+          "en": "[repo cargo] the fleet has no closure record for this request ({reason}); the local record of this machine knows {slots} unit slots",
+          "de": "[repo cargo] Der Flotte liegt kein Hüllenbericht für diese Anfrage vor ({reason}); der lokale Bericht dieser Maschine kennt {slots} Unit-Slots"
+        },
+        "seedLocalSaved": {
+          "en": "[repo cargo] local closure record saved: {slots} unit slots ({added} new)",
+          "de": "[repo cargo] Lokaler Hüllenbericht gespeichert: {slots} Unit-Slots ({added} neu)"
+        },
         "seedPublished": {
           "en": "[repo cargo] fleet closure record published: {slots} unit slots ({added} new)",
           "de": "[repo cargo] Flotten-Hüllenbericht veröffentlicht: {slots} Unit-Slots ({added} neu)"

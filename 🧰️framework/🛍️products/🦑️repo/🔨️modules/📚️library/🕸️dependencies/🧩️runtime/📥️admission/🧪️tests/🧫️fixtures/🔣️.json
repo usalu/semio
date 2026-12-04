@@ -88,6 +88,172 @@
           "product"
         ]
       }
+    },
+    {
+      "components": [
+        {
+          "pluginId": "extension",
+          "extends": "base",
+          "dependsOn": [
+            "base"
+          ]
+        },
+        {
+          "pluginId": "base",
+          "dependsOn": [
+            "dependency"
+          ]
+        },
+        {
+          "pluginId": "dependency"
+        }
+      ],
+      "roots": [
+        "base",
+        "extension"
+      ],
+      "sources": [],
+      "expected": {
+        "schemaVersion": 1,
+        "status": "admitted",
+        "selected": [
+          "base",
+          "dependency",
+          "extension"
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "pluginId": "extension",
+          "extends": "base",
+          "dependsOn": [
+            "base"
+          ]
+        },
+        {
+          "pluginId": "base",
+          "dependsOn": [
+            "dependency"
+          ]
+        },
+        {
+          "pluginId": "dependency"
+        }
+      ],
+      "roots": [
+        "extension",
+        "base"
+      ],
+      "sources": [],
+      "expected": {
+        "schemaVersion": 1,
+        "status": "admitted",
+        "selected": [
+          "base",
+          "dependency",
+          "extension"
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "pluginId": "extension",
+          "extends": "base",
+          "dependsOn": [
+            "base"
+          ]
+        },
+        {
+          "pluginId": "base",
+          "dependsOn": [
+            "dependency"
+          ]
+        },
+        {
+          "pluginId": "dependency"
+        }
+      ],
+      "roots": [
+        "extension"
+      ],
+      "sources": [],
+      "expected": {
+        "schemaVersion": 1,
+        "status": "admitted",
+        "selected": [
+          "base",
+          "extension"
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "pluginId": "shell",
+          "host": true,
+          "dependsOn": [
+            "dependency"
+          ]
+        },
+        {
+          "pluginId": "dependency"
+        },
+        {
+          "pluginId": "other"
+        }
+      ],
+      "roots": [
+        "shell",
+        {
+          "id": "shell",
+          "appScoped": true
+        }
+      ],
+      "sources": [],
+      "expected": {
+        "schemaVersion": 1,
+        "status": "admitted",
+        "selected": [
+          "dependency",
+          "other",
+          "shell"
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "pluginId": "shell",
+          "host": true,
+          "dependsOn": [
+            "dependency"
+          ]
+        },
+        {
+          "pluginId": "dependency"
+        },
+        {
+          "pluginId": "other"
+        }
+      ],
+      "roots": [
+        {
+          "id": "shell",
+          "appScoped": true
+        }
+      ],
+      "sources": [],
+      "expected": {
+        "schemaVersion": 1,
+        "status": "admitted",
+        "selected": [
+          "dependency",
+          "shell"
+        ]
+      }
     }
   ],
   "invalid": [

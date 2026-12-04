@@ -123,6 +123,7 @@ fn parent_view(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Nu
         let mut grant=json!({"id":id,"operation":request["operation"],"jobs":jobs,"cpu":jobs*request.number("cpuPerJob"),
             "reservedMegabytes":charge,"admittedAtMs":now,"observedMegabytes":null,"pid":source["pid"],"bootAtMs":0,"holder":loan.holder});
         for name in ["startMs","session"]{if let Some(value)=source.get(name){grant[name]=value.clone();}}
+        if let Some(key)=request.get("exclusiveKey"){grant["exclusiveKey"]=key.clone();}
         started.push(grant);
     }
     let mut ledger=adjust(&ledger,&taken);

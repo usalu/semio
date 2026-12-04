@@ -66,8 +66,11 @@ export function createGraphPlannerPortV1({loadGraph,loadSlice,identify,bytesOf=e
    signal?.throwIfAborted();
    const pinned=captured?{revision:captured.pinned.revision.id,manifest:captured.pinned.manifest.digest,pin:captured.pinned.pin}:pin?await pin({workspace,root,agent,targets,order,parent,dirty,cursor,signal}):undefined;
    revision=pinned?.revision??revision;
+   const declarationsOnly=tool==="semio"&&invocation?.[0]==="inputs";
    let keys,staleSet;
-   if(taskState){
+   if(declarationsOnly){
+    staleSet=new Set(order);
+   }else if(taskState){
     const state=await taskState({root,workspace}),section=async()=>{
      await state.graph.verify?.({signal});
      const boundary=invocation?.indexOf("--")??-1,forwarded=boundary<0?[]:invocation.slice(boundary+1);

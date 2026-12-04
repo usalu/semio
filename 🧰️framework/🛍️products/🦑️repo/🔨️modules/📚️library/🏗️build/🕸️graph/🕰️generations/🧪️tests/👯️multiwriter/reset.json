@@ -1,0 +1,5 @@
+[
+  {"expectedGeneration":null,"published":true,"generation":2,"reset":true},
+  {"expectedGeneration":0,"published":false,"generation":1,"reset":false},
+  {"expectedGeneration":1,"published":true,"generation":2,"reset":true}
+]

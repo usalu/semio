@@ -44,7 +44,7 @@ fn inverse_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> Rast
             if patch.mask_content.is_some() {
                 inverse.mask_content = Some(semio_s_artifact_raster_raster_model::RasterMaskContent { mask: mask.clone() });
             }
-            if patch.pixel_content.is_some() {
+            if patch.pixel_content.is_some() || patch.width.is_some() || patch.height.is_some() {
                 inverse.pixel_content = Some(semio_s_artifact_raster_raster_model::RasterPixelContent { image_key: image_key.clone(), width: *width, height: *height });
             }
             if patch.transform.is_some() {
@@ -57,8 +57,6 @@ fn inverse_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> Rast
             inverse.blend_mode = patch.blend_mode.as_ref().map(|_| blend_mode.clone());
             inverse.transform_x = patch.transform_x.map(|_| transform.x);
             inverse.transform_y = patch.transform_y.map(|_| transform.y);
-            inverse.width = patch.width.map(|_| width.unwrap_or(512));
-            inverse.height = patch.height.map(|_| height.unwrap_or(512));
         }
         RasterLayerNode::Group { name, visible, locked, opacity, blend_mode, transform, mask, .. } => {
             if patch.mask_content.is_some() {

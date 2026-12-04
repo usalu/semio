@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { COMPONENT_MODULE_DIRECTORIES } from "@semio-tech/s-dev-catalog-ts/generated/plugins";
 import catalog from "./🔣️.json" with { type: "json" };
 import { PLAY_EXCLUDED_VARIANTS, PLAY_HOST_VARIANT, PLAY_RUNTIME_PANES } from "./📇️catalog/🟦️.ts";
@@ -19,12 +20,17 @@ export const PLAY_RUNTIME_TARGETS: readonly PlaygroundBuildTarget[] = PLAY_RUNTI
   return target;
 });
 
-/** 🔭️ The registry rows one play scope serves: a pane variant or a group id; no scope serves every pane. */
+/** 🔭️ The registry rows one play scope serves: a pane variant or a group id, or a comma list of them (the union, in pane order); no scope serves every pane. */
 export function playScopeTargets(scope?: string): readonly PlaygroundBuildTarget[] {
   if (scope === undefined) return PLAY_RUNTIME_TARGETS;
-  const targets = PLAY_RUNTIME_TARGETS.filter((target, index) => target.variant === scope || PLAY_RUNTIME_PANES[index]!.group === scope);
-  if (targets.length === 0) throw new Error(`Unknown Play scope: ${scope}`);
-  return targets;
+  const names = scope.split(",");
+  for (const name of names) if (!PLAY_RUNTIME_TARGETS.some((target, index) => target.variant === name || PLAY_RUNTIME_PANES[index]!.group === name)) throw new Error(`Unknown Play scope: ${name}`);
+  return PLAY_RUNTIME_TARGETS.filter((target, index) => names.includes(target.variant) || names.includes(PLAY_RUNTIME_PANES[index]!.group));
+}
+
+/** 🪪️ The identifier a scope files its receipts and services under: a single name stays as it is, a list becomes `selection-<digest>` (receipt variants admit only lower-case words joined by dashes). */
+export function playScopeIdentity(scope: string): string {
+  return scope.includes(",") ? `selection-${createHash("sha256").update(scope).digest("hex").slice(0, 12)}` : scope;
 }
 
 /** 🧩️ One pane's closure ROOT. A pane boots exactly ONE app, so a registry row naming an `app`

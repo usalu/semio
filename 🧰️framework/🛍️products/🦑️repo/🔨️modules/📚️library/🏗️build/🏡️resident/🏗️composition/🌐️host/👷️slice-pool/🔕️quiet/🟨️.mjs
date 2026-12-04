@@ -3,7 +3,7 @@
  * @see ../../../../../👁️observation/🟨️.mjs `staleSourceFactsErrorV1` */
 import {execFileSync} from "node:child_process";
 import {lstatSync} from "node:fs";
-import {dirname,isAbsolute,relative,resolve,sep} from "node:path";
+import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import formatStampSchema from "../../../../../🧷️format-stamps/🧬️schema/🔣️.json" with {type:"json"};
 
 const DRIFT_MARKERS_V1=["restart required","restart the owned build invocation","BUILD_AUTHORITY_CHANGED"];
@@ -70,6 +70,23 @@ export function missingImportOfV1(cause){
  const found=IMPORT_MISSING_PATTERN_V1.exec(String(cause??"").trim());
  if(found===null||!found[1].startsWith(".")||!isAbsolute(found[2]))return undefined;
  return Object.freeze({specifier:found[1],importer:found[2],target:resolve(dirname(found[2]),found[1])});
+}
+
+const MODULE_MISSING_PATTERN_V1=/Cannot find module ['"]([^'"]+)['"] from ['"]([^'"]+)['"]/u;
+
+/** 🧩️ The module a worker's restart cause says is not there (`Cannot find module '<specifier>' from '<importer>'`, the loader of the runtime): the same record as {@link missingImportOfV1}; a package specifier or a relative importer names no file of the checkout and gives nothing.
+ * @see ./🟨️.d.mts */
+export function missingModuleOfV1(cause){
+ const found=MODULE_MISSING_PATTERN_V1.exec(String(cause??""));
+ if(found===null||!isAbsolute(found[2])||!(found[1].startsWith(".")||isAbsolute(found[1])))return undefined;
+ return Object.freeze({specifier:found[1],importer:found[2],target:resolve(dirname(found[2]),found[1])});
+}
+
+/** 🪞️ The same missing import as the live tree sees it: every path below `from` (the folder of a frozen snapshot) moved to the same place below `to` (the checkout); nothing when neither path is below `from`. */
+export function missingUnderV1(missing,from,to){
+ const place=path=>{const inside=relative(from,path);return inside===""||inside.split(sep)[0]===".."||isAbsolute(inside)?undefined:join(to,inside);};
+ const importer=place(missing.importer),target=place(missing.target);
+ return importer===undefined&&target===undefined?undefined:Object.freeze({...missing,importer:importer??missing.importer,target:target??missing.target});
 }
 
 /** 🛬️ Whether a missing import has landed: any file the specifier resolves to (the suffixes the engine resolves with) exists now. */

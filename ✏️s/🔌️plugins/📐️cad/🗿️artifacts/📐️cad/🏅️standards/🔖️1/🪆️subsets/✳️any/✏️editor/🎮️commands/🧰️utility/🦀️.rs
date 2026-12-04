@@ -3,9 +3,7 @@
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
 use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
 use semio_s_artifact_cad_cad_modes::windows::config as window_config;
-use semio_s_artifact_cad_cad_kit::cad_pane_id_from_suffix;
 use semio_s_artifact_cad_cad_mutations::CadMutation;
-use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
 use semio_s_artifact_cad_cad_model::snapshot::CadSnapshot;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -23,7 +21,6 @@ pub mod set_dislocate_option {
     }
 
     pub fn handle(payload: &SetDislocateOption, _doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
-        let _surface = payload.pane.as_deref().map_or(CadPaneId::Shape, cad_pane_id_from_suffix);
         let mut config = window_config::current(cfg);
         let options = &mut config.dislocate_options;
         match payload.option.as_str() {
@@ -31,7 +28,7 @@ pub mod set_dislocate_option {
             "rotate" => options.rotate_enabled = payload.pressed.unwrap_or(!options.rotate_enabled),
             _ => {}
         }
-        Ok(Emit { window_config_mutations: vec![window_config::addressed_from_context(ctx, config)?], ..Default::default() })
+        Ok(Emit { window_config_mutations: vec![window_config::addressed_for_pane(ctx, payload.pane.as_deref(), config)?], ..Default::default() })
     }
 }
 //#endregion 🔖️SetDislocateOption

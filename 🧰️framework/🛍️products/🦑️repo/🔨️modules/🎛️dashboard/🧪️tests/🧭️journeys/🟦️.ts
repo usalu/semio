@@ -37,6 +37,24 @@ const waitFor = async (what: string, read: () => Promise<string>, needle: string
 };
 
 describe("cli journeys", () => {
+  test("Interactive output batches keep controls and bytes in wire order", () => {
+    const source = (path: string) => JSON.parse(readFileSync(join(import.meta.dir, path), "utf8"));
+    const fixture = source("../🧫️fixtures/🧭️journeys/🔣️.json");
+    const law = source("../../🧬️schema/🌀️daemon/🔣️.json").definitions.InteractiveReceivePolicy.const;
+    for (const vector of fixture.noisyOutput.batches) {
+      const frames: Buffer[] = vector.frames.map((length: number) => Buffer.alloc(length));
+      const lengths: number[] = [];
+      while (frames.length > 0) {
+        const batch = frames.slice(0, law.maximumFrames);
+        const firstOversize = Math.max(0, batch[0]!.length - law.maximumOutputBytes);
+        let prefix = batch.length;
+        while (Buffer.concat(batch.slice(0, prefix)).length > law.maximumOutputBytes + firstOversize) prefix--;
+        lengths.push(frames.splice(0, prefix).length);
+      }
+      expect(lengths).toEqual(vector.lengths);
+    }
+  });
+
   test("The portable human workflows satisfy their schema", () => {
     const fixture = JSON.parse(readFileSync(join(import.meta.dir, "../🧫️fixtures/🧭️journeys/🔣️.json"), "utf8"));
     const schema = JSON.parse(readFileSync(join(import.meta.dir, "../../🧬️schema/🧭️journeys/🔣️.json"), "utf8"));
@@ -108,7 +126,50 @@ describe("cli journeys", () => {
       expect(read.get(vector.origins,vector.originPrefix,vector.seriesColumns)).toEqual({
         first:identities[0],last:identities.at(-1),seriesPoints:vector.origins*vector.seriesColumns,
       });
+      const page=db.query(`WITH RECURSIVE seq(n) AS (SELECT 0 UNION ALL SELECT n+1 FROM seq WHERE n+1 < ?1)
+        SELECT ?2||printf('%03d',n) AS origin FROM seq ORDER BY origin LIMIT ?3 OFFSET ?4`);
+      const cells=vector.cursorMoves;
+      const tail=vector.origins-cells;
+      for (const offset of [0,tail]) {
+        expect(page.all(vector.origins,vector.originPrefix,cells,offset)).toEqual(identities.slice(offset,offset+cells).map(origin=>({origin})));
+      }
     } finally {db.close();}
+  });
+  test("Node independently preserves the exact named worker and option-shaped test file", async () => {
+    const vector=JSON.parse(readFileSync(join(import.meta.dir,"../🧫️fixtures/🧭️journeys/🔣️.json"),"utf8")).workerTest;
+    const project=JSON.parse(readFileSync("📋️project.json","utf8"));
+    const tool=project.metadata.semio.dashboard.tools.find((row:{id:string})=>row.id==="fleet-test-worker");
+    expect(tool.command.map((word:string)=>word.replace("{worker}",vector.origin)).slice(1).concat(vector.testPath)).toEqual(vector.argv);
+    for(const locale of ["en","de"]) expect([tool.title[locale],...tool.parameters.map((row:{title:Record<string,string>})=>row.title[locale])]).toEqual(Object.values(vector.form[locale]));
+    const {parseArgs}=await import("node:util");
+    const oracle=parseArgs({args:vector.argv.slice(2), options:{on:{type:"string"}}, allowPositionals:true});
+    const {file,query}=vector.monitoring;
+    const db=new Database(":memory:");
+    try {
+      db.run("CREATE TABLE task (requested_worker TEXT, file TEXT)");
+      for (const worker of [vector.origin,vector.decoy]) {
+        const invocation=tool.command.map((word:string)=>word.replace("{worker}",worker)).slice(3).concat(file);
+        const parsed=parseArgs({args:invocation,options:{on:{type:"string"}},allowPositionals:true});
+        expect(parsed.positionals).toEqual(["test-file",file]);
+        db.query("INSERT INTO task VALUES (?,?)").run(parsed.values.on!,parsed.positionals[1]!);
+      }
+      expect(db.query("SELECT COUNT(*) AS hits FROM task WHERE instr(file,?1)>0").get(query)).toEqual({hits:2});
+      expect(db.query("SELECT requested_worker AS worker,file FROM task WHERE requested_worker=?1 COLLATE NOCASE").all(query.slice("worker=".length))).toEqual([{worker:vector.decoy,file}]);
+    } finally {db.close();}
+    const {remoteRunArgumentsV1}=await import("../../../📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/⌨️command/🟦️.ts");
+    const {remoteOperationTableV1,resolveRemoteOperationV1}=await import("../../../📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts");
+    const {planBuildDoorV1}=await import("../../../📚️library/🏗️build/🚪️door/🟦️.ts");
+    const {route}=planBuildDoorV1(["repo",...vector.argv],{SEMIO_LANGUAGE:"en"});
+    expect(route.kind).toBe("light");
+    if (route.kind!=="light") return;
+    expect(route.args).toEqual(vector.argv);
+    const parsed=remoteRunArgumentsV1(route.args.slice(1));
+    expect(parsed.target).toEqual({kind:"worker",name:oracle.values.on});
+    expect(parsed.arguments.paths).toEqual(oracle.positionals.slice(1));
+    expect(parsed.target).toEqual({kind:"worker",name:vector.origin});
+    const resolved=resolveRemoteOperationV1(remoteOperationTableV1(),parsed.id,parsed.arguments);
+    expect(resolved.ok).toBe(true);
+    if(resolved.ok) expect(resolved.argv).toEqual(["test-file","--",vector.testPath]);
   });
   test("Cold preference journal bounds agree with an independent SQLite event projection",()=>{
     const vector=JSON.parse(readFileSync(join(import.meta.dir,"../🧫️fixtures/🧭️journeys/🔣️.json"),"utf8")).coldPreferences;

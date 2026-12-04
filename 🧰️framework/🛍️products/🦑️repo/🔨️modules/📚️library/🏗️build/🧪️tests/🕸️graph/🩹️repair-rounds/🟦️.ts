@@ -19,6 +19,7 @@ import ts from"typescript";
 import{graphInventoryTextV1,graphRetryTextV1,graphSettleTextV1,graphDirtyTextV1,graphVolatileTextV1,membershipChangePathsV1,followedPathsV1,untoleratedFollowedPathsV1}from"../../../🕸️graph/📥️load/🧲️membership-follow/🟦️.ts";
 import{followBoundV1,settleInventoryRoundsV1}from"../../../🕸️graph/📥️load/🔁️inventory-rounds/🟦️.ts";
 import{createPlanPinV1,planPinDeferredTextV1,planPinRootsV1}from"../../../🕸️graph/📥️load/📌️plan-pin/🟦️.ts";
+import{scopeBudgetGuardV1}from"../../../🕸️graph/🚪️admission/💰️budget/🟦️.ts";
 import{observeOwnerWithRetryV1,ownerWithheldTextV1}from"../../../🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts";
 import{createPassReuseV1}from"../../../🕸️graph/📥️load/♻️pass-reuse/🟦️.ts";
 import{createStringSharingV1}from"../../../🕸️graph/📥️load/🪢️string-sharing/🟦️.ts";
@@ -62,7 +63,7 @@ const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number
   ownerFactsFarmV1:()=>scenario.farm,
   discoverBuildOwnerAdmissionFactsV1:async(owner:{name:string})=>{observed[owner.name]=(observed[owner.name]??0)+1;const failure=scenario.discoveryFailure?.(owner.name,observed[owner.name]!,tree);if(failure)throw failure;observation.observedFs.readFileSync(owner.name+"/manifest");observation.observedFs.readFileSync("tooling/shared.ts");return{project:{name:owner.name,targets:{}},files:[],dependencies:[]};},
  };
- const bindings={distinctObservationRowsV1,decodeAuthorityObservationsV1,encodeAuthorityObservationsV1,verifiedSelectionMissV1:Symbol("verified selection miss"),sourceAuthoritySchema:authoritySchema,sliceReportSchema,
+ const bindings={scopeBudgetGuardV1,distinctObservationRowsV1,decodeAuthorityObservationsV1,encodeAuthorityObservationsV1,verifiedSelectionMissV1:Symbol("verified selection miss"),sourceAuthoritySchema:authoritySchema,sliceReportSchema,
   importMetaV1:{url:"file:///owned/graph.ts"},graphSelfUrlsV1:()=>[],physicalSourceOriginV1:(url:string)=>new URL(url),observationV1:observation,
   importModuleV1:async(specifier:string)=>specifier==="../📥️inference/🟨️.mjs"?producer:{},
   requireIssuedResourceControlInvocationV1:()=>{},checkResourceLeaseControl:()=>{},checkScriptInvocation:()=>{},
@@ -153,8 +154,11 @@ test("a pinned command records the implementation file it loaded even though a p
   writeFileSync(path,live);
   const current=await row();
   expect(current.fact.sha256).toBe(pinnedFixture.sha256.current);
-  expect((originalObservation as Record<string,unknown>).requirePinnedImplementationFactsV1).toBeUndefined();
-  expect(await withImplementationPinV1(async()=>originalObservation.loadedImplementationRecordedFactV1("file",path,current.fact))).toMatchObject({sha256:pinnedFixture.sha256.pinned});
+  await withImplementationPinV1(async()=>{
+   const fact=originalObservation.loadedImplementationRecordedFactV1("file",path,current.fact);
+   expect(fact).toMatchObject({sha256:pinnedFixture.sha256.pinned});
+   expect(await originalObservation.observationsHold([{...current,kind:"file",fact}])).toBe(true);
+  });
   expect(originalObservation.loadedImplementationRecordedFactV1("file",path,current.fact)).toMatchObject({sha256:pinnedFixture.sha256.current});
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

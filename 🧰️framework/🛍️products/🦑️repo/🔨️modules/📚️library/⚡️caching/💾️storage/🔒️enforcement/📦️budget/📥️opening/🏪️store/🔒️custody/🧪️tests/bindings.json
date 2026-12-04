@@ -1,0 +1,20 @@
+[
+  {
+    "directory": "/graph",
+    "root": "/graph/m",
+    "image": "native-fixed-image:/graph",
+    "mapping": "native-storage-mapping:1281153dfe4b11f7bab0d79deada60d54e22644e08ba997b074314538d5c5854"
+  },
+  {
+    "directory": "/répo/graphe",
+    "root": "/répo/graphe/m",
+    "image": "native-fixed-image:/répo/graphe",
+    "mapping": "native-storage-mapping:5dfa9802660329a23ee273e45e0b23f72096d2eda9d77523160d0bf08004cb8f"
+  },
+  {
+    "directory": "C:\\repo\\graph",
+    "root": "C:\\repo\\graph\\m",
+    "image": "native-fixed-image:C:\\repo\\graph",
+    "mapping": "native-storage-mapping:8097d0c930924e2088b6b835c33007c7ad72abb7ac121e18779ac489eef05422"
+  }
+]

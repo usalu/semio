@@ -5,7 +5,7 @@
   "✏️s/base/Cargo.toml": "[package]\nname=\"base\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
   "✏️s/base/src/lib.rs": "pub fn one()->u32{1}\n",
   "✏️s/🔌️plugins/p/🗿️artifacts/a/Cargo.toml": "[workspace]\nmembers=[\"📦️packages/🦀️rust\",\"📦️packages/🅱️rust\"]\nresolver=\"2\"\n",
-  "✏️s/🔌️plugins/p/🗿️artifacts/a/Cargo.lock": "version = 3\n",
+  "✏️s/🔌️plugins/p/🗿️artifacts/a/Cargo.lock": "version = 3\n\n[[package]]\nname = \"plug-a\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"plug-b\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"s1\"\n",
   "✏️s/🔌️plugins/p/🗿️artifacts/a/📦️packages/🦀️rust/Cargo.toml": "[package]\nname=\"plug-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"src/lib.rs\"\n",
   "✏️s/🔌️plugins/p/🗿️artifacts/a/📦️packages/🦀️rust/src/lib.rs": "#[path=\"../../../🧬️schema/🦀️.rs\"]\nmod schema;\npub fn one()->u32{schema::one()}\n",
   "✏️s/🔌️plugins/p/🗿️artifacts/a/📦️packages/🅱️rust/Cargo.toml": "[package]\nname=\"plug-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"src/lib.rs\"\n",
@@ -40,17 +40,39 @@
    ]
   },
   {
-   "name": "lock file of the plugin workspace",
+   "name": "lock file edit that bumps one member",
    "entries": [
     {
      "path": "✏️s/🔌️plugins/p/🗿️artifacts/a/Cargo.lock",
-     "op": "write"
+     "op": "write",
+     "text": "version = 3\n\n[[package]]\nname = \"plug-a\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"plug-b\"\nversion = \"0.2.0\"\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"s1\"\n"
     }
    ],
    "crates": [
-    "plug-a",
     "plug-b"
    ]
+  },
+  {
+   "name": "lock file edit that changes no package",
+   "entries": [
+    {
+     "path": "✏️s/🔌️plugins/p/🗿️artifacts/a/Cargo.lock",
+     "op": "write",
+     "text": "version = 3\n\n[[package]]\nname = \"plug-a\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"plug-b\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"s1\"\n\n# touched\n"
+    }
+   ],
+   "crates": []
+  },
+  {
+   "name": "lock file edit of a registry package no member uses",
+   "entries": [
+    {
+     "path": "✏️s/🔌️plugins/p/🗿️artifacts/a/Cargo.lock",
+     "op": "write",
+     "text": "version = 3\n\n[[package]]\nname = \"plug-a\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"plug-b\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"s2\"\n"
+    }
+   ],
+   "crates": []
   },
   {
    "name": "virtual workspace manifest",

@@ -28,7 +28,7 @@
 import { chromium } from "playwright";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { wgpuEvidence } from "./🔍️watch-evidence.mjs";
+import { wgpuEvidence, journeyFailureLines } from "./🔍️watch-evidence.mjs";
 import { paintEvidence } from "./🔍️wgpu-paint-oracle.mjs";
 import { addGenerationPassed, liveMeshSurfaces, parseWorld3dTraces, publishedExampleEvidence, viewerPublished } from "./🐍️wgpu-journey-contract.mjs";
 import { ORACLES } from "./🐍️example-oracle.mjs";
@@ -724,9 +724,9 @@ journey.consoleCensus = {
   faults: has("faulted").length + has("panicked").length,
   capacity: has("Capacity").length,
 };
-journey.failureLines = lines.filter((line) => line.includes("pageerror") || line.includes("panicked") || line.includes("surface fault") || line.includes("faulted")).slice(-20);
+journey.failureLines = journeyFailureLines(lines);
 writeFileSync(join(outDir, "results.json"), JSON.stringify(journey, null, 2));
 writeFileSync(join(outDir, "console.txt"), lines.join("\n"));
 console.log("DONE", JSON.stringify({ seconds: journey.seconds, census: journey.consoleCensus, verdicts: results.map((r) => [r.label, r.verdict]) }, null, 2));
-if (!wgpuEvidence(boot, results, only)) process.exitCode = 1;
+if (!wgpuEvidence(boot, results, only, journey.failureLines)) process.exitCode = 1;
 await browser.close();

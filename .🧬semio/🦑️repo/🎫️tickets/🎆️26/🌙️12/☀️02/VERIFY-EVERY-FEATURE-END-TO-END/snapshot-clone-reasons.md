@@ -1,0 +1,9 @@
+# Snapshot Clone Reasons
+
+Initial clone notices now identify the actual observed reason: an invalid or absent lane pin, absent lane directory, expired retained history, unusable change history, overlapping changed paths, or seeding from a named sealed donor. Notices retain the chosen English or German language and the planned entry count. The clone, cancellation, heartbeat, and lane isolation behavior is unchanged.
+
+The focused regression first failed because the history-expiry reason was absent. After implementation, three focused Bun tests passed (33 assertions), covering history expiry, both localized missing-pin notices, and the donor name and seed reason. The existing journal-backed digest test independently verifies the snapshot digest with Python's hashlib. The ordinary `repo test-file` and `repo typecheck` routes waited for unrelated fleet edit-health failures; the focused tests used `repo tools exec bun` instead. No managed or native run was restarted.
+
+The first strict no-emit TypeScript check reached unrelated missing imports of `../📖️process/🟦️.ts` in the host-capacity warden loop (TS2307). That file subsequently appeared and the same strict check passed with exit status 0. The ordinary test-file route skipped the suite because its build-source closure is not declared for this host. The waiting ordinary typecheck was cancelled after it reached the busy snapshot base lock.
+
+A language-neutral fixture covers all six reasons in both languages; the rendered messages matched an independent Python SQLite query over those vectors. That focused test passed. The first run exposed Windows output encoding on non-ASCII text; emitting escaped JSON fixed the cross-platform reference. A separate strict no-emit TypeScript check of the fixture test passed after correcting its conditional value type.

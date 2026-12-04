@@ -21,6 +21,7 @@ export type BuildCompileOutputV1=Readonly<{project:string;target:string;manifest
 export function readBuildGeneratedCompileOutputV1(path: string, workspaceRoot: string, contracts: Readonly<Record<string,unknown>>, registry: import("../../🚪️admission/🟦️.ts").BuildOwnerRegistryV1|undefined, context: import("../🟨️.mjs").BuildInferenceContextV1): BuildCompileOutputV1|undefined;
 /** 🧾️ Reads the pinned registry for inference, or the current physical registry when checking a native owner failure. */
 export function readBuildOwnerRegistrySourceV1(workspaceRoot: string, policy?: "current"): string;
+export function settleBuildOwnerRegistrySourceV1(workspaceRoot: string, text: string | undefined): void;
 export function readBuildProducedCompileOutputV1(path: string, workspaceRoot: string, contracts: Readonly<Record<string,unknown>>, registry: import("../../🚪️admission/🟦️.ts").BuildOwnerRegistryV1|undefined, context: import("../🟨️.mjs").BuildInferenceContextV1): BuildCompileOutputV1|undefined;
 /** 🔎️ One scan of source input patterns, of a target and whether it is a compile input. */
 export type BuildSourceScanV1=Readonly<{patterns:readonly string[];compile?:boolean;target:string}&Record<string,unknown>>;

@@ -1,0 +1,6 @@
+[
+  { "name": "ordinary page error", "kind": "pageerror", "text": "unexpected arithmetic", "pass": false },
+  { "name": "ordinary console error", "kind": "console", "text": "ordinary console error", "pass": true },
+  { "name": "known console fault", "kind": "console", "text": "plugin.descriptor-invalid", "pass": false },
+  { "name": "debug console fault", "kind": "console", "text": "[DEBUG] plugin.descriptor-invalid", "pass": true }
+]

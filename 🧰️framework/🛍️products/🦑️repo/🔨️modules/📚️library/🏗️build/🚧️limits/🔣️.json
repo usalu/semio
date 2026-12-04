@@ -74,6 +74,7 @@
   "lock": {
     "manifest": "Cargo.toml",
     "lock": "Cargo.lock",
+    "untracked": "📦️packages",
     "maximumMembers": 5000,
     "command": "repo cargo --store=shared --configuration=prototype -- generate-lockfile --manifest-path {workspace}/Cargo.toml"
   },

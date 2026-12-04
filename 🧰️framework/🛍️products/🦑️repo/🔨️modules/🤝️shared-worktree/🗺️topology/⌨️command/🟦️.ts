@@ -10,7 +10,7 @@ import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import type {StatusReportV1} from "../../🔁️replica/🟦️.ts";
 import {crlfScriptsV1,gitGuardsV1,resolveGitV1,type GitGuardsV1} from "../../🌿️git/🟦️.ts";
 import {pathBudgetV1} from "../../🚧️boundary/🟦️.ts";
-import {accessDirectoryV1,accessReceiptsLackingV1} from "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🟨️.mjs";
+import {accessDirectoryV1,accessReceiptFileNameV1,accessReceiptsLackingV1,launcherConsentedV1} from "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🟨️.mjs";
 import {serviceBootstrapScriptV1} from "../🛠️service/🟦️.ts";
 import {applyFleetHostnameV1} from "../🧭️addresses/🟦️.ts";
 import {withDeadline} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
@@ -220,6 +220,7 @@ export type PreflightProbesV1=Readonly<{
  resolved:(path:string)=>Promise<string>;
  write:(directory:string,name:string)=>Promise<void>;
  now:()=>number;
+ launcherConsent:(worktree:string,home:string)=>Promise<boolean>;
  status:(worktree:string,store:string,signal:AbortSignal)=>Promise<StatusReportV1>;
  git:()=>Promise<string|null>;
  guards:(worktree:string,platform:NodeJS.Platform,longPaths:boolean|null,signal:AbortSignal)=>Promise<GitGuardsV1|null>;
@@ -286,6 +287,7 @@ const systemProbes:PreflightProbesV1={
   try{if((await readFile(file,"utf8"))!=="preflight\n")throw Error("the probe file reads back differently");}finally{await rm(file,{force:true});}
  },
  now:()=>Date.now(),
+ launcherConsent:async(worktree,home)=>launcherConsentedV1(worktree,{platform:"darwin",home}),
  status:async(worktree,store,signal)=>{
   const {runReplicaScriptV1}=await import("../../🔁️replica/🛟️supervisor/🟦️.ts"),lines:string[]=[],code=await runReplicaScriptV1(["status","--json","--worktree",worktree,"--store",store,"--lang","en"],SERVER_ROOT,process.env,signal,line=>{lines.push(line);},()=>{});
   if(code!==0)throw Error(`replica status exited with ${code}`);
@@ -509,7 +511,7 @@ export async function preflightV1(topology:FleetTopologyV1,options:Readonly<{pla
  const roleReceipts=async():Promise<ReturnType<typeof accessReceiptsLackingV1>>=>{
   const directory=accessDirectoryV1(worktree,{platform:"darwin",home,environment:{}}),found:ReturnType<typeof accessReceiptsLackingV1>=[];
   for(const role of ACCESS_ROLES){
-   const text=await probes.read(at(directory,`${role}.json`)).catch(()=>undefined);
+   const text=await probes.read(at(directory,accessReceiptFileNameV1(role))).catch(()=>undefined);
    try{const value=text===undefined?undefined:JSON.parse(text) as ReturnType<typeof accessReceiptsLackingV1>[number];if(value!==undefined&&value.version===1&&value.role===role&&typeof value.at==="number"&&typeof value.state==="string")found.push(value);}catch{}
   }
   return found;
@@ -520,7 +522,9 @@ export async function preflightV1(topology:FleetTopologyV1,options:Readonly<{pla
   let state:string|undefined;
   try{state=text===undefined?undefined:(JSON.parse(text) as {state?:string}).state;}catch{state=undefined;}
   if(state==="denied"||state==="waiting-for-consent")return fail(`access.${state==="denied"?"denied":"waiting"}.${platform==="macos"?"macos":"other"}`,{worktree});
-  const lacking=platform==="macos"?accessReceiptsLackingV1(await roleReceipts(),{now:probes.now()}):[];
+  const receipts=platform==="macos"?accessReceiptsLackingV1(await roleReceipts(),{now:probes.now()}):[];
+  const staleLauncherWait=receipts.some(receipt=>receipt.role==="launcher"&&receipt.state==="waiting")&&await probes.launcherConsent(worktree,home);
+  const lacking=staleLauncherWait?receipts.filter(receipt=>receipt.role!=="launcher"||receipt.state!=="waiting"):receipts;
   if(lacking.length===0)return ok("access.ok",{worktree});
   return fail(`access.role.${lacking.some(receipt=>receipt.state==="denied")?"denied":"waiting"}`,{roles:lacking.map(receipt=>receipt.role).join(", "),worktree,folder:lacking[0]!.folder,identity:lacking[0]!.identity||"repo"});
  });

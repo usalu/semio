@@ -37,7 +37,7 @@ test("physical cancellation interrupts a child that never acknowledges",async()=
 
 test("a missing child acknowledgment cannot exceed the agent drain deadline",()=>{
  let now=0,digest="old";const timers:(()=>void)[]=[],events:string[]=[],work:SidecarWorkV1={busy:false,restartPending:false},policy=sidecarRestartPolicyForV1("agent");
- const restart=createSidecarRestartV1({role:"agent",watch:{baseline:"old",closure:()=>({ownDigest:digest,digest}),changes:()=>[]},work,policy:{...policy,quietMilliseconds:0,maximumDeferralMilliseconds:0,minimumIntervalMilliseconds:0,graceMilliseconds:0,drainMaximumMilliseconds:100,drainPollMilliseconds:10},begin:()=>events.push("begin"),drain:()=>{work.childDraining=true;},abort:()=>events.push("abort"),write:()=>{},now:()=>now,after:(_ms,run)=>timers.push(run)});
+ const restart=createSidecarRestartV1({role:"agent",watch:{baseline:"old",closure:()=>({files:new Map<string,string>(),ownDigest:digest,digest}),changes:()=>[]},work,policy:{...policy,quietMilliseconds:0,maximumDeferralMilliseconds:0,minimumIntervalMilliseconds:0,graceMilliseconds:0,drainMaximumMilliseconds:100,drainPollMilliseconds:10},begin:()=>events.push("begin"),drain:()=>{work.childDraining=true;},abort:()=>events.push("abort"),write:()=>{},now:()=>now,after:(_ms,run)=>timers.push(run)});
  digest="new";restart.tick();restart.tick();
  for(let i=0;i<20&&!events.includes("abort");i++){now+=10;timers.shift()?.();}
  expect(events).toEqual(["begin","abort"]);

@@ -356,3 +356,9 @@ fn the_full_showcase_alone_reaches_every_check_fragment_of_the_trace() {
     let emitted = Emitted::default().with_checks(evaluate_structure(&showcase).checks.into_iter().map(|c| c.id));
     assert_reaches_all_but(&semio_s_artifact_norm_en1999_checks::spec_trace::TABLE, &emitted, SHOWCASE_UNREACHED);
 }
+
+#[test]
+fn web_crippling_resistance_matches_the_hand_computed_formula_of_6_1_7() {
+    let r = semio_s_artifact_norm_en1999_checks::part_1_4_1_5::web_crippling_resistance(0.001, 200e6, 0.003, 0.05, 60.0, [0.9, 0.12, 0.6, 1.7, 0.3], 1.1);
+    assert!((r - 17727.4816).abs() < 1e-3, "{r}");
+}

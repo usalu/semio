@@ -1,6 +1,10 @@
 import {afterEach,describe,expect,test} from "bun:test";
+import {spawnSync} from "node:child_process";
+import {existsSync,mkdirSync,mkdtempSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {MACHINE_STATE_PROTOCOL_V1,machinePathV1,machineStateDirectoryV1} from "../🟦️.ts";
+import {MACHINE_STATE_PROTOCOL_V1,machinePathV1,machineStateDirectoryV1,machineStateUnindexedV1} from "../🟦️.ts";
+import fixture from "./🧫️fixtures/spotlight.json" with {type:"json"};
 
 const name=MACHINE_STATE_PROTOCOL_V1.environment,saved=process.env[name];
 afterEach(()=>{if(saved===undefined)delete process.env[name];else process.env[name]=saved;});
@@ -52,4 +56,31 @@ test("authored machine state routing vectors", async()=>{
   const [authority,...tail]=row.expected.split("/");
   expect(machinePathV1(root,...row.segments)).toBe(join(authority==="$state"?given:root,...tail));
  }
+});
+
+const oracle=`import pathlib,sys
+root=pathlib.Path(sys.argv[1]);marker=sys.argv[2]
+root.mkdir(parents=True,exist_ok=True);(root/marker).touch()`;
+
+/** 🛸️ Spotlight exclusion of machine-local roots: every case of the language-agnostic fixture is checked against an independent Python oracle that makes the same marker. */
+describe("machine state spotlight exclusion",()=>{
+ for(const row of fixture.cases)test(row.name,()=>{
+  const parent=mkdtempSync(join(tmpdir(),"spotlight-")),root=join(parent,"root");
+  try{
+   if(row.prepare!=="absent")mkdirSync(root);
+   if(row.prepare==="marked")writeFileSync(join(root,fixture.marker),"");
+   expect(machineStateUnindexedV1(root,row.platform)).toBe(row.created);
+   expect(existsSync(join(root,fixture.marker))).toBe(row.marked);
+   expect(machineStateUnindexedV1(root,row.platform)).toBe(row.created);
+   if(row.marked){
+    const expected=join(parent,"expected"),run=spawnSync("python3",["-I","-c",oracle,expected,fixture.marker]);
+    expect(run.status).toBe(0);
+    expect(statSync(join(root,fixture.marker)).size).toBe(statSync(join(expected,fixture.marker)).size);
+   }
+  }finally{rmSync(parent,{recursive:true,force:true});}
+ });
+ test("the marker is exactly the one of the protocol and a failing root never throws",()=>{
+  expect(MACHINE_STATE_PROTOCOL_V1.spotlightMarker).toBe(fixture.marker);
+  expect(machineStateUnindexedV1("/dev/null/x","darwin")).toBe(false);
+ });
 });

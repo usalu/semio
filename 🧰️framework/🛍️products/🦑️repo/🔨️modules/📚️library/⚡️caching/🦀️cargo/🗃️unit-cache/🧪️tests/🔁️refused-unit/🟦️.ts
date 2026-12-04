@@ -1,8 +1,31 @@
 import{test,expect}from"bun:test";
 import{Database}from"bun:sqlite";
+import{mkdtempSync,rmSync}from"node:fs";
+import{join}from"node:path";
 import budgetVectors from "./retry-budget.json" with {type:"json"};
 import{offloadUnitModeAllowsV1}from"../../../../../🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
-import{PARENT_MEMORY_EXIT_V1,settleRefusedUnitV1}from"../../🔁️refused-unit/🟦️.ts";
+import{PARENT_MEMORY_EXIT_V1,settleRefusedUnitV1,trackLocalAttemptV1}from"../../🔁️refused-unit/🟦️.ts";
+import{knownCostV1,shareFleetUnitV1,type FleetUnitV1}from"../../🛰️fleet/🟦️.ts";
+
+test("sharing an unknown local cost never replaces a learned fleet cost",()=>{
+ const root=mkdtempSync(join(process.cwd(),"cost-test-")),unit={root,slot:"ab123",client:{settings:{upload:false}}} as FleetUnitV1;
+ try{
+  expect(shareFleetUnitV1(unit,{claimed:undefined,costMs:undefined})).toBe(false);expect(knownCostV1(unit)).toBeUndefined();
+  shareFleetUnitV1(unit,{claimed:undefined,costMs:37});expect(knownCostV1(unit)).toBe(37);
+  shareFleetUnitV1(unit,{claimed:undefined,costMs:undefined});expect(knownCostV1(unit)).toBe(37);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("only a successful local attempt records its own monotonic duration",async()=>{
+ let now=0,cost:number|undefined;const db=new Database(":memory:");
+ try{
+  const attempt=async(status:number,duration:number)=>trackLocalAttemptV1(async()=>{now+=duration;return{status};},()=>now,value=>{cost=value;});
+  await attempt(75,10);expect(cost).toBeUndefined();now+=500;
+  const remote=await settleRefusedUnitV1(ports({offload:async()=>({status:0})}));expect(remote.status).toBe(0);expect(cost).toBeUndefined();
+  await attempt(75,20);now+=700;await attempt(0,37);
+  const oracle=db.query("select ?2 - ?1 as elapsed").get(now-37,now) as {elapsed:number};expect(cost).toBe(oracle.elapsed);
+ }finally{db.close();}
+});
 
 /** 🔁️ Contract: a unit of 2291 MB under a grant of 2282 MB is refused, not run and not failed: it goes to the fleet when a machine takes it, else it is queued again until the grant has grown. */
 const ports=(overrides:Partial<Parameters<typeof settleRefusedUnitV1<{status:number}>>[0]>={})=>({first:{status:PARENT_MEMORY_EXIT_V1},attempt:async()=>({status:0}),offload:async()=>undefined,release:()=>undefined,wait:async()=>undefined,pauseMilliseconds:1,cancelled:()=>undefined,report:()=>undefined,...overrides});

@@ -304,14 +304,14 @@ test("a lane that fell behind the (compacted) generation log is cloned whole in 
  for(const index of [0,1,2]){write(root,"🧰️framework/a/x.ts",`export const x=${index+20};\n`);event(options.store,Date.now(),"🧰️framework/a/x.ts");await snapshotAcquireV1({root,lane:"lane-b",mode:"root",base:options.base!,build:true},options,short);}
  const paths=snapshotBasePathsV1(options.base!,short);
  expect(readFileSync(paths.changelog,"utf8").trim().split("\n").length).toBe(2);
- const progress:Array<[string,number]>=[],cloning=(lane:string,files:number)=>{progress.push([lane,files]);};
+ const progress:Array<[string,number,string]>=[],cloning=(lane:string,files:number,reason:string)=>{progress.push([lane,files,reason]);};
  const behind=await snapshotRefreshLaneV1({base:options.base!,lane:"lane-a",generation:4},{...options,liveRoot:root,cloning},short);
  expect(behind.whole).toBe(true);expect(read(one.snapshotRoot,"🧰️framework/a/x.ts")).toBe("export const x=22;\n");
- expect(progress).toEqual([["lane-a",one.files]]);
+ expect(progress).toEqual([["lane-a",one.files,"history-expired"]]);
  write(root,"🧰️framework/a/y.ts","export const y=44;\n");
  await snapshotAcquireV1({root,lane:"lane-b",mode:"root",base:options.base!,build:true},{...options,fresh:true},short);
  const step=await snapshotRefreshLaneV1({base:options.base!,lane:"lane-a",generation:5},{...options,liveRoot:root,cloning},short);
- expect(progress).toEqual([["lane-a",one.files]]);
+ expect(progress).toEqual([["lane-a",one.files,"history-expired"]]);
  expect([step.whole,step.copied]).toEqual([false,1]);expect(read(one.snapshotRoot,"🧰️framework/a/y.ts")).toBe("export const y=44;\n");
 }));
 
@@ -382,12 +382,12 @@ test("journal-backed default and explicit digest commands give graph planning th
   const mode=snapshotDueV1(operation,environment);
   expect(mode,row.lane).toBe("digest");
   const outcome=await snapshotRunV1({root,cwd:root,operation,mode:mode!,entry:join(root,"repo.mjs"),arguments:[],environment,lane:row.lane},{...options,notice:line=>{notices.push(line);}});
-  if(outcome.kind!=="inline"||!outcome.finish||!outcome.receipt)throw Error("Digest command must retain its admitted source lane");
+  if(outcome.kind!=="inline"||!outcome.finish||!outcome.receipt)throw Error("Digest command must retain its admitted source lane: "+notices.join("; "));
   const receipt=outcome.receipt,lock=join(options.base!,row.lane+".lock");
   try{
    expect(receipt.snapshotRoot).toBe(join(options.base!,row.lane));
    expect(receipt.copied).toBeGreaterThan(0);
-   expect(notices).toContain(language==="en"?`Cloning ${receipt.files} source snapshot entries into lane ${row.lane}.`:`Klone ${receipt.files} Einträge der Quelltext-Momentaufnahme in Lane ${row.lane}.`);
+   expect(notices).toContain(language==="en"?`Cloning ${receipt.files} source snapshot entries into lane ${row.lane}: lane pin missing or invalid.`:`Klone ${receipt.files} Einträge der Quelltext-Momentaufnahme in Lane ${row.lane}: Lane-Markierung fehlt oder ist ungültig.`);
    expect(receipt.digest).toBe(oracle(receipt.snapshotRoot,all));
    expect(existsSync(lock)).toBe(true);
    expect(await snapshotPlanRootsV1(environment,root)).toEqual({root,snapshot:{root:receipt.snapshotRoot,digest:receipt.digest}});

@@ -29,10 +29,14 @@ for profile, namespace in profiles.items():
     cell.clear()
     cell.attrib.update(r="E1", t="inlineStr")
     ET.SubElement(ET.SubElement(cell, f"{{{namespace}}}is"), f"{{{namespace}}}t").text = value
+    styled = ET.fromstring(parts[worksheet])
+    unrelated = next(candidate for candidate in styled.iter(f"{{{namespace}}}c") if candidate.get("r") != "E1")
+    unrelated.set("s", "1")
     cases = (
         ("restored", {}, None),
         ("inline", {worksheet: ET.tostring(original)}, "undo changed the physical shared-string cell"),
         ("changed-table", {strings: parts[strings] + b"\n"}, "undo changed the shared-string table"),
+        ("unrelated-style", {worksheet: ET.tostring(styled)}, "undo changed an unrelated physical worksheet cell"),
     )
     with tempfile.TemporaryDirectory(prefix=f"shared-undo-{profile}-", dir=generated) as output:
         for name, changes, refusal in cases:

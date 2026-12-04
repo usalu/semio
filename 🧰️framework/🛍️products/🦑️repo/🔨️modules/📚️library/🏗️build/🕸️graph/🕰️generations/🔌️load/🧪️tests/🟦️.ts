@@ -134,7 +134,11 @@ test("progress counters are the shared graph phases and a cancelled load leaves 
  const dir=scratch();
  try{
   await seed(dir,ringFiles(4));const mock=createMockHost(dir);(await loadGenerationGraphV1(mock.host)).graph;
-  expect(mock.published.every(resource=>/^build:graph-phase:(facts|fragments|assembly|patching|packing|publishing):\d+:\d+(?::.*)?$/u.test(resource))).toBe(true);
+  expect(mock.published.every(resource=>/^build:graph-phase:(facts|shaping|fragments|assembly|patching|packing|publishing):\d+:\d+(?::.*)?$/u.test(resource))).toBe(true);
+  for(const phase of ["shaping","patching","packing","publishing"]) {
+   const start=mock.published.indexOf(`build:graph-phase:${phase}:0:1`),end=mock.published.indexOf(`build:graph-phase:${phase}:1:1`);
+   expect(start>=0 && end>start,phase).toBe(true);
+  }
   expect(mock.published).toContain("build:graph-phase:fragments:4:4");
   expect(mock.published.some(resource=>resource.startsWith("build:graph-phase:assembly:"))).toBe(true);
   await applyOps(dir,[{op:"write",path:"pkg/p1/src/index.ts",content:"export const v=5;\n"}]);
@@ -655,6 +659,18 @@ test("running owners and the admission decision pass through the generation prog
  expect(published.some(resource=>resource.includes("late"))).toBe(false);
  const withRunning=events.find(event=>event.running!==undefined);
  expect(withRunning).toEqual({phase:"owners",done:0,total:4,running:[{name:"@semio-tech/framework-rs",seconds:12,kind:"language:cargo",rows:34}],decision:{key:"learning",used:256,budget:1386,kind:"language:cargo"}});
+});
+
+test("finalization phase boundaries are visible without waiting for the progress throttle",async()=>{
+ const{createGenerationProgressV1,onGenerationProgressV1}=await import("../🟨️.mjs"),{createGraphPhaseClockV1}=await import("../../../⏱️phases/🟨️.mjs"),fixture=await import("./📊️finalization.json",{with:{type:"json"}});
+ const db=new Database(":memory:"),events:{phase:string;done:number;total:number}[]=[],stop=onGenerationProgressV1(event=>events.push(event)),progress=createGenerationProgressV1(createGraphPhaseClockV1({minimumMilliseconds:0}) as never);
+ try{
+  db.exec("create table boundary(position integer primary key, phase text, done integer, total integer)");
+  const insert=db.query("insert into boundary values (?, ?, ?, ?)");
+  for(const [index,row] of fixture.default.expected.entries())insert.run(index,row.phase,row.done,row.total);
+  for(const row of fixture.default.events)await progress(row);
+  expect(events).toEqual(db.query<{phase:string;done:number;total:number},[]>("select phase, done, total from boundary order by position").all());
+ }finally{stop();db.close();}
 });
 
 test("a phase report that falls behind an interleaved one is dropped and never ends the load",async()=>{

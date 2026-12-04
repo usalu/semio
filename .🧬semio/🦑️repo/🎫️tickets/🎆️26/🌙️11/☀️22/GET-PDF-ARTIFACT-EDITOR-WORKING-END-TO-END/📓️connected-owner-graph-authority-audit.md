@@ -1,0 +1,7 @@
+# Connected Owner Graph Authority Audit
+
+`repo service host status` reported current graph service PID 21662 and a second older service PID 44889 holding one plan. `repo leases status` identified child PID 89569 holding the exclusive graph-state scope, reporting inference 363/627 and progressing, and a live graph-plan reservation attributed to PID 44889. This is a genuine active prior service/plan at the sample, not proof of an orphan. No process or lease was changed.
+
+`os-hub` project root is `🌎️hub/📦️packages/🦀️rust`. A read-only direct preflight from that exact physical cwd using `SEMIO_BUILD_MODE=release repo ../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/connected-pdf-owner.ts check-authority` failed immediately with `Original parent Script process invocation required`; no Cargo, artifact publication or connected host ran. A cwd and build-mode environment do not supply the issued original invocation.
+
+The established `repo --tool=semio exec --projects=os-hub -- repo .../connected-pdf-owner.ts run` route is graph-dependent: `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🟦️.ts:122–146` selects the project from `BuildGraphV1`, constructs its uncached `repo-exec` task and sets graph-declared cwd. The owner checks actual release caller capability and invokes repository artifact publishers under issued controls. A graph-free route with equivalent authority and publication was not established; preserve the managed task rather than forging an envelope or bypassing custody.

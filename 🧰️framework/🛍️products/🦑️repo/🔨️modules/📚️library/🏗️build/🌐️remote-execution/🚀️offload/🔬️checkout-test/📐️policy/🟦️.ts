@@ -9,6 +9,12 @@ import {remoteExecutionNeedMegabytesV1,REMOTE_EXECUTION_NEED_POLICY_V1,type Remo
  * @see ../🧬️schema/🔣️.json */
 export const CHECKOUT_TEST_POLICY_V1=schema.policy;
 
+/** 🎫️ Whether the action requests the checkout execution protocol. */
+export function checkoutTestCapabilityRequestedV1(properties:readonly RemoteExecutionPropertyV1[]):boolean{
+ const {format,formatValue}=CHECKOUT_TEST_POLICY_V1.property;
+ return properties.some(row=>row.name===format&&row.value===formatValue);
+}
+
 /** 🎚️ Whether a test file may leave this machine: `auto` (only while the host is under pressure), `never` or `always` (whenever an idle machine exists). */
 export type CheckoutTestModeV1="auto"|"never"|"always";
 
@@ -121,6 +127,23 @@ export function checkoutTestCoversV1(need:CheckoutTestCutV1,have:CheckoutTestCut
 /** 🌊️ One piece of the live output of a remote test file, written by the worker as an action cache entry under `checkoutTestChunkKeyV1` and read by the requester while the file runs: the nonce of the request, the position (`index`, and `offset` the bytes of output before this piece), the origin that ran the file, the bytes as base64 and whether it is the last piece.
  * @see ../🧬️schema/🔣️.json */
 export type CheckoutTestChunkV1=Readonly<{version:1;nonce:string;index:number;offset:number;origin:string;data:string;last:boolean}>;
+
+const LOG_UPLOAD_REFUSAL_V1=schema.definitions.LogUploadRefusal.const;
+
+/** 🧾️ Describes a refused diagnostic upload in the execution result when the authoritative verdict was published. */
+export function checkoutTestLogRefusalEntryV1(status:number|undefined):Readonly<{type_url:string;value:Uint8Array}>|undefined{
+ if(status===undefined||!LOG_UPLOAD_REFUSAL_V1.statuses.includes(status))return undefined;
+ return {type_url:LOG_UPLOAD_REFUSAL_V1.typeUrl,value:new TextEncoder().encode(String(status))};
+}
+
+/** 📬️ Renders the diagnostic upload refusal carried in a completed execution's metadata. */
+export function checkoutTestLogNoticeV1(metadata:unknown,language:"en"|"de"):string{
+ const entries=(metadata as {auxiliary_metadata?:readonly {type_url:string;value:Uint8Array}[]}|undefined)?.auxiliary_metadata;
+ const entry=entries?.find(row=>row.type_url===LOG_UPLOAD_REFUSAL_V1.typeUrl);
+ if(entry===undefined)return "";
+ const encoded=new TextDecoder().decode(entry.value),status=LOG_UPLOAD_REFUSAL_V1.statuses.find(value=>String(value)===encoded);
+ return status===undefined?"":checkoutTestTextV1(language,"detail.log-upload-refused",{status})+"\n";
+}
 
 /** ⏱️ How long one file took, in wall seconds, and when it was measured (epoch milliseconds). */
 export type CheckoutTestTimingV1=Readonly<{seconds:number;at:number}>;

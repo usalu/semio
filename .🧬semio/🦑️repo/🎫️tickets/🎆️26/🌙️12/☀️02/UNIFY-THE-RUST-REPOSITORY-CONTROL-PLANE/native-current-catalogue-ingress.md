@@ -1,0 +1,38 @@
+# Native Current Catalogue Ingress
+
+The public Rust frontend serves eligible whole current `repo show projects` and `repo show targets` requests through the same registered command and run record as the script route. It selects Nx or Semio from the ordinary public arguments, reads existing local Store, budget and boot-recovery witnesses, acquires the normal Graph custody leases, verifies the physical source and owner registry, then assembles and renders the authenticated generation. Native aggregate preflight checks the actual workspace manifest, both process suites, both authored schemas, and the canonical argv, working directory, target graph and UTF-16 ordering. Graph implementation and conformance bytes remain bound to the exact source capture. On the measured positive route the executable selected the warm runtime but did not start Bun. Noneligible modes continue through the existing guarded owner, including `--file`, fresh policy, pinned/scoped queries, unsupported physical storage, unsettled boot or stale authority. The ordinary Original also has a bounded Rust workspace-preflight worker when the candidate advertises the capability; an unproven worker result invokes the established script preflight.
+
+## Public CLI and MCP
+
+The private proof used frozen Apple Silicon debug executable SHA-256 `c558e9ef004a95f6dadcc9a6e1a14b3367b8efa3ece6f81000f05b4b4aa1ee63` and the real staged authorizer, registered entry, local Graph generation and seven published partition receipts. The held three-project fixture ran 121 assertions. English and German JSON/text matched byte for byte. It also checked the actual withheld warnings and terminal Run record, stale aggregate rejection with zero stdout, recovery after restoring the admitted bytes, and exact file output via its established writer. The independent MCP SDK 1.32.1 called `show_projects` through ordinary stdio, received `p0`, `p1`, and `p2` plus the expected withheld notice, and observed the direct Rust ingress marker in 1.606 seconds. No mock Graph or suppressed custody step was involved. [Public replay](🗑️generated/physical-graph-direct-current-show-mcp-final.log)
+
+| Paired CLI case | Rust front door | Script Original with Rust projection |
+| --- | ---: | ---: |
+| English projects JSON, Semio | 1,582 ms | 1,953 ms |
+| German targets JSON, Semio | 1,760 ms | 2,255 ms |
+| German default projects text, Semio | 1,841 ms | 2,158 ms |
+| English targets text, Nx | 1,720 ms | 1,889 ms |
+
+Across eight pairs in two passes before the final declaration repair, the medians were 1,651 ms and 1,887 ms, about 12.5% lower for native ingress. Observed ranges were 1,485–2,715 ms and 1,725–2,255 ms. One native sample was slower. These timings measure the proof fixture and debug build against the incumbent Rust-assisted Original. A whole-checkout or optimized production speedup has not been measured. [First pass](🗑️generated/physical-graph-direct-current-show-mcp.log) · [Second pass](🗑️generated/physical-graph-direct-current-show-mcp-cancel.log)
+
+With the actual Graph image resource held exclusively, the positive public path registered a shared queue ticket. SIGINT exited 130 in 7.1 ms in the final run, emitted no stdout or served marker, removed its own ticket, and settled the same owned Run. The untargeted holder remained active until the fixture released it. Boot-ledger tests separately require the actual committed current boot and reject torn/stale states. [Public cancellation](🗑️generated/physical-graph-direct-current-show-mcp-final.log) · [Boot rules](🗑️generated/buildhelp-boot.log)
+
+## Stage MCP operations
+
+The authored headless Stage operations were present in the public build catalogue and absent from the MCP classification. The native MCP build surface now lists `stage_test` and `stage_typecheck` and invokes each through the existing guarded repo command. Both require a stage directory, accept a bounded optional array of literal file operands, and request JSON from the existing owner. The neutral corpus checks literal `--` tail handling, derived files when omitted, rejection of option-shaped directories, required stage, nonempty provided file list, and rejection of arbitrary environment overrides. The real SDK discovered both closed schemas, then each normal subprocess returned its localized missing-stage refusal and exit 2. The independent Stage owner suite passed eight tests and 64 assertions covering Python/crypto overlay identity, physical mirrors and cancellation, and staged test/typecheck progression without applying into live source. [Invocation corpus](🗑️generated/buildhelp-mcp-stage-invocations.log) · [Stage owner](🗑️generated/physical-graph-stage-run.log)
+
+## Shared source reconciliation
+
+The live replica contained a generation loader missing native hooks, a stale snapshot child import, a stale physical-source declaration, graph projection functions missing the authorized streaming and Original settled-read parameters, and a missing owner-registry diagnostic schema import. The repair reconciled those specific interfaces against the verified previous source while preserving the live implementation's independent owner limit, progress, and mounted snapshot changes. The strict TypeScript scope passed 3,353 authored files. [TypeScript replay](🗑️generated/routes/current-show-typecheck-final.log)
+
+The same audit found Cargo sizing tests and compiler admission expected admitted package/target/variant classes while the live capacity owner had reverted to two anonymous weights. Source and schema again use the four measured peak classes for unknown graphs and actual compiler targets for admitted graphs, including duplicate variants. The newer Cargo global-flag and lock-only parser remains intact. Ajv, the independent Python model, the native POSIX shim and a Windows command-line oracle concurred. The combined suite passed 33 tests and 54,529 assertions, with actual `cmd.exe` execution skipped on the macOS host. [Capacity and Cargo tests](🗑️generated/physical-graph-cargo-capacity.log)
+
+[Production material roster](native-current-catalogue-ingress-materials.txt)
+
+## Compiler source bounds
+
+The refreshed root lock produces complete offline unit metadata for `x86_64-pc-windows-msvc` and `aarch64-unknown-linux-musl`. Selected physical audit using target-family configuration finds 18 files, 165,545 bytes and 1,282 active lines in GraphReader on both targets. Store uses 21 files/249,679 bytes/1,670 lines for MSVC and 20/248,423/1,641 for Linux. Both fit the existing 32-file, 262,144-byte, 4,000-line boundary. The MCP build-script consumes 260,802 of 262,144 available bytes. The separately measured deterministic MCP `build-patterns.rs` contributes 41,682 bytes and 15 lines under the higher library-specific limit. This was a targeted source audit; the final release's strict generated inventory and target runtime tests remain separate. [MSVC envelope](🗑️generated/current-catalogue-msvc-selected-envelope.json) · [Linux envelope](🗑️generated/current-catalogue-linux-selected-envelope.json)
+
+## Catalogue report publication and runtime discovery
+
+The public Rust gate now selects eligible current catalogues before locating the script runtime. Unix report requests choose JSON presentation through the same parser and publish through the Diagnostics owner. The genuine public fixture verified exact report paths and contents against the retained route, no runtime discovery on the direct route, fresh run records, bilingual output, actual MCP, lease contention, interruption and recovery. The integrated fixture passed 127 assertions. The native file writer still requires Unix custody. [Public replay](🗑️generated/physical-graph-catalogue-file-full.log)

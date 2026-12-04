@@ -197,25 +197,29 @@ export async function remoteExecutionStatusV1(args:readonly string[],context:Rem
  const token=optional(environment,cachePolicy.server.tokenEnvironment.write)??optional(environment,cachePolicy.server.tokenEnvironment.read)??optional(environment,cachePolicy.defaults.tokenEnvironment),workerToken=optional(environment,names.workerToken);
  await context.progress("remote-execution:probe");
  const contract=endpoint===undefined?null:{endpoint,platform:optional(environment,names.platform)??remoteExecutionPlatformIdV1(),instance:optional(environment,names.instance)??policy.server.defaultInstance,properties:remoteExecutionPropertiesV1(optional(environment,names.properties)),jobs:Number(optional(environment,names.jobs)??128)};
- let grpc=null;
- if(endpoint!==undefined&&/^(grpcs?|https?):\/\//u.test(endpoint)){
+ const probes=new AbortController(),signal=AbortSignal.any([context.signal,probes.signal]);
+ const capabilities=async()=>{
+  if(endpoint===undefined||!/^(grpcs?|https?):\/\//u.test(endpoint))return null;
   const started=performance.now(),client=connectGrpcV1(endpoint,{sign:(method,content)=>token?{}:fleetHeadersV1(context.root,"submit","execution","POST",`http://x/${method}`,content)});
   try{
-   const caps=await client.unary("build.bazel.remote.execution.v2.Capabilities/GetCapabilities",{},{metadata:token?{authorization:`Bearer ${token}`}:{},timeoutMilliseconds:5000,signal:context.signal});
+   const caps=await client.unary("build.bazel.remote.execution.v2.Capabilities/GetCapabilities",{},{metadata:token?{authorization:`Bearer ${token}`}:{},timeoutMilliseconds:5000,signal});
    const version=(row:{major:number;minor:number}|undefined)=>row?`${row.major}.${row.minor}`:"";
-   grpc={capabilities:true,execution:caps.execution_capabilities?.exec_enabled===true,apiVersions:[version(caps.low_api_version),version(caps.high_api_version)].filter(Boolean),digestFunctions:((caps.cache_capabilities?.digest_functions??[]) as number[]).map(value=>value===1?"SHA256":String(value)),probe:{reachable:true,milliseconds:Math.round(performance.now()-started),detail:""}};
+   return {capabilities:true,execution:caps.execution_capabilities?.exec_enabled===true,apiVersions:[version(caps.low_api_version),version(caps.high_api_version)].filter(Boolean),digestFunctions:((caps.cache_capabilities?.digest_functions??[]) as number[]).map(value=>value===1?"SHA256":String(value)),probe:{reachable:true,milliseconds:Math.round(performance.now()-started),detail:""}};
   }catch(error){
-   if(context.signal.aborted)throw error;
-   grpc={capabilities:false,execution:false,apiVersions:[],digestFunctions:[],probe:{reachable:false,milliseconds:Math.round(performance.now()-started),detail:(error as Error).message.slice(0,300)}};
+   if(signal.aborted)throw error;
+   return {capabilities:false,execution:false,apiVersions:[],digestFunctions:[],probe:{reachable:false,milliseconds:Math.round(performance.now()-started),detail:(error as Error).message.slice(0,300)}};
   }finally{client.close();}
- }
- let server=null;
- if(scheduler!==null){
+ };
+ const schedulerStatus=async()=>{
+  if(scheduler===null)return null;
   try{
-   const response=await remoteCacheFetchV1({...environment,SEMIO_WORKSPACE_ROOT:context.root},{root:context.root,audience:"execution",roleOf:()=>"submit"})(scheduler.replace(/\/+$/u,"")+"/status",{signal:AbortSignal.any([context.signal,AbortSignal.timeout(5000)]),headers:workerToken?{authorization:`Bearer ${workerToken}`}:token?{authorization:`Bearer ${token}`}:{}});
-   if(response.ok){server=await response.json();requireRemoteExecutionShapeV1("ServerStatus",server,"Closed remote execution server status required");}else await response.body?.cancel();
-  }catch(error){if(context.signal.aborted)throw error;server=null;}
- }
+   const response=await remoteCacheFetchV1({...environment,SEMIO_WORKSPACE_ROOT:context.root},{root:context.root,audience:"execution",roleOf:()=>"submit"})(scheduler.replace(/\/+$/u,"")+"/status",{signal:AbortSignal.any([signal,AbortSignal.timeout(5000)]),headers:workerToken?{authorization:`Bearer ${workerToken}`}:token?{authorization:`Bearer ${token}`}:{}});
+   if(response.ok){const server=await response.json();requireRemoteExecutionShapeV1("ServerStatus",server,"Closed remote execution server status required");return server;}
+   await response.body?.cancel();
+  }catch(error){if(signal.aborted)throw error;}
+  return null;
+ };
+ const [grpc,server]=await Promise.all([capabilities(),schedulerStatus()]).finally(()=>probes.abort());
  const status={version:1,configured:endpoint!==undefined,contract,scheduler,grpc,server,token:token===undefined&&workerToken===undefined?null:{environment:names.workerToken,present:workerToken!==undefined},resolution:found===undefined?null:{endpointFrom:found.endpointFrom,schedulerFrom,factsGeneration:found.factsGeneration}};
  requireRemoteExecutionShapeV1("Status",status,"Closed remote execution status required");
  return status;

@@ -126,6 +126,24 @@ fn anchored_byte_observation_verifies_extent_revision_and_cancellation() {
 
 #[cfg(unix)]
 #[test]
+fn anchored_file_observation_refuses_chmod_during_the_byte_visit() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = root("observation-mode");
+    let source = root.join("tool");
+    fs::write(&source, b"unchanged").unwrap();
+    fs::set_permissions(&source, fs::Permissions::from_mode(0o644)).unwrap();
+    let workspace = Workspace::new(&root).unwrap();
+    let failure = workspace.observe_file_bytes("tool", 1024, &|| false, &mut |_| {
+        fs::set_permissions(&source, fs::Permissions::from_mode(0o645)).unwrap();
+    }).unwrap_err();
+    assert_eq!(failure.kind, ErrorKind::Conflict);
+    let facts = workspace.observe_file_bytes("tool", 1024, &|| false, &mut |_| {}).unwrap();
+    assert_eq!(facts.native_mode() & 0o111, 1);
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
 fn nested_reads_stay_anchored_and_refuse_link_components() {
     use std::os::unix::fs::symlink;
     let case: Value = serde_json::from_str(include_str!("physical-read.json")).unwrap();
@@ -145,4 +163,30 @@ fn nested_reads_stay_anchored_and_refuse_link_components() {
         assert!(!read);
     }
     fs::remove_dir_all(root).unwrap();
+}
+
+#[cfg(any(windows,unix))]
+#[test]
+fn owned_retirement_compares_the_original_before_removing_the_leaf() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("../🧫️fixtures/owned-retirement.json")).unwrap();
+    for row in rows {
+        let root = root("retirement");
+        let name = "publication";
+        let path = root.join(name);
+        let case = row["case"].as_str().unwrap();
+        if case == "directory" { fs::create_dir(&path).unwrap(); }
+        else { fs::write(&path, b"publication").unwrap(); }
+        if case == "linked" { fs::hard_link(&path, root.join("alias")).unwrap(); }
+        let workspace = Workspace::new(&root).unwrap();
+        let original = workspace.entry_facts(name, &|| false).unwrap().unwrap();
+        if case == "replaced" {
+            fs::rename(&path, root.join("previous")).unwrap();
+            fs::write(&path, b"publication").unwrap();
+        }
+        let removed = row["removed"].as_bool().unwrap();
+        assert_eq!(workspace.retire_owned_file(name, &original).is_ok(), removed, "{case}");
+        assert_eq!(path.exists(), !removed, "{case}");
+        drop(workspace);
+        fs::remove_dir_all(root).unwrap();
+    }
 }

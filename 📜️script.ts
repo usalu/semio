@@ -71,13 +71,13 @@ if (import.meta.main) {
     if (!(await dispatchPolicyArgv(args, import.meta.url))) {
       const {rootCommandFreshCapabilitiesV1,rootCommandRetriesFreshBuildV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
       const { withRootCommandCapacityV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
-      const { residentServerV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts");
+      const { residentServerV1, residentBuildReservationV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts");
       const outcome = await runRootCommandWithRestartV1(() => withRootCommandCapacityV1("root:" + args.slice(0, 3).join(" "), (capacityEnvironment,capacityPending) => runWorkspaceScriptMain(router,{argv:args,capacityEnvironment,capacityPending,freshCapabilities:()=>rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,{...process.env,...capacityEnvironment}),retryFreshBuild:rootCommandRetriesFreshBuildV1(args),
         withReceivedInvocation: async (invocation, dispatch) => {
           if (!sourceCutOptionV1(args.at(-1))) return dispatch();
           const {withRootReceivedPlaygroundV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts");
           return withRootReceivedPlaygroundV1(WORKSPACE_ROOT, args, invocation, dispatch);
-        }}), { background: residentServerV1(args) }));
+        }}), { background: residentServerV1(args), retainReservation: residentBuildReservationV1(args) }));
       if (outcome.status !== "completed") process.exitCode = outcome.code;
     }
   }

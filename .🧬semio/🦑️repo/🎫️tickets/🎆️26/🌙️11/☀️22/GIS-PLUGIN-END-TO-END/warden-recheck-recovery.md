@@ -1,0 +1,9 @@
+# Warden Recheck Recovery
+
+The recorded Hub run retried its first compiler Warden cancellation. On attempt two, a plan recheck's owned Cargo planning child received SIGTERM from the Warden and surfaced `OwnedCommandFailure`, which the existing bounded retry did not recognize.
+
+The planning capture now observes the actual spawned PID and the Warden's own process-start identity, and translates a matching post-spawn cancellation only for SIGTERM while the original control remains live. The typed failure leaves the issued resource operation as a result and is thrown after that operation settles. The existing artifact retry rechecks the plan again before a fresh capture and retains its attempt and calm-wait bounds. Failed identity observation, other signals, unrelated or stale records, and cancellation do not authorize a retry.
+
+The POSIX Warden start identity uses the platform process table's second-resolution start time; same-second PID reuse is an attribution limit. A child that exits before observation stays an ordinary failure. The initial planning capture precedes the artifact retry and therefore still propagates a typed Warden failure. A front-door retry needs to release and reacquire its enclosing capacity admission and rebuild source and resolver custody, and must share one attempt budget with the inner retry; wrapping the current nested retry blindly would multiply its limits and retain admission while waiting.
+
+The schema-backed JSON cases compare the production matcher against an independent Ajv predicate. The focused `warden-retry.test.ts` suite passed three tests and 37 assertions through `repo tools exec --light bun -- test`; the existing `🕸️units/📥️capture/🧪️tests/🟦️.ts` suite passed five tests and 35 assertions. These tests do not simulate a real Warden kill of a live planning child.

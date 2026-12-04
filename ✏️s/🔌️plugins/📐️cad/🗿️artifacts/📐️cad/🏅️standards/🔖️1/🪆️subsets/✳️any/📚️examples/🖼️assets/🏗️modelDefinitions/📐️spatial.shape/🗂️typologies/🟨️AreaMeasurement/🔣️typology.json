@@ -1,0 +1,16 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.measure.area",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Area Measurement", "de": "Flächenmessung" },
+    "reuse": { "en": "Area Measurement", "de": "Flächenmessung" }
+  },
+  "description": {
+    "native": { "en": "Measured area of a face, produced by measure.area.", "de": "Gemessene Fläche eines Flächenelements, erzeugt von measure.area." },
+    "reuse": { "en": "Measured area of a face, produced by measure.area.", "de": "Gemessene Fläche eines Flächenelements, erzeugt von measure.area." }
+  },
+  "actions": ["measure.faceArea"],
+  "interactions": ["measure.area"],
+  "primitiveKinds": ["anchor"]
+}

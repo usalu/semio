@@ -202,7 +202,7 @@ export function readProjectInputPrecisionV1() {
 /** 🎯️ The input precision rules and the engine host of one graph construction. */
 function precisionContextV1(workspaceRoot, facts, scripts) {
   const document = readProjectInputPrecisionV1(), known = precisionContexts.get(scripts);
-  if (known?.document === document) return known;
+  if (known !== undefined && known.document === document) return known;
   const local = (path) => join(workspaceRoot, path), cargo = { cache: new Map(), closures: new Map() };
   let compiler, kinds, manifests;
   const host = {

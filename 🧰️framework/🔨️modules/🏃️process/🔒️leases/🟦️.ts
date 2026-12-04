@@ -20,7 +20,7 @@ import {checkResourceLeaseControl,isSystemLeaseLinkV1,requireMaterializedPathV1,
 export {checkResourceLeaseControl,watchResourceLeaseControlDeadlineV1,fenceMaterializedPathsV1,requireMaterializedPathV1,type LeaseWait,type ResourceAccess,type ResourceLeaseControl} from "./🎛️control/🟦️.ts";
 import { waitingDelayV1 as delay } from "../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import queueSchema from "./🧬️schema/📜️ticket.json" with { type: "json" };
-import {queueMayProceedV1,writerPreferenceForResourceV1,type QueueTicketV1} from "./⚖️fairness/🟦️.ts";
+import {compareQueueTicketNamesV1,queueMayProceedV1,writerPreferenceForResourceV1,type QueueTicketV1} from "./⚖️fairness/🟦️.ts";
 import {currentLeasePriorityV1,leaseRealArrivalV1,leaseTicketArrivalV1,type LeasePriorityV1} from "./📈️standing/🟦️.ts";
 export {currentLeasePriorityV1,leasePriorityClassV1,leaseOvertakeWindowV1,leaseRealArrivalV1,leaseTicketArrivalV1,type LeasePriorityV1} from "./📈️standing/🟦️.ts";
 import {ensureLeaseYieldWatcherV1,observeLeaseHolderV1,type LeaseHolderNoticeV1} from "./📈️standing/🤝️yield/🟦️.ts";
@@ -200,7 +200,7 @@ export function requireAcceptedPhysicalCleanupWriterProofV1(proof:ResourceLeaseW
 export function requireResourceLeaseCustodyV1(lease:ResourceLease,directory:string,resource:string,control:ResourceLeaseControl):void{checkResourceLeaseControl(control);const issued=originalLeases.get(lease);if(issued?.phase!=="held"||issued.path!==resourceLeasePathV1(directory,resource)||issued.signal!==control.signal||issued.mode!=="exclusive"||lease.mode!==issued.mode||lease.resource!==resource)throw Error("Original live catalog writer custody required");}
 
 type LeaseDatabase = ResourceLeaseDatabaseV1;
-const APPLICATION_ID = 0x534d4c53;
+const APPLICATION_ID = retirementSchema.properties.applicationId.const;
 
 /** 🗜️ Gives system SQLite a closed page limit before its first bootstrap write. */
 export function resourceLeaseMaximumPagesV1(maximumDatabaseBytes:number):number{if(boundedContract.validate({version:1,maximumDatabaseBytes}).length||maximumDatabaseBytes%4096!==0)throw Error("Closed bootstrap SQLite capacity required");return maximumDatabaseBytes/4096;}
@@ -268,7 +268,7 @@ function initialize(database: LeaseDatabase, resource: string): void {
     if (current !== APPLICATION_ID) {
       if (current !== 0) throw new Error("Foreign resource lease database");
       if (database.read("SELECT count(*) AS count FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")?.count !== 0) throw new Error("Unowned resource lease database");
-      database.exec(`CREATE TABLE semio_resource_lease (id INTEGER PRIMARY KEY CHECK (id = 1), version INTEGER NOT NULL CHECK (version = 1), resource TEXT NOT NULL); PRAGMA application_id = ${APPLICATION_ID}`);
+      database.exec(`${retirementSchema.properties.tableSql.const}; PRAGMA application_id = ${APPLICATION_ID}`);
       database.read("INSERT INTO semio_resource_lease VALUES (1, 1, ?) RETURNING resource", resource);
       if(resource===retentionSchema.properties.resource.const)initializeResourceLeaseContinuationV1(database);
     }
@@ -763,7 +763,7 @@ async function awaitQueuedTurn(options:QueuedLeaseOptions,started:number,queue:s
   try {
     for (;;) {
       if (remaining(options, started) <= 0 && options.timeoutMs !== 0) throw leaseTimeoutErrorV1(options,started);
-      const rows=(await retryInterruptedFilesystemRead(options.signal,()=>readdirSync(queue),options.control)).map(name=>{const request=queueTicketRequest(name);return{name,arrivedAtMs:request.arrivedAtMs,pid:request.pid};}).sort((left,right)=>left.arrivedAtMs-right.arrivedAtMs||left.name.localeCompare(right.name,"en")),names=rows.map(row=>row.name),own=names.indexOf(ticket),known=new Map<number,boolean>();
+      const rows=(await retryInterruptedFilesystemRead(options.signal,()=>readdirSync(queue),options.control)).map(name=>{const request=queueTicketRequest(name);return{name,arrivedAtMs:request.arrivedAtMs,pid:request.pid};}).sort((left,right)=>compareQueueTicketNamesV1(left.name,right.name)),names=rows.map(row=>row.name),own=names.indexOf(ticket),known=new Map<number,boolean>();
       let live=own<0?[...names]:names.slice(0,own);
       {
         const pids=new Map(rows.map(row=>[row.name,row.pid])),at=Date.now(),due=live.filter(name=>{const last=swept.get(name);return last===undefined||at-last>=waitPolicy.sweepIntervalMilliseconds;}).reverse(),gone=due.filter(name=>ticketPidGoneV1(pids.get(name)!,known)),goneSet=new Set(gone),slice=await reapQueueTickets(options,queue,[...gone,...due.filter(name=>!goneSet.has(name)).slice(0,1)],pendingOptions);

@@ -74,7 +74,7 @@ mod tests{
  /// 🧪️ One turn of the production lifecycle: a fresh donor, settle the returned owner, lend, and hand the owner back at the end.
  fn production_turn(caller:&mut OriginalJobFixtureCaller,slot:&mut OriginalActorReturnSlot<Big>,business:RetainedCloneGrant,epoch:u64,donors:&mut Vec<Box<Option<Big>>>)->Option<Box<Option<Big>>>{
   donors.push(Box::new(None));let mut acquired=false;let donor=donors.last_mut().unwrap();
-  caller.refreshed_turn(business,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally();if !slot.settle_step(cx)?{return Ok(())}slot.lend_step(donor,&mut acquired,cx)?;Ok(())}).unwrap();
+  caller.refreshed_turn(business,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally()?;if !slot.settle_step(cx)?{return Ok(())}slot.lend_step(donor,&mut acquired,cx)?;Ok(())}).unwrap();
 if acquired{donors.pop()}else{None}
  }
  #[test]

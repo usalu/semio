@@ -27,3 +27,5 @@ The managed plan revalidated current publication f3ecce: 166,320,039 bytes, pack
 ## Exact b8816d9a Prototype Cache Check
 
 The managed planner accepted the 166,970,956-byte component, its receipt, the current authored semantic descriptor, and the Draw guest scenarios. Package BLAKE3 is `cf4b75f6cee548bae5c2e2c15b172e9619c7de191cb085ceb69c558b64244e8f`. Neither the pooling nor the on-demand engine namespace had an exact compiled entry. Cold compile estimate is 7,900 MiB, and the managed host reservation is 8,412 MiB. No native role run was started by the planner.
+
+The authored Draw prototype lane is already a lean component profile (size optimization, strip symbols, no thin LTO). The separate release profile uses size optimization with thin LTO for Draw. A release build could change cold demand, but the result is a different component generation and cannot validate the exact current prototype used by the strict dev entry. No runtime gate was altered.

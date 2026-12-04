@@ -1,3 +1,4 @@
+import {renderBuildTaskTemplateV1} from "../../../📤️arguments/🧩️interpolation/🟦️.ts";
 import {spawn} from "node:child_process";
 import {resolve} from "node:path";
 import {issueStoreReceiptV1,settleStoreReceiptV1} from "../../../🧾️store-receipt/🟨️.mjs";
@@ -22,12 +23,7 @@ export async function withSemioTaskStoreReceiptV1<T extends SemioExecutionV1>(wo
 
 /** 🔡️ Fills `{workspaceRoot}`, `{projectRoot}`, `{projectName}` and `{options.*}` into a command line. */
 export function semioInterpolateV1(value:string,workspace:string,task:Pick<BuildTaskV1,"project"|"root"|"definition"|"id">):string{
- return value.replaceAll("{workspaceRoot}",workspace).replaceAll("{projectRoot}",resolve(workspace,task.root)).replaceAll("{projectName}",task.project).replace(/\{options\.([^}]+)\}/gu,(_match,key:string)=>{
-  let option:unknown=task.definition.execution;
-  for(const part of key.split("."))option=option&&typeof option==="object"?(option as Record<string,unknown>)[part]:undefined;
-  if(typeof option!=="string"&&typeof option!=="number"&&typeof option!=="boolean")throw Error(`Build task requires option ${key}: ${task.id}`);
-  return String(option);
- });
+ return renderBuildTaskTemplateV1(value,workspace,task,key=>{throw Error(`Build task requires option ${key}: ${task.id}`);});
 }
 
 const quote=(value:string)=>"'"+value.replaceAll("'","'\\''")+"'";

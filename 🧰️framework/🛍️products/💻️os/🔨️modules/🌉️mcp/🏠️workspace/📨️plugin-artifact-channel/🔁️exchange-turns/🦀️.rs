@@ -36,6 +36,7 @@ impl PluginArtifactChannel {
         let deadline = std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET;
         loop {
             let turn = self.exchange_one_turn(instance, real_command, seq, scope);
+            if std::env::var_os("SEMIO_LOAD_TRACE").is_some() { eprintln!("[load-trace] turn t={}ms seq={seq} {}: {}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis()), match &turn { Ok(CommandTurn::Settled(_)) => "settled", Ok(CommandTurn::MoreWork) => "more-work", Err(_) => "error" }, self.instances.get(&instance).map_or_else(String::new, |poll| poll.pending_diagnostic())); }
             let turn = match turn {
                 Ok(CommandTurn::MoreWork) if matches!(real_command, store::AppCommand::MediaOut { .. }) => {
                     scope.advance(ActivationPhase::ReadingDocument, 0.5).map(|()| CommandTurn::MoreWork)

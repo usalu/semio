@@ -13,6 +13,12 @@
   "quietClock": [
     [
       "reservation",
+      "predecessor",
+      0,
+      null
+    ],
+    [
+      "reservation",
       "warden-held",
       0,
       null

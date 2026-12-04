@@ -13,6 +13,7 @@ import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
 import admissionFixture from "../../../🎟️admission/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import { lawSourceBoundaryV1, lawStoragePolicyV1, withLawStorageV1, type LawStorageV1 } from "../../../🧪️tests/🦀️cargo/🟦️.ts";
 import { NATIVE_BUILD_DRIVER_POLICY_V1, runNativeBuildDriverV1, type NativeBuildOutcomeV1 } from "../../🟦️.ts";
+import { writeStubWorkspaceFilesV1 } from "./🧱️workspace/🟦️.ts";
 import { type NativeBuildJobV1, type NativeBuildPassV1, type NativeBuildPlanV1 } from "../../📋️contract/🟦️.ts";
 
 /** 📂️ The artifact directory every stub run writes below. */
@@ -108,9 +109,7 @@ process.exit(linked.length === packages.length && process.env.STUB_MODE !== "std
  * the stub Cargo links anything. */
 export function stubWorkspace(root: string, name: string, packages: readonly string[], profile: string): NativeBuildPassV1 {
   const directory = join(root, name);
-  for (const row of packages) { mkdirSync(join(directory, row), { recursive: true }); writeFileSync(join(directory, row, "Cargo.toml"), `[package]\nname = "${row}"\nversion = "0.1.0"\nedition = "2021"\n\n[lib]\npath = "lib.rs"\ncrate-type = ["cdylib"]\n`); writeFileSync(join(directory, row, "lib.rs"), "\n"); }
-  writeFileSync(join(directory, "Cargo.toml"), `[workspace]\nmembers = ${JSON.stringify(packages)}\nresolver = "2"\n\n[profile.release]\n\n[profile.prototype]\ninherits = "dev"\n`);
-  expect(spawnSync(registeredToolExecutableV1("cargo"), ["generate-lockfile", "--offline", "--manifest-path", join(directory, "Cargo.toml")], { encoding: "utf8" }).status).toBe(0);
+  writeStubWorkspaceFilesV1(directory, packages);
   return { id: `${profile}-${name}`, manifest: join(directory, "Cargo.toml"), packages: packages.map((row) => ({ name: row, manifest: join(directory, row, "Cargo.toml") })), target: "wasm32-wasip2", profile };
 }
 

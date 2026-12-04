@@ -1,7 +1,14 @@
 /** 🎯️ Contract: `repo test-file --affected` selects the tests a change reaches through the import graph: a leaf module selects its importing tests and the declared test beside it, a widely imported module selects the declared suite that owns it, a file no suite table covers selects nothing, and a selection never grows past the limit; the import graph agrees with the TypeScript compiler's own scan.
  * @see ../🟦️.ts */
 import {expect,test} from "bun:test";
+import projectSchema from "../../../🧬️schema/📋️project/🔣️.json" with {type:"json"};
+import exactConfig from "./exact-config.json" with {type:"json"};
+import suiteSelection from "./suite-selection.json" with {type:"json"};
+import deleted from "./deleted-sources.json" with {type:"json"};
+import reverseImports from "./reverse-imports.json" with {type:"json"};
 import member from "./direct-member.json" with {type:"json"};
+import selectionLimits from "./selection-limit.json" with {type:"json"};
+import nestedSuites from "./nested-suite.json" with {type:"json"};
 import directTests from "./direct-tests.json" with {type:"json"};
 import classification from "./classification.json" with {type:"json"};
 import emptySelection from "./empty-selection.json" with {type:"json"};
@@ -16,7 +23,7 @@ import {runTestFileCliV1} from "../../⌨️command/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import catalogue from "../../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import {planBuildDoorV1} from "../../../🚪️door/🟦️.ts";
-import {affectedChangedFilesV1,affectedClosureV1,affectedGraphV1,affectedKeyV1,renderAffectedRowV1,selectAffectedTestsV1} from "../🟦️.ts";
+import {affectedChangedFilesV1,affectedClosureV1,affectedGraphV1,affectedKeyV1,affectedSuitesV1,renderAffectedRowV1,selectAffectedTestsV1} from "../🟦️.ts";
 
 const base=readTestFilePolicyV1();
 const RUNNER=(name:string)=>`import {expect,test} from "${name}";\ntest("x",()=>{});\n`,BUN=RUNNER(["bun","test"].join(":")),VITEST=RUNNER(["vi","test"].join(""));
@@ -146,6 +153,27 @@ test("repo test-file --affected routes a changed module of a Vitest project to i
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
+test("directory and aggregate limits report the first overflowing directory or the complete selection",async()=>{
+ for(const row of selectionLimits){
+  const {root,cache,policy,tables}=build();
+  try{
+   const directories=row.sizes.map((size,index)=>{
+    const directory=(row.underScan?"area/":"")+"group"+index;
+    mkdirSync(join(root,directory),{recursive:true});
+    for(let n=0;n<size;n++)writeFileSync(join(root,directory,"case"+n+"_test.go"),"package testfixture");
+    return directory;
+   });
+   const result=selectAffectedTestsV1(root,directories,tables,policy,{cacheDirectory:cache});
+   if(row.selected!==undefined)expect((await result).tests).toHaveLength(row.selected);
+   else{
+    const error=await result.then(()=>null,(reason:Error)=>reason);
+    expect(String(error)).toContain(String(row.refusedAt));
+    expect((error as Error&{key:string}).key).toContain("affected.too-wide");
+   }
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
+});
+
 test("a selection past the limit is refused with both languages instead of growing to the whole workspace",async()=>{
  const {root,cache,policy,tables}=build();
  try{
@@ -253,12 +281,20 @@ test("executing an empty affected directory returns the shared result",async()=>
 
 test("changed directory members count each canonical case once and agree with the shared plan",async()=>{
  const validate=new Ajv({strict:false}).compile({$ref:"#/definitions/Plan",definitions:schema.definitions});
- for(const [changes,expected] of [[member.changed,member.routes],[[member.empty],[]],[[member.insideScanRoot],member.insideScanRoutes],[[member.scriptDirectory],member.scriptRoutes]] as const){
+ const nested=nestedSuites.flatMap(row=>{
+  const expected=[row.directory+"/"+row.result];
+  return [[ [row.directory],expected ],[ [row.directory+"/🟦️.ts"],expected ]] as const;
+ });
+ const selections=[
+  [member.changed,member.routes],[[member.empty],[]],[[member.insideScanRoot],member.insideScanRoutes],
+  [[member.scriptDirectory],member.scriptRoutes],...nested,
+ ] as const;
+ for(const [changes,expected] of selections){
   const result=await cli(["--affected","--dry-run","--json","--",...changes],"en");
   expect(result.code).toBe(0);
   const plan=JSON.parse(result.lines.join("\n")) as {files:{file:string}[]};
   expect(validate(plan)).toBe(true);
-  expect(plan.files.map(row=>row.file)).toEqual(expected);
+  expect(plan.files.map(row=>row.file)).toEqual([...expected]);
   if(changes===member.changed)expect(result.notices[0]).toContain("its "+member.memberTests+" declared test files");
  }
 },60000);
@@ -290,4 +326,65 @@ test("the front door serves every repo test command as test-file --affected, onc
  expect(planBuildDoorV1(["test","--affected","--json","--","a.ts"],environment).route).toMatchObject({kind:"light",operation:"test-file"});
  expect(planBuildDoorV1(["test","@semio-tech/repo-lib"],environment).route).toEqual({kind:"light",operation:"test-file",args:["test-file","--affected","@semio-tech/repo-lib"]});
  expect(planBuildDoorV1(["test-file","--affected","a.ts"],environment).route).toMatchObject({kind:"light",operation:"test-file"});
+});
+
+test("reverse imports respect the depth bound, extension aliases, cycles and terminal tests",async()=>{
+ const graph={files:new Map<string,string>(),importers:new Map(Object.entries(reverseImports.edges)),tests:new Set(reverseImports.tests),candidates:new Set<string>()};
+ expect(await affectedClosureV1(graph,reverseImports.source,reverseImports.depth)).toEqual({modules:reverseImports.modules,tests:reverseImports.selected});
+});
+
+test("a missing module and a deleted direct-test filename both select surviving importers",async()=>{
+ const {root,cache,policy,tables}=build();
+ try {
+  for(const row of deleted){
+   writeFileSync(join(root,"area/leaf/🟦️.ts"),'import "'+row.reference+'";');
+   const file="area/leaf/"+row.removed;
+   const result=await selectAffectedTestsV1(root,[file],tables,policy,{cacheDirectory:cache});
+   expect(result.rows).toEqual([{file,mode:"leaf",importers:1,tests:1,suites:[]}]);
+   expect(result.tests).toEqual(["area/leaf/🧪️tests/🟦️.ts"]);
+  }
+ } finally { rmSync(root,{recursive:true,force:true}); }
+});
+
+test("deepest suite ties retain declaration order, explicit members and helper exclusion",()=>{
+ const {root,policy}=build();
+ try{
+  const owner=policy.tables[0]!, tables=new Map([[owner.id,readProcessTestTableV1(suiteSelection.table)]]);
+  const selected=affectedSuitesV1(root,owner.root+"/"+suiteSelection.module,tables,policy,()=>[suiteSelection.tests[0]!,...suiteSelection.table.helpers]);
+  expect(selected.suites).toEqual(suiteSelection.suites.map(suite=>owner.id+":"+suite));
+  expect(selected.tests).toEqual(suiteSelection.tests.map(file=>owner.root+"/"+file));
+ } finally { rmSync(root,{recursive:true,force:true}); }
+});
+
+
+test("an explicit file declaration selects its configured environment without evaluating a module",async()=>{
+ const {readTestFileVitestOwnersV1}=await import("../../🧪️vitest/🟦️.ts");
+ const {root,policy}=build();
+ try{
+  const path=join(root,exactConfig.project);
+  mkdirSync(path,{recursive:true});
+  writeFileSync(join(path,"📋️project.json"),JSON.stringify({metadata:{semio:{vitestConfigs:[exactConfig.declaration]}}}));
+  writeFileSync(join(path,"config.ts"),"export default {}");
+  const rules={...policy,vitest:{...policy.vitest,foreignProjects:[exactConfig.project]}};
+  const owners=await readTestFileVitestOwnersV1(root,[exactConfig.file,"area/tests/other.ts"],rules,async()=>{throw Error("unexpected Vite evaluation");});
+  expect([...owners]).toEqual([[exactConfig.file,exactConfig.owner]]);
+  const external="elsewhere/🧪️tests/case.ts";
+  mkdirSync(dirname(join(root,external)),{recursive:true});
+  writeFileSync(join(root,external),VITEST);
+  writeFileSync(join(path,"📋️project.json"),JSON.stringify({metadata:{semio:{vitestConfigs:[{...exactConfig.declaration,files:["../../"+external]}]}}}));
+  const selection=await selectAffectedTestsV1(root,[external],new Map(),rules);
+  expect(selection.tests).toEqual([external]);
+  expect(selection.vitest.get(external)).toEqual(exactConfig.owner);
+
+ } finally { rmSync(root,{recursive:true,force:true}); }
+});
+
+
+test("the project schema accepts executable configs and explicit sets of literal files",()=>{
+ const check=new Ajv({strict:false}).compile(projectSchema.properties.metadata.properties.semio.properties.vitestConfigs);
+ const entry=exactConfig.declaration;
+ expect(check(["{projectRoot}/other.ts",entry])).toBe(true);
+ for(const invalid of [{...entry,environment:"unknown"},{...entry,files:[]},{...entry,files:["*.ts"]},{...entry,files:["/absolute.ts"]},{...entry,files:["test.ts","test.ts"]},{...entry,extra:1}]){
+  expect(check([invalid])).toBe(false);
+ }
 });

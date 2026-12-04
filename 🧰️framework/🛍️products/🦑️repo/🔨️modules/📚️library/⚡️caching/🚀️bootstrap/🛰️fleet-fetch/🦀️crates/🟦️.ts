@@ -72,14 +72,33 @@ export async function fleetCratesPublishV1(context:FleetFetchContextV1,home:stri
  return published;
 }
 
-/** 🦀️ Runs a `cargo fetch` between a restore and a publish: the crate files come from the fleet when it has them, the fetch downloads what is still missing from crates.io, and what it downloaded goes back to the fleet. The index entries stay with Cargo. The restore runs under the fleet claim of the lockfile's crate set (`claimFleetWorkV1`, kind `crates`): of any number of machines with one lockfile exactly one downloads while the others wait and restore what it published. Every failure of the fleet is swallowed; the fetch itself runs exactly as before. */
+const missingArchives=async (home:string,pins:readonly CratePinV1[]):Promise<CratePinV1[]>=>{
+ const directory=await cargoRegistryCacheDirectoryV1(home),missing:CratePinV1[]=[];
+ await pool(pins,async pin=>{
+  if(!(await stat(join(directory,`${pin.name}-${pin.version}.crate`)).catch(()=>undefined))?.isFile())missing.push(pin);
+ });
+ return missing;
+};
+
+/** 🦀️ Restores missing locked archives from the fleet before Cargo fetches, then offers only archives that were still missing when Cargo started. */
 export async function fleetCargoRegistryAroundV1<T>(context:FleetFetchContextV1,request:Readonly<{home:string;manifest:string;workspace:string}>,fetch:()=>Promise<T>):Promise<T>{
- let pins:readonly CratePinV1[]=[],claim:WorkClaimV1|undefined;
- try{const lock=await findCargoLockV1(request.manifest,request.workspace);if(lock)pins=cargoLockRegistryCratesV1(await readFile(lock,"utf8"));if(pins.length)claim=await claimFleetWorkV1(context,{kind:"crates",identity:pins.map(pin=>pin.sha256).sort().join("\n"),ready:async()=>(await fleetCratesRestoreV1(context,request.home,pins)).missing===0});}catch{}
- 
+ if(context.storeRoot===undefined&&context.remote?.authenticated!==true)return fetch();
+ let needed:readonly CratePinV1[]=[],claim:WorkClaimV1|undefined;
+ try{
+  const lock=await findCargoLockV1(request.manifest,request.workspace);
+  if(lock){
+   const pins=cargoLockRegistryCratesV1(await readFile(lock,"utf8")),missing=await missingArchives(request.home,pins);
+   if(missing.length){
+    const restore=async()=>(await fleetCratesRestoreV1(context,request.home,missing)).missing===0;
+    if(context.remote?.authenticated===true)claim=await claimFleetWorkV1(context,{kind:"crates",identity:pins.map(pin=>pin.sha256).sort().join("\n"),ready:restore});
+    else await restore();
+    needed=await missingArchives(request.home,missing);
+   }
+  }
+ }catch{}
  try{
   const result=await fetch();
-  try{if(pins.length)await fleetCratesPublishV1(context,request.home,pins);}catch{}
+  try{if(needed.length)await fleetCratesPublishV1(context,request.home,needed);}catch{}
   return result;
  }finally{await claim?.release().catch(()=>{});}
 }

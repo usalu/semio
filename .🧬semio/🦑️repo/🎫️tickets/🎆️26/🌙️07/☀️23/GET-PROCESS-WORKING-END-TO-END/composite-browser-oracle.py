@@ -9,6 +9,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 from browser_preload_provenance import digest as preload_digest, reconnect_digest
+from renderer_evidence import sha as renderer_sha, verify_proof
 
 ROOT = Path(__file__).resolve().parent
 CASES = ('historyedit', 'world', 'machines-all', 'machines-update', 'panels', 'docs', 'place', 'steps', 'transfer', 'history', 'viewer', 'responsive', 'locale', 'tutorial-recording', 'machines-import', 'machines-closed-glb', 'machines-metal', 'machines-concrete', 'machines-robotic', 'reconnect', 'edited-roundtrip', 'viewer-copy', 'interactions', 'cancel-load', 'load-trace', 'role-cycle')
@@ -41,7 +42,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def check(generated, tag, scenario, process, robotic, fixture_receipt=None):
+def check(generated, tag, scenario, process, robotic, fixture_receipt=None, renderer_digest=None, renderer_origin="http://127.0.0.1:6022/"):
     errors = []
     evidence = {'tag': tag, 'scenario': scenario}
     try:
@@ -58,6 +59,8 @@ def check(generated, tag, scenario, process, robotic, fixture_receipt=None):
         report_raw = report_path.read_bytes()
         report = json.loads(report_raw)
         run = report['run']
+        if renderer_digest is not None and not verify_proof(run.get('renderer'), renderer_digest, renderer_origin):
+            errors.append('renderer evidence mismatch')
         evidence['reportSha256'] = sha(report_raw)
         evidence['report'] = str(report_path)
         expected = {'tag': tag, 'scenario': scenario, 'scenarioSha256': evidence['scenarioSha256'], 'expectedSteps': len(names), 'ranSteps': len(names), 'passed': True, 'failures': []}
@@ -108,6 +111,9 @@ def main():
     parser.add_argument('--attempt', action='append', default=[])
     parser.add_argument('--world-chain', action='append', default=[])
     parser.add_argument('--fixture-receipt', type=Path)
+    parser.add_argument('--renderer-manifest', type=Path)
+    parser.add_argument('--renderer-manifest-sha256')
+    parser.add_argument('--renderer-origin', default='http://127.0.0.1:6022/')
     parser.add_argument('--require-history-reference', action='store_true')
     parser.add_argument('--require-history-capability')
     parser.add_argument('--generated', type=Path, default=ROOT / '🗑️generated')
@@ -121,6 +127,9 @@ def main():
         cases += ('history-capability',)
     try:
         fixture_receipt = sha(args.fixture_receipt.read_bytes()) if args.fixture_receipt else None
+        renderer_digest = renderer_sha(args.renderer_manifest.read_bytes()) if args.renderer_manifest else None
+        if args.renderer_manifest_sha256 and args.renderer_manifest_sha256 != renderer_digest:
+            raise ValueError('renderer manifest changed')
         attempts = mappings(args.attempt, cases, 'attempt')
         chains = mappings(args.world_chain, ('1', '2', '3'), 'world-chain')
         if len(set(attempts.values())) != len(attempts) or args.primary_tag in attempts.values():
@@ -141,7 +150,7 @@ def main():
         output['fixtureReceiptSha256'] = fixture_receipt
     for case in cases:
         tag = attempts.get(case, f'{args.primary_tag}-{case}')
-        errors, evidence = check(args.generated, tag, (args.require_history_capability if case == 'history-capability' else fixture(case)), args.process, args.robotic, fixture_receipt)
+        errors, evidence = check(args.generated, tag, (args.require_history_capability if case == 'history-capability' else fixture(case)), args.process, args.robotic, fixture_receipt, renderer_digest if case == 'viewer' else None, args.renderer_origin)
         output['cases'][case] = {'errors': errors, **evidence}
     for round_id, base in sorted(chains.items()):
         errors, checks, chain_hash = [], {}, None

@@ -272,7 +272,7 @@ async fn png_export_owned_admission_refusal_keeps_original_read_until_physical_c
 }
 
 #[test]
-fn raster_original_batch_matches_single_turn_and_reduces_clock_reads(){
+fn raster_original_turn_batches_units_into_far_fewer_effects_and_clock_reads(){
  use semio_framework_job::{Generation,OperationId,OriginalJobFixtureCaller};
  use std::sync::atomic::{AtomicU64,Ordering};
  static READS:AtomicU64=AtomicU64::new(0);static DEADLINE_AT:AtomicU64=AtomicU64::new(u64::MAX);
@@ -285,13 +285,13 @@ fn raster_original_batch_matches_single_turn_and_reduces_clock_reads(){
  let mut observations=Vec::new();
  for batch in [false,true]{
   let mut job=DocumentRasterJob::new(&document,DocumentSceneLimits::default(),view.clone(),resolution_limits()).unwrap();let mut caller=OriginalJobFixtureCaller::admit(OperationId(91+u64::from(batch)),Generation(1),stock,clock,u64::MAX,1<<24);let before=READS.load(Ordering::Relaxed);let mut turns=0;let mut max_work=0;
-  loop{let progress=caller.bare_turn(grant,|cx|{let before=cx.fuel_remaining();let p=if batch{job.advance_original_batch(cx)}else{job.advance_original(cx)}.unwrap();let spent=before-cx.fuel_remaining();max_work=max_work.max(spent);if batch{assert_eq!(spent,job.last_turn_work());}Ok(p)}).unwrap();turns+=1;assert!(turns<100000);if progress.done{break;}}
+  loop{let progress=caller.bare_turn(grant,|cx|{let before=cx.fuel_remaining();let p=if batch{job.advance_original(cx).unwrap()}else{let mut single=None;cx.with_original_work_loan(1,100,|cx|{single=Some(job.advance_original(cx).unwrap());Ok(())}).unwrap();single.unwrap()};let spent=before-cx.fuel_remaining();max_work=max_work.max(spent);assert_eq!(spent,job.last_turn_work());Ok(p)}).unwrap();turns+=1;assert!(turns<100000);if progress.done{break;}}
   let reads=READS.load(Ordering::Relaxed)-before;let image=job.result().unwrap();let oracle=tiny_skia::Pixmap::new(width,height).unwrap();assert_eq!(image.pixels,oracle.data());let expected:Vec<u8>=serde_json::from_value(law["expectedRgba"].clone()).unwrap();assert!(image.pixels.chunks_exact(4).all(|pixel|pixel==expected));observations.push((turns,reads,max_work));close_owned(image);close_raster(job);caller.retire_exact();
  }
- assert!(observations[1].0<observations[0].0);assert!(observations[1].1<observations[0].1);assert!(observations[1].2>1);
+ assert_eq!(observations[0].2,1);assert!(observations[1].2>1);assert!(observations[1].0*8<=observations[0].0,"batched turns {} must be far below single-unit turns {}",observations[1].0,observations[0].0);assert!(observations[1].1<observations[0].1);
  let mut job=DocumentRasterJob::new(&document,DocumentSceneLimits::default(),view,resolution_limits()).unwrap();let mut caller=OriginalJobFixtureCaller::admit(OperationId(93),Generation(1),stock,clock,100,1<<24);
- let mut reached=false;for _ in 0..100000{let progress=caller.bare_turn(grant,|cx|Ok(job.advance_original_batch(cx).unwrap())).unwrap();if progress.raster.as_ref().is_some_and(|r|r.phase=="compositing"&&r.work>0){reached=true;break;}}assert!(reached);
- caller.bare_turn(grant,|cx|{cx.with_original_work_loan(1,100,|cx|{let before=cx.fuel_remaining();job.advance_original_batch(cx).unwrap();assert!(before-cx.fuel_remaining()<=1);Ok(())})}).unwrap();
- caller.bare_turn(grant,|cx|{cx.restore_clock_stride(semio_framework_job::ClockStride::new());DEADLINE_AT.store(READS.load(Ordering::Relaxed)+4,Ordering::Relaxed);let before=cx.fuel_remaining();job.advance_original_batch(cx).unwrap();let spent=before-cx.fuel_remaining();assert!(spent>0&&spent<limit);assert!(cx.deadline_exceeded());Ok(())}).unwrap();
- DEADLINE_AT.store(u64::MAX,Ordering::Relaxed);job.cancel();caller.bare_turn(grant,|cx|{let before=cx.fuel_remaining();assert!(job.advance_original_batch(cx).is_err());assert_eq!(before,cx.fuel_remaining());Ok(())}).unwrap();close_raster(job);caller.retire_exact();
+ let mut reached=false;for _ in 0..100000{let progress=caller.bare_turn(grant,|cx|Ok(job.advance_original(cx).unwrap())).unwrap();if progress.raster.as_ref().is_some_and(|r|r.phase=="compositing"&&r.work>0){reached=true;break;}}assert!(reached);
+ caller.bare_turn(grant,|cx|{cx.with_original_work_loan(1,100,|cx|{let before=cx.fuel_remaining();job.advance_original(cx).unwrap();assert!(before-cx.fuel_remaining()<=1);Ok(())})}).unwrap();
+ caller.bare_turn(grant,|cx|{cx.restore_clock_stride(semio_framework_job::ClockStride::new());DEADLINE_AT.store(READS.load(Ordering::Relaxed)+4,Ordering::Relaxed);let before=cx.fuel_remaining();job.advance_original(cx).unwrap();let spent=before-cx.fuel_remaining();assert!(spent>0&&spent<limit);assert!(cx.deadline_exceeded());Ok(())}).unwrap();
+ DEADLINE_AT.store(u64::MAX,Ordering::Relaxed);job.cancel();caller.bare_turn(grant,|cx|{let before=cx.fuel_remaining();assert!(job.advance_original(cx).is_err());assert_eq!(before,cx.fuel_remaining());Ok(())}).unwrap();close_raster(job);caller.retire_exact();
 }

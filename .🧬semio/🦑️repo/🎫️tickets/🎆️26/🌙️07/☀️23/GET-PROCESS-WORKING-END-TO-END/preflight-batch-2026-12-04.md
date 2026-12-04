@@ -1,0 +1,7 @@
+# Grouped lock graph preflights
+
+Future acceptance rebuilds admit the ordered component preflight group under one 1024 MB `repo capacity run`. Each component still uses `hub-build.sh` and `hub-cargo.sh`, the same source and target selection, locked graph and receipt paths, and its own preflight log. The batch stops at the first failure, before any build. Standalone `hub-build.sh COMPONENT --preflight` still acquires its own capacity reservation.
+
+The capacity gate checks live inherited grants, and its gate tests cover that branch; however `capacity run` wraps its gate in single-flight scheduling before memory admission, so a nested invocation could wait for scheduling while holding the outer reservation. The internal preflight path therefore validates the schema-parsed plan against the live, current retained ledger reservation and requires the same grant ID, at least 1024 MB and one CPU. It then executes the existing cargo preflight without a nested capacity command. Capacity is never disabled.
+
+The test was first run before implementation and failed on the missing verifier. The focused Bun test now passes shared JSON success and fail-fast order cases, mismatched and absent grant facts, undersized and bypassed grants, and the shell dispatch structure. Both edited scripts pass `zsh -n`. The verifier rejects a direct invocation without a grant. No actual 1024 MB admission, lock graph generation, build, browser run, or restart was performed; the in-flight V11 shell was not touched.

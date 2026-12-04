@@ -16,14 +16,14 @@ ROOT = TICKET.parents[6]
 OUTPUT = TICKET / "🗑️generated"
 GRAPH = ROOT / ".cache/b/g/m"
 GRAPH_POLICY = ROOT / "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧬️schema/🔣️.json"
+HUB_COMPLETION_PROTOCOL = ROOT / "🌎️hub/🧪️testing/🎛️run/🧾️completion/🧬️schema/🔣️.json"
+HUB_COMPLETION_MARKER = json.loads(HUB_COMPLETION_PROTOCOL.read_text(encoding="utf-8"))["definitions"]["Protocol"]["const"]["completionMarker"]
 SUITE = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/📐️cad-managed-browser/🟦️.ts"
-HUB_DIRECT = ("repo", "test-file", "--lang=en", "--json", "--", "🌎️hub/🧪️testing/🎛️run/🚪️acceptance/🧪️live.ts")
 PROCESS = runpy.run_path(str(TICKET / "watch_priority_owners.py"))
 ALIVE = PROCESS["alive"]
 CONFIRMED_ALIVE = PROCESS["confirmed_alive"]
 PHASES = (
-    ("hub-authenticated", ("repo", "run", "os-hub-ts:two-client-e2e", "--configuration=release",
-                           "--lang=en", "--", "sqlite", "long", "--testNamePattern=authenticated CAD root", "--reporter=verbose")),
+    ("hub-authenticated", ("repo", "run", "os-hub-ts:test-authenticated-cad", "--configuration=release", "--lang=en")),
     ("browser-managed", ("repo", "test-file", "--lang=en", "--json", "--", SUITE)),
 )
 
@@ -31,8 +31,11 @@ PHASES = (
 def phase_environment(phase, environment):
     """🔐️ Enable only the explicitly selected authenticated CAD test."""
     selected={**environment}
-    if phase=="hub-authenticated":selected["HUB_CAD_ROOT_E2E"]="1"
-    else:selected.pop("HUB_CAD_ROOT_E2E",None)
+    if phase=="hub-authenticated":
+        selected.update(HUB_CAD_ROOT_E2E="1", SEMIO_BUILD_MODE="release", SEMIO_SOURCE_SNAPSHOT_MODE="off")
+        selected.pop("SEMIO_SOURCE_SNAPSHOT_FRESH", None)
+    else:
+        selected.pop("HUB_CAD_ROOT_E2E", None)
     return selected
 
 def hub_result_passed(text):
@@ -40,6 +43,11 @@ def hub_result_passed(text):
     clean=re.sub(r"\x1b\[[0-9;]*m","",text)
     title="creates a CAD root and opens the same genesis for two independent authors"
     return any(("✓" in line or "✔" in line) and not re.search(r"\b(?:skip(?:ped)?|todo)\b",line,re.IGNORECASE) and "authenticated CAD root" in line and title in line for line in clean.splitlines())
+
+def hub_release_result_passed(text):
+    """🧪️ Require the named test result and its single completion marker."""
+    clean = re.sub(r"\x1b\[[0-9;]*m", "", text)
+    return hub_result_passed(clean) and clean.splitlines().count(HUB_COMPLETION_MARKER) == 1
 
 def suite_result_passed(value, file, suite):
     """📋️ Require the exact managed suite row and a positive executed-test count."""
@@ -110,8 +118,7 @@ def execute(phase, command, say, prefix="cad-managed-after-warm", *, environment
                 code = 124
     if code==0:
         try:
-            if command==HUB_DIRECT:passed=suite_result_passed(json.loads(stdout.read_text(encoding="utf-8")), HUB_DIRECT[-1], "authenticated-cad")
-            elif phase=="hub-authenticated":passed=hub_result_passed(stdout.read_text(encoding="utf-8",errors="replace")+"\n"+stderr.read_text(encoding="utf-8",errors="replace"))
+            if phase=="hub-authenticated":passed=hub_release_result_passed(stdout.read_text(encoding="utf-8",errors="replace")+"\n"+stderr.read_text(encoding="utf-8",errors="replace"))
             elif phase=="browser-managed":passed=browser_result_passed(json.loads(stdout.read_text(encoding="utf-8")))
             else:passed=False
         except (OSError,ValueError,TypeError):passed=False
@@ -129,10 +136,7 @@ def main():
     parser.add_argument("--phase", choices=tuple(name for name, _ in PHASES))
     parser.add_argument("--retry-from", metavar="LABEL:WATCHER_PID", help="retry one failed phase from another managed watcher")
     parser.add_argument("--browser-live", action="store_true", help="Run the browser and its owned graph door in the live checkout after recording a fresh digest")
-    parser.add_argument("--hub-direct", action="store_true", help="Retry the failed Hub phase through the declared live release suite")
     args = parser.parse_args()
-    if args.hub_direct and (args.phase != "hub-authenticated" or args.retry_from is None):
-        parser.error("--hub-direct requires an authenticated Hub retry")
     if args.browser_live and (args.phase != "browser-managed" or args.retry_from is None):
         parser.error("--browser-live requires a managed browser retry")
     if args.label is not None and not re.fullmatch(r"[a-z0-9-]+",args.label):parser.error("--label requires lowercase letters, digits or hyphens")
@@ -148,18 +152,15 @@ def main():
         previous_log = OUTPUT / f"cad-managed-after-warm-{previous[1]}-watch.log"
         def predecessor_ready():
             return failed_predecessor_ready(previous_log, int(previous[2]), args.phase, dict(PHASES)[args.phase])
-        snapshot_mode = "on" if args.phase == "browser-managed" and not args.browser_live else "digest"
-        environment = {**os.environ, "SEMIO_SOURCE_SNAPSHOT_MODE": snapshot_mode, "SEMIO_SOURCE_SNAPSHOT_FRESH": "1"}
-        if args.hub_direct:
-            environment.pop("SEMIO_SOURCE_SNAPSHOT_FRESH", None)
-            environment.update(SEMIO_SOURCE_SNAPSHOT_MODE="off", SEMIO_BUILD_MODE="release")
-        launch_options["environment"] = environment
+        if args.phase == "browser-managed":
+            snapshot_mode = "digest" if args.browser_live else "on"
+            launch_options["environment"] = {**os.environ, "SEMIO_SOURCE_SNAPSHOT_MODE": snapshot_mode, "SEMIO_SOURCE_SNAPSHOT_FRESH": "1"}
     with (OUTPUT / f"{prefix}-watch.log").open("x", encoding="utf-8", buffering=1) as log:
         def say(line):
             print(line, file=log, flush=True)
         say(f"Managed watcher PID {os.getpid()}; awaiting {args.wait_pid}")
         if args.retry_from is not None:
-            source = "the live release root" if args.hub_direct else "a fresh source snapshot"
+            source = "the live release root" if args.phase == "hub-authenticated" else "a fresh source snapshot"
             say(f"Retry requires a failed {args.phase} terminal from {args.retry_from} and {source}.")
             if args.browser_live:
                 say("Managed browser and its owned serve execute in the live checkout after recording the source digest.")
@@ -178,7 +179,7 @@ def main():
         except (OSError,ValueError) as error:
             say(f"REFUSED: {error}")
             return 2
-        selected = PHASES if args.phase is None else ((args.phase, HUB_DIRECT if args.hub_direct else dict(PHASES)[args.phase]),)
+        selected = PHASES if args.phase is None else ((args.phase, dict(PHASES)[args.phase]),)
         results = [execute(phase, command, say, prefix, **launch_options) for phase, command in selected]
         return 0 if all(code == 0 for code in results) else 1
 

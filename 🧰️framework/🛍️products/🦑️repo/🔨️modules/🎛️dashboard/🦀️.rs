@@ -13,6 +13,9 @@
 
 use dashboard_core::args::{parse, ParsedArgs};
 
+#[path = "./💼️agent-activity/🦀️.rs"]
+pub mod agent_activity;
+
 #[path = "./🔌️plugin-registry/🦀️.rs"]
 pub mod plugin_registry;
 

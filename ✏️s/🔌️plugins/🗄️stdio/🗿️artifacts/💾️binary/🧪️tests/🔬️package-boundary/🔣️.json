@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "packages": [
+    {
+      "name": "semio-s-artifact-stdio-binary-mutations",
+      "editor": false,
+      "mutation": true
+    },
+    {
+      "name": "semio-s-artifact-stdio-binary-editor",
+      "editor": true,
+      "mutation": false
+    }
+  ],
+  "editorDependency": "semio-s-artifact-stdio-binary-mutations",
+  "routes": [
+    "semio-s-artifact-stdio-binary-editor",
+    "semio-s-artifact-stdio-binary-mutations"
+  ]
+}

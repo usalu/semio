@@ -3,7 +3,7 @@ import{Database}from"bun:sqlite";
 import Ajv from"ajv";
 import{createScriptProcessEnvelope,createIssuedResourceControlV1,createRequestedIssuedResourceControlV1,readIssuedScriptProcessEnvelopeV1,withIssuedResourceControlV1,withIssuedResourceOperationV1,withScriptInvocationSignalV1,withScriptProcessEnvelope}from"../../🟦️.ts";
 import type{ResourceLeaseControl}from"../../../../../🔒️leases/🎛️control/🟦️.ts";
-import schema from"../../🧬️schema/🌊️drain.json";
+import schema from"../🧬️schema/🌊️drain.json";
 import corpus from"./🔣️.json";
 
 /** 🌊️ Pins that accepted work admitted beneath live owners while an Original or loan joins its work is joined, and that admission closes in the very step that observes the owner empty, so no admitted operation completes after settlement. @see ../../🟦️.ts */

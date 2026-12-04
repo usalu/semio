@@ -49,15 +49,20 @@ const readExact = (descriptor: number, target: Uint8Array, position: number): bo
 
 type Record = { readonly start: number; readonly length: number };
 type Scan = { readonly records: readonly Record[]; readonly validLength: number };
+type Latest = Readonly<{ start: number; length: number; dataAt: number }>;
+type Index = { ino: number; validLength: number; tailStart: number; tail: Uint8Array | null; latest: Map<string, Latest> };
 
-/** 🩹️ Walks complete records through bounded reads; an incomplete or unverifiable final record is excluded (`validLength` ends before it), corruption elsewhere throws. */
-function scan(descriptor: number): Scan {
+const indexes = new Map<string, Index>();
+const KEY_PREFIX = 9 + 4 + 1024 + 4 + 4096 + 8;
+
+/** 🩹️ Walks complete records from `from` through bounded reads; an incomplete or unverifiable final record is excluded (`validLength` ends before it), corruption elsewhere throws. */
+function scan(descriptor: number, from = 0): Scan {
   const size = fstatSync(descriptor).size;
   const header = new Uint8Array(HEADER);
   const view = new DataView(header.buffer);
   const chunk = new Uint8Array(CHUNK);
   const records: Record[] = [];
-  let cursor = 0;
+  let cursor = from;
   while (cursor < size) {
     const remaining = size - cursor;
     const magicBytes = Math.min(remaining, MAGIC.length);
@@ -88,28 +93,53 @@ function scan(descriptor: number): Scan {
   return { records, validLength: cursor };
 }
 
-/** 📖️ The newest archive of `documentId` in the log, or `null` when the log or the document is absent; only that archive's bytes are held. */
+const decoder = new TextDecoder("utf-8", { fatal: true });
+
+const sameBytes = (left: Uint8Array, right: Uint8Array): boolean => left.length === right.length && left.every((byte, at) => byte === right[at]);
+
+const readTail = (descriptor: number, start: number): Uint8Array | null => {
+  const tail = new Uint8Array(HEADER);
+  return readExact(descriptor, tail, start) ? tail : null;
+};
+
+const tailHolds = (descriptor: number, index: Index): boolean => {
+  if (index.tail === null) return true;
+  const tail = readTail(descriptor, index.tailStart);
+  return tail !== null && sameBytes(tail, index.tail);
+};
+
+/** 🧭️ The log's per-document newest-archive index, extended only over the bytes appended since the previous call (the log is append-only, so every earlier record was already verified); a replaced, shortened or rewritten log is indexed again from its start. */
+function advance(path: string, descriptor: number): Index {
+  const stat = fstatSync(descriptor);
+  const held = indexes.get(path);
+  const index = held !== undefined && held.ino === stat.ino && stat.size >= held.validLength && tailHolds(descriptor, held) ? held : undefined;
+  const fresh = index ?? { ino: stat.ino, validLength: 0, tailStart: 0, tail: null, latest: new Map<string, Latest>() };
+  const { records, validLength } = scan(descriptor, fresh.validLength);
+  for (const { start, length } of records) {
+    const prefix = new Uint8Array(Math.min(length, KEY_PREFIX));
+    if (!readExact(descriptor, prefix, start + HEADER) || prefix[0] !== ARCHIVE_PUT_EVENT) continue;
+    const view = new DataView(prefix.buffer);
+    const keyLength = view.getUint32(9, true);
+    const metadataAt = 13 + keyLength;
+    fresh.latest.set(decoder.decode(prefix.subarray(13, metadataAt)), { start, length, dataAt: metadataAt + 4 + view.getUint32(metadataAt, true) + 8 });
+  }
+  const last = records.at(-1);
+  if (last !== undefined) Object.assign(fresh, { tailStart: last.start, tail: readTail(descriptor, last.start) });
+  fresh.validLength = validLength;
+  indexes.set(path, fresh);
+  return fresh;
+}
+
+/** 📖️ The newest archive of `documentId` in the log, or `null` when the log or the document is absent; only that archive's bytes are held and only the bytes appended since the last call are scanned. */
 export function readLatestArchive(path: string, documentId: string): Uint8Array | null {
   if (!existsSync(path)) return null;
   const descriptor = openSync(path, "r");
   try {
-    const { records } = scan(descriptor);
-    const decoder = new TextDecoder("utf-8", { fatal: true });
-    for (let index = records.length - 1; index >= 0; index -= 1) {
-      const { start, length } = records[index]!;
-      const prefix = new Uint8Array(Math.min(length, 9 + 4 + 1024 + 4 + 4096 + 8));
-      if (!readExact(descriptor, prefix, start + HEADER)) continue;
-      if (prefix[0] !== ARCHIVE_PUT_EVENT) continue;
-      const view = new DataView(prefix.buffer);
-      const keyLength = view.getUint32(9, true);
-      if (decoder.decode(prefix.subarray(13, 13 + keyLength)) !== documentId) continue;
-      const metadataAt = 13 + keyLength;
-      const dataAt = metadataAt + 4 + view.getUint32(metadataAt, true) + 8;
-      const archive = new Uint8Array(length - dataAt);
-      if (!readExact(descriptor, archive, start + HEADER + dataAt)) throw new Error("folder event log: short read");
-      return archive;
-    }
-    return null;
+    const entry = advance(path, descriptor).latest.get(documentId);
+    if (entry === undefined) return null;
+    const archive = new Uint8Array(entry.length - entry.dataAt);
+    if (!readExact(descriptor, archive, entry.start + HEADER + entry.dataAt)) throw new Error("folder event log: short read");
+    return archive;
   } finally {
     closeSync(descriptor);
   }
@@ -141,12 +171,17 @@ export function appendArchive(path: string, documentId: string, schema: string, 
   mkdirSync(dirname(path), { recursive: true });
   const descriptor = openSync(path, "a+");
   try {
-    const { validLength } = scan(descriptor);
-    ftruncateSync(descriptor, validLength);
+    const index = advance(path, descriptor);
+    const { validLength } = index;
+    if (fstatSync(descriptor).size !== validLength) ftruncateSync(descriptor, validLength);
     let position = validLength;
     for (const part of [header, prefix]) position += writeSync(descriptor, part, 0, part.length, position);
     for (let done = 0; done < archive.length; ) done += writeSync(descriptor, archive, done, Math.min(CHUNK * 16, archive.length - done), position + done);
     fsyncSync(descriptor);
+    if (fstatSync(descriptor).size === position + archive.length) {
+      index.latest.set(documentId, { start: validLength, length: payloadLength, dataAt: prefix.length });
+      Object.assign(index, { validLength: position + archive.length, tailStart: validLength, tail: header });
+    } else indexes.delete(path);
   } finally {
     closeSync(descriptor);
   }

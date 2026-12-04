@@ -33,10 +33,15 @@ export const backend:BuildBackendV1=Object.freeze({
  async execute(context:BackendExecutionContextV1){const {root,invocation,graph}=context,resolved={args:[...context.args],watch:context.watch},artifactPhase=context.phase,command=context.args[0]!;
     if(command==="inputs")throw new Error("repo inputs is implemented for Nx; Bazel records the inputs of its spawns for repo verify build-parity");
       const selection=await import("../../../🧭️selection/🟦️.ts");
+      if(command==="exec"&&selection.planOnlyInvocationV1(resolved.args)){
+        const {publishExecPlanV1}=await import("../../../⚙️operations/🗓️exec-plan/🟦️.ts");
+        await publishExecPlanV1(root,graph,resolved.args,invocation,artifactPhase);
+        return;
+      }
       process.env.SEMIO_BUILD_REUSE_GRAPH="true";
       const adapter=await import("../../../🔧️tools/🏗️bazel/📜️script.ts");
       const head=resolved.args.slice(0,resolved.args.indexOf("--")<0?undefined:resolved.args.indexOf("--")),dryRun=head.some(argument=>argument==="--dry-run"||argument==="--dry-run=true"||argument==="--graph"||argument.startsWith("--graph="));
-      const request=await selection.selectBuildTasksV1(root,graph,resolved.args,invocation,files=>dryRun?selection.affectedBuildProjectsV1(graph,files):adapter.bazelAffectedProjectsV1(root,graph,selection.affectedTouchesV1(graph,files),invocation,artifactPhase));
+      const request=await selection.selectBuildTasksV1(root,graph,resolved.args,invocation,files=>dryRun?selection.affectedBuildProjectsV1(graph,files):adapter.bazelAffectedProjectsV1(root,graph,selection.affectedTouchesV1(graph,files),invocation,artifactPhase),undefined,command==="exec"?artifactPhase:undefined);
       const planning=resolved.args.slice(0,resolved.args.indexOf("--")<0?undefined:resolved.args.indexOf("--")).some(argument=>argument==="--dry-run"||argument==="--dry-run=true"||argument==="--graph"||argument.startsWith("--graph=")),operations=await import("../../../🔧️tools/🏗️bazel/⚙️operations/🟦️.ts"),untouched=command==="affected"&&!request.tasks.length;
       if(planning){
         const plan=operations.bazelDryRunPlanV1(untouched?operations.bazelEmptyPlanV1:adapter.planBazelTasksV1(graph,adapter.bazelAuthorizedRequestV1(request,invocation))),output=selection.buildOptionV1(resolved.args,"graph");

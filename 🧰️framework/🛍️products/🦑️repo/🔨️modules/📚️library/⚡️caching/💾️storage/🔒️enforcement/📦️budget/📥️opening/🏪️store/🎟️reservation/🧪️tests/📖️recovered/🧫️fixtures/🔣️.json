@@ -1,0 +1,848 @@
+{
+  "version": 1,
+  "capacityBytes": 67108864,
+  "artifactBytes": 33554432,
+  "receipt": {
+    "version": 1,
+    "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "owner": "repository:graph-store",
+    "bytes": 33554432
+  },
+  "cases": [
+    {
+      "id": "reserved-and-committed",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": 2,
+      "native": "current"
+    },
+    {
+      "id": "exact-owner-may-hold-another-allocation",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 16777216,
+            "phase": "reserved"
+          }
+        }
+      ],
+      "sequence": 3,
+      "native": "current"
+    },
+    {
+      "id": "released-overage-cannot-erase-history",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "owner": "tooling",
+            "kind": "compiler-workspace",
+            "bytes": 41943040,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "retiring",
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "retired",
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "retirement-returns-capacity",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "owner": "tooling",
+            "kind": "compiler-workspace",
+            "bytes": 41943040,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "retiring",
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "retired",
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": 5,
+      "native": "current"
+    },
+    {
+      "id": "retiring-still-charged",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "owner": "tooling",
+            "kind": "compiler-workspace",
+            "bytes": 41943040,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "retiring",
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "duplicate-reservation",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 1,
+            "phase": "reserved"
+          }
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "retired-before-retiring",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "type": "retired",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "persistent-recovery-cannot-retire",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "owner": "repository:graph-store",
+            "kind": "persistent-state",
+            "bytes": 1,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "retiring",
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "quote-must-name-selected-id",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid",
+      "receipt": {
+        "version": 1,
+        "allocation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "owner": "repository:graph-store",
+        "bytes": 33554432
+      }
+    },
+    {
+      "id": "quote-owner-must-match",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid",
+      "receipt": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repository:products-store",
+        "bytes": 33554432
+      }
+    },
+    {
+      "id": "quote-bytes-must-match",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid",
+      "receipt": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repository:graph-store",
+        "bytes": 50331648
+      }
+    },
+    {
+      "id": "event-owner-must-match",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "other",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "event-kind-must-match",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "compiler-state",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "selected-reservation-must-be-committed",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "closed-event-record",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          },
+          "extra": true
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "closed-charge-record",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid",
+      "receipt": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repository:graph-store",
+        "bytes": 33554432,
+        "extra": true
+      }
+    },
+    {
+      "id": "no-checkpoint-after-event",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "type": "checkpoint",
+          "state": {
+            "version": 1,
+            "sequence": 7,
+            "allocations": [
+              {
+                "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "owner": "repository:graph-store",
+                "kind": "artifact-publication",
+                "bytes": 33554432,
+                "phase": "committed"
+              }
+            ]
+          }
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "rebudget-checkpoint",
+      "events": [
+        {
+          "type": "checkpoint",
+          "state": {
+            "version": 1,
+            "sequence": 5,
+            "allocations": [
+              {
+                "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "owner": "repository:graph-store",
+                "kind": "artifact-publication",
+                "bytes": 41943040,
+                "phase": "committed"
+              }
+            ]
+          }
+        },
+        {
+          "type": "rebudgeted",
+          "expectedSequence": 5,
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 41943040,
+            "phase": "committed"
+          },
+          "bytes": 33554432
+        }
+      ],
+      "sequence": 6,
+      "native": "current"
+    },
+    {
+      "id": "exact-predecessor-required",
+      "events": [
+        {
+          "type": "checkpoint",
+          "state": {
+            "version": 1,
+            "sequence": 5,
+            "allocations": [
+              {
+                "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "owner": "repository:graph-store",
+                "kind": "artifact-publication",
+                "bytes": 41943040,
+                "phase": "committed"
+              }
+            ]
+          }
+        },
+        {
+          "type": "rebudgeted",
+          "expectedSequence": 5,
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "changed",
+            "kind": "artifact-publication",
+            "bytes": 41943040,
+            "phase": "committed"
+          },
+          "bytes": 33554432
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "resize-cas-required",
+      "events": [
+        {
+          "type": "checkpoint",
+          "state": {
+            "version": 1,
+            "sequence": 5,
+            "allocations": [
+              {
+                "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "owner": "repository:graph-store",
+                "kind": "artifact-publication",
+                "bytes": 41943040,
+                "phase": "committed"
+              }
+            ]
+          }
+        },
+        {
+          "type": "rebudgeted",
+          "expectedSequence": 4,
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 41943040,
+            "phase": "committed"
+          },
+          "bytes": 33554432
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "regrow-checkpoint",
+      "events": [
+        {
+          "type": "checkpoint",
+          "state": {
+            "version": 1,
+            "sequence": 5,
+            "allocations": [
+              {
+                "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "owner": "repository:graph-store",
+                "kind": "artifact-publication",
+                "bytes": 33554432,
+                "phase": "committed"
+              }
+            ]
+          }
+        },
+        {
+          "type": "regrown",
+          "expectedSequence": 5,
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "committed"
+          },
+          "bytes": 41943040
+        }
+      ],
+      "sequence": 6,
+      "native": "current",
+      "artifactBytes": 41943040,
+      "receipt": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repository:graph-store",
+        "bytes": 41943040
+      }
+    },
+    {
+      "id": "regrow-overbooked",
+      "events": [
+        {
+          "type": "checkpoint",
+          "state": {
+            "version": 1,
+            "sequence": 5,
+            "allocations": [
+              {
+                "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "owner": "repository:graph-store",
+                "kind": "artifact-publication",
+                "bytes": 33554432,
+                "phase": "committed"
+              },
+              {
+                "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "owner": "repository:graph-store",
+                "kind": "artifact-publication",
+                "bytes": 33554432,
+                "phase": "reserved"
+              }
+            ]
+          }
+        },
+        {
+          "type": "regrown",
+          "expectedSequence": 5,
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "committed"
+          },
+          "bytes": 41943040
+        }
+      ],
+      "sequence": null,
+      "native": "invalid",
+      "artifactBytes": 41943040,
+      "receipt": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repository:graph-store",
+        "bytes": 41943040
+      }
+    },
+    {
+      "id": "trailing-newline-required",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid",
+      "trailer": ""
+    },
+    {
+      "id": "empty-interior-record",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "sequence": null,
+      "native": "invalid",
+      "trailer": "\n\n"
+    },
+    {
+      "id": "safe-sequence-no-wrap",
+      "events": [
+        {
+          "type": "checkpoint",
+          "state": {
+            "version": 1,
+            "sequence": 9007199254740991,
+            "allocations": [
+              {
+                "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "owner": "repository:graph-store",
+                "kind": "artifact-publication",
+                "bytes": 33554432,
+                "phase": "committed"
+              }
+            ]
+          }
+        },
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 1,
+            "phase": "reserved"
+          }
+        }
+      ],
+      "sequence": null,
+      "native": "invalid"
+    },
+    {
+      "id": "valid-child-event-defers",
+      "events": [
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "owner": "repository:graph-store",
+            "kind": "artifact-publication",
+            "bytes": 33554432,
+            "phase": "reserved"
+          }
+        },
+        {
+          "type": "committed",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "type": "reserved",
+          "allocation": {
+            "id": "cccccccccccccccccccccccccccccccc",
+            "owner": "repository:graph-store",
+            "kind": "compiler-state",
+            "bytes": 16,
+            "phase": "reserved",
+            "child": {
+              "version": 1,
+              "allocation": "cccccccccccccccccccccccccccccccc",
+              "parentIdentity": "leased",
+              "directory": "/fixture/compiler/a",
+              "filesystemBytes": 1,
+              "maximumPhysicalBytes": 4,
+              "policySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          }
+        }
+      ],
+      "sequence": 3,
+      "native": "unsupported"
+    },
+    {
+      "id": "valid-child-checkpoint-defers",
+      "events": [
+        {
+          "type": "checkpoint",
+          "state": {
+            "version": 1,
+            "sequence": 11,
+            "allocations": [
+              {
+                "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "owner": "repository:graph-store",
+                "kind": "artifact-publication",
+                "bytes": 33554432,
+                "phase": "committed"
+              },
+              {
+                "id": "cccccccccccccccccccccccccccccccc",
+                "owner": "repository:graph-store",
+                "kind": "compiler-state",
+                "bytes": 16,
+                "phase": "reserved",
+                "child": {
+                  "version": 1,
+                  "allocation": "cccccccccccccccccccccccccccccccc",
+                  "parentIdentity": "leased",
+                  "directory": "/fixture/compiler/a",
+                  "filesystemBytes": 1,
+                  "maximumPhysicalBytes": 4,
+                  "policySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "sequence": 11,
+      "native": "unsupported"
+    }
+  ]
+}

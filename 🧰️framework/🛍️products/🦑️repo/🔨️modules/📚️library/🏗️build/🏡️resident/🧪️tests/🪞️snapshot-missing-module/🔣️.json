@@ -1,0 +1,17 @@
+{
+  "tickMilliseconds": 30,
+  "quietMilliseconds": 300,
+  "causes": [
+    {"text": "error: Cannot find module '../🛤️lanes/🚪️admission/🟦️.ts' from '/s/repo-1/🌡️host-capacity/🎫️gate/🟦️.ts'", "parsed": {"specifier": "../🛤️lanes/🚪️admission/🟦️.ts", "importer": "/s/repo-1/🌡️host-capacity/🎫️gate/🟦️.ts", "target": "/s/repo-1/🌡️host-capacity/🛤️lanes/🚪️admission/🟦️.ts"}},
+    {"text": "\u001b[31merror: Cannot find module '/s/repo-1/a/b.ts' from '/s/repo-1/c/d.ts'\u001b[0m", "parsed": {"specifier": "/s/repo-1/a/b.ts", "importer": "/s/repo-1/c/d.ts", "target": "/s/repo-1/a/b.ts"}},
+    {"text": "error: Cannot find module 'lodash' from '/s/repo-1/c/d.ts'", "parsed": null},
+    {"text": "error: Cannot find module './x.ts' from 'd.ts'", "parsed": null},
+    {"text": "Unexpected } (/s/repo-1/c/d.ts:3)", "parsed": null}
+  ],
+  "scenarios": [
+    {"name": "the module is already on the live tree: the snapshot is stale at once, naming the importer and the module, without restarting the worker", "landsAfterTicks": 0, "outcome": "stale", "starts": 1},
+    {"name": "the module lands on the live tree during the wait: the snapshot is stale, the read is not given up", "landsAfterTicks": 3, "outcome": "stale", "starts": 1},
+    {"name": "the module is not on the live tree after the replica has settled: the read is refused naming the importer and the missing path of the checkout", "landsAfterTicks": null, "outcome": "refused", "starts": 1}
+  ],
+  "refresh": {"maximum": 3, "settleMilliseconds": 20}
+}

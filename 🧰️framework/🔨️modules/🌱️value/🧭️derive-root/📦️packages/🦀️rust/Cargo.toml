@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../.."
+name = "semio-framework-value-derive-root"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Value traits and their derive macros."
+
+[package.metadata.semio]
+role = "framework"
+id = "value-derive-root"
+
+[lints]
+workspace = true
+
+[lib]
+name = "semio_framework_value_derive_root"
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-value-derive = { path = "../../../✨️derive/📦️packages/🦀️rust" }
+semio-framework-value-intrinsic = { path = "../../../🌳️intrinsic/📦️packages/🦀️rust" }
+semio-framework-value-retirement = { path = "../../../♻️retirement/📦️packages/🦀️rust" }
+semio-framework-value-retained-clone = { path = "../../../🧬️retained-clone/🧬️contract/📦️packages/🦀️rust" }

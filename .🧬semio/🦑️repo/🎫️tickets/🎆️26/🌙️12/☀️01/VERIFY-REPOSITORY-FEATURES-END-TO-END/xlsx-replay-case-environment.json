@@ -1,0 +1,16 @@
+{
+  "profile": "strict",
+  "core": "fixture-core",
+  "url": "http://127.0.0.1:6274/",
+  "inherited": {
+    "XLSX_REPLAY_CREATE_ARRAY": "1",
+    "xlsx_replay_paste_array": "1",
+    "XLSX_REPLAY_INITIAL": "unrelated",
+    "XLSX_REPLAY_UNDO_PATH": "unrelated.xlsx",
+    "LANG": "en"
+  },
+  "cases": [
+    {"name": "pooled", "expected": {}},
+    {"name": "array-create", "expected": {"XLSX_REPLAY_CREATE_ARRAY": "1", "XLSX_REPLAY_INITIAL": ""}}
+  ]
+}

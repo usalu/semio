@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://repo.cargo/ManifestGateV1",
+  "title": "Cargo manifest gate: a fast manifest validation that runs before the project graph is read",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "commands": ["run", "run-many", "affected"],
+        "workspaceTable": "[workspace]",
+        "cargo": ["metadata", "--no-deps", "--offline", "--format-version", "1"],
+        "settleMilliseconds": 10000,
+        "attempts": 2,
+        "budgetMilliseconds": 120000,
+        "maximumWorkspaces": 16,
+        "maximumMessageCharacters": 2000,
+        "stateDirectory": ["cargo-manifest-gate"],
+        "texts": {
+          "checking": {
+            "en": "Checking the Cargo manifests before the project graph is read.",
+            "de": "Die Cargo-Manifeste werden geprüft, bevor der Projektgraph gelesen wird."
+          },
+          "unchanged": {
+            "en": "Cargo manifests unchanged since the last passing check.",
+            "de": "Cargo-Manifeste seit der letzten bestandenen Prüfung unverändert."
+          },
+          "settling": {
+            "en": "The Cargo manifests failed, a peer may be editing them: checking again in {seconds} s.",
+            "de": "Die Cargo-Manifeste sind fehlgeschlagen, ein Peer bearbeitet sie womöglich: neue Prüfung in {seconds} s."
+          },
+          "passed": {
+            "en": "Cargo manifests are valid.",
+            "de": "Cargo-Manifeste sind gültig."
+          },
+          "failed": {
+            "en": "Cargo manifest refused: {manifest}: {message}",
+            "de": "Cargo-Manifest abgelehnt: {manifest}: {message}"
+          },
+          "unavailable": {
+            "en": "Cargo could not be started to check {manifest}: {message}",
+            "de": "Cargo konnte zur Prüfung von {manifest} nicht gestartet werden: {message}"
+          }
+        }
+      }
+    },
+    "Stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "workspace", "key"],
+      "properties": {
+        "version": { "const": 1 },
+        "workspace": { "type": "string", "minLength": 1 },
+        "key": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "files", "expect"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "files": { "type": "object", "additionalProperties": { "type": "string" } },
+        "expect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state"],
+          "properties": {
+            "state": { "enum": ["passed", "failed"] },
+            "manifest": { "type": "string" },
+            "message": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

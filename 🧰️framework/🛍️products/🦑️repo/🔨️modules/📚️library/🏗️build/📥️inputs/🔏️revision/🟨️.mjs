@@ -31,6 +31,21 @@ export function capturePhysicalSourceTextV1(url,maximumBytes){return captureBoun
 const capturedSources=capturedPhysicalSources(import.meta.semioCapturedPhysicalSources,import.meta.semioCapturedPhysicalSourceImages);
 /** 📌️ The pinned image reader of a command that runs from an immutable implementation closure: it answers the bytes the command was admitted with, whatever the live tree holds now. */
 const capturedReader=pinnedImageReaderV1(import.meta.semioCapturedPhysicalSourceReader);
+/** 🧊️ Offers only the digest and bounded text of the actual held Source, without consulting the mutable tree. */
+export function bindCapturedPhysicalSourceV1(root){
+ if(capturedSources?.root!==root)return undefined;
+ return Object.freeze({
+  digest:path=>capturedSources.sources.get(path),
+  text:(path,maximumBytes)=>{
+   if(!capturedSources.sources.has(path))return undefined;
+   if(!Number.isSafeInteger(maximumBytes)||maximumBytes<0||maximumBytes>REVISION_POLICY_V1.maximumSourceBytes)throw Error("Reducing captured Source extent required");
+   const bytes=capturedReader?.(path);
+   if(bytes)return pinnedAnswerV1(path,maximumBytes,true,capturedSources.sources.get(path),bytes).text;
+   const image=capturedSources.images.get(path);
+   return image?.text!==undefined&&image.byteLength<=maximumBytes?image.text:undefined;
+  },
+ });
+}
 function pinnedImageReaderV1(value){if(value===undefined)return undefined;if(typeof value!=="function")throw Error("Closed compiler-captured physical Source reader required");return value;}
 function capturedReadRefusalV1(captured,path){const distance=relative(captured.root,path),inside=distance!==".."&&!distance.startsWith(".."+sep)&&!isAbsolute(distance);return Object.freeze({version:1,scope:inside?"workspace":"outside",path:inside?distance.split(sep).join("/"):null,sourceCount:captured.sources.size});}
 /** 🔁️ Captures one Source revision; a Source another process edits while it is read is captured again as the `read` layer of the churn policy declares. */
@@ -91,8 +106,14 @@ export function useProcessWideImplementationPinV1(){pinCountV1.processWide=true;
 export function implementationPinnedV1(){return pinContextV1.getStore()?.active===true||pinCountV1.processWide===true&&pinCountV1.open>0;}
 /** 📌️ Runs `body` committed to the loaded implementation; pins nest and a failing body releases its pin. */
 export async function withImplementationPinV1(body){const parent=pinContextV1.getStore(),pin={active:true,authority:parent?.active===true?parent.authority:new Map()};pinCountV1.open++;try{return await pinContextV1.run(pin,body);}finally{pin.active=false;pinCountV1.open--;}}
+/** 🧲️ The authority texts a read of a held snapshot settled from the snapshot itself, by key: every pinned read of the key answers the settled text (pinned or not) until it is settled again with `undefined`, so a consumer that re-reads the authority at its source boundary meets the same text the read was admitted with. The held snapshot is never written. */
+const settledAuthorityTextsV1=new Map();
+/** 🧲️ Settles (or, with `undefined`, releases) the text every pinned read of `key` answers. */
+export function settleAuthorityTextV1(key,text){if(text===undefined)settledAuthorityTextsV1.delete(key);else settledAuthorityTextsV1.set(key,text);}
+/** 🧲️ The settled text of `key`, if any. */
+export function settledAuthorityTextV1(key){return settledAuthorityTextsV1.get(key);}
 /** 📸️ Reads authority data (the owner registry, declarations) once per pinned invocation: every later read of the same key returns the first answer, so a run completes consistently with the data it started from; outside a pin it reads every time. */
-export function pinnedAuthorityReadV1(key,read){const rows=pinContextV1.getStore()?.active===true?pinContextV1.getStore().authority:undefined;if(!rows)return read();if(!rows.has(key))rows.set(key,read());return rows.get(key);}
+export function pinnedAuthorityReadV1(key,read){const settled=settledAuthorityTextsV1.get(key);if(settled!==undefined)return settled;const rows=pinContextV1.getStore()?.active===true?pinContextV1.getStore().authority:undefined;if(!rows)return read();if(!rows.has(key))rows.set(key,read());return rows.get(key);}
 /** 🧽️ Forgets the authority snapshot so the next read starts a new consistent view; a graph load calls it before it reads its authority. */
 export function clearPinnedAuthorityV1(){pinContextV1.getStore()?.authority?.clear();}
 /** 🔏️ Streams one finite ordinary Source revision; returned DATA grants no physical resource custody. */

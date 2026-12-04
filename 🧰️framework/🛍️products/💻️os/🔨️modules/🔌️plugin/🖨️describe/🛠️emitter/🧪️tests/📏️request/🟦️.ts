@@ -88,12 +88,12 @@ test("the component driver starts the descriptor reader in its compiler-store ta
  const visit=(node:import("typescript").Node)=>{if(ts.isVariableDeclaration(node)&&node.initializer){const name=node.name.getText(tree);if(name==="withProductLeaseTask"||name==="withDescribe")declarations.set(name,node.initializer.getText(tree));}node.forEachChild(visit);};
  visit(tree);
  expect(declarations.size).toBe(2);
- const stage=Object.freeze({}),reader=Object.freeze({}),writer=Object.freeze({}),emitter=Object.freeze({}),events:string[]=[];
+ const stage=Object.freeze({}),reader=Object.freeze({}),writer=Object.freeze({}),emitter=Object.freeze({}),pin=Object.freeze({}),release=Object.freeze({}),events:string[]=[];
  await withLeaseTaskV1(async()=>{
   const compilerTask=currentLeaseLineageV1()![0];
   const ports={
-   captureComponentProductLeaseTaskV1,repoRoot:"/repo",options:{invocation:{}},store:{storage:{}},leaseDirectory:"/leases",
-   withCompilerStoreDescriptorEmitterV1:async(_root:unknown,_invocation:unknown,_store:unknown,control:unknown,body:(emitter:unknown,control:unknown)=>Promise<void>)=>{expect(control).toBe(stage);events.push("reader");await body(emitter,reader);},
+   captureComponentProductLeaseTaskV1,repoRoot:"/repo",options:{invocation:{},releaseEmitter:{selected:()=>release}},selectedEmitterPin:pin,store:{storage:{}},leaseDirectory:"/leases",
+   withCompilerStoreDescriptorEmitterV1:async(_root:unknown,_invocation:unknown,_store:unknown,control:unknown,body:(emitter:unknown,control:unknown)=>Promise<void>,actualPin:unknown,actualRelease:unknown)=>{expect(control).toBe(stage);expect(actualPin).toBe(pin);expect(actualRelease).toBe(release);events.push("reader");await body(emitter,reader);},
    withCompilerWorkspaceStageWriteV1:async(_storage:unknown,_directory:unknown,control:unknown,body:(control:unknown)=>Promise<void>)=>{expect(control).toBe(reader);events.push("writer");await body(writer);},
   };
   const describe=evaluateGeneratedSourceV1([...declarations].map(([name,initializer])=>"const "+name+"="+initializer+";").join("\n"),"withDescribe",ports);
@@ -138,10 +138,16 @@ test("the prerequisite rebuilds only an absent selected publication before the r
  }finally{db.close();}
  const source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8");
  const driver=readFileSync(new URL("../../../../🏗️build/🧩️driver-stages/🟦️.ts",import.meta.url),"utf8"),run=driver.split("async function runRepositoryComponentDriverV1")[1]!;
- const prerequisite=run.indexOf("await ensureFreshDescriptorEmitterV1(repoRoot,options.invocation,options.control,options.log)");
- expect(prerequisite).toBeGreaterThan(0);
- expect(prerequisite).toBeLessThan(run.indexOf("withRepositoryCacheStoreV1(repoRoot,\"dependencies\""));
- expect(run.slice(prerequisite-80,prerequisite)).toContain("!options.emitterHeld&&!options.releaseEmitter&&!planEmitterJobV1(repoRoot,plan)");
+ const guard=run.indexOf("!options.emitterHeld&&!options.releaseEmitter&&!planEmitterJobV1(repoRoot,plan)");
+ const pinned=run.indexOf('if(mode==="prototype")selectedEmitterPin=await ensureFreshPinnedDescriptorEmitterV1(repoRoot,options.invocation,options.control,options.log,sourceRoot)');
+ const prerequisite=run.indexOf("else await ensureFreshDescriptorEmitterV1(repoRoot,options.invocation,options.control,options.log,undefined,sourceRoot)");
+ const store=run.indexOf('withRepositoryCacheStoreV1(repoRoot,"dependencies"');
+ expect(guard).toBeGreaterThan(0);
+ expect(pinned).toBeGreaterThan(guard);
+ expect(prerequisite).toBeGreaterThan(pinned);
+ expect(store).toBeGreaterThan(prerequisite);
+ expect(run.slice(0,guard)).toContain("await ensurePinnedDescriptorEmitterV1(repoRoot,options.invocation,options.control,selectedEmitterPin)");
+ expect(run.slice(store)).toContain("checkDescriptorEmitterCapabilitiesV1(repoRoot,options.invocation,store,control,selectedEmitterPin)");
  expect(driver).not.toContain("ensureDescriptorEmitterV1");
  expect(source).not.toContain("requireFreshDescriptorEmitterV1");
 });
@@ -180,6 +186,7 @@ test("durable pin stages only actual held emitter bytes and does not refresh a r
   schema:emitterSchema,
   requireIssuedResourceControlInvocationV1:(control:unknown,owner:unknown)=>expect([control,owner]).toEqual([actual,invocation]),
   readNativeCallerAuthorityV1:()=>({repositoryRoot:workspace,original:{buildMode:"prototype"}}),
+   sameCallerCheckoutV1:(original:{buildMode:string},root:string)=>{expect(original.buildMode).toBe("prototype");return root===workspace;},
   repositoryCachePartitionRootDataV1:()=>products,
   scriptInvocationEnvironment:()=>({}),
   withRepositoryCacheStoreV1:(_root:unknown,_partition:unknown,_invocation:unknown,_control:unknown,body:Function)=>body({root:products},actual),
@@ -209,6 +216,8 @@ test("durable pin stages only actual held emitter bytes and does not refresh a r
   },
  };
  const ensure=(await loadProductFunctionsV1(new URL("../../🟦️.ts",import.meta.url),["ensurePinnedDescriptorEmitterV1"],ports)).ensurePinnedDescriptorEmitterV1;
+ expect(()=>ensure(workspace+"-foreign",invocation,actual,pin)).toThrow("Published emitter must match the actual prototype invocation");
+ expect(events).toEqual([]);
  matches=false;
  await expect(ensure(workspace,invocation,actual,pin)).rejects.toThrow("wrong emitter");
  expect(events.splice(0)).toEqual(["read","authenticate","close"]);

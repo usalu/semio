@@ -116,3 +116,27 @@
         )
         .await;
     }
+
+    #[semio_framework_async_macros::async_test]
+    async fn a_batching_turn_grant_drives_a_typed_operation_in_far_fewer_host_crossings_than_a_one_item_grant() {
+        let single_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+        let batched_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 64, ..single_grant };
+        let single = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: single_grant, maintenance: single_grant, close: single_grant };
+        let batched = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: batched_grant, maintenance: batched_grant, close: batched_grant };
+        let identity_started = std::time::Instant::now();
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
+            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
+        };
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit keyed fixture identity authority");
+        let [one, many] = semio_plugin_tests_01::retained_command_test_hosts::retained_command_unit_1::test_typed_operation_batches_worker_steps_into_few_crossings::<KeyedTestApp, _, _>(
+            keyed_test_registry,
+            "compositeEdit",
+            |target, value| TestCommand::CompositeEdit { slot: String::new(), child_id: target.into(), child_value: value },
+            single,
+            batched,
+            &mut identity,
+        )
+        .await;
+        eprintln!("[CROSSINGS] one-item grant {one}, batched grant {many}");
+        assert!(many * 2 <= one, "batching must at least halve the host crossings: one-item grant {one}, batched grant {many}");
+    }

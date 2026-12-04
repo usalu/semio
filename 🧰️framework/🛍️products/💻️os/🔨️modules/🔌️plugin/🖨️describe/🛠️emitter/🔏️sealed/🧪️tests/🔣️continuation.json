@@ -1,0 +1,10 @@
+{
+  "content": "descriptor compiler witness",
+  "changed": "changed compiler witness",
+  "rechecks": 30,
+  "maxWork": 100,
+  "maxBytes": 2048,
+  "chunkBytes": 64,
+  "largeFileCount": 4017,
+  "largeMaxWork": 4194304
+}

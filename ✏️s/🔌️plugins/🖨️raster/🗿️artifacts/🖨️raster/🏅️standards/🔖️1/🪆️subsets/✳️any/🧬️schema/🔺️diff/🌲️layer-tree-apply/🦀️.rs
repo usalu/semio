@@ -52,8 +52,10 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
     }
     match node {
         RasterLayerNode::Pixel { name, visible, locked, opacity, blend_mode, transform, width, height, image_key, .. } => {
-            if let Some(content) = &patch.pixel_content {
+            if patch.pixel_content.is_some() || patch.width.is_some() || patch.height.is_some() {
                 inverse.pixel_content = Some(semio_s_artifact_raster_raster_model::RasterPixelContent { image_key: image_key.clone(), width: *width, height: *height });
+            }
+            if let Some(content) = &patch.pixel_content {
                 *image_key = content.image_key.clone();
                 *width = content.width;
                 *height = content.height;
@@ -88,11 +90,9 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
                 transform.y = value;
             }
             if let Some(value) = patch.width {
-                inverse.width = Some(width.unwrap_or(512));
                 *width = Some(value);
             }
             if let Some(value) = patch.height {
-                inverse.height = Some(height.unwrap_or(512));
                 *height = Some(value);
             }
         }
@@ -491,29 +491,7 @@ impl protocol::ColdMutationDiff<RasterSnapshot> for RasterDiff {
 /// the layer (or its mask) repointed — the derived handle is minted here, from the applied pixels.
 fn apply_pixel_region(snapshot: &RasterSnapshot, region: &RasterPixelRegion, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<RasterSnapshot> {
 
-    let refuse = |refusal: Refusal| match refusal {
-        Refusal::Error(code, message) | Refusal::Fatal(code, message) => protocol::MutationApplyError::new(code, message),
-    };
-    let target = canvas(&region.layer_id, &region.target, snapshot).map_err(refuse)?;
-    let (width, height) = (target.source.width, target.source.height);
-    let Some(frame) = target.source.frames.first() else {
-        return Err(protocol::MutationApplyError::new("mutation.apply.image-invalid", "The target image has no frame."));
-    };
-    let fits = region.width > 0
-        && region.height > 0
-        && region.x.checked_add(region.width).is_some_and(|end| end <= width)
-        && region.y.checked_add(region.height).is_some_and(|end| end <= height)
-        && region.samples.len() == (region.width as usize) * (region.height as usize) * 4;
-    if !fits {
-        return Err(protocol::MutationApplyError::new("mutation.apply.invalid-region", "The pixel region lies outside the image or carries the wrong sample count."));
-    }
-    let mut pixels = frame.rgba8.clone();
-    let row_bytes = (region.width as usize) * 4;
-    for row in 0..region.height as usize {
-        let at = ((region.y as usize + row) * width as usize + region.x as usize) * 4;
-        pixels[at..at + row_bytes].copy_from_slice(&region.samples[row * row_bytes..(row + 1) * row_bytes]);
-    }
-    let filed = painted(target, pixels, &region.layer_id);
+    let filed = painted_region(snapshot, region)?;
     let (diff, messages) = painted_diff(filed, snapshot, &region.layer_id, &region.target, None).into_parts();
     if messages.iter().any(|message| matches!(message.level, semio_framework_diagnostic::Severity::Error | semio_framework_diagnostic::Severity::Fatal)) {
         MutationDiff::<RasterSnapshot>::retire_cold(diff);

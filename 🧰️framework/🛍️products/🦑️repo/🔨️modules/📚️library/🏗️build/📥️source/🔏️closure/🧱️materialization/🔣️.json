@@ -68,7 +68,8 @@
         "environment": "SEMIO_NATIVE_SOURCE_MATERIALIZER",
         "snapshotEnvironment": "SEMIO_CAPTURED_SOURCE_FILE",
         "unavailable": 75,
-        "maximumInventoryBytes": 4194304
+        "maximumInventoryBytes": 4194304,
+        "maximumInputMilliseconds": 8000
       }
     }
   }

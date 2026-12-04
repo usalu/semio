@@ -1,0 +1,101 @@
+[
+  {
+    "id": "reused graph",
+    "arguments": [
+      "graph",
+      "--json"
+    ],
+    "environment": {
+      "SEMIO_BUILD_REUSE_GRAPH": "true"
+    },
+    "expected": true
+  },
+  {
+    "id": "reused project details",
+    "arguments": [
+      "show",
+      "project",
+      "example"
+    ],
+    "environment": {
+      "SEMIO_BUILD_REUSE_GRAPH": "true"
+    },
+    "expected": true
+  },
+  {
+    "id": "reused project names",
+    "arguments": [
+      "show",
+      "projects"
+    ],
+    "environment": {
+      "SEMIO_BUILD_REUSE_GRAPH": "true"
+    },
+    "expected": true
+  },
+  {
+    "id": "reused target names",
+    "arguments": [
+      "show",
+      "targets"
+    ],
+    "environment": {
+      "SEMIO_BUILD_REUSE_GRAPH": "true"
+    },
+    "expected": true
+  },
+  {
+    "id": "no project name",
+    "arguments": [
+      "show",
+      "project",
+      "--json"
+    ],
+    "environment": {
+      "SEMIO_BUILD_REUSE_GRAPH": "true"
+    },
+    "expected": false
+  },
+  {
+    "id": "unknown show subject",
+    "arguments": [
+      "show",
+      "tasks"
+    ],
+    "environment": {
+      "SEMIO_BUILD_REUSE_GRAPH": "true"
+    },
+    "expected": false
+  },
+  {
+    "id": "task with reused graph",
+    "arguments": [
+      "run",
+      "project:build"
+    ],
+    "environment": {
+      "SEMIO_BUILD_REUSE_GRAPH": "true"
+    },
+    "expected": false
+  },
+  {
+    "id": "fresh graph",
+    "arguments": [
+      "graph"
+    ],
+    "environment": {
+      "SEMIO_BUILD_REUSE_GRAPH": "false"
+    },
+    "expected": false
+  },
+  {
+    "id": "generation pin without retained graph request",
+    "arguments": [
+      "graph"
+    ],
+    "environment": {
+      "SEMIO_BUILD_GENERATION_PIN": "present"
+    },
+    "expected": false
+  }
+]

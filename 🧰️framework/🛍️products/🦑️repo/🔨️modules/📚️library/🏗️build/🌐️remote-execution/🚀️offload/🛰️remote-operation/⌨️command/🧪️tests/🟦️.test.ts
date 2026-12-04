@@ -1,11 +1,25 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
-import {mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {runFleetRunCliV1,type RemoteRunCommandPortsV1} from "../🟦️.ts";
+import {remoteRunArgumentsV1,runFleetRunCliV1,type RemoteRunCommandPortsV1} from "../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "../../🧪️tests/native-source-vectors.json" with {type:"json"};
+import checkoutSchema from "../../../🔬️checkout-test/🧬️schema/🔣️.json" with {type:"json"};
+import platformCases from "./platforms.json" with {type:"json"};
+import receiptCases from "./test-file-receipts.json" with {type:"json"};
+import nativeArguments from "./native-arguments.json" with {type:"json"};
+import nativeArgumentsLaw from "../🧬️native-arguments.json" with {type:"json"};
+
+test("dashboard native vectors match the retained catalogue parser",()=>{
+ const valid=new Ajv({strict:false}).compile(nativeArgumentsLaw.result);
+ for(const row of nativeArguments.cases){
+  if(row.result===null)continue;
+  expect(valid(row.result)).toBe(true);
+  expect(remoteRunArgumentsV1(row.args)).toMatchObject({id:"test-file",target:{kind:"worker",name:row.result.worker},arguments:{paths:[row.result.path]}});
+ }
+});
 
 test("fleet run forwards a closed native-source request only with wire output and a matching test",async()=>{
  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-native-source-issuer-"));
@@ -47,4 +61,37 @@ test("fleet run forwards a closed native-source request only with wire output an
   expect(requests).toHaveLength(2);
   expect(requests[1]).not.toHaveProperty("nativeSource");
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("direct test-file requires verified worker results while wire preserves transport status",async()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-fleet-test-result-")),lines:string[]=[];
+ let result:unknown;
+ const own:RemoteRunCommandPortsV1={scratch:root,registry:join(root,"registry"),progress:()=>{},ports:{replica:{origin:"requester",cut:async()=>({requester:{segment:1,bytes:1}}),ready:async()=>({ready:true,detail:"ready"}),digest:()=>"cut"},candidates:async()=>[{origin:"g1-m04"}],openSession:async()=>({endpoint:"http://fixture.invalid",content:{} as never,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),ship:async()=>({digest:{hash:"a",size_bytes:1},repair:async()=>{},release:async()=>{}}),execute:async()=>({kind:"done",actionResult:{},cached:false,origin:"host-1"}),read:async()=>({directory:new Map(),files:new Map(),exitCode:0,stderr:Buffer.alloc(0),stdout:Buffer.from(JSON.stringify({version:1,kind:"operation",origin:"g1-m04",operation:"test-file",status:"done",exitCode:0,seconds:1,tail:{stdout:"",stderr:""},result}))})}};
+ writeFileSync(join(root,"a.rs"),"");writeFileSync(join(root,"b.rs"),"");
+ const args=["run","--on=g1-m04","test-file","--json","a.rs"],row={file:"a.rs",mode:"cargo",table:null,suite:"unit",status:"passed",seconds:0.1,pass:1,fail:0};
+ try{
+  const oracle=new Ajv().compile({type:"object",required:["status","unverified"],properties:{status:{const:"passed"},unverified:{const:false}}});
+  for(const {status,unverified,expected} of receiptCases.cases){
+   expect(oracle({status,unverified})?0:1).toBe(expected);
+   result={version:1,status:"passed",seconds:1,bail:false,counts:{passed:Number(status==="passed"),failed:0,skipped:Number(status==="skipped"),notRun:Number(status==="not-run")},files:[{...row,status,...unverified?{unverified:[{kind:"managed",id:"rust"}]}:{}}]};
+   lines.length=0;expect(await runFleetRunCliV1(root,args,{SEMIO_LANGUAGE:"en"},line=>lines.push(line),own),status).toBe(expected);expect(JSON.parse(lines.at(-1)!)).toEqual(result);
+  }
+  const good={version:1,status:"passed",seconds:1,bail:false,counts:{passed:1,failed:0,skipped:0,notRun:0},files:[row]};
+  for(const [name,value,expected] of [["empty",{...good,files:[]},1],["wrong",{...good,files:[{...row,file:"b.rs"}]},1],["duplicate",{...good,counts:{...good.counts,passed:2},files:[row,row]},1],["counts",{...good,counts:{...good.counts,passed:2}},1],["multiple suites",{...good,counts:{...good.counts,passed:2},files:[row,{...row,suite:"integration"}]},0]] as const){
+   result=value;lines.length=0;expect(await runFleetRunCliV1(root,args,{SEMIO_LANGUAGE:"en"},line=>lines.push(line),own),name).toBe(expected);expect(JSON.parse(lines.at(-1)!)).toEqual(result);
+  }
+  const two=[...args,"b.rs"];result=good;expect(await runFleetRunCliV1(root,two,{SEMIO_LANGUAGE:"en"},line=>lines.push(line),own),"missing second path").toBe(1);
+  result={...good,counts:{...good.counts,passed:2},files:[row,{...row,file:"b.rs"}]};expect(await runFleetRunCliV1(root,two,{SEMIO_LANGUAGE:"en"},line=>lines.push(line),own),"both paths").toBe(0);
+  lines.length=0;expect(await runFleetRunCliV1(root,args,{SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_WIRE:"1"},line=>lines.push(line),own)).toBe(0);expect(JSON.parse(lines.at(-1)!).kind).toBe("done");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("platform refusal names the canonical values in both languages",()=>{
+ const oracle=new Ajv().compile(checkoutSchema.definitions.ExecutionPlatform);
+ for(const row of platformCases.cases){
+  expect(oracle(row.value),row.value).toBe(row.valid);
+  const args=["run","--on=g1-m04","--platform",row.value,"graph"];
+  if(row.valid)expect(remoteRunArgumentsV1(args).platform).toBe(row.value);
+  else{try{remoteRunArgumentsV1(args);throw Error("accepted invalid platform");}catch(error){const message=String(error);expect(message).toContain("Unsupported platform");expect(message).toContain("Nicht unterstützte Plattform");for(const value of checkoutSchema.definitions.ExecutionPlatform.enum)expect(message).toContain(value);}}
+ }
 });

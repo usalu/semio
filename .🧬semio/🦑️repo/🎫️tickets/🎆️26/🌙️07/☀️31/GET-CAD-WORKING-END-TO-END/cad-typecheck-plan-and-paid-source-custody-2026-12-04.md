@@ -1,0 +1,11 @@
+# CAD TypeScript plan and Paid source custody
+
+The first generated-input owner invoked by the ordinary CAD TypeScript command printed `graph: plan answered and verified`. That Actor typegen child left the graph grant and is waiting to grow its execution reservation from 512 to 2,384 MB. The parent enumerated ten stale owners before starting this sequence. The latest capacity record showed negative spare memory and no compiler verdict. Watcher 64494 and its exact Repo typecheck child 35858 remain live.
+
+Paid's normal Repo test-file child 40193 has dispatched Cargo child 15213 against snapshot sha256:e3fb96d31707. I independently parsed the authored manifest with Python tomllib and followed its named cad_editor_commands_lanes integration registration to the suite entry, then to the retained-lanes module. All three live source files matched the held checkout byte for byte. The live Cargo path and package are correct for the requested native Paid tests. A named assertion verdict is still pending.
+
+The broader resident retry run passed the focused nine cut tests and reached the booking suite. Its original mock booking fixtures were consulting the enforcing host warden even though they supplied fake reservation and worker ports, and that run was suspended during repeated host pressure. The booking fixtures now inject no-hold and immediate-calm responses and avoid real claims for their fake worker PID. The exact booking rerun passed seven tests with 109 assertions, including the independent Python budget oracle and the bilingual progress frame. The broader earlier process still lacked a terminal result when sampled.
+
+The Linux retry recovered an authenticated status sample after intermittent cache failures. Its latest independent measurement again showed free bytes equal to reserve, and the signed scheduler census at that time had no registration for g1-m04. The cache-host maintenance preview a1f39a6d1d8f was still running. Windows still has only the stale g1-m05 dependency-stage record.
+
+Dev remains live. The latest graph sample showed 58 completed owner checks and 52 restored checkpoints before another capacity wait. Port 6020 refused the independent probe. Authenticated Hub still waits on the Dev resident generation, and Stdio retains its priority behind Hub and the native sequence.

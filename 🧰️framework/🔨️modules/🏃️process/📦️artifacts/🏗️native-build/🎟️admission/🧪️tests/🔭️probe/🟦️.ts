@@ -12,7 +12,7 @@ test("the probe decision follows the language-neutral vectors", () => {
 
 test("the headroom reply is schema-first", () => {
   const check = new Ajv({ strict: true }).addSchema(schema).getSchema(`${schema.$id}#/definitions/HeadroomV1`)!;
-  expect(check({ v: 1, op: "headroom", wait: true })).toBe(true);
+  expect(check({ v: 1, op: "headroom", wait: true, predictedBytes: 6 * 1024 ** 3 })).toBe(true);
   expect(check({ v: 1, op: "headroom", wait: "yes" })).toBe(false);
 });
 
@@ -29,13 +29,13 @@ test("a live broker answers the probe without queueing the asker", async () => {
   try {
     broker.registerPass({ id: "wasm-release-00", profile: "release", target: "wasm32-wasip2" });
     const facts = { ...requests.requests.valid[0]!, op: "probe", crateTypes: ["cdylib"], target: "wasm32-wasip2" };
-    expect((await exchange(broker.endpoint, facts)).row).toEqual({ v: 1, op: "headroom", wait: false });
+    expect((await exchange(broker.endpoint, facts)).row).toEqual({ v: 1, op: "headroom", wait: false, predictedBytes: 6 * 1024 ** 3 });
     expect(broker.stats()).toMatchObject({ running: 0, waiting: 0 });
     const held = await exchange(broker.endpoint, { ...facts, op: "admit" }, true);
     expect(held.row).toEqual({ v: 1, op: "verdict", admitted: true });
     expect(broker.stats().running).toBe(1);
     const second = await exchange(broker.endpoint, { ...facts, crate: "semio_hub_other_component", op: "probe" });
-    expect(second.row).toEqual({ v: 1, op: "headroom", wait: true });
+    expect(second.row).toEqual({ v: 1, op: "headroom", wait: true, predictedBytes: 6 * 1024 ** 3 });
     expect(broker.stats()).toMatchObject({ running: 1, waiting: 0 });
     held.close();
   } finally { await broker.close(); }
@@ -53,7 +53,7 @@ test("the probe holds a unit the broker would hold back for the host: a warden a
     const broker = await startAdmissionBrokerV1({ physicalBytes: 15 * GB, totalBytes: 16 * GB, available: () => row.available, warden: () => row.warden, cancels: () => [], history: new Map() });
     try {
       broker.registerPass({ id: plain.pass, profile: "dev", target: "host" });
-      expect((await exchange(broker.endpoint, plain)).row, row.name).toEqual({ v: 1, op: "headroom", wait: row.wait });
+      expect((await exchange(broker.endpoint, plain)).row, row.name).toEqual({ v: 1, op: "headroom", wait: row.wait, predictedBytes: 6 * 1024 ** 3 });
       expect(broker.stats(), row.name).toMatchObject({ running: 0, waiting: 0 });
     } finally { await broker.close(); }
   }

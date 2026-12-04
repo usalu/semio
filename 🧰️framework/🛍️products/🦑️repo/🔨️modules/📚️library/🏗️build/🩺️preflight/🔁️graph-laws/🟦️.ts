@@ -43,8 +43,9 @@ const wild=/[*?]/u,fileLike=/^[^.].*\.[A-Za-z0-9]{1,8}$/u;
 /** 🧱️ Expands every `{a,b}` of a glob into its alternatives. */
 export function braceExpandV1(text:string):string[]{const open=/\{([^{}]*,[^{}]*)\}/u.exec(text);return open?open[1]!.split(",").flatMap(part=>braceExpandV1(text.slice(0,open.index)+part+text.slice(open.index+open[0].length))):[text];}
 /** 🧭️ Resolves the root tokens and dot segments of a declared path into workspace-relative segments. */
-export function graphLawSegmentsV1(text:string,root:string):string[]{
- const out:string[]=[];for(const part of text.replaceAll("{projectRoot}",root).replaceAll("{workspaceRoot}","").split("/")){if(part===""||part===".")continue;if(part==="..")out.pop();else out.push(part);}return out;
+export function graphLawSegmentsV1(text:string,root?:string):string[]{
+ const path=root===undefined?text:text.replace(/\{projectRoot\}|\{workspaceRoot\}/gu,token=>token==="{projectRoot}"?root:"");
+ const out:string[]=[];for(const part of path.split("/")){if(part===""||part===".")continue;if(part==="..")out.pop();else out.push(part);}return out;
 }
 const segmentMemo=new Map<string,boolean>();
 function segmentsIntersect(a:string,b:string):boolean{
@@ -145,7 +146,7 @@ export function graphLawEdgesV1(world:GraphLawWorldV1,signal?:AbortSignal):Graph
   }
  }
  for(const recipe of world.recipes){
-  const id=`${recipe.directory}#${recipe.command.join(" ")}`,declarations=[{file:recipe.manifest,key:"package.metadata.semio.preparation"}],script=graphLawSegmentsV1(`${recipe.directory}/${recipe.script}`,"").join("/"),command=`repo ./📜️script.ts ${recipe.command.join(" ")}`;
+  const id=`${recipe.directory}#${recipe.command.join(" ")}`,declarations=[{file:recipe.manifest,key:"package.metadata.semio.preparation"}],script=graphLawSegmentsV1(`${recipe.directory}/${recipe.script}`).join("/"),command=`repo ./📜️script.ts ${recipe.command.join(" ")}`;
   for(const project of byRoot.get(recipe.directory)??[])for(const [name,target] of Object.entries(project.targets))if((target.inputs??[]).includes("cargoToolchain"))add({from:taskId(project.name,name),to:id,kind:"preparation",declarations:[{file:project.manifest,key:`targets.${name}.inputs`},...declarations]});
   const scriptRoot=script.split("/").slice(0,-1).join("/");
   for(const project of byRoot.get(scriptRoot)??[])for(const [name,target] of Object.entries(project.targets))if(target.command===command)add({from:id,to:taskId(project.name,name),kind:"preparation",declarations});
@@ -259,7 +260,7 @@ export async function preparationLawV1(world:GraphLawWorldV1,executor?:GraphLawE
  const files=new Set(world.files),byRoot=new Map<string,GraphLawProject>(),findings:GraphLawFindingV1[]=[];
  for(const project of world.projects)byRoot.set(project.root,project);
  for(const recipe of world.recipes){
-  signal.throwIfAborted();const id=`${recipe.directory}#${recipe.command.join(" ")}`,script=graphLawSegmentsV1(`${recipe.directory}/${recipe.script}`,"").join("/"),declarations=[{file:recipe.manifest,key:"package.metadata.semio.preparation"}],fail=(code:string,path:string)=>{findings.push({law:"preparation",code,severity:"error",subject:id,path,declarations});};
+  signal.throwIfAborted();const id=`${recipe.directory}#${recipe.command.join(" ")}`,script=graphLawSegmentsV1(`${recipe.directory}/${recipe.script}`).join("/"),declarations=[{file:recipe.manifest,key:"package.metadata.semio.preparation"}],fail=(code:string,path:string)=>{findings.push({law:"preparation",code,severity:"error",subject:id,path,declarations});};
   if(!files.has(script)){fail("preparation-script-missing",script);continue;}
   if(!(world.scripts[script]??[]).includes(recipe.command[0]!)){fail("preparation-command-unregistered",script);continue;}
   const scriptRoot=script.split("/").slice(0,-1).join("/"),project=byRoot.get(scriptRoot),command=`repo ./📜️script.ts ${recipe.command.join(" ")}`,entry=project&&Object.entries(project.targets).find(([,target])=>target.command===command);
@@ -267,7 +268,7 @@ export async function preparationLawV1(world:GraphLawWorldV1,executor?:GraphLawE
   const [name,target]=entry,declared=(target.outputs??[]).filter(text=>!text.startsWith("!")).map(text=>graphLawSegmentsV1(text,project.root).join("/")),where=`${project.name}:${name}`;
   if(!declared.length){findings.push({law:"preparation",code:"preparation-result-undeclared",severity:"error",subject:id,path:where,declarations:[...declarations,{file:project.manifest,key:`targets.${name}.outputs`}]});continue;}
   if(!executor)continue;
-  const published=[...new Set((await executor({id,directory:recipe.directory,script,command:recipe.command,project:project.name,target:name,declared},signal)).map(path=>graphLawSegmentsV1(path,"").join("/")))].sort(compare),expected=[...new Set(declared)].sort(compare);
+  const published=[...new Set((await executor({id,directory:recipe.directory,script,command:recipe.command,project:project.name,target:name,declared},signal)).map(path=>graphLawSegmentsV1(path).join("/")))].sort(compare),expected=[...new Set(declared)].sort(compare);
   if(published.join("\0")!==expected.join("\0"))findings.push({law:"preparation",code:"preparation-result-mismatch",severity:"error",subject:id,path:published.join(", ")||"nothing",declarations:[...declarations,{file:project.manifest,key:`targets.${name}.outputs`}]});
  }
  return findings;
@@ -330,7 +331,7 @@ export function readGraphLawWorldV1(port:GraphLawPortV1,signal?:AbortSignal):Rea
    projects.push({name:row.name,root:directory,manifest:path,implicitDependencies:row.implicitDependencies as string[]|undefined,namedInputs:row.namedInputs as Record<string,unknown[]>|undefined,targets});
   }else if(base==="Cargo.toml"){
    const text=port.read(path);if(text===undefined)continue;
-   for(const row of cargoPaths(text))dependencies.push({from:directory,to:graphLawSegmentsV1(`${directory}/${row.path}`,"").join("/"),file:path,key:`dependencies.${row.name}`});
+   for(const row of cargoPaths(text))dependencies.push({from:directory,to:graphLawSegmentsV1(`${directory}/${row.path}`).join("/"),file:path,key:`dependencies.${row.name}`});
    const recipe=cargoRecipe(text);if(recipe){recipes.push({manifest:path,directory,script:recipe.script,command:recipe.command});const script=graphLawSegmentsV1(`${directory}/${recipe.script}`,"").join("/"),source=port.read(script);if(source!==undefined)scripts[script]=[...source.matchAll(/\.register\(\s*"([^"]+)"/gu)].map(match=>match[1]!);}
   }
  }

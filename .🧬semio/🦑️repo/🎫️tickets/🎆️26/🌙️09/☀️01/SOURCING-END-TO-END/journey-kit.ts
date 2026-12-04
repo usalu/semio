@@ -39,6 +39,7 @@ const allGerman = [...stockNames.de.kinds, ...stockNames.de.reuseRows];
 export const BAD = /program load failed sourcing|plugin\.descriptor-invalid|ui\.fixed-capacity|program module unavailable sourcing|Plugin Recovery/u;
 export const DEBUG = /\[DEBUG\]/u;
 export const incidents: string[] = [];
+const sessions: { language: string; faults: string[] }[] = [];
 
 /** 🚨️ Names who ended the browser: the last warden cancellation of this runner or its browser tree, read from the warden log, or the page's own crash. */
 async function wardenCancellation(): Promise<string> {
@@ -56,6 +57,7 @@ export async function session(browser: Browser, language: "en" | "de") {
   const context = await browser.newContext({ locale: language === "en" ? "en-US" : "de-DE", viewport: { width: 1800, height: 1100 } });
   const page = await context.newPage();
   const faults: string[] = [];
+  sessions.push({ language, faults });
   page.on("crash", () => { faults.push("crash: page renderer crashed"); void lost(`${language}: page crash event (renderer died)`); });
   page.on("pageerror", error => faults.push(`pageerror: ${error.message}`.slice(0, 400)));
   page.on("console", message => { if (!DEBUG.test(message.text()) && (message.type() === "error" || BAD.test(message.text()))) faults.push(`${message.type()}: ${message.text()}`.slice(0, 400)); });
@@ -81,10 +83,10 @@ export async function session(browser: Browser, language: "en" | "de") {
     let verdict: Verdict;
     try { verdict = { step: `${language}: ${name}`, pass: true, evidence: await run() }; }
     catch (error) { verdict = { step: `${language}: ${name}`, pass: false, evidence: { error: String(error).slice(0, 1200) } }; }
-    const fresh = faults.slice(before);
-    if (fresh.some(line => BAD.test(line))) verdict.pass = false;
-    verdict.evidence.faults = fresh.slice(0, 6);
     await shot(`${verdicts.length}`).catch(() => undefined);
+    const fresh = faults.slice(before);
+    if (fresh.some(line => line.startsWith("pageerror: ") || BAD.test(line))) verdict.pass = false;
+    verdict.evidence.faults = fresh.slice(0, 6);
     verdicts.push(verdict);
   };
   return { context, page, faults, t, kinds: [...names_.kinds], reuse: names_.reuse, n, shot, pool, curated, preview, rowIn, countIn, names, body, settle, eventually, step };
@@ -199,6 +201,7 @@ export async function attachFolder(s: { page: Page; settle: (ms?: number) => Pro
 
 /** 🏁️ Runs one journey per requested language in a fresh browser, writes `<name>.json` of all verdicts and sets the exit code. */
 export async function runJourneys(name: string, journey: (browser: Browser, language: "en" | "de") => Promise<void>) {
+  const firstSession = sessions.length;
   const browser = await chromium.launch();
   let closing = false;
   browser.on("disconnected", () => { if (!closing) void lost("browser disconnected (process gone, not closed by the journey)"); });
@@ -207,6 +210,10 @@ export async function runJourneys(name: string, journey: (browser: Browser, lang
   } finally {
     closing = true;
     await browser.close().catch(() => undefined);
+    for (const { language, faults } of sessions.slice(firstSession)) {
+      const pageerrors = faults.filter(line => line.startsWith("pageerror: "));
+      if (pageerrors.length) verdicts.push({ step: `${language}: page errors`, pass: false, evidence: { faults: pageerrors } });
+    }
     if (incidents.length > 0) verdicts.push({ step: "browser: lost during the journey", pass: false, evidence: { incidents } });
     if (verdicts.length === 0) verdicts.push({ step: "journey: no steps ran", pass: false, evidence: {} });
     await writeFile(join(out, `${name}.json`), `${JSON.stringify(verdicts, null, 2)}\n`);

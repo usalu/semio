@@ -45,7 +45,7 @@ fn a_pixel_fill_is_one_leaf_with_the_session_colour_and_selection() {
     assert_eq!((leaf.layer_id.as_str(), leaf.target.as_str()), ("ink", "pixels"));
     assert_eq!(leaf.color, vec![1.0, 128.0 / 255.0, 0.0, 1.0]);
     assert_eq!(leaf.selection.as_ref().map(|selection|selection.iter().copied().collect::<Vec<_>>()), Some(vec![RasterSelectionSpan { start: 1, length: 2, coverage: 255 }]));
-    assert!(std::ptr::eq(leaf.selection.as_ref().unwrap().get(0).unwrap(),session.pixel_selection.as_ref().unwrap().spans.get(0).unwrap()));
+    assert!(!std::ptr::eq(leaf.selection.as_ref().unwrap().get(0).unwrap(),session.pixel_selection.as_ref().unwrap().spans.get(0).unwrap()));
     let mut caller=OriginalWorkFixture::new();caller.retire_owned((leaf,session),OriginalWorkFixture::stock());caller.finish();
     retire(document);
 }

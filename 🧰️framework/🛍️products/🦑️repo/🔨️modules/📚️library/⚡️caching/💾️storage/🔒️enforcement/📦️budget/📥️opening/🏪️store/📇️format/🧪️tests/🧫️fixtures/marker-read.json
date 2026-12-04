@@ -1,0 +1,11 @@
+[
+  {"case":"absent","outcome":"missing"},
+  {"case":"current","outcome":"current"},
+  {"case":"foreign","outcome":"discard"},
+  {"case":"malformed","outcome":"refused"},
+  {"case":"invalid-utf8","outcome":"refused"},
+  {"case":"oversize","outcome":"refused"},
+  {"case":"directory","outcome":"refused"},
+  {"case":"hardlink","outcome":"refused"},
+  {"case":"cancelled","outcome":"cancelled"}
+]

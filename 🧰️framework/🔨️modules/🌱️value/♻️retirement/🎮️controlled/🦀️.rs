@@ -309,6 +309,15 @@ let mut child=effect.reborrow(cursor_grant,maximum_work)?;let step=invoke(cursor
 }
 
 impl<T: RetireOwned> ControlledRetirement<T> {
+    /// 🌱️ Creates an empty inline owner with no retained retirement frontier.
+    pub fn empty()->Self {Self{value:ManuallyDrop::new(None),core:ControlledCore::new()}}
+
+    /// 🧭️ Borrows the original slot without changing its retirement state.
+    pub fn original_slot(&self)->&Option<T>{&self.value}
+
+    /// ✍️ Borrows the original slot only before a frontier has taken custody.
+    pub fn original_slot_mut(&mut self)->Option<&mut Option<T>>{if self.core.can_surrender_original()&&self.core.close_invocation.is_none()&&self.core.child_reply.is_none()&&self.core.child_work.is_none(){Some(&mut self.value)}else{None}}
+
     /// 🆕️ Retains the input inline without constructing a retirement scaffold.
     pub fn new(value: T) -> Result<Self, (ValueError, T)> {
         if !T::controlled_retirement_supported() { return Err((ValueError::literal(ValueRefusalKind::UnsupportedOwner, "typed owner has no controlled retirement authority"), value)); }

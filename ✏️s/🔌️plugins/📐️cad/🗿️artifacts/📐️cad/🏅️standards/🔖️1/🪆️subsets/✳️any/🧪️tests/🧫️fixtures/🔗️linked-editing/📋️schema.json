@@ -1,0 +1,378 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://json.schemas.assets.semio-tech.com/s/cad/cad/linked-editing-cases.json",
+ "title": "CadLinkedEditingCases",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "version",
+  "shape",
+  "transfer",
+  "cases",
+  "attributeIndependence",
+  "hashVectors"
+ ],
+ "properties": {
+  "schema": {
+   "const": "cad.linked-editing"
+  },
+  "version": {
+   "const": 1
+  },
+  "shape": {
+   "$ref": "#/$defs/Geometry"
+  },
+  "transfer": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "from",
+    "to",
+    "idPrefix",
+    "objects"
+   ],
+   "properties": {
+    "from": {
+     "type": "string"
+    },
+    "to": {
+     "type": "string"
+    },
+    "idPrefix": {
+     "type": "string"
+    },
+    "objects": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "typology",
+       "face",
+       "attributes"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "typology": {
+        "type": "string"
+       },
+       "face": {
+        "type": "string"
+       },
+       "attributes": {
+        "type": "object"
+       }
+      }
+     }
+    }
+   }
+  },
+  "cases": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "$ref": "#/$defs/Case"
+   }
+  },
+  "attributeIndependence": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "primitiveId",
+    "attributes"
+   ],
+   "properties": {
+    "primitiveId": {
+     "type": "string"
+    },
+    "attributes": {
+     "type": "array",
+     "minItems": 2,
+     "items": {
+      "type": "object"
+     }
+    }
+   }
+  },
+  "hashVectors": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string",
+    "pattern": "^[0-9a-f]{32}$"
+   }
+  }
+ },
+ "$defs": {
+  "Vec3": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 3,
+   "maxItems": 3
+  },
+  "Geometry": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "vertices",
+    "edges",
+    "wires",
+    "faces"
+   ],
+   "properties": {
+    "vertices": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "position"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "position": {
+        "$ref": "#/$defs/Vec3"
+       }
+      }
+     }
+    },
+    "edges": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "vertexIds",
+       "curve"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "vertexIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "curve": {
+        "type": "object",
+        "required": [
+         "kind"
+        ]
+       }
+      }
+     }
+    },
+    "wires": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "edgeIds"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "edgeIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "faces": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "wireIds",
+       "surface"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "wireIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "surface": {
+        "type": "object",
+        "required": [
+         "kind",
+         "origin",
+         "normal"
+        ],
+        "properties": {
+         "kind": {
+          "type": "string"
+         },
+         "origin": {
+          "$ref": "#/$defs/Vec3"
+         },
+         "normal": {
+          "$ref": "#/$defs/Vec3"
+         }
+        }
+       }
+      }
+     }
+    },
+    "shells": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "faceIds"
+      ]
+     }
+    },
+    "solids": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "shellIds"
+      ]
+     }
+    }
+   }
+  },
+  "Case": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "origin",
+    "edit",
+    "expect"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "origin": {
+     "type": "string"
+    },
+    "extras": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/$defs/Geometry"
+     }
+    },
+    "edit": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "kind",
+      "primitiveId",
+      "delta"
+     ],
+     "properties": {
+      "kind": {
+       "const": "translatePrimitive"
+      },
+      "primitiveId": {
+       "type": "string"
+      },
+      "delta": {
+       "$ref": "#/$defs/Vec3"
+      }
+     }
+    },
+    "expect": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "edited",
+      "positions",
+      "changedWalls",
+      "unchangedWalls",
+      "warnings"
+     ],
+     "properties": {
+      "edited": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "positions": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+         "$ref": "#/$defs/Vec3"
+        }
+       }
+      },
+      "changedWalls": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "unchangedWalls": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "warnings": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "model",
+         "origin",
+         "code",
+         "primitiveIds"
+        ],
+        "properties": {
+         "model": {
+          "type": "string"
+         },
+         "origin": {
+          "type": "string"
+         },
+         "code": {
+          "const": "cad.link.models-unlinked"
+         },
+         "primitiveIds": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

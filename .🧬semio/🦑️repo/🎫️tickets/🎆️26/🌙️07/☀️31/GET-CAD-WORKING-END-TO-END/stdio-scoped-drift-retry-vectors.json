@@ -1,0 +1,74 @@
+[
+  {
+    "exit": 0,
+    "liveCurrent": false,
+    "bindings": 1,
+    "captures": 1,
+    "passCount": 3,
+    "sameSnapshot": true,
+    "accepted": true
+  },
+  {
+    "exit": 0,
+    "liveCurrent": true,
+    "bindings": 1,
+    "captures": 1,
+    "passCount": 3,
+    "sameSnapshot": true,
+    "accepted": false
+  },
+  {
+    "exit": 0,
+    "liveCurrent": null,
+    "bindings": 1,
+    "captures": 1,
+    "passCount": 3,
+    "sameSnapshot": true,
+    "accepted": false
+  },
+  {
+    "exit": 1,
+    "liveCurrent": false,
+    "bindings": 1,
+    "captures": 1,
+    "passCount": 3,
+    "sameSnapshot": true,
+    "accepted": false
+  },
+  {
+    "exit": 0,
+    "liveCurrent": false,
+    "bindings": 1,
+    "captures": 1,
+    "passCount": 2,
+    "sameSnapshot": true,
+    "accepted": false
+  },
+  {
+    "exit": 0,
+    "liveCurrent": false,
+    "bindings": 2,
+    "captures": 1,
+    "passCount": 3,
+    "sameSnapshot": true,
+    "accepted": false
+  },
+  {
+    "exit": 0,
+    "liveCurrent": false,
+    "bindings": 1,
+    "captures": 2,
+    "passCount": 3,
+    "sameSnapshot": true,
+    "accepted": false
+  },
+  {
+    "exit": 0,
+    "liveCurrent": false,
+    "bindings": 1,
+    "captures": 1,
+    "passCount": 3,
+    "sameSnapshot": false,
+    "accepted": false
+  }
+]

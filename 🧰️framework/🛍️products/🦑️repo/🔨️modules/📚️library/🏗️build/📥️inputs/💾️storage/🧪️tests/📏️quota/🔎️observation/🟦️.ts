@@ -36,3 +36,13 @@ test("a live writer adopts a clean durable recount before retrying its quota ref
  current.optionalQuota=owner.createBuildGraphOptionalQuotaV1({maximumBytes:row.maximumBytes,usedBytes:row.oldUsedBytes,availableBytes:row.availableBytes,minimumAvailableBytes:row.minimumAvailableBytes});dirty=true;expect(owner.withBuildGraphOptionalPublicationsV1(["/graph/inference/np/a"],plan,()=>{})).toBe(false);expect(writes).toBe(1);expect(current.optionalQuota.usedBytes).toBe(row.oldUsedBytes);
  current.ledger.observe=()=>{throw Object.assign(Error("busy"),{code:"SQLITE_BUSY"});};const reasons:string[]=[];expect(owner.withBuildGraphOptionalPublicationsV1(["/graph/inference/np/a"],plan,()=>{},(reason:string)=>reasons.push(reason))).toBe(false);expect(reasons).toEqual(["ledger-contention"]);expect(writes).toBe(1);
 });
+
+test("pressure recovery recounts stale clean quota even when no leaf was retired",async()=>{
+ const db=new Database(":memory:");try{for(const row of fixture.relief){
+  let recounts=0,current:any;const bindings={resolve,writers:{getStore:()=>current},requireRepositoryBuildGraphWriterV1:()=>{},evictOptionalGraphLruV1:async()=>row.retired,nativeStatfsSyncV1:()=>({bavail:2147483648,bsize:1})};
+  const owner=loadProductFunctionsSyncV1(new URL("../../../🟨️.mjs",import.meta.url),["relieveBuildGraphOptionalQuotaV1"],bindings),quota={usedBytes:row.old,rebase(bytes:number){this.usedBytes=bytes;}};
+  current={live:true,workspace:resolve("/graph"),store:{root:"/graph"},resource:"writer",namespace:"selection:one",phaseControl:{},optionalQuota:quota,ledger:{recount:()=>{recounts++;return row.recount?{usedBytes:row.actual,dirty:false}:false;},retire:()=>row.actual}};
+  const progress=await owner.relieveBuildGraphOptionalQuotaV1("/graph"),expected=db.query("select ?1 and (?2 or ?3 < ?4) as progress, case when ?1 then ?3 else ?4 end as used").get(row.recount?1:0,row.retired?1:0,row.actual,row.old) as {progress:number;used:number};
+  expect(progress,row.id).toBe(row.progress);expect(progress,row.id).toBe(expected.progress===1);expect(quota.usedBytes,row.id).toBe(expected.used);expect(recounts,row.id).toBe(1);
+ }}finally{db.close();}
+});

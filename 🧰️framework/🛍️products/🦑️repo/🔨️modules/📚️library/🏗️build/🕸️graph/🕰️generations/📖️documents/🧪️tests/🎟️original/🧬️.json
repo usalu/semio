@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "outcome": {
+        "enum": [
+          "answer",
+          "cancel",
+          "fallback",
+          "guarded"
+        ]
+      },
+      "current": {
+        "type": "boolean"
+      },
+      "closure": {
+        "type": "boolean"
+      },
+      "selection": {
+        "type": "boolean"
+      },
+      "pin": {
+        "type": "boolean"
+      },
+      "seed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "outcome",
+      "current",
+      "closure",
+      "selection",
+      "pin",
+      "seed"
+    ]
+  }
+}

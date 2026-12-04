@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "scopes": [
+    {"name": "nothing moved", "inputs": {"typecheck": ["lib/a.ts", "lib/b.ts"], "test:lib/t.ts": ["lib/t.ts", "lib/a.ts"]}, "live": [], "staged": [], "stale": []},
+    {"name": "a merged staged file reruns every gate whose closure holds it", "inputs": {"typecheck": ["lib/a.ts", "lib/b.ts"], "test:lib/t.ts": ["lib/t.ts", "lib/a.ts"], "test:lib/u.ts": ["lib/u.ts"]}, "live": [], "staged": ["lib/a.ts"], "stale": ["bench", "dangling-imports", "test:lib/t.ts", "tests", "typecheck"]},
+    {"name": "a live input outside the staged files reruns only its gates", "inputs": {"typecheck": ["lib/a.ts", "lib/b.ts"], "test:lib/t.ts": ["lib/t.ts", "lib/a.ts"], "test:lib/u.ts": ["lib/u.ts"]}, "live": ["lib/u.ts"], "staged": [], "stale": ["bench", "test:lib/u.ts", "tests"]},
+    {"name": "a change in no closure keeps every verdict but the latency check", "inputs": {"typecheck": ["lib/a.ts"]}, "live": ["lib/other.ts"], "staged": [], "stale": ["bench"]},
+    {"name": "the rust gate depends on everything", "inputs": {"rust": ["*"], "typecheck": ["lib/a.ts"]}, "live": ["lib/other.ts"], "staged": [], "stale": ["bench", "rust"]},
+    {"name": "live and staged changes add up", "inputs": {"typecheck": ["lib/a.ts"], "suite-law": ["lib/s.ts"], "test:lib/t.ts": ["lib/t.ts"]}, "live": ["lib/s.ts"], "staged": ["lib/t.ts"], "stale": ["bench", "suite-law", "test:lib/t.ts", "tests"]}
+  ]
+}

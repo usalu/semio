@@ -1,5 +1,6 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
+import cancellations from "./cancellation.json" with {type:"json"};
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
@@ -132,7 +133,7 @@ test("the source-roots condition is met exactly when every root the declaration 
   for(const [roots,expected] of table){
    writeFileSync(join(base,"declaration.json"),JSON.stringify({roots}));
    expect(await ports.condition("x",rule("declaration.json")),roots.join(",")).toBe(expected);
-   expect(roots.length>0&&roots.every(name=>holdsTypeScriptV1(join(base,name))),"the walk of "+roots.join(",")).toBe(expected);
+   expect(roots.length>0&&(await Promise.all(roots.map(name=>holdsTypeScriptV1(join(base,name))))).every(Boolean),"the walk of "+roots.join(",")).toBe(expected);
   }
   expect(await ports.condition("x",rule("nothing/missing.json"))).toBe(false);
   writeFileSync(join(base,"declaration.json"),JSON.stringify({roots:"full"}));
@@ -151,4 +152,35 @@ test("the source-roots condition is met exactly when every root the declaration 
   expect(need?.managed,file).toBeUndefined();
  }
  expect(rules.needs.conditions["real-graph-headroom" as keyof typeof rules.needs.conditions]).toMatchObject({kind:"memory-headroom"});
+});
+
+test("cancellation stops the prerequisite sequence at the observed stage", async()=>{
+ for(const row of cancellations){
+  const controller=new AbortController(), visited:string[]=[], reason=new Error("test cancelled");
+  const visit=(stage:string)=>{visited.push(stage);if(stage===row.cancelAfter)controller.abort(reason);};
+  if(row.cancelAfter==="before")controller.abort(reason);
+  const ports:TestFileNeedsPortsV1={
+   platform:"darwin",
+   async system(){visit("system");return true;}, async condition(){visit("condition");return true;},
+   async present(){visit(visited.includes("present")?"recheck":"present");return [];},
+   async provision(){visit("provision");},
+  };
+  const need={file:"sample",system:["hdiutil"],conditions:["tracked-checkout"],managed:["rust"]};
+  await expect(ensureTestFileNeedsV1(need,ports,controller.signal,rules)).rejects.toThrow(reason.message);
+  expect(visited).toEqual(row.visited);
+ }
+});
+
+test("an active system tool probe can be cancelled while the command is still running", async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"needs-system-"));
+ const controller=new AbortController(),ready=join(directory,"ready");
+ const ports=machineTestFileNeedsPortsV1({root:directory,repo:undefined,environment:process.env});
+ const probe=ports.system(process.execPath,["-e","require('node:fs').writeFileSync(process.argv[1],'ready');setInterval(()=>{},1000)",ready],controller.signal);
+ try{
+  const until=Date.now()+3000;
+  while(!existsSync(ready)&&Date.now()<until)await new Promise(resolve=>setTimeout(resolve,10));
+  expect(existsSync(ready)).toBe(true);
+  controller.abort(Error("stopped by developer"));
+  await expect(probe).rejects.toThrow("stopped by developer");
+ }finally{controller.abort();await probe.catch(()=>{});rmSync(directory,{recursive:true,force:true});}
 });

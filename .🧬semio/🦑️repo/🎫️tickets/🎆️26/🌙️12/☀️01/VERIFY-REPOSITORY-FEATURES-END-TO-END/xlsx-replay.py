@@ -1,6 +1,8 @@
 """🧭 Run sequential managed XLSX browser and ECMA schema replays against a pinned fresh Office core."""
 import argparse
+from contextlib import contextmanager
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -70,6 +72,10 @@ REQUIRED_SOURCES = {
     '✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🪡️list-delta/🦀️.rs',
     '🧰️framework/🛍️products/💻️os/🔨️modules/🪡️list-delta/🦀️.rs',
 }
+
+
+class BrowserExecutionError(RuntimeError):
+    """🔌 A browser command failed before the saved workbook checks."""
 
 
 class CoreDigestMismatch(RuntimeError):
@@ -172,7 +178,7 @@ def publication_evidence(captured=None):
     rows = {
         path: value for path, value in source_rows
         if path in REQUIRED_SOURCES
-        or path.endswith(".rs") and ("/📕️xlsx/" in path or path.startswith(f"{ZIP_ROOT}/"))
+        or path.endswith((".rs", ".toml", ".lock", ".json", ".wit")) and ("/📕️xlsx/" in path or path.startswith(f"{ZIP_ROOT}/"))
     }
     if not rows:
         raise RuntimeError("Published Office source inventory omits XLSX")
@@ -194,8 +200,9 @@ def publication_evidence(captured=None):
         "descriptor_sha256": descriptor_sha256,
         "registered_apps": len(published["manifest"]["apps"]),
         "source_tree_sha256": sources["sourceTreeDigest"],
-        "xlsx_rust_sources": sum("/📕️xlsx/" in path for path in rows),
+        "xlsx_rust_sources": sum("/📕️xlsx/" in path and path.endswith(".rs") for path in rows),
         "zip_rust_sources": sum(path.startswith(f"{ZIP_ROOT}/") and path.endswith(".rs") for path in rows),
+        "xlsx_and_zip_build_inputs": sum(not path.endswith(".rs") and ("/📕️xlsx/" in path or path.startswith(f"{ZIP_ROOT}/")) for path in rows),
         "office_assembly_sources": len(OFFICE_SOURCES & rows.keys()),
         "required_omissions": omitted,
         "changed": changed,
@@ -239,6 +246,11 @@ def python(*arguments):
     return ["repo", "tools", "exec", "--light", "python3", "--", *map(str, arguments)]
 
 
+def schema(*arguments):
+    """🧬 Run the verified ticket-local schema validator through the repository tool registry."""
+    return python(*arguments)
+
+
 def owned_process_group():
     """🎛️ Keep the managed command and its browser children independently cancellable."""
     if os.name == "nt":
@@ -261,44 +273,51 @@ def run(command, log, env=None):
 
 def terminate(process):
     """🛑 Stop only the owned process group launched by this run."""
-    if process.poll() is not None:
-        return
-    try:
-        if os.name == "nt":
-            process.send_signal(signal.CTRL_BREAK_EVENT)
-        else:
-            os.killpg(process.pid, signal.SIGINT)
-    except ProcessLookupError:
-        process.wait()
-        return
-    try:
-        process.wait(timeout=15)
-    except subprocess.TimeoutExpired:
+    if os.name == "nt":
+        if process.poll() is not None:
+            return
         try:
-            if os.name == "nt":
-                process.kill()
-            else:
-                os.killpg(process.pid, signal.SIGKILL)
+            process.send_signal(signal.CTRL_BREAK_EVENT)
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
         except ProcessLookupError:
             pass
-        process.wait()
+        return
+    try:
+        os.killpg(process.pid, signal.SIGINT)
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    process.wait()
 
 
 def ready(process):
-    """🚦 Wait for the admitted host, while detecting early exit and respecting cancellation."""
+    """🚦 Wait for the admitted host to serve its application page successfully."""
     deadline = time.monotonic() + 1800
     while time.monotonic() < deadline:
         if process.poll() is not None:
             raise RuntimeError(f"Host exited before readiness: {process.returncode}")
+        connection = http.client.HTTPConnection("127.0.0.1", PORT, timeout=1)
         try:
-            with socket.create_connection(("127.0.0.1", PORT), timeout=1):
-                return
-        except OSError:
-            time.sleep(1)
-    raise TimeoutError("Host was not ready within 30 minutes")
+            connection.request("GET", "/")
+            with connection.getresponse() as response:
+                if response.status == 200:
+                    return
+        except (OSError, http.client.HTTPException):
+            pass
+        finally:
+            connection.close()
+        time.sleep(1)
+    raise TimeoutError("Host did not serve its application page within 30 minutes")
 
 
-def selected_cases(profile, marketplace, escaped_text, phonetic, clear_shared_formula_master, array_formula, array_clipboard):
+def selected_cases(profile, marketplace, escaped_text, phonetic, clear_shared_formula_master, array_formula, array_clipboard, sheet_removal):
     """🗂️ Select the workbook fixtures shared by input validation and browser replay."""
     cases = [("pool", GENERATED / f"schema-{profile}-pool.xlsx")]
     if escaped_text:
@@ -314,6 +333,8 @@ def selected_cases(profile, marketplace, escaped_text, phonetic, clear_shared_fo
         cases.append(("array-create", GENERATED / f"array-create-{profile}.xlsx"))
     if array_clipboard:
         cases.append(("array-clipboard", GENERATED / f"array-formula-{profile}.xlsx"))
+    if sheet_removal:
+        cases.append(("sheet-removal", GENERATED / f"sheet-removal-{profile}-before.xlsx"))
     if profile == "strict" and marketplace:
         cases.append(("marketplace", MARKETPLACE))
     return cases
@@ -324,12 +345,16 @@ def snapshot_inputs(profile, cases, attempt):
     directory = attempt / f"{profile}-inputs"
     directory.mkdir()
     copies = {}
-    for _, source in cases:
+    for name, source in cases:
         if source in copies:
             continue
         target = directory / source.name
-        with source.open("rb") as incoming, target.open("xb") as retained:
-            shutil.copyfileobj(incoming, retained)
+        if name == "sheet-removal":
+            run(python(TICKET / "xlsx-sheet-removal-browser-witness.py", "prepare", profile, "before", target),
+                attempt / f"{profile}-sheet-removal-input.log")
+        else:
+            with source.open("rb") as incoming, target.open("xb") as retained:
+                shutil.copyfileobj(incoming, retained)
         copies[source] = target
     return [(name, copies[source]) for name, source in cases]
 
@@ -337,16 +362,22 @@ def snapshot_inputs(profile, cases, attempt):
 def validate_inputs(profile, cases, attempt):
     """📐 Verify the exact selected fixtures against their ECMA profile."""
     audit = TICKET / "audit-xlsx-ecma-schema.py"
-    for name, source in cases:
+    sources = list(dict.fromkeys(source for _, source in cases))
+    for source in sources:
         if not source.is_file():
             raise FileNotFoundError(source)
-        run(python(audit, "--profile", profile, source), attempt / f"{profile}-{name}-input-schema.log")
+    run(schema(audit, "--profile", profile, *sources), attempt / f"{profile}-input-schema.log")
     return audit
 
 
 def replay_case(profile, expected, name, source, saved, env, attempt, audit, *, shared_grant=False):
     """📄 Verify one workbook journey, saved package and cell oracle."""
-    case_env = dict(env, XLSX_REPLAY_INPUT=str(source), XLSX_REPLAY_OUTPUT=str(saved))
+    context_keys = {"XLSX_REPLAY_PROFILE", "XLSX_REPLAY_CORE_SHA256", "XLSX_REPLAY_URL"}
+    case_env = {
+        key: value for key, value in env.items()
+        if key in context_keys or not key.upper().startswith("XLSX_REPLAY_")
+    }
+    case_env.update(XLSX_REPLAY_INPUT=str(source), XLSX_REPLAY_OUTPUT=str(saved))
     if name == "escaped-text":
         case_env.update(XLSX_REPLAY_INITIAL="_x0041_", XLSX_REPLAY_VALUE="  _x000D_  ")
     if name == "escaped-shared-text":
@@ -355,9 +386,12 @@ def replay_case(profile, expected, name, source, saved, env, attempt, audit, *, 
         case_env.update(XLSX_REPLAY_INITIAL="東京", XLSX_REPLAY_VALUE="Tokyo")
     formula_history = name in {"clear-shared-formula-master", "clear-implicit-shared-formula-master"}
     history_check = "--restored-shared-formula-master" if formula_history else "--restored-shared-text" if name == "escaped-shared-text" else None
+    sheet_removal = name == "sheet-removal"
+    if sheet_removal:
+        case_env["XLSX_REPLAY_REMOVE_SHEET"] = "1"
     undo_saved = None
     before_undo = None
-    if history_check:
+    if history_check or sheet_removal:
         undo_saved = saved.with_name(f"{saved.stem}-undo.xlsx")
         before_undo = saved.with_name(f"{saved.stem}-before-undo.xlsx")
         case_env.update(XLSX_REPLAY_UNDO_PATH=str(undo_saved), XLSX_REPLAY_BEFORE_UNDO_PATH=str(before_undo))
@@ -372,13 +406,25 @@ def replay_case(profile, expected, name, source, saved, env, attempt, audit, *, 
             case_env.update(XLSX_REPLAY_INITIAL="=A2:A4*2", XLSX_REPLAY_GUARDED_CELL="B3")
     if name == "array-clipboard":
         case_env.update(XLSX_REPLAY_PASTE_ARRAY="1", XLSX_REPLAY_CELL_LABEL="B6 array formula B6:B8", XLSX_REPLAY_INITIAL="=A2:A4*2", XLSX_REPLAY_VALUE="=A6:A8*2", XLSX_REPLAY_SENTINEL="=A6:A8*3")
-    run(managed(1536, *bun(TICKET / "xlsx-strict-journey.ts"), shared_grant=shared_grant), attempt / f"{profile}-{name}-browser.log", case_env)
+    browser = managed(1536, *bun(TICKET / "xlsx-strict-journey.ts"), shared_grant=shared_grant)
+    try:
+        run(browser, attempt / f"{profile}-{name}-browser.log", case_env)
+    except (RuntimeError, subprocess.TimeoutExpired) as error:
+        raise BrowserExecutionError(str(error)) from error
     check_core(expected)
-    run(python(audit, "--profile", profile, saved), attempt / f"{profile}-{name}-saved-schema.log")
+    run(schema(audit, "--profile", profile, saved), attempt / f"{profile}-{name}-saved-schema.log")
+    if undo_saved is not None:
+        run(schema(audit, "--profile", profile, undo_saved), attempt / f"{profile}-{name}-undo-schema.log")
+        run(schema(audit, "--profile", profile, before_undo), attempt / f"{profile}-{name}-before-undo-schema.log")
     if history_check:
-        run(python(audit, "--profile", profile, undo_saved), attempt / f"{profile}-{name}-undo-schema.log")
         run(python(TICKET / "xlsx-strict-oracle.py", "--profile", profile, history_check, source, undo_saved), attempt / f"{profile}-{name}-undo-cells.log")
-        run(python(audit, "--profile", profile, before_undo), attempt / f"{profile}-{name}-before-undo-schema.log")
+    if sheet_removal:
+        witness = TICKET / "xlsx-sheet-removal-browser-witness.py"
+        run(python(witness, "check", profile, "before", undo_saved), attempt / f"{profile}-{name}-undo-package.log")
+        run(python(witness, "check", profile, "after", before_undo), attempt / f"{profile}-{name}-before-undo-package.log")
+        run(python(witness, "check", profile, "after", saved, "--redo-baseline", before_undo), attempt / f"{profile}-{name}-redo-package.log")
+        check_core(expected)
+        return
     oracle_args = [f"--{name}"] if name in {"escaped-text", "escaped-shared-text", "phonetic"} else []
     if formula_history:
         oracle_args.append("--clear-shared-formula-master")
@@ -426,7 +472,7 @@ def replay_cases(profile, expected, cases, outputs, start_host, replay):
             except CoreDigestMismatch:
                 raise
             except Exception as error:
-                if recover_host(name):
+                if isinstance(error, BrowserExecutionError) and recover_host(name):
                     print(f"INTERRUPTED {profile}/{name}: {error}", flush=True)
                     continue
                 failed.append(name)
@@ -436,6 +482,25 @@ def replay_cases(profile, expected, cases, outputs, start_host, replay):
             break
     if failed:
         raise RuntimeError(f"Failed {profile} cases: {', '.join(failed)}")
+
+
+@contextmanager
+def replay_storage_link(data, alias):
+    """🔗 Retain ticket-owned data behind a short, platform-native directory link."""
+    alias.parent.mkdir(parents=True, exist_ok=True)
+    windows = os.name == "nt"
+    if windows:
+        junction = 'import { symlinkSync } from "node:fs"; const [target, link] = process.argv.slice(-2); symlinkSync(target, link, "junction");'
+        subprocess.run(bun("-e", junction, "--", data, alias), check=True)
+    else:
+        alias.symlink_to(data, target_is_directory=True)
+    try:
+        yield alias
+    finally:
+        if windows:
+            alias.rmdir()
+        else:
+            alias.unlink()
 
 
 def execute(profile, expected, cases, *, attempt, shared_grant=False):
@@ -451,49 +516,47 @@ def execute(profile, expected, cases, *, attempt, shared_grant=False):
     check_core(expected)
     command = managed(512, *bun(ROOT / "node_modules/vite/bin/vite.js", "--mode", "prototype", "--config", CONFIG, "--configLoader", "native", "--host", "127.0.0.1", "--port", PORT, "--strictPort"), shared_grant=shared_grant)
     alias = ROOT / ".cache" / f"xlsx-replay-{os.getpid()}"
-    made_alias = False
+    data.mkdir()
     try:
-        data.mkdir()
-        try:
-            alias.symlink_to(data, target_is_directory=True)
-            made_alias = True
-        except OSError:
-            pass
-        host_env = dict(env, SEMIO_PLUGIN=variant, SEMIO_RENDERER="react", SEMIO_BUILD_MODE="prototype", SEMIO_BRAND="", VITE_SEMIO_PLUGIN=variant, VITE_SEMIO_RENDERER="react", VITE_SEMIO_APP_ID="", S_OS_PORT=str(PORT), S_LOCAL_ONLY="1", S_HUB_URL="", SEMIO_VITE_HMR="0", S_DATA_DIR=str(alias if made_alias else data), SEMIO_VITE_CACHE_DIRECTORY=str(ROOT / ".cache/b/p/m/vite/state" / f"{variant}-react-prototype-{PORT}"))
-        with (attempt / f"{profile}-host.log").open("w", encoding="utf-8") as host_log:
-            host = None
+        with replay_storage_link(data, alias) as storage_path:
+            host_env = dict(env, SEMIO_PLUGIN=variant, SEMIO_RENDERER="react", SEMIO_BUILD_MODE="prototype", SEMIO_BRAND="", VITE_SEMIO_PLUGIN=variant, VITE_SEMIO_RENDERER="react", VITE_SEMIO_APP_ID="", S_OS_PORT=str(PORT), S_LOCAL_ONLY="1", S_HUB_URL="", SEMIO_VITE_HMR="0", S_DATA_DIR=str(storage_path), SEMIO_VITE_CACHE_DIRECTORY=str(ROOT / ".cache/b/p/m/vite/state" / f"{variant}-react-prototype-{PORT}"))
+            with (attempt / f"{profile}-host.log").open("w", encoding="utf-8") as host_log:
+                host = None
 
-            def start_host():
-                nonlocal host
-                if host is not None:
-                    terminate(host)
+                def start_host():
+                    nonlocal host
+                    deadline = time.monotonic()
+                    if host is not None:
+                        terminate(host)
+                        host = None
+                        deadline = time.monotonic() + 5
+                    while True:
+                        try:
+                            with socket.create_connection(("127.0.0.1", PORT), timeout=1):
+                                if time.monotonic() >= deadline:
+                                    raise RuntimeError(f"Port {PORT} already in use before starting the {profile} host")
+                        except ConnectionRefusedError:
+                            break
+                        time.sleep(0.1)
+                    host = subprocess.Popen(command, cwd=ROOT, env=host_env, stdout=host_log, stderr=subprocess.STDOUT, **owned_process_group())
+
+                    ready(host)
+                    check_core(expected)
+                    return host
+
+                def replay(name, source, saved, retry):
+                    destination = attempt / "retry" if retry else attempt
+                    destination.mkdir(exist_ok=True)
+                    replay_case(profile, expected, name, source, destination / saved.name, env, destination, audit, shared_grant=shared_grant)
+
                 try:
-                    with socket.create_connection(("127.0.0.1", PORT), timeout=1):
-                        raise RuntimeError(f"Port {PORT} already in use before starting the {profile} host")
-                except ConnectionRefusedError:
-                    pass
-                host = subprocess.Popen(command, cwd=ROOT, env=host_env, stdout=host_log, stderr=subprocess.STDOUT, **owned_process_group())
-
-                ready(host)
-                check_core(expected)
-                return host
-
-            def replay(name, source, saved, retry):
-                destination = attempt / "retry" if retry else attempt
-                destination.mkdir(exist_ok=True)
-                replay_case(profile, expected, name, source, destination / saved.name, env, destination, audit, shared_grant=shared_grant)
-
-            try:
-                replay_cases(profile, expected, cases, outputs, start_host, replay)
-            finally:
-                if host is not None:
-                    terminate(host)
+                    replay_cases(profile, expected, cases, outputs, start_host, replay)
+                finally:
+                    if host is not None:
+                        terminate(host)
 
     finally:
-        if made_alias:
-            alias.unlink()
-        if data.exists():
-            shutil.rmtree(data)
+        shutil.rmtree(data)
     print(f"PASS {profile}: browser, ECMA XML schemas and independent cell comparison", flush=True)
 
 
@@ -515,11 +578,12 @@ def main():
     parser.add_argument("--clear-shared-formula-master", action="store_true", help="Also clear, undo and redo a shared formula master while preserving its dependent in each profile")
     parser.add_argument("--array-formula", action="store_true", help="Also replay array creation, partial refusal, and whole formula replacement in each profile")
     parser.add_argument("--array-clipboard", action="store_true", help="Also copy and paste a complete native array in each profile")
+    parser.add_argument("--sheet-removal", action="store_true", help="Also remove a worksheet with a scoped name and replay undo and redo")
     args = parser.parse_args()
     if args.shared_capacity and not os.environ.get("SEMIO_HOST_CAPACITY_GRANT"):
         parser.error("Shared replay capacity requires the outer repository capacity grant")
     profiles = tuple(dict.fromkeys(args.profile or PROFILES))
-    include = (args.strict_marketplace, args.escaped_text, args.phonetic, args.clear_shared_formula_master, args.array_formula, args.array_clipboard)
+    include = (args.strict_marketplace, args.escaped_text, args.phonetic, args.clear_shared_formula_master, args.array_formula, args.array_clipboard, args.sheet_removal)
     cases_by_profile = {profile: selected_cases(profile, *((True,) * len(include) if args.case else include)) for profile in profiles}
     if args.case:
         requested = set(args.case)
@@ -546,6 +610,7 @@ def main():
         GENERATED.mkdir(parents=True, exist_ok=True)
         attempt = Path(tempfile.mkdtemp(prefix="input-", dir=GENERATED))
         print(f"XLSX input schema evidence: {attempt}", flush=True)
+        run(python(TICKET / "xlsx_schema_runtime.py", "--setup"), attempt / "schema-dependency.log")
         for profile, cases in cases_by_profile.items():
             validate_inputs(profile, snapshot_inputs(profile, cases, attempt), attempt)
             print(f"PASS {profile}: {len(cases)} fixture selections", flush=True)
@@ -557,6 +622,7 @@ def main():
     check_core(expected)
     attempt = Path(tempfile.mkdtemp(prefix="x-", dir=GENERATED))
     print(f"XLSX replay evidence: {attempt}", flush=True)
+    run(python(TICKET / "xlsx_schema_runtime.py", "--setup"), attempt / "schema-dependency.log")
     captured = json.loads(args.captured_publication.read_text(encoding="utf-8")) if args.captured_publication else None
     evidence = publication_evidence(captured)
     if captured is not None:
@@ -581,5 +647,39 @@ def main():
         raise SystemExit(f"XLSX replay failed for {', '.join(failures)}")
 
 
+class ReplayInterrupted(KeyboardInterrupt):
+    """🛑 Carry the interrupt past per-case failure handling."""
+
+    def __init__(self, number):
+        self.number = number
+        super().__init__(number)
+
+
+@contextmanager
+def replay_interrupts():
+    """🧹 Unwind replay owners on the first interrupt and let their cleanup finish."""
+    stopping = False
+
+    def stop(number, _frame):
+        nonlocal stopping
+        if not stopping:
+            stopping = True
+            raise ReplayInterrupted(number)
+
+    handled = (signal.SIGINT, signal.SIGTERM)
+    previous = {number: signal.getsignal(number) for number in handled}
+    for number in handled:
+        signal.signal(number, stop)
+    try:
+        yield
+    finally:
+        for number, handler in previous.items():
+            signal.signal(number, handler)
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        with replay_interrupts():
+            main()
+    except ReplayInterrupted as error:
+        raise SystemExit(128 + error.number) from None

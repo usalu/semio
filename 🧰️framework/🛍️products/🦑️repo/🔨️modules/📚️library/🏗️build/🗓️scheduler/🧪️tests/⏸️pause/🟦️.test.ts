@@ -64,9 +64,9 @@ test.skipIf(process.platform==="win32")("pause authority binds a stopped origina
 });
 
 for(const row of fixture.lock.cases)test(row.name,()=>{
- const holder={pid:12345,token:"verified",alive:true,since:fixture.lastSeen,heartbeat:fixture.lastSeen,operation:"heartbeat"};
+ const holder={pid:12345,token:"verified",alive:true,since:fixture.lastSeen,heartbeat:fixture.lastSeen,operation:"heartbeat",command:"repo run prototype"};
  const input={now:row.at,silenceMs:fixture.lock.silence,locked:row.locked??false,position:1,holder,pause:row.pause};
- expect(decideLockV1(input).action).toEqual(row.action);
+ expect(decideLockV1(input).action).toEqual(row.action as "silent"|"wait"|"take");
 });
 
 test.skipIf(process.platform==="win32")("the store waits behind a deliberately paused kernel lock owner",async()=>{
@@ -87,7 +87,7 @@ test.skipIf(process.platform==="win32")("the store waits behind a deliberately p
  const lock=preparePersistentPhysicalLockV1(join(input.directory,input.lockFile));
  if(!lock.tryLock())throw Error("fixture lock required");
  const at=Date.now();
- writeLockHolderV1(input.directory,{pid:process.pid,token:ownTokenV1(),operation:"heartbeat",since:at,heartbeat:at});
+ writeLockHolderV1(input.directory,{pid:process.pid,token:ownTokenV1(),operation:"heartbeat",command:"repo run prototype",since:at,heartbeat:at});
  process.stdout.write("ready");
  for await(const _ of Bun.stdin.stream())break;
  lock.close();`;

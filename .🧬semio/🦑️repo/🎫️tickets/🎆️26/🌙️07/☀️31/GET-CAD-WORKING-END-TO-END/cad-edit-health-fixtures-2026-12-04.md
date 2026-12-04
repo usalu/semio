@@ -1,0 +1,11 @@
+# TypeScript edit-health fixtures affecting CAD runs
+
+The latest replica edit-health report omitted the earlier disk-recovery image-launch diagnostic and reported four remaining fixture type errors. The readiness mock now supplies the required closure file map. The fleet collection tests use a typed named SQLite row for the byte-count oracle, compare the schema-checked JSON evidence by value and narrow the optional collector role before checking the localized text. The refusal matcher preserves both its explicit and absent cases.
+
+The checked-in Bun declaration confirms that SQLite `values()` returns mixed bindings even when the query carries a result type. The matching `get()` API returns the declared named row. This is a fixture change only. Scoped whitespace checks passed. The managed test suite and the authoritative edit-health rerun still need execution. I sent the changed paths to the replica through its ordinary path notification command.
+
+The restarted Dev CAD run captured graph digest `a21c2f8d0df9` covering 178,489 files and is waiting for its initial memory reservation. History reached Cargo's compiler-image space gate. Engagement was still waiting at the scheduler writer. The direct port 6020 check refused the connection.
+
+At 17:15:41 UTC Engagement was still in Cargo execution with a 120-second heartbeat. History remained live in its managed Cargo route and the Dev run remained deferred by the host enforcing swap admission. The Dev HTTP probe, the corrected History receipt observer and the focused fixture test handles each stayed live through the 55-second poll. The fleet cache's new epoch was still below its backing reserve at 68,023,988,224 bytes free and had accepted no writes. No duplicate job was launched.
+
+At 17:17:57 UTC, the existing Engagement Cargo heartbeat reached 260 seconds and the managed History route reached 566 seconds. The Dev launcher was still in host admission at 390 seconds with negative effective memory headroom. It produced no serving marker and the HTTP check was refused. The existing Dev launcher, History receipt observer and macOS Pane waiter were each confirmed live through another bounded 55-second poll. The local replica had handed over to PID 68929 with no queued path hints. The authenticated cache showed 68,691,333,120 backing bytes free and zero accepted writes.

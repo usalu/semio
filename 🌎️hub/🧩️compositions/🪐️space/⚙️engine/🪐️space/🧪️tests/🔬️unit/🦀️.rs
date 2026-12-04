@@ -218,12 +218,12 @@ use semio_hub_space_foundation::config::{ActiveNodeSetting, FocusedNodeSetting, 
 #[test]
 fn retained_config_preparation_matches_the_json_oracle_and_rejects_maximum_plus_one() {
     let base = SpaceConfig::default();
-    let base_value = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&base));
+    let base_value = semio_framework_pack_json::from_dsl_value(&semio_framework_value_intrinsic::ToValue::to_value(&base));
     let mut expected: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_string(&base_value)).expect("third-party JSON decode");
     expected["workflowEngagementInput"] = serde_json::json!("draft");
     let draft = SpaceConfigMutation::SetWorkflowEngagementInput(WorkflowEngagementInputSetting { value: "draft".into() });
     let (post, _messages) = store::apply_mutation(&base, &draft).expect("bounded config candidate");
-    let post_value = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&post));
+    let post_value = semio_framework_pack_json::from_dsl_value(&semio_framework_value_intrinsic::ToValue::to_value(&post));
     let post_oracle: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_string(&post_value)).expect("third-party JSON decode");
     assert_eq!(post_oracle, expected);
     let inverse = protocol::ColdMutation::inverse(&draft, &base).expect("bounded config inverse");

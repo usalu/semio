@@ -33,7 +33,7 @@ pub struct GisMapInferenceBindingV1;
 
 /// 🧮️ Runs the frozen native GIS executable once and decodes exactly its own canonical result.
 pub fn deterministic_map_inference(pack: &[u8], job_id: &str, budget: &WireArtifactInferenceBudget) -> Result<(GisMapSnapshot, GisMapInference), MapBindingRefusalV1> {
-    use semio_framework_value::FromValue;
+    use semio_framework_value_intrinsic::FromValue;
     let payload = run_controlled(pack, job_id, budget, &mut |_| Ok(()))?;
     let snapshot = decode_gis_map(pack)?;
     let inference = GisMapInference::from_value(semio_os_kernel::os_pack::pack_rt::decode_wire_value(&payload).map_err(|_| MapBindingRefusalV1::Undecodable)?).map_err(|_| MapBindingRefusalV1::Undecodable)?;
@@ -47,16 +47,16 @@ fn job_operation(job_id: &str) -> u64 {
     u64::from_le_bytes(head)
 }
 
-fn budget_grant(budget: &WireArtifactInferenceBudget) -> semio_framework_value::RetainedCloneGrant {
+fn budget_grant(budget: &WireArtifactInferenceBudget) -> semio_framework_value_retained_clone::RetainedCloneGrant {
     let bytes = usize::try_from(budget.allocation_bytes).unwrap_or(usize::MAX);
-    semio_framework_value::RetainedCloneGrant { maximum_items: usize::try_from(budget.work_units).unwrap_or(usize::MAX), maximum_copy_bytes: bytes, maximum_capacity_bytes: bytes, maximum_release_bytes: bytes, maximum_depth: usize::try_from(budget.recursion_depth).unwrap_or(usize::MAX) }
+    semio_framework_value_retained_clone::RetainedCloneGrant { maximum_items: usize::try_from(budget.work_units).unwrap_or(usize::MAX), maximum_copy_bytes: bytes, maximum_capacity_bytes: bytes, maximum_release_bytes: bytes, maximum_depth: usize::try_from(budget.recursion_depth).unwrap_or(usize::MAX) }
 }
 
 /// ⏱️ Drives the one-turn native executable inside a fresh step context whose fuel is the request's work budget; the checkpoint is the cancellation channel and the executable stops at the first refusal. Returns its canonical result bytes.
 fn run_controlled(pack: &[u8], job_id: &str, budget: &WireArtifactInferenceBudget, checkpoint: &mut dyn FnMut(u64) -> Result<(), ArtifactInferenceExecutionError>) -> Result<Vec<u8>, MapBindingRefusalV1> {
     let request = execution_request(pack, job_id, budget);
     let mut sequence = 0;
-    let mut receipt = semio_framework_value::RetainedCloneProgress::default();
+    let mut receipt = semio_framework_value_retained_clone::RetainedCloneProgress::default();
     let mut cx = semio_framework_job::StepContext::new(semio_framework_job::OperationId(request.operation), semio_framework_job::Generation(request.generation), semio_framework_job::StepBudget::new(budget.work_units, u64::MAX, budget_grant(budget)), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut receipt);
     let step = semio_s_artifact_gis_gismap::infer_gis_map_controlled(&request, checkpoint, &mut cx).map_err(|_| MapBindingRefusalV1::Execution)?;
     step.execution.and_then(|execution| execution.canonical_payload).ok_or(MapBindingRefusalV1::Execution)
@@ -126,8 +126,8 @@ const PACK_PRODUCER: semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackG
 
 fn member_store<P, M>(schema: &str, id: &str, snapshot: P, dialect: semio_framework_artifact_reference::ArtifactDialect, owner: Option<semio_os_kernel::os_store::OwnerRef>, actor: protocol::ActorId) -> Result<ArtifactStore<P, M>, MapBindingRefusalV1>
 where
-    P: ArtifactPack + semio_framework_value::ToValue + semio_framework_value::FromValue + semio_framework_value::retirement::RetireOwned + Clone + Send + Sync + 'static,
-    M: Mutation<P> + protocol::ColdMutation<P> + semio_os_kernel::OpBinary + semio_os_kernel::original_receiving::OpBinaryReceiving + semio_os_kernel::OpText + semio_framework_pack_json::ArtifactCanonicalJsonTree + semio_framework_value::ToValue + semio_framework_value::FromValue + semio_framework_value::retirement::RetireOwned + Clone + Send + Sync + 'static,
+    P: ArtifactPack + semio_framework_value_intrinsic::ToValue + semio_framework_value_intrinsic::FromValue + semio_framework_value_retirement::retirement::RetireOwned + Clone + Send + Sync + 'static,
+    M: Mutation<P> + protocol::ColdMutation<P> + semio_os_kernel::OpBinary + semio_os_kernel::original_receiving::OpBinaryReceiving + semio_os_kernel::OpText + semio_framework_pack_json::ArtifactCanonicalJsonTree + semio_framework_value_intrinsic::ToValue + semio_framework_value_intrinsic::FromValue + semio_framework_value_retirement::retirement::RetireOwned + Clone + Send + Sync + 'static,
 {
     let mut envelope = semio_os_kernel::os_store::document_materialize::create_document_envelope::<P, M>(schema, id, snapshot, None, &PACK_PRODUCER);
     envelope.dialect = Some(dialect);
@@ -217,7 +217,7 @@ impl MapInferenceProposalBindingV1 for GisMapInferenceBindingV1 {
     }
 
     fn infer(&self, pack: &[u8], job_id: &str, budget: &WireArtifactInferenceBudget, checkpoint: &mut dyn FnMut(u64) -> Result<(), ArtifactInferenceExecutionError>) -> Result<MapInferenceRunV1, MapBindingRefusalV1> {
-        use semio_framework_value::FromValue;
+        use semio_framework_value_intrinsic::FromValue;
         let payload = run_controlled(pack, job_id, budget, checkpoint)?;
         let snapshot = decode_gis_map(pack)?;
         let inference = GisMapInference::from_value(semio_os_kernel::os_pack::pack_rt::decode_wire_value(&payload).map_err(|_| MapBindingRefusalV1::Undecodable)?).map_err(|_| MapBindingRefusalV1::Undecodable)?;

@@ -31,6 +31,7 @@ impl ArtifactPreparedOperationOutput {
     }
     pub fn begin_close(&mut self){self.closing=true;}
     pub fn len(&self)->usize{self.bytes.len()}
+    pub(crate) fn maximum_payload_bytes(&self)->usize{self.maximum_payload_bytes}
     pub fn allocated_bytes(&self)->usize{self.bytes.allocated_bytes()+self.contiguous.as_ref().map_or(0,Vec::capacity)}
     pub fn byte_at(&self,index:usize)->Option<u8>{self.bytes.get(index).copied()}
     pub fn iter(&self)->impl ExactSizeIterator<Item=u8>+'_ {self.bytes.iter().copied()}

@@ -40,7 +40,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       readonly instanceId: number;
       readonly token: Token;
       readonly messages: readonly Message[];
-      readonly expect: { readonly appFrames: number; readonly pages: number; readonly acknowledgements: number; readonly terminal: boolean; readonly faults: number };
+      readonly expect: { readonly appFrames: number; readonly pages: number; readonly acknowledgements: number; readonly terminal: boolean; readonly faults: number; readonly diagnosticFragments: number };
     };
   };
 
@@ -130,6 +130,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(scan.acknowledgements.length).toBe(stream.expect.acknowledgements);
       expect(scan.terminal).toBe(stream.expect.terminal);
       expect(scan.faults.length).toBe(stream.expect.faults);
+      expect(scan.diagnosticFragments.length).toBe(stream.expect.diagnosticFragments);
       expect(typedOperationAcknowledgements({ effects }).length).toBe(stream.expect.acknowledgements);
       expect(stream.messages.some((message) => message.lane === 13)).toBe(true);
       for (const ack of scan.acknowledgements) {

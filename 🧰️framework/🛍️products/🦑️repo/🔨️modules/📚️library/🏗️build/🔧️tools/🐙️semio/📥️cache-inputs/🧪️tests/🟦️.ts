@@ -1,10 +1,12 @@
 import Ajv from "ajv";
 import {expect,test} from "bun:test";
-import {mkdir,mkdtemp,rm,symlink,truncate,writeFile} from "node:fs/promises";
+import {chmod,mkdir,mkdtemp,rm,symlink,truncate,writeFile} from "node:fs/promises";
 import {closeSync,openSync,writeSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {createNativeSourceDigestReaderV1,SourceDigestChangedV1,SOURCE_DIGEST_WORKER_V1 as worker} from "../../../../📥️source/🔬️observation/🟦️.ts";
+import {createNativeSourceDigestReaderV1,selectNativeSourceFileReaderV1,SourceDigestChangedV1,SOURCE_DIGEST_WORKER_V1 as worker} from "../../../../📥️source/🔬️observation/🟦️.ts";
+import {captureCheckoutSnapshotV1,verifyCheckoutSnapshotV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import modes from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/verify-modes.json" with {type:"json"};
 import schema from "../../../../📥️source/🔬️observation/🔣️.json" with {type:"json"};
 import {semioFileDigestV1} from "../../🗄️store/🟦️.ts";
 import {semioCacheInputDigestsV1} from "../🟦️.ts";
@@ -61,8 +63,9 @@ test.skipIf(!executable)("an issued physical reader matches portable digests and
   const ajv=new Ajv({strict:false});
   const valid=ajv.compile(schema),reply=ajv.compile({$ref:"#/definitions/Result",definitions:schema.definitions});
   const selected=[...fixture.files.map(row=>row.path),...fixture.refused,"unpaired-\ud800.txt","x".repeat(500)];
-  expect(valid({version:1,paths:selected})).toBe(true);
-  expect(valid({version:1,paths:selected,root})).toBe(false);
+  const version=schema.properties.version.const;
+  expect(valid({version,paths:selected})).toBe(true);
+  expect(valid({version,paths:selected,root})).toBe(false);
   const expected=fixture.files.map(row=>new Bun.CryptoHasher("sha256").update(row.body).digest("hex"));
   expect(expected).toEqual(fixture.files.map(row=>row.sha256));
   const envelope=createScriptProcessEnvelope({version:1,owner:"test:source-digests",maximumElapsedMilliseconds:15000},{},Date.now());
@@ -71,7 +74,9 @@ test.skipIf(!executable)("an issued physical reader matches portable digests and
    const control=createIssuedResourceControlV1(original,"test:source-digests",13000);
    const read=createNativeSourceDigestReaderV1(executable!,original,control);
    const digests=await read(root,selected,controller.signal);
-   expect(reply({version:1,digests})).toBe(true);
+   const observe=await selectNativeSourceFileReaderV1(executable!,original,control,root,controller.signal);
+   expect(observe).toBeDefined();
+   expect(reply({version,files:await observe!(root,selected,controller.signal)})).toBe(true);
    expect(digests).toEqual([...expected,...Array.from({length:fixture.refused.length+2},()=>null)]);
    expect(await read(root,Array.from({length:worker.maximumFiles+1},()=>"source.txt"),controller.signal)).toBeUndefined();
    const {files,bytesPerFile}=fixture.scale,text="a".repeat(bytesPerFile);
@@ -95,4 +100,34 @@ test.skipIf(!executable)("an issued physical reader matches portable digests and
    await expect(read(root,selected,controller.signal)).rejects.toThrow();
   });
  }finally{await rm(root,{recursive:true,force:true});}
+},20000);
+
+test.skipIf(!executable)("a real native observer makes the same physical executable verdict as the local reader",async()=>{
+ const scratchRoot=await scratch(),root=join(scratchRoot,"w"),state=join(scratchRoot,"m");
+ try{
+  await mkdir(root);
+  for(const file of modes.files){const path=join(root,file.name);await writeFile(path,file.text);await chmod(path,file.mode);}
+  const cut=await captureCheckoutSnapshotV1({workspace:root,state,entries:modes.files.map(file=>file.name),readOnly:false});
+  const envelope=createScriptProcessEnvelope({version:1,owner:"test:source-executable-modes",maximumElapsedMilliseconds:20000},{},Date.now());
+  await withScriptProcessEnvelope(envelope,async original=>{
+   const control=createIssuedResourceControlV1(original,"test:source-executable-modes",15000);
+   const observe=await selectNativeSourceFileReaderV1(executable!,original,control,cut.root,control.signal);
+   expect(observe).toBeDefined();
+   let observed=0;
+   const fileObserver={maximumFiles:worker.maximumFiles,read:async(paths:readonly string[],signal:AbortSignal)=>{
+    const result=await observe!(cut.root,paths,signal);
+    observed+=result?.filter(row=>row!==null).length??0;
+    return result;
+   }};
+   for(const row of modes.cases){
+    for(const file of modes.files)await chmod(join(cut.root,file.name),file.mode);
+    if(row.file)await chmod(join(cut.root,row.file),row.mode);
+    const changed=process.platform==="win32"?[]:row.changed;
+    const local=await verifyCheckoutSnapshotV1(cut.root,{strictLinks:true});
+    expect(await verifyCheckoutSnapshotV1(cut.root,{strictLinks:true,fileObserver}),row.name).toEqual(local);
+    expect(local,row.name).toMatchObject({ok:changed.length===0,changed});
+   }
+   expect(observed).toBe(modes.files.length*modes.cases.length);
+  });
+ }finally{await rm(scratchRoot,{recursive:true,force:true});}
 },20000);

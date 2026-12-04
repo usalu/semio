@@ -71,17 +71,26 @@ def stop(pid):
     raise RuntimeError("The launch group did not release port 6033")
 
 
-def start(spec, label):
+def launch(spec, label, handoff=None):
     env = dict(os.environ, SEMIO_TECH_PLAY_SCOPE="standards", SEMIO_TECH_PLAY_PORT="6033",
                SEMIO_OFFLOAD="never", NORM_PLAY_REPLAY_SOURCE=spec["source"],
                NORM_PLAY_REPLAY_PROFILE=spec["profile"], NORM_PLAY_REPLAY_COHORT=spec["cohort"])
+    capacity = ["repo", "capacity", "run", "--memory=768", "--cpu=1"]
+    if spec.get("interactive_service"):
+        capacity.append("--operation=interactive-service")
+        env["SEMIO_LEASE_PRIORITY"] = "interactive"
+    if handoff:
+        ready, release = handoff
+        env.update(NORM_PLAY_HANDOFF_READY=str(ready), NORM_PLAY_HANDOFF_RELEASE=str(release))
     with (GENERATED / (label + "-server.log")).open("xb") as output:
-        child = subprocess.Popen(
-            ["repo", "capacity", "run", "--memory=768", "--cpu=1", "--",
-             "repo", str(TICKET / "serve-play-native.ts")],
+        return subprocess.Popen(
+            [*capacity, "--", "repo", str(TICKET / "serve-play-native.ts")],
             cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=output,
             stderr=subprocess.STDOUT, start_new_session=True,
         )
+
+
+def await_preview(child, spec, label):
     try:
         for _ in range(180):
             if child.poll() is not None:
@@ -102,6 +111,44 @@ def start(spec, label):
         raise
 
 
+def start(spec, label):
+    return await_preview(launch(spec, label), spec, label)
+
+
+def switch_service(previous, candidate, label):
+    verify_published(previous)
+    verify_live(previous, label + "-before")
+    ready = GENERATED / (label + "-ready")
+    release = GENERATED / (label + "-release")
+    child = launch(candidate, label, (ready, release))
+    stopping_old = False
+    try:
+        for _ in range(1200):
+            if child.poll() is not None:
+                raise RuntimeError(f"Interactive preview preparation exited {child.returncode}")
+            if ready.exists() and reachable():
+                status = json.loads(subprocess.check_output(
+                    ["repo", "capacity", "status", "--json"], cwd=ROOT, timeout=15,
+                ))
+                if not any(row["pid"] == child.pid and row["operation"] == "interactive-service"
+                           and row.get("retainReservation") and row["reservedMegabytes"] >= 768
+                           for row in status["grants"]):
+                    raise RuntimeError("The contender has no live interactive-service reservation")
+                stopping_old = True
+                stop(previous["pid"])
+                release.touch(exist_ok=False)
+                return await_preview(child, candidate, label)
+            time.sleep(1)
+        raise RuntimeError("The contender could not prepare while the original preview was available")
+    except BaseException:
+        if child.poll() is None:
+            os.killpg(child.pid, signal.SIGTERM)
+            child.wait(timeout=45)
+        if stopping_old and not reachable():
+            print(f"Restored verified preview PID {start(previous, label + '-restore')} on {ORIGIN}", flush=True)
+        raise
+
+
 def initial_preview():
     prefix = "codex-dec4-structural-authority-preview-release"
     proof = "codex-dec4-structural-authority-dedup"
@@ -116,7 +163,31 @@ def initial_preview():
                 pid=int((GENERATED / (prefix + ".pid")).read_text()), deliveries=rows)
 
 
+def replace_preview(previous, candidate, label):
+    verify_published(candidate)
+    if candidate["profile"] != previous["profile"] or candidate["deliveries"] != previous["deliveries"]:
+        verify_published(previous)
+    verify_live(previous, label + "-before")
+    stop(previous["pid"])
+    try:
+        return start(candidate, label)
+    except BaseException as failure:
+        print(f"Preview launch failed. Restoring the verified cohort: {failure}", file=sys.stderr, flush=True)
+        print(f"Restored verified preview PID {start(previous, label + '-restore')} on {ORIGIN}", flush=True)
+        raise
+
+
 def main():
+    if sys.argv[1:] == ["--interactive-service"]:
+        previous = json.loads(ACTIVE.read_text())
+        label = f"norm-live-service-{time.time_ns()}"
+        if previous.get("interactive_service"):
+            verify_live(previous, label + "-delivery")
+            return
+        candidate = dict(previous, interactive_service=True)
+        pid = switch_service(previous, candidate, label)
+        print(f"Verified interactive preview PID {pid} on {ORIGIN}", flush=True)
+        return
     run, profile, source, digest, *coordinator = sys.argv[1:]
     evidence = subprocess.check_output(
         ["repo", str(TICKET / "verify-norm-promotion-evidence.mjs"), run,
@@ -126,17 +197,11 @@ def main():
     candidate["deliveries"].sort(key=lambda row: row["component"])
     candidate["cohort"] = "full"
     previous = json.loads(ACTIVE.read_text()) if ACTIVE.exists() else initial_preview()
+    if previous.get("interactive_service"):
+        candidate["interactive_service"] = True
     label = "norm-live-" + hashlib.sha256(run.encode()).hexdigest()[:16]
-    verify_published(candidate)
-    verify_published(previous)
-    verify_live(previous, label + "-before")
-    stop(previous["pid"])
-    try:
-        print(f"Verified full {profile} preview PID {start(candidate, label)} on {ORIGIN}", flush=True)
-    except BaseException as failure:
-        print(f"Full preview failed. Restoring the verified previous cohort: {failure}", file=sys.stderr, flush=True)
-        print(f"Restored verified preview PID {start(previous, label + '-restore')} on {ORIGIN}", flush=True)
-        raise
+    pid = replace_preview(previous, candidate, label)
+    print(f"Verified full {profile} preview PID {pid} on {ORIGIN}", flush=True)
 
 
 if __name__ == "__main__":

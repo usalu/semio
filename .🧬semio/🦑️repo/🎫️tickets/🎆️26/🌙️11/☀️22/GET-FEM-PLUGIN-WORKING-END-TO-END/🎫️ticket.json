@@ -1,7 +1,7 @@
 {
   "title": "Get FEM Plugin Working End to End",
   "emoji": "🏗️",
-  "status": "closed",
+  "status": "open",
   "description": "Get fem plugin (✏️s/🔌️plugins/🏗️fem) working end to end: Rust compiles and tests pass (engine, 2d/3d artifacts, receiving, sqlite, bridge), TS packages build/test, plugin loads in s and exposes its artifacts. Opus 5.5 coordinates, Sonnet 5.5 agents execute, Haiku 5.5 agents explore/audit. Fall back to native tools if the shared work fleet mechanism fails. Fix fundamental unrelated issues found along the way.",
   "summary": "Verified the 2D and 3D FEM editors and standalone viewers in staged Chromium. The final edited-archive replays restored the exact model and settled results, and the predecessor actors retired with local interaction reads enabled. The follow-up report records analysis recovery, deformation, mesh and interaction regressions and the outstanding native verification limits.",
   "github": {
@@ -14,7 +14,8 @@
     "bf15af08-be25-47f8-922b-c4e028886044",
     "c1a9e8ee-7a41-4547-b8ba-61f840745b3a",
     "434a0eee-5e02-4413-aef9-2bfc58a0a19e",
-    "752c64c1-479b-4efb-8a6e-c649d551b6c6"
+    "752c64c1-479b-4efb-8a6e-c649d551b6c6",
+    "1bbfc061-092b-4ed3-8cd6-d2c5a260d8ee"
   ],
   "interactions": [
     {
@@ -685,6 +686,17 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/follow-up-verification.md"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-04 22:07:34",
+      "author": "",
+      "system": "windows",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Get fem plugin working end to end (2026-12-04 pass): close the open items from the 12/02 follow-up — WGPU browser renderer replays for 2D/3D editors (3D model mesh draws), frame supersession and World3D geometry lease repairs verified in a freshly linked browser build, native tests green, TS packages build/test, plugin loads in s. Opus coordinates, Sonnet agents execute, Haiku agents audit. Fall back to native tools if the fleet mechanism fails.",
+      "llm": "opus-5-5",
+      "effort": "medium"
     }
   ]
 }

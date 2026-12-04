@@ -15,6 +15,28 @@ class GateTest(unittest.TestCase):
   self.assertTrue(gate.named_result(row))
   for wrong in (row.replace("running 1 test","running 0 tests"),row.replace("descriptor_is_fresh","other"),row.replace("1 passed","0 passed"),row.replace(" ... ok"," ... FAILED")):
    self.assertFalse(gate.named_result(wrong))
+ def test_scheduler_progress_between_named_test_and_result(self):
+  progress="Waiting in the scheduler writer queue, position 2; no holder record available"
+  row="running 1 test\ntest descriptor_is_fresh ... "+progress+"\nok\ntest result: ok. 1 passed; 0 failed; 0 ignored;\nResult is bound to source snapshot sha256:a782b83a18f3 (root)."
+  self.assertTrue(gate.finish_result(row,0)['valid'])
+  for bad in (row.replace(progress,"arbitrary output"),row.replace('position 2','position 0'),row.replace('\nok\n','\nnoise\nok\n'),row.replace('\nok\n','\nFAILED\n'),row.replace('running 1 test','running 1 test\nrunning 1 test'),row.replace('test result: ok.','test result: ok. 1 passed; 0 failed; 0 ignored;\ntest result: ok.'),row.replace('test descriptor_is_fresh ...', 'test another ... ok\ntest descriptor_is_fresh ...'),row+'\nResult is bound to source snapshot sha256:abcd'):
+   self.assertFalse(gate.finish_result(bad,0)['valid'],bad)
+ def test_verify_existing_is_read_only_and_checks_terminal_sources(self):
+  with TemporaryDirectory(dir=p.parent/'🗑️generated') as folder:
+   root=Path(folder); log=root/'tool.log'; status=root/'status.json'
+   log.write_text('running 1 test\ntest descriptor_is_fresh ... Waiting in the scheduler writer queue, position 2; no holder record available\nok\ntest result: ok. 1 passed; 0 failed; 0 ignored;\nResult is bound to source snapshot sha256:a782b83a18f3 (root).')
+   original={'exit':0,'namedTests':0,'sources':['a782b83a18f3'],'valid':False}; status.write_text(json.dumps(original))
+   self.assertTrue(gate.verify_existing(root)['valid']); self.assertEqual(json.loads(status.read_text()),original)
+   status.write_text(json.dumps(dict(original,sources=['other']))); self.assertFalse(gate.verify_existing(root)['valid'])
+   status.write_text(json.dumps(dict(original,exit=1))); self.assertFalse(gate.verify_existing(root)['valid'])
+
+ def test_shared_parser_retains_names_and_rejects_other_progress(self):
+  from native_libtest_output import passed_libtest_names
+  line='test module::child::law ... Waiting in the scheduler writer queue, position 2; no holder record available\nok'
+  self.assertEqual(passed_libtest_names(line),['module::child::law'])
+  self.assertEqual(passed_libtest_names(line+'\n'+line),['module::child::law','module::child::law'])
+  for bad in (line.replace('no holder record available','other'),line.replace('position 2','position 0'),line.replace('\nok','\nnoise\nok'),line.replace('\nok','\nFAILED')):
+   self.assertEqual(passed_libtest_names(bad),[])
  def test_live_fallback_is_refused(self):
   self.assertTrue(gate.live_fallback("The source snapshot could not be taken (snapshot-base-lock-busy); the command runs on the live tree."))
   self.assertFalse(gate.live_fallback("Capturing a consistent source snapshot for repo cargo ..."))

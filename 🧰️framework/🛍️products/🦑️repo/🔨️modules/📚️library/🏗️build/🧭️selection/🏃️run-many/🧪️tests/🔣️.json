@@ -1,0 +1,32 @@
+{
+  "accepted": [
+    {
+      "arguments": ["-t", "build", "--targets=test,check", "--projects=app,lib", "-p=name:foo,*", "--exclude=lib", "--configuration=debug", "-c", "release", "--exclude-dependencies", "--", "--exclude", "", "ß"],
+      "request": {"projects":["app","lib","name:foo","*"],"exclude":["lib"],"targets":["build","test","check"],"args":["--exclude","","ß"],"configuration":"release","excludeDependencies":true}
+    },
+    {
+      "arguments": ["--target=build", "--exclude-task-dependencies", "--exclude-dependencies=false", "--bail", "false", "--graph", "result.json", "--", "--"],
+      "request": {"projects":[],"exclude":[],"targets":["build"],"args":["--"],"excludeDependencies":false}
+    },
+    {
+      "arguments": ["--targets=", "--projects=,,", "--output=", "--output-style=ignored", "--c="],
+      "request": {"projects":[],"exclude":[],"targets":[],"args":[],"configuration":"","excludeDependencies":false}
+    },
+    {
+      "arguments": ["-targets", "build", "-exclude-dependencies", "--output-style=static", "--projects=directory:ümlaut/*,!name:skip", "--exclude=,a,,b"],
+      "request": {"projects":["directory:ümlaut/*","!name:skip"],"exclude":["a","b"],"targets":["build"],"args":[],"excludeDependencies":false}
+    }
+  ],
+  "refused": [
+    {"arguments":["build"],"error":"Unexpected build argument before --: build"},
+    {"arguments":["--targets"],"error":"Build option requires a value: --targets"},
+    {"arguments":["--targets","--"],"error":"Build option requires a value: --targets"},
+    {"arguments":["--targets",""],"error":"Build option requires a value: --targets"},
+    {"arguments":["--bail=perhaps"],"error":"Build option requires a boolean: --bail=perhaps"},
+    {"arguments":["--dry-run","false"],"error":"Unexpected build argument before --: false"},
+    {"arguments":["--unknown=x"],"error":"Unsupported build option: --unknown=x"},
+    {"arguments":["-p=a[0]","--projects=b?"],"error":"Unsupported build selector pattern: b?"},
+    {"arguments":["--targets=foo?","--output=animated"],"error":"Unsupported build selector pattern: foo?"},
+    {"arguments":["--output=animated"],"error":"Unsupported build output style: animated"}
+  ]
+}

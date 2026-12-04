@@ -44,17 +44,37 @@ with tempfile.TemporaryDirectory(dir=generated) as directory:
     assert result.returncode != 0
     generation_cases = json.loads((root / "native-scene-generation.json").read_text())
     for case in generation_cases:
-        def evidence(generation):
-            events = [dict(event, generation=generation) for event in cases[0]["events"]]
-            return frame * 2 + "".join("[TRACE] ui-scene-resource " + json.dumps(event) + "\n" for event in events)
-        content = "[TRACE] wgpu-shell session example {\"exampleId\":\"house\"}\n"
-        content += "[TRACE] ui-doc ingress window=w1 generation=7 nodes=1\n"
-        if case["oldEvidence"]: content += evidence(7)
-        content += "[TRACE] ui-doc ingress window=w1 generation=8 nodes=1\n"
-        if case["newEvidence"]: content += evidence(8)
-        log.write_text(content)
-        result = subprocess.run([sys.executable, str(root / "native-family-census.py"), str(log), "--surface", "s1", "--window", "w1", "--generation", str(case["requested"])], capture_output=True, text=True)
+        def evidence(generation, window, frames=True):
+            events = [dict(event, generation=generation, window=window) for event in cases[0]["events"]]
+            resources = "".join("[TRACE] ui-scene-resource " + json.dumps(event) + "\n" for event in events)
+            return (frame * 2 if frames else "") + resources
+        reopened = case.get("replacementWindow", "w1")
+        banner = "compiler log: 🏠\n" if case.get("bounded") else ""
+        session = '[TRACE] wgpu-shell session example {"exampleId":"house"}\n'
+        old = session + "[TRACE] ui-doc ingress window=w1 generation=7 nodes=1\n"
+        if case["oldEvidence"]:
+            old += evidence(7, "w1", case.get("oldFrames", True))
+        new = f"[TRACE] ui-doc ingress window={reopened} generation=8 nodes=1\n"
+        if case["newEvidence"]:
+            new += evidence(8, reopened)
+        log.write_bytes((banner + old + new).encode("utf-8"))
+        args = [sys.executable, str(root / "native-family-census.py"), str(log), "--surface", "s1", "--window", case.get("window", "w1"), "--generation", str(case["requested"])]
+        if case.get("bounded"):
+            args.extend(["--start-byte", str(len(banner.encode("utf-8"))), "--end-byte", str(len((banner + old).encode("utf-8")))])
+        result = subprocess.run(args, capture_output=True, text=True)
         assert result.returncode == (0 if case["expected"] else 1), (case["name"], result.stdout, result.stderr)
         report = json.loads(result.stdout)
         assert (report["censusPass"] and report["pageDrainPass"]) == case["expected"], case["name"]
+    oversized_prefix = 64 * 1024 * 1024
+    with log.open('wb') as sparse:
+        sparse.seek(oversized_prefix)
+        sparse.write(b'\n' + (head + good).encode('utf-8'))
+    start = oversized_prefix + 1
+    args = [sys.executable, str(root / 'native-family-census.py'), str(log), '--surface', 's1', '--window', 'w1']
+    assert subprocess.run(args, capture_output=True).returncode == 2
+    result = subprocess.run(args + ['--start-byte', str(start), '--end-byte', str(log.stat().st_size)], capture_output=True, text=True)
+    assert result.returncode == 0 and not json.loads(result.stdout)['nativeEndToEndPass']
+    for lo, hi in [(start + 1, log.stat().st_size), (start, log.stat().st_size - 1), (start, log.stat().st_size + 1), (start, start - 1)]:
+        result = subprocess.run(args + ['--start-byte', str(lo), '--end-byte', str(hi)], capture_output=True, text=True)
+        assert result.returncode == 2 and 'diagnostic' in result.stderr, (lo, hi, result.stderr)
 print('scene events: direct and CLI cases pass')

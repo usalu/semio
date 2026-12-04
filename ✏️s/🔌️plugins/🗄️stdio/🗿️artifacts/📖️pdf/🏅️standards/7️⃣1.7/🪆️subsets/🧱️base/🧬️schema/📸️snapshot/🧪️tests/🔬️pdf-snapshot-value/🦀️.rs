@@ -247,6 +247,7 @@ fn genuine_pdf_paged_snapshot_export_matches_reference_pack_and_digest() {
         stock, || Some(1), u64::MAX, 4 * MAX_TURNS as u64,
     );
     assert!(!other_caller.turn(grant, |cx| Ok(output.matches_source(cx))).unwrap());
+    other_caller.finish();
     let genesis = output.genesis();
     let store::os_vcs::io::binary::genesis::ArtifactGenesisPack::Paged(bytes) = genesis.pack() else { panic!("native genesis flattened the Pack pages") };
     assert_eq!(bytes.to_vec_owner(),reference);

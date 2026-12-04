@@ -1,0 +1,5 @@
+# Archive Settlement Independent Review
+
+The old 660-step witness stopped at 12,687 of 12,692 reported records without a phase, replacement wait gate or quoted grant. Five records can correspond to the closure stage only if the fold count was balanced and the reported stage was current; those facts were not captured. The witness therefore cannot independently establish a closure defect.
+
+The current replacement closure quotes 256 copy bytes and one depth level; its driver checks the item and copy grant and advances a retained root/index/walk cursor under a fresh step budget. Static inspection alone does not establish that it was the stalled owner or that its grant was deficient. The Viewer link partition changes test compilation and receipt requirements, not production settlement, and is not proof of a runtime fix. No speculative production changes were made. The already-running partitioned native suite retains the live diagnostic needed to identify the actual phase and wait gate if the failure recurs.

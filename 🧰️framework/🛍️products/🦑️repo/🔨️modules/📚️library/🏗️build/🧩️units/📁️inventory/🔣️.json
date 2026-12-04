@@ -4,7 +4,7 @@
       "arguments":["ls-files","-z","-t","-c","-o","--exclude-standard","--"],
       "tracked":["H","M","S"],"untracked":"?"
     }},
-    "Worker": {"const":{"argument":"--inventory-unit-sources-v1","maximumBytes":16777216,"unavailable":75}},
+    "Worker": {"const":{"argument":"--inventory-unit-sources-v1","maximumInputMilliseconds":8000,"maximumRequestBytes":512,"maximumBytes":16777216,"unavailable":75}},
     "Response": {
       "type":"object","additionalProperties":false,"required":["version","files"],
       "properties":{"version":{"const":1},"files":{"type":"array","items":{"type":"string","minLength":1,"maxLength":256}}}

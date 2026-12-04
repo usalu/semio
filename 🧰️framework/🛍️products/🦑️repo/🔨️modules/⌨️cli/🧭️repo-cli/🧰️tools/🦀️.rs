@@ -21,7 +21,7 @@ mod pin;
 #[path = "🚀️exec/🦀️.rs"]
 mod exec;
 pub use exec::try_light_exec;
-pub(crate) use exec::{prepare_light_probe,prepare_inherited_tool};
+pub(crate) use exec::{prepare_light_probe,prepare_inherited_tool,prepare_admitted_go_test};
 
 fn array(value: &Value) -> &[Value] { value.as_array().map(Vec::as_slice).unwrap_or_default() }
 fn text(value: &Value) -> &str { value.as_str().unwrap_or_default() }
@@ -383,7 +383,8 @@ fn inventory(root: &Path, args: &[String], env: version::Environment<'_>) -> Res
     let language = version::language(&protocol, array(&registry["languages"]), args, env, version::system_languages)?;
     let runtime = env(text(&launcher["cache"]["runtimeEnvironment"])).filter(|runtime| !runtime.is_empty())
         .unwrap_or_else(|| launcher["implementation"]["entries"]["build"]["runtime"].as_str().unwrap_or_else(|| text(&launcher["selected"])).into());
-    let path = version::runtime_location(root, &launcher["cache"], &runtime, &launcher["runtimes"][&runtime], env);
+    let path = version::runtime_location(root, &launcher["cache"], &runtime, &launcher["runtimes"][&runtime], env)
+        .map_err(|error| version::observation_error(&launcher, language, &error))?;
     let host = Host { pins: Default::default(), root, registry: &registry, 
         runtime: path.as_ref().map(|path| Command::new(path)), env,
         platform: match std::env::consts::OS { "macos" => "darwin", "windows" => "win32", other => other },

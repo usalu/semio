@@ -5,24 +5,19 @@ from pathlib import Path
 TICKET=Path(__file__).resolve().parent
 PRIOR=runpy.run_path(str(TICKET/"watch-cad-hub-after-graph-handover.py"))
 RUNNER=PRIOR["RUNNER"]
-ROOT=RUNNER["ROOT"];OUT=RUNNER["OUTPUT"];PHASE,ORIGINAL=RUNNER["PHASES"][0]
-FILE="🌎️hub/🧪️testing/🎛️run/🚪️acceptance/🧪️live.ts"
-MARKER=json.loads((ROOT/"🌎️hub/🧪️testing/🎛️run/🧾️completion/🧬️schema/🔣️.json").read_text(encoding="utf-8"))["definitions"]["Protocol"]["const"]["completionMarker"]
+ROOT=RUNNER["ROOT"];OUT=RUNNER["OUTPUT"];PHASE,COMMAND=RUNNER["PHASES"][0]
+ORIGINAL=PRIOR["ARCHIVED_COMMAND"]
+MARKER=RUNNER["HUB_COMPLETION_MARKER"]
 LABEL="hub-live-root-fallback"
 INCUMBENT="cad-managed-after-queue-timeout-2"
 CHAIN=(89011,76100,89100,32544,32485)
-COMMAND=("repo","test-file","--json","--lang=en","--",FILE)
+ARCHIVED_SNAPSHOT_EXIT=79
 ANSI=re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 retry_decision=PRIOR["retry_decision"]
 
-def valid_verdict(code,result,output):
-    """✅️ Accept one local passing suite only after the actual CAD completion."""
-    if code!=0 or not isinstance(result,dict) or result.get("version")!=1 or result.get("status")!="passed":return False
-    counts=result.get("counts");rows=result.get("files")
-    if counts!={"passed":1,"failed":0,"skipped":0,"notRun":0} or not isinstance(rows,list) or len(rows)!=1 or not isinstance(rows[0],dict):return False
-    row=rows[0];passed=row.get("pass");failed=row.get("fail",0)
-    if row.get("file")!=FILE or row.get("mode")!="suite" or row.get("table")!="hub-cad-acceptance" or row.get("suite")!="authenticated-cad" or row.get("status")!="passed" or type(passed) is not int or passed<1 or type(failed) is not int or failed!=0 or row.get("shared") or row.get("unverified") or row.get("ranOn"):return False
-    return ANSI.sub("",output).splitlines().count(MARKER)==1
+def valid_verdict(code,output):
+    """✅️ Require the exact live release test and its completion marker."""
+    return code==0 and RUNNER["hub_release_result_passed"](output)
 
 def admission_clear(value,now):
     """🛂️ Require a fresh clear warden and no known Hub admission."""
@@ -69,7 +64,7 @@ def final_graph_failure(text):
 def final_publication_stale(text,code):
     """🧾️ Admit the actual typed Nx stale refusal and only its bounded known epilogue."""
     protocol=json.loads((ROOT/"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧷️format-stamps/🧬️schema/🔣️.json").read_text(encoding="utf-8"))["$defs"]["Protocol"]["const"]
-    if code not in (protocol["exitCode"],protocol["snapshotExitCode"]):return False
+    if code not in (protocol["exitCode"],ARCHIVED_SNAPSHOT_EXIT):return False
     lines=[line for line in ANSI.sub("",text).splitlines() if line.strip()]
     prefix=" NX   stale build.graph.publication-source-stale ";candidates=[]
     for index,line in enumerate(lines):
@@ -133,7 +128,7 @@ def main():
                 capacity=json.loads(status.stdout);(OUT/(LABEL+"-capacity.json")).write_text(status.stdout,encoding="utf-8");(OUT/(LABEL+"-census.json")).write_text(census.stdout,encoding="utf-8")
                 if not admission_clear(capacity,time.time()*1000) or not 0<=time.time()*1000-sample["atMs"]<15000:raise ValueError("fresh capacity or census changed before dispatch")
                 if any(RUNNER["ALIVE"](pid) for pid in CHAIN) or original_decision()!="retry":raise ValueError("incumbent changed before dispatch")
-                env={**os.environ,"SEMIO_SOURCE_SNAPSHOT_MODE":"off","SEMIO_BUILD_MODE":"release","HUB_CAD_ROOT_E2E":"1"}
+                env=RUNNER["phase_environment"](PHASE,os.environ)
                 say("Starting exact live-root suite: "+json.dumps(COMMAND,ensure_ascii=False))
                 stdout=OUT/(LABEL+".stdout.log");stderr=OUT/(LABEL+".stderr.log")
                 with stdout.open("x",encoding="utf-8") as out,stderr.open("x",encoding="utf-8") as err:
@@ -145,7 +140,7 @@ def main():
                             except subprocess.TimeoutExpired:child.kill();child.wait()
                             say("Child timeout: direct stop requested; descendant retirement is unverified and the claim remains held")
                             code=124
-                try:accepted=valid_verdict(code,json.loads(read_text(stdout)),read_text(stderr))
+                try:accepted=valid_verdict(code,read_text(stdout)+"\n"+read_text(stderr))
                 except (ValueError,OSError):accepted=False
                 say("Live-root exit %d; authenticated suite verdict %s"%(code,"passed" if accepted else "refused"))
                 return 0 if accepted else 2

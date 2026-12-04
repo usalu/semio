@@ -40,8 +40,104 @@ def wait_for(path):
     raise AssertionError(f"Missing process receipt {path.name}")
 
 
+def test_publication_release(stage):
+    class ReceiptWriter:
+        def __init__(self, path, cancelled=False):
+            self.path = path
+            self.cancelled = cancelled
+            self.polls = 0
+
+        def wait(self, _seconds):
+            self.polls += 1
+            if self.cancelled:
+                return True
+            if self.polls == 1:
+                self.path.write_text("grouped-firefox status=1")
+            elif self.polls == 2:
+                self.path.write_text("grouped-firefox status=1\n")
+            else:
+                raise AssertionError("Terminal receipt did not release publication")
+            return False
+
+    with TemporaryDirectory(prefix="process-release-", dir=TICKET / "🗑️generated") as scratch:
+        first, second = (Path(scratch) / name for name in ("first", "second"))
+        first.write_text("complete status=0\n")
+        write = ReceiptWriter(second)
+        wait = stage["wait_for_publication_release"]
+        assert wait((first, second), write)
+        assert write.polls == 2
+        second.unlink()
+        cancel = ReceiptWriter(second, cancelled=True)
+        assert not wait((first, second), cancel)
+        assert cancel.polls == 1
+
+
+def test_long_predecessor_deadline(stage):
+    wait = stage["wait_for_publication_release"]
+    globals_ = wait.__globals__
+    clock = [0]
+    class Clock:
+        @staticmethod
+        def monotonic(): return clock[0]
+    class Simulated:
+        def __init__(self, path, terminal_at=None): self.path, self.terminal_at = path, terminal_at
+        def wait(self, seconds):
+            clock[0] += seconds
+            if self.terminal_at is not None and clock[0] >= self.terminal_at:
+                self.path.write_text("complete status=0\n")
+            return False
+    original = globals_["time"]
+    with TemporaryDirectory(prefix="process-deadline-", dir=TICKET / "🗑️generated") as scratch:
+        path = Path(scratch) / "predecessor.status"
+        try:
+            globals_["time"] = Clock
+            assert wait([path], Simulated(path, 172805))
+            assert clock[0] >= 172805
+            clock[0] = 0
+            path.write_text("complete status=0")
+            try: wait([path], Simulated(path))
+            except TimeoutError: pass
+            else: raise AssertionError("Malformed receipt did not time out")
+            assert clock[0] >= 176400
+        finally: globals_["time"] = original
+
+
+def test_publication_deadline_arguments_and_failure(stage):
+    parse = stage["controller_arguments"]
+    assert parse(["old", "other", "new"]).publication_wait_seconds == 176400
+    assert parse(["old", "other", "new", "--publication-wait-seconds", "300"]).publication_wait_seconds == 300
+    for invalid in ("0", "-1", "abc"):
+        try: parse(["old", "other", "new", "--publication-wait-seconds", invalid])
+        except SystemExit as error: assert error.code == 2
+        else: raise AssertionError("Invalid handoff timeout accepted")
+    release = stage["release_publication"]
+    globals_ = release.__globals__
+    original = globals_["wait_for_publication_release"]
+    with TemporaryDirectory(prefix="process-release-failure-", dir=TICKET / "🗑️generated") as scratch:
+        marker = Path(scratch) / "permission.status"
+        errors = []
+        try:
+            def fail(*_args): raise TimeoutError("terminal missing")
+            globals_["wait_for_publication_release"] = fail
+            release([], marker, object(), 300, errors.append)
+            assert len(errors) == 1 and isinstance(errors[0], TimeoutError) and not marker.exists()
+        finally: globals_["wait_for_publication_release"] = original
+        terminal = Path(scratch) / "predecessor.status"
+        terminal.write_text("done status=1\n")
+        class Cancellation:
+            def wait(self, _seconds): return True
+        release([terminal], marker, Cancellation(), 300, errors.append)
+        assert marker.read_text() == "preview stopped\n"
+        marker.unlink(); terminal.unlink()
+        release([terminal], marker, Cancellation(), 300, errors.append)
+        assert not marker.exists() and len(errors) == 1
+
+
 def main():
     stage = runpy.run_path(str(STAGE))
+    test_publication_release(stage)
+    test_long_predecessor_deadline(stage)
+    test_publication_deadline_arguments_and_failure(stage)
     if "run_stage" in stage:
         stage["run_stage"]([sys.executable, "-c", "raise SystemExit(0)"])
         try:

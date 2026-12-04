@@ -103,6 +103,10 @@
   },
   "externalKill": {"usedMegabytes": 4617, "reservedMegabytes": 6491, "retryMegabytes": 4800, "hostMegabytes": 16384, "headroomBasisPoints": 12500},
   "nestedReadmission": {"parent": "cad-browser-fixture", "reservedMegabytes": 2805, "usedMegabytes": 4217, "hostMegabytes": 16384, "minimumMegabytes": 4850, "waitMilliseconds": 90000},
+  "admissionExpiry": [
+    {"name": "identical measured grant expiry waits once before run-alone", "parent": "cad-expiry-parent", "hostMegabytes": 16384, "reservedMegabytes": 3000, "usedMegabytes": 4490, "aloneMegabytes": 6000, "waitMilliseconds": 30, "changedLimitMegabytes": null},
+    {"name": "changed measured grant booking retains its own admission wait", "parent": "cad-expiry-parent", "hostMegabytes": 16384, "reservedMegabytes": 3000, "usedMegabytes": 4490, "aloneMegabytes": 6000, "waitMilliseconds": 30, "changedLimitMegabytes": 5900}
+  ],
   "replay": {
     "hostMegabytes": 16384,
     "attempts": [

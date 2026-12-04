@@ -2,6 +2,7 @@
 
 // #region 🔖️GpuSession
 use super::renderer::vello_backend::{util, vello, wgpu};
+use super::frame_gate::RevisionCache;
 use super::{Color, Scene};
 pub use wasm_bindgen::prelude::JsValue;
 pub use web_sys::HtmlCanvasElement;
@@ -13,6 +14,7 @@ pub struct CanvasGpuSession {
     render_ctx: Option<util::RenderContext>,
     renderer: Option<vello::Renderer>,
     surface: Option<util::RenderSurface<'static>>,
+    backend_scene: RevisionCache<vello::Scene>,
 }
 
 /// 🔌️ Owned admission result for attaching the Canvas GPU backend.
@@ -41,7 +43,7 @@ impl CanvasGpuSession {
         let dev = &render_ctx.devices[surface.dev_id].device;
         let renderer =
             vello::Renderer::new(dev, vello::RendererOptions { use_cpu: false, antialiasing_support: vello::AaSupport::area_only(), num_init_threads: std::num::NonZeroUsize::new(1), pipeline_cache: None }).map_err(|err| format!("{err:?}"))?;
-        Ok(CanvasAttachSession(Self { canvas: Some(canvas), render_ctx: Some(render_ctx), renderer: Some(renderer), surface: Some(surface) }))
+        Ok(CanvasAttachSession(Self { canvas: Some(canvas), render_ctx: Some(render_ctx), renderer: Some(renderer), surface: Some(surface), backend_scene: RevisionCache::default() }))
     }
 
     pub fn finish_attach(&mut self, admission: CanvasAttachSession) {
@@ -63,20 +65,22 @@ impl CanvasGpuSession {
         self.render_ctx = None;
         self.renderer = None;
         self.surface = None;
+        self.backend_scene.clear();
     }
 
-    pub fn render_frame(&mut self, scene: &Scene, clear_color: Color) -> Result<(), JsValue> {
+    /// 🖼️ Submits `scene` to the surface and answers whether a frame was presented (`false`: no surface yet, occluded or timed out, so the caller stays dirty). The replayed `vello::Scene` is built once per `revision` and reused across surface retries and re-presents of the same revision.
+    pub fn render_frame(&mut self, revision: u64, scene: &Scene, clear_color: Color) -> Result<bool, JsValue> {
         for _attempt in 0..3u8 {
             let (surface, renderer, render_ctx) = match (self.surface.as_mut(), self.renderer.as_mut(), self.render_ctx.as_mut()) {
                 (Some(s), Some(r), Some(rc)) => (s, r, rc),
-                _ => return Ok(()),
+                _ => return Ok(false),
             };
             let dh = &render_ctx.devices[surface.dev_id];
             let pw = surface.config.width.max(1);
             let ph = surface.config.height.max(1);
             let params = vello::RenderParams { base_color: clear_color.to_peniko(), width: pw, height: ph, antialiasing_method: vello::AaConfig::Area };
-            let vello_scene = scene.vello_scene();
-            renderer.render_to_texture(&dh.device, &dh.queue, &vello_scene, &surface.target_view, &params).map_err(|err| JsValue::from_str(&format!("{err:?}")))?;
+            let vello_scene = self.backend_scene.get_or_build(revision, || scene.vello_scene());
+            renderer.render_to_texture(&dh.device, &dh.queue, vello_scene, &surface.target_view, &params).map_err(|err| JsValue::from_str(&format!("{err:?}")))?;
 
             let surface_tex = match surface.surface.get_current_texture() {
                 wgpu::CurrentSurfaceTexture::Success(frame) | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => frame,
@@ -84,7 +88,7 @@ impl CanvasGpuSession {
                     surface.surface.configure(&dh.device, &surface.config);
                     continue;
                 }
-                wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => return Ok(()),
+                wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => return Ok(false),
                 wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Validation => {
                     return Err(JsValue::from_str("surface lost or validation error"));
                 }
@@ -95,9 +99,9 @@ impl CanvasGpuSession {
             dh.queue.submit(std::iter::once(encoder.finish()));
             surface_tex.present();
             let _ = dh.device.poll(wgpu::PollType::Poll).ok();
-            return Ok(());
+            return Ok(true);
         }
-        Ok(())
+        Ok(false)
     }
 }
 // #endregion 🔖️GpuSession

@@ -37,7 +37,7 @@ fn policy_pattern(pattern: &str, value: &str) -> bool {
 fn fleet_path(path: &str) -> bool {
     let bytes = path.as_bytes();
     let drive = bytes.get(1) == Some(&b':') && bytes.first().is_some_and(u8::is_ascii_alphabetic);
-    !drive && !path.starts_with("--") && !path.contains('\\') && !bytes.iter().any(u8::is_ascii_control)
+    !drive && !path.contains('\\') && !bytes.iter().any(u8::is_ascii_control)
         && path.split('/').all(|segment| !matches!(segment, "" | "." | ".."))
 }
 
@@ -161,6 +161,7 @@ impl BuildTool {
             if let Some(text) = value.as_str() { invocation.argv.push(format!("{flag}={text}")); }
         }
         invocation.argv.extend(flags);
+        if self.remote.is_some() && !trailing.is_empty() { invocation.argv.push("--".into()); }
         invocation.argv.extend(trailing);
         Ok(invocation)
     }

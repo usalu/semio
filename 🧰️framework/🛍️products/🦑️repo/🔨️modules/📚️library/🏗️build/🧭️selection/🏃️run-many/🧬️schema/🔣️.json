@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Original run-many task selection",
+  "type": "object",
+  "required": ["projects", "exclude", "targets", "args", "excludeDependencies"],
+  "additionalProperties": false,
+  "properties": {
+    "projects": { "$ref": "#/definitions/Words" },
+    "exclude": { "$ref": "#/definitions/Words" },
+    "targets": { "$ref": "#/definitions/Words" },
+    "args": { "$ref": "#/definitions/Words" },
+    "excludeDependencies": { "type": "boolean" },
+    "configuration": { "type": "string" }
+  },
+  "definitions": {
+    "Exec": {
+      "type": "object",
+      "required": ["projects", "exclude", "args", "dryRun"],
+      "additionalProperties": false,
+      "properties": {
+        "projects": { "$ref": "#/definitions/Words" },
+        "exclude": { "$ref": "#/definitions/Words" },
+        "args": { "$ref": "#/definitions/Words" },
+        "dryRun": { "type": "boolean" }
+      }
+    },
+    "SingleTask": {
+      "type": "object",
+      "required": ["task", "args", "excludeDependencies"],
+      "additionalProperties": false,
+      "properties": {
+        "task": { "type": "string" },
+        "args": { "$ref": "#/definitions/Words" },
+        "excludeDependencies": { "type": "boolean" },
+        "configuration": { "type": "string" }
+      }
+    },
+    "Words": { "type": "array", "items": { "type": "string" } },
+    "GitObservation": {
+      "const": {
+        "command": "git",
+        "prefix": ["-c", "core.fsmonitor=false"],
+        "diff": ["diff", "--no-renames", "--name-only", "-z"],
+        "untracked": ["ls-files", "--others", "--exclude-standard", "-z"],
+        "environment": {"GIT_OPTIONAL_LOCKS":"0"},
+        "maximumElapsedMilliseconds": 30000,
+        "maximumOutputBytes": 4194304,
+        "maximumPaths": 65536
+      }
+    },
+    "PinnedPlan": {
+      "const": {
+        "operations": ["run-many", "affected", "run"],
+        "stdout": ["", "stdout", "true"],
+        "dispatchOptions": ["projects", "p", "exclude", "targets", "target", "t", "configuration", "c", "exclude-dependencies", "exclude-task-dependencies", "all", "dry-run", "graph"],
+        "affectedOptions": ["files", "base", "head", "uncommitted", "untracked"],
+        "singleDeferredProjects": ["workspace", "@semio-tech/print", "@semio-tech/mit-bestand-bericht", "@semio-tech/mit-bestand-demonstrator", "@semio-tech/framework-os-dev", "@semio-tech/repo-lib"],
+        "maximumProjectManifestBytes": 1048576,
+        "maximumTargetSelectors": 64,
+        "deferredTargetNames": ["dev", "serve", "prepare-e2e", "serve-e2e"],
+        "deferredTargetSuffixes": ["-prototype", "-release", "-dev"],
+        "deferredArgumentFlags": ["--release", "--dist", "--dev", "--prototype", "--mode", "--build-mode", "--profile"],
+        "maximumArgumentBytes": 262144
+      }
+    },
+    "TaskArguments": {
+      "const": {
+        "values": ["projects", "p", "targets", "target", "t", "exclude", "parallel", "configuration", "c", "output", "output-style", "base", "head", "files", "source"],
+        "booleans": ["all", "skip-cache", "skip-remote-cache", "exclude-dependencies", "exclude-task-dependencies", "dry-run", "help", "verbose", "bail", "uncommitted", "untracked", "include-global-files"],
+        "optional": ["graph"],
+        "outputStyle": ["stream", "stream-without-prefixes", "static"],
+        "patternOrder": ["projects", "p", "targets", "target", "t", "exclude"],
+        "invalidPatternCharacters": "?[]{}()\\"
+      }
+    }
+  }
+}

@@ -9,6 +9,10 @@ export function readOwnedReadyV1(kind,line){
 }
 export function assertOfferedV1(value){if(!value||typeof value!=="object"||value.offered!==true)throw Error("The local session broker is not offered");}
 
+export function assertOneJobSupervisorGrantV1(grant){
+ if(grant?.jobs!==1||!Number.isSafeInteger(grant.reservedMegabytes)||grant.reservedMegabytes<3072)throw Error("One live repository capacity grant of at least 3072 MiB and exactly one job required");
+}
+
 async function main(){
  const args=process.argv.slice(2);if(args.length>1||args.length===1&&args[0]!=="--source-cut=gis")throw Error("Expected no arguments or --source-cut=gis");
  const workspace=process.cwd(),ticket=fileURLToPath(new URL(".",import.meta.url)),generated=join(ticket,"\u{1f5d1}\uFE0Fgenerated");mkdirSync(generated,{recursive:true});
@@ -18,7 +22,7 @@ async function main(){
   import(pathToFileURL(resolve(workspace,"\u{1f9f0}\uFE0Fframework/\u{1f528}\uFE0Fmodules/\u{1f3c3}\uFE0Fprocess/\u{1f3d7}\uFE0Fbuild/\u{1f321}\uFE0Fhost-capacity/\u{1f3ab}\uFE0Fgate/\u{1f7e6}\uFE0F.ts")).href),
   import(pathToFileURL(resolve(workspace,"\u{1f9f0}\uFE0Fframework/\u{1f6cd}\uFE0Fproducts/\u{1f991}\uFE0Frepo/\u{1f528}\uFE0Fmodules/\u{1f4da}\uFE0Flibrary/\u{1f3d7}\uFE0Fbuild/\u{1f321}\uFE0Fhost-capacity/\u{1f39b}\uFE0Fcontrol/\u{1f7e6}\uFE0F.ts")).href)
  ]);
- const grant=readLiveHostCapacityReservationV1(process.env,BUILD_HOST_CAPACITY_POLICY_V1);if(!grant||grant.jobs!==1||grant.reservedMegabytes<4096)throw Error("One live 4096 MB, one-job repository capacity grant required");
+ assertOneJobSupervisorGrantV1(readLiveHostCapacityReservationV1(process.env,BUILD_HOST_CAPACITY_POLICY_V1));
  if(process.env.S_HUB_URL||["1","true"].includes(process.env.S_LOCAL_ONLY??""))throw Error("The local broker requires the ordinary local Hub session configuration");
  const say=message=>{appendFileSync(join(generated,runPrefix+".log"),message+"\n");console.log(message);};
  const stop=new AbortController(),owned=[];let interrupted=false;

@@ -107,7 +107,7 @@ impl RasterMaskSelectionProofs {
         artifact_schema:"raster.document",
         factory:"RasterMaskSelectionJobFactory",
         factory_type:RasterMaskSelectionJobFactory,
-        tools:{"maskFromSelection"=>ToolExecutionContract::resumable(RASTER_MASK_SELECTION_RAW_BYTES,4096,1,RASTER_MASK_SELECTION_OUTPUT_BYTES,7500,64,1)}
+        tools:{"maskFromSelection"=>crate::retained_commands::raster_mask_selection_contract()}
     }
 }
 impl RasterSelectionProofs {
@@ -130,7 +130,7 @@ impl RasterDownloadProofs {
         artifact_schema: "raster.document",
         factory: "RasterDownloadJobFactory",
         factory_type: media_export::RasterDownloadJobFactory,
-        tools: {"exportPng" => ToolExecutionContract::resumable(4096,4096,1,33_554_432,2000,64,1)}
+        tools: {"exportPng" => media_export::RASTER_IMAGE_EXPORT_CONTRACT}
     }
 }
 

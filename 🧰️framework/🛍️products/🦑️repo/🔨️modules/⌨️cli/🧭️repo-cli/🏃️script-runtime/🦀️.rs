@@ -1,7 +1,6 @@
 //! 🏃️ Executes script and workspace commands whose runtime and dependency namespace are attached.
 
-#[path = "🏠️namespace/🦀️.rs"]
-pub(super) mod namespace;
+pub(super) use semio_framework_repo_launcher_workspaces as namespace;
 
 #[path = "📥️adoption/🦀️.rs"]
 mod adoption;
@@ -23,10 +22,10 @@ use windows_child::ConsoleInterruptGuard as PreparationInterrupt;
 pub(super) mod windows_child;
 
 use super::{entrypoint::script_index, run_record::Run, version};
-use namespace::{Namespace, allowed_path, relative_name};
+use namespace::{Namespace, allowed_path, clean_path, relative_name};
 use serde_json::Value;
 use std::ffi::{OsStr, OsString};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn text_list(value: &Value) -> Option<Vec<String>> {
@@ -54,17 +53,6 @@ fn script_arguments<'a>(runtime: &Value, args: &'a [String]) -> Option<(Vec<Stri
 fn launch_arguments(before: &[String], flags: &[String], script: &OsStr, prefix: &[String], rest: &[String]) -> Vec<OsString> {
     before.iter().chain(flags).map(OsString::from).chain([script.to_owned()])
         .chain(prefix.iter().chain(rest).map(OsString::from)).collect()
-}
-
-fn clean_path(path: &Path) -> PathBuf {
-    let mut clean = PathBuf::new();
-    for component in path.components() {
-        match component {
-            Component::ParentDir => { clean.pop(); }
-            component => clean.push(component),
-        }
-    }
-    clean
 }
 
 fn build_version(root: &Path, cwd: &Path, registry: &Value, script: &str, tail: &[String]) -> bool {
@@ -180,6 +168,22 @@ pub(super) fn runtime_environment_supported(cache: &Value) -> bool {
         .all(|name| std::env::var_os(name).is_none_or(|value| value.to_str().is_some()))
 }
 
+pub(super) fn probe_runtime(stores: &version::RuntimeStores<'_>, root: &Path, registry: &Value, args: &[String], env: version::Environment<'_>, completed: &mut Option<i32>) -> Option<Option<PathBuf>> {
+    let interrupt = PreparationInterrupt::new()?;
+    match stores.locate(true, Some(&|| interrupt.interrupted())) {
+        Ok(installed) => Some(installed),
+        Err(error) => {
+            *completed = Some(if error.kind() == std::io::ErrorKind::TimedOut {
+                report_message(root, registry, args, env, "runtimeObservationTimeout", &[]);
+                75
+            } else {
+                report_workspace_failure(&error, root, registry, args, env)
+            });
+            None
+        }
+    }
+}
+
 pub(super) fn runtime_executable(root: &Path, registry: &Value, name: &str, args: &[String], env: version::Environment<'_>, completed: &mut Option<i32>) -> Option<PathBuf> {
     let cache = &registry["cache"];
     let runtime = &registry["runtimes"][name];
@@ -195,7 +199,7 @@ pub(super) fn runtime_executable(root: &Path, registry: &Value, name: &str, args
             return None;
         }
     };
-    let installed = stores.locate(true);
+    let installed = probe_runtime(&stores, root, registry, args, env, completed)?;
     let fleet = installed.is_none().then(|| adoption::fleet_archive::store(root, env)).flatten();
     match installed {
         Some(executable) => Some(executable),
@@ -217,11 +221,15 @@ pub(super) fn runtime_executable(root: &Path, registry: &Value, name: &str, args
 }
 
 pub(super) fn prepare_workspace(root: &Path, registry: &Value, args: &[String], env: version::Environment<'_>, allow_detached: bool) -> Option<Result<(), i32>> {
-    match namespace::classify(root, root, env)? {
+    let interrupt = PreparationInterrupt::new()?;
+    let classification = match namespace::observe(root, root, |relative| super::machine_state::path(root, [relative], env), &|| interrupt.interrupted()) {
+        Ok(value) => value?,
+        Err(error) => return Some(Err(report_workspace_failure(&error, root, registry, args, env))),
+    };
+    match classification {
         Namespace::Managed => Some(Ok(())),
         Namespace::Detached => allow_detached.then_some(Ok(())),
         Namespace::Cold | Namespace::Unmanaged => {
-            let interrupt = PreparationInterrupt::new()?;
             Some(namespace::prepare_local(root, || interrupt.interrupted())?
                 .map_err(|error| report_workspace_failure(&error, root, registry, args, env)))
         }
@@ -229,6 +237,10 @@ pub(super) fn prepare_workspace(root: &Path, registry: &Value, args: &[String], 
 }
 
 fn report_workspace_failure(error: &std::io::Error, root: &Path, registry: &Value, args: &[String], env: version::Environment<'_>) -> i32 {
+    if error.kind() == std::io::ErrorKind::TimedOut {
+        report_message(root, registry, args, env, "workspaceObservationTimeout", &[]);
+        return 75;
+    }
     let cancelled = error.kind() == std::io::ErrorKind::Interrupted;
     let message = if cancelled { "cancelled" } else { "unexpected" };
     match message_language(root, registry, args, env) {
@@ -407,7 +419,6 @@ pub fn verify_handoff() -> Result<Option<OsString>, String> {
 
 /// 🚀️ Runs an attached build, script or workspace entry, or seals its registry for the retained launcher.
 pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, handoff: &mut Option<OsString>) -> Option<i32> {
-    let _runtime=semio_framework_repo_profile::enter("door.runtime",Some(kind));
     let args = input.options;
     let env = |name: &str| std::env::var(name).ok();
     let non_unicode = |name: &str| std::env::var_os(name).is_some_and(|value| value.to_str().is_none());
@@ -434,10 +445,54 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
         let executable = namespace::windows_spelling(&executable)?;
         let launcher = executable.parent()?;
         let path = std::env::var_os("PATH");
+        let mut record = None;
+        let selected_runtime = registry.document["cache"]["runtimeEnvironment"].as_str()
+            .and_then(&env).is_some_and(|runtime| !runtime.is_empty());
+        let build_owner = if kind == "build" { super::entrypoint::native_build_owner(args) } else { None };
+        let requests = build_owner.map(super::entrypoint::native_graph_requests);
+        let accepts = |request| kind == "build" && input.tail.is_empty()
+            && requests.is_none_or(|declared| declared.contains(&request));
+        let pinned = (accepts("pinned-inputs") && !selected_runtime).then(|| {
+            use semio_framework_repo_library_build_graph::{pinned_snapshot::Request, registered_default_tool};
+            Request::parse(args, &env, registered_default_tool())
+        }).flatten();
+        let current_graph = accepts("current-graph").then(|| {
+            use semio_framework_repo_library_build_graph::{projection::current,registered_default_tool};
+            current::requested(args, &env, registered_default_tool())
+        }).flatten();
+        let pinned_plan = (accepts("pinned-task-plan") && !selected_runtime)
+            .then(|| super::build_queries::pinned_inputs::pinned_plan_request(args,&env)).flatten();
+        let catalogue = (accepts("current-catalogue") && !selected_runtime).then(|| {
+            use semio_framework_repo_library_build_graph::{public_catalogue::Query, registered_default_tool};
+            Query::parse(args, &env, registered_default_tool())
+        }).flatten();
+        if pinned.is_some() || current_graph.is_some() || pinned_plan.is_some() || catalogue.is_some() {
+            if let Some(code) = super::help::refuse_build_syntax(args, &registry.document, &env) { return Some(code); }
+            let entry = &registry.document["implementation"]["entries"]["build"];
+            if entry["script"].as_str().filter(|path| relative_name(path)).is_some_and(|path| {
+                let path = root.join(path);
+                allowed_path(&path) && path.symlink_metadata().is_ok_and(|metadata| metadata.is_file())
+            }) {
+                record = Run::start_build(root, input.arguments, &env);
+                let result = if let Some(request) = pinned {
+                    super::build_queries::pinned_inputs::serve(root, args, &registry.document, &env, &mut record, request)
+                } else if let Some(request) = current_graph {
+                    super::build_queries::current_graph(root, args, &registry.document, &env, &mut record, request)
+                } else if let Some(request) = pinned_plan {
+                    super::build_queries::pinned_inputs::serve_plan(root,args,&registry.document,&env,&mut record,request)
+                } else if let Some(query) = catalogue {
+                    super::build_queries::current_catalogue(root, args, &registry.document, &env, &mut record, query)
+                } else { None };
+                if result.is_some() { return result; }
+            }
+        }
+        let _runtime = semio_framework_repo_profile::enter("door.runtime", Some(kind));
         let mut completed = None;
         let command = prepare(kind, &input, root, &cwd, launcher, &env, path.as_deref(), &registry.document, &mut completed);
-        if completed.is_some() { return completed; }
-        let mut command = command?;
+        let Some(mut command) = command else {
+            if let Some(record) = record { record.finish(completed.unwrap_or(2)); }
+            return completed;
+        };
         if kind == "script" { super::unit_plan::configure_typescript(&mut command,&executable); }
         if kind == "build" {
             configure_build_executable(&mut command, &executable);
@@ -447,16 +502,19 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
             super::fleet::configure_reader(&mut command, &executable);
             let head = args.iter().map(String::as_str).take_while(|word| *word != "--");
             let dry_run = head.clone().any(|word| matches!(word, "--dry-run" | "--dry-run=true" | "--graph") || word.starts_with("--graph="));
-            let owner = super::entrypoint::native_build_owner(args);
+            let owner = build_owner;
+            if owner == Some("test-file") { super::test_file_go::configure(&mut command,&executable); }
             if owner == Some("cache") { semio_framework_repo_graph_verify::configure(&mut command,&executable); }
             if owner == Some("tools") { semio_framework_repo_tool_report::configure(&mut command,&executable); }
             if owner == Some("preflight") { semio_framework_repo_preflight::worker::configure(&mut command, &executable); }
+            if owner == Some("doctor") { command.env("SEMIO_DOCTOR_DEPENDENCY_READER", &executable); }
+            if owner == Some("dependencies") { semio_framework_repo_dependency_ownership::worker::configure(&mut command, &executable); }
             if owner == Some("typecheck") {
                 super::typecheck::compiler::configure(&mut command, &executable);
                 super::typecheck::local::configure(&mut command, &executable);
             }
             if owner == Some("units") { super::unit_plan::configure(&mut command, &executable); }
-            if matches!(owner, Some("inputs" | "units" | "show" | "graph" | "run" | "run-many" | "affected")) {
+            if matches!(owner, Some("inputs" | "units" | "show" | "graph" | "run" | "run-many" | "affected" | "exec" | "reset")) {
                 semio_framework_repo_library_build_graph::worker::configure(&mut command);
             }
             if !dry_run && matches!(owner, Some("run" | "run-many" | "affected")) {
@@ -466,7 +524,7 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
                 command.env(TASK["definitions"]["Protocol"]["const"]["environment"].as_str().expect("native Repo task environment"), &executable);
             }
         }
-        let record = (kind == "build").then(|| Run::start(root, input.arguments, &env)).flatten();
+        if record.is_none() && kind == "build" { record = Run::start_build(root, input.arguments, &env); }
         if let Some(record) = &record { record.command_environment(&mut command); }
         Some(run(command, record))
     })();

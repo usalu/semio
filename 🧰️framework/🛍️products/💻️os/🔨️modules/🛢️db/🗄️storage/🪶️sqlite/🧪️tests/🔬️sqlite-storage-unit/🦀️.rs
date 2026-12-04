@@ -1,11 +1,19 @@
 mod tests {
     use super::*;
 
-    #[derive(serde::Deserialize)]
     struct PageLifecycleFixture {
         pattern_modulo: usize,
         pattern_addend: usize,
         lengths: Vec<usize>,
+    }
+
+    fn page_lifecycle_fixture() -> PageLifecycleFixture {
+        let mut fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧬️page-lifecycle/🔣️.json")).unwrap();
+        PageLifecycleFixture {
+            pattern_modulo: serde_json::from_value(fixture["pattern_modulo"].take()).unwrap(),
+            pattern_addend: serde_json::from_value(fixture["pattern_addend"].take()).unwrap(),
+            lengths: serde_json::from_value(fixture["lengths"].take()).unwrap(),
+        }
     }
 
     async fn pages(bytes: &[u8]) -> DbIoPages {
@@ -81,7 +89,7 @@ mod tests {
 
     #[semio_framework_async_macros::async_test]
     async fn payload_roundtrip_obeys_neutral_page_boundaries_and_arbitrary_bytes() {
-        let fixture: PageLifecycleFixture = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧬️page-lifecycle/🔣️.json")).unwrap();
+        let fixture = page_lifecycle_fixture();
         let storage = SqliteStorage::open_in_memory(db_io_driver::db_io_test_pool()).await.unwrap();
 
         assert_payload_roundtrip(&storage, Vec::new()).await;
@@ -167,9 +175,10 @@ mod tests {
         assert!(matches!(contender.acquire_writer(&document).await, Err(DbError::Conflict(_))));
 
         let executable = std::env::current_exe().unwrap();
+        let test_name = concat!(module_path!(), "::sqlite_wal_writer_real_database_alias_and_crash_are_exclusive").split_once("::").unwrap().1;
         let conflict_sentinel = root.join("conflict.txt");
         let conflict = std::process::Command::new(&executable)
-            .args(["db_storage_sqlite::sqlite_storage::tests::sqlite_wal_writer_real_database_alias_and_crash_are_exclusive", "--exact", "--test-threads=1"])
+            .args([test_name, "--exact", "--test-threads=1"])
             .env("SEMIO_SQLITE_WRITER_CHILD_MODE", "conflict")
             .env("SEMIO_SQLITE_WRITER_CHILD_PATH", &alias)
             .env("SEMIO_SQLITE_WRITER_CHILD_SENTINEL", &conflict_sentinel)
@@ -183,7 +192,7 @@ mod tests {
         next.release().await.unwrap();
         let crash_sentinel = root.join("crash.txt");
         let crash = std::process::Command::new(&executable)
-            .args(["db_storage_sqlite::sqlite_storage::tests::sqlite_wal_writer_real_database_alias_and_crash_are_exclusive", "--exact", "--test-threads=1"])
+            .args([test_name, "--exact", "--test-threads=1"])
             .env("SEMIO_SQLITE_WRITER_CHILD_MODE", "crash")
             .env("SEMIO_SQLITE_WRITER_CHILD_PATH", &database)
             .env("SEMIO_SQLITE_WRITER_CHILD_SENTINEL", &crash_sentinel)
@@ -204,7 +213,7 @@ mod tests {
     /// replace wrote `db_io_stage` rows and blocked behind that lock.
     #[semio_framework_async_macros::async_test]
     async fn file_reads_run_on_wal_readers_beside_a_held_write_lock_and_never_write() {
-        let fixture: PageLifecycleFixture = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧬️page-lifecycle/🔣️.json")).unwrap();
+        let fixture = page_lifecycle_fixture();
         let base = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
         let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
         let root = base.join(format!("sqlite-readers-{}-{nonce}", std::process::id()));

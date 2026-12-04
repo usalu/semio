@@ -1,0 +1,12 @@
+[
+  {
+    "name": "passes", "lang": "en", "exit": 0, "status": "passed",
+    "diagnostic": "example.com/owned-test-file/passes",
+    "source": "package passes\nimport \"testing\"\nfunc TestPass(t *testing.T) {}\n"
+  },
+  {
+    "name": "fails", "lang": "de", "exit": 1, "status": "failed",
+    "diagnostic": "owned Go test reports failure",
+    "source": "package fails\nimport \"testing\"\nfunc TestFail(t *testing.T) { t.Error(\"owned Go test reports failure\") }\n"
+  }
+]

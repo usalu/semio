@@ -289,17 +289,24 @@ pub(crate) fn persistent_command_completion_port_ready() -> bool {
 }
 
 /// 🧯️ Best-effort decode of a real guest `AppFrame::Error`/`TransactionPrepared.rejection` fault [Design notes](README.md#source-notes-314).
+/// A guest reports the canonical Diagnostic fault JSON; a pack wire value is read second, and bytes that are neither
+/// surface as bounded escaped text, never as a bare byte count.
+/// @see ../../../../../../🔨️modules/⚠️diagnostic/🦀️.rs — `encode_fault_bytes`, the guest side that encodes it
 #[cfg(not(target_arch = "wasm32"))]
 pub fn decode_guest_fault(bytes: &[u8]) -> Fault {
-    let decoded = store::pack_rt::decode_wire_value(bytes).ok();
-    match decoded {
-        Some(value) => {
-            let code = value.get("code").and_then(semio_framework_value::DslValue::as_str).unwrap_or("app.command.rejected").to_string();
-            let message = value.get("message").and_then(semio_framework_value::DslValue::as_str).map(str::to_string).unwrap_or_else(|| semio_framework_pack_json::to_json_string(&value));
-            Fault { code, message }
-        }
-        None => Fault { code: "app.command.rejected".to_string(), message: format!("guest rejected the command ({} bytes of fault detail, undecodable as JSON)", bytes.len()) },
+    if let Some(fault) = semio_framework_diagnostic::try_decode_fault_bytes(bytes) {
+        return Fault { code: fault.code.0.clone(), message: fault.message.clone() };
     }
+    if let Ok(value) = store::pack_rt::decode_wire_value(bytes) {
+        let code = value.get("code").and_then(semio_framework_value::DslValue::as_str).unwrap_or("app.command.rejected").to_string();
+        let message = value.get("message").and_then(semio_framework_value::DslValue::as_str).map(str::to_string).unwrap_or_else(|| semio_framework_pack_json::to_json_string(&value));
+        return Fault { code, message };
+    }
+    const PREVIEW_BYTES: usize = 480;
+    let head = &bytes[..bytes.len().min(PREVIEW_BYTES)];
+    let text: String = String::from_utf8_lossy(head).chars().flat_map(char::escape_debug).collect();
+    let hex: String = head.iter().take(24).map(|byte| format!("{byte:02x}")).collect();
+    Fault { code: "app.command.rejected".to_string(), message: format!("guest rejected the command with {} bytes of fault detail that are neither a canonical fault nor a pack value (head hex {hex}; text {text})", bytes.len()) }
 }
 
 /// 📤️ Splits one wire ops-pack blob into this port's own `Vec<Vec<u8>>` lane shape — **one element [Design notes](README.md#source-notes-333).

@@ -2,7 +2,7 @@
 import { registerInferenceStampsV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { declareFormatStampV1 } from "../../../🧷️format-stamps/🟨️.mjs";
-import { conformanceTextV1, resolveStampV1 } from "./🧮️conformance/🟨️.mjs";
+import { CONFORMANCE_CORPUS_V1, CONFORMANCE_SOURCE_POLICY_V1, conformanceTextV1, observeConformanceKeyV1, readBoundedConformanceStampV1, resolveStampV1 } from "./🧮️conformance/🟨️.mjs";
 import { createBoundedCacheV1 } from "../../../🧊️bounded/🟨️.mjs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -40,9 +40,12 @@ export function admitInferenceProtocolV1(value) {
   return Object.freeze(value);
 }
 
+/** 🧾️ Returns the protocol admitted from the exact authored stamp law. */
+export function declaredInferenceProtocolV1(){return admitInferenceProtocolV1(schema.definitions.Protocol.const);}
+
 /** 🔌️ Binds the protocol this module loaded and registers its stamps with the observation, which verifies every recorded stamp against them. */
 export function wire() {
-  protocol = admitInferenceProtocolV1(schema.definitions.Protocol.const);
+  protocol = declaredInferenceProtocolV1();
   effective.clear();
   registerInferenceStampsV1(inferenceStampEntriesV1(protocol), inferenceFragmentsV1(protocol));
 }
@@ -87,12 +90,29 @@ export function conformanceDirectoryV1(environment = process.env, platform = pro
   return join(base, "semio", "inference-conformance");
 }
 
+const conformanceFilesV1=libraryRoot=>{
+  const own=fileURLToPath(new URL("./🧮️conformance/",import.meta.url));
+  return CONFORMANCE_SOURCE_POLICY_V1.receiptInputs.map(name=>join(own,name).slice(libraryRoot.length+1));
+};
+
+/** 📥️ Verifies every locally settled conformance receipt without fetching or evaluating a provider. */
+export function readCapturedConformanceV1(document,{libraryRoot,read,shaOf,fileExists,maximumReceiptBytes,directory=conformanceDirectoryV1()}){
+ const codes=conformanceFilesV1(libraryRoot),stamps=new Map();
+ for(const id of document.derived){
+  const key=observeConformanceKeyV1(id,libraryRoot,CONFORMANCE_CORPUS_V1.providers[id],codes,read,shaOf,fileExists);
+  const stamp=readBoundedConformanceStampV1(directory,id,key,document.inferrers[id].stamp,maximumReceiptBytes);
+  if(stamp===undefined)return undefined;
+  stamps.set(id,stamp);
+ }
+ return stamps;
+}
+
 /** 🧮️ Settles the conformance stamp of every derived inferrer once per process: the local record of its closure, the fleet's, or one evaluation of the corpus; an inferrer without a stamp keeps the content facts of its files. Never fails and never waits longer than the evaluation limit. */
 export async function settleConformanceStampsV1({ libraryRoot, directory = conformanceDirectoryV1(), runners, fleet = fleetPort, signal, say = (process.env.SEMIO_GRAPH_PHASES === "1" ? (text) => process.stderr.write("[conformance] " + text + "\n") : undefined), language = process.env.SEMIO_LANGUAGE === "de" ? "de" : "en", timeoutMilliseconds } = {}) {
   const results = [];
   try {
     const loaded = runners ?? (await import("./🧮️conformance/🏃️runners/🟨️.mjs")).RUNNERS_V1;
-    const own = fileURLToPath(new URL("./🧮️conformance/", import.meta.url)), codeFiles = ["🟨️.mjs", "🔣️.json", "🏃️runners/🟨️.mjs", "🧬️schema/🔣️.json"].map((name) => join(own, name).slice(libraryRoot.length + 1));
+    const codeFiles=conformanceFilesV1(libraryRoot);
     for (const id of protocol.derived) {
       const result = await resolveStampV1({ id, declared: protocol.inferrers[id].stamp, root: libraryRoot, directory, runners: loaded, fleet, signal, codeFiles, ...(timeoutMilliseconds === undefined ? {} : { timeoutMilliseconds }) });
       if (result.stamp) effective.set(id, result.stamp); else effective.delete(id);

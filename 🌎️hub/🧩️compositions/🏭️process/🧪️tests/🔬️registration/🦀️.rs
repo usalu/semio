@@ -6,7 +6,7 @@ use serde_json::Value;
 
 fn retire(mut program: semio_plugin::Plugin<super::ProcessApps>) {
     use semio_framework_job::{Generation, OperationId, OriginalJobDecodeOwner, OriginalJobFixtureCaller};
-    use semio_framework_value::RetainedCloneGrant;
+    use semio_framework_value_retained_clone::RetainedCloneGrant;
     let grant = RetainedCloneGrant { maximum_items: 32, maximum_copy_bytes: 32768, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
     let stock = RetainedCloneGrant { maximum_items: 1 << 24, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 4096 };
     let mut caller = OriginalJobFixtureCaller::admit(OperationId(1), Generation(1), stock, || Some(1), u64::MAX, 1 << 26);

@@ -1,0 +1,7 @@
+# CLI Revision and Sidecar Gate Type Repair
+
+The recorded actor-package-types-after.log reported TS2305 at build/🚀️bootstrap/⌨️cli/🟦️.ts:2 for captureWorkspaceProjectRevisionV1 and TS2339 at build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts:1827 for input.work.drainGate.
+
+The revision implementation at build/📥️inputs/🔏️revision/🟨️.mjs:105 validates an absolute root and captures the schema-selected project file with retained text. The CLI reads that text as JSON. Its adjacent declaration now exports the function with a non-null string text result. The ready loop sets the drain gate while waiting to drain; the real port assigns the gate to work, and the sidecar acknowledgment consumes it. SidecarWorkV1 already declares drainGate?:boolean. The ready-port work input now declares the same optional field. Both changes are type-only.
+
+Verification: the existing ready backoff-inodes Bun test passed all 6 tests and 82 assertions, including the asynchronous preflight and drain-gate case. A strict no-emit TypeScript check of both actual CLI and ready entry files with module preserve, bundler resolution, esnext target, Bun types, JSON and TS-extension imports reported neither target diagnostic; it exited 1 with seven unrelated diagnostics in elastic headroom, invocation plan/invocation, and preflight. The normal repo typecheck was cancelled while waiting on an unrelated shared-tree edit-health issue. No Cargo build ran.

@@ -64,7 +64,7 @@ mod client_roots;
 
 #[path = "🔨️build-runner/🦀️.rs"]
 mod build_runner;
-pub use build_runner::register_build_tools;
+pub use build_runner::{register_build_tools, BuildActivity, BuildActivityOutcome, BuildObserver};
 
 #[path = "🚀️entrypoint/🦀️.rs"]
 mod entrypoint;

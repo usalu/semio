@@ -1,5 +1,7 @@
 //! ♻️ Bounded original-work retirement of a cold component fixture envelope.
-use semio_framework_value::{AuthoringWallet, ErasedSnapshotRetirement, RetainedCloneGrant, RetainedWorkPoll};
+use semio_framework_value_control_contract::{AuthoringWallet, RetainedWorkPoll};
+use semio_framework_value_retirement::ErasedSnapshotRetirement;
+use semio_framework_value_retained_clone::RetainedCloneGrant;
 
 pub fn close_envelope(mut retirement: Box<dyn ErasedSnapshotRetirement>, body: usize) {
     for _ in 0..100_000 {

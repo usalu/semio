@@ -146,12 +146,15 @@ fn resolve_central_directory(data: &[u8], eocd: usize) -> Result<CentralDirLocat
         return Err(ZipError::UnsupportedMultiDisk);
     }
 
-    let needs_zip64 = count16 == 0xFFFF || cd_size32 == 0xFFFF_FFFF || cd_offset32 == 0xFFFF_FFFF;
+    let zip64_extent = cd_size32 == u32::MAX || cd_offset32 == u32::MAX;
+    let classic_end = u64::from(cd_offset32) + u64::from(cd_size32);
+    let has_zip64_locator = eocd >= 20 && (zip64_extent || classic_end <= (eocd - 20) as u64) && read_u32(data, eocd - 20)? == SIG_EOCD64_LOCATOR;
+    let needs_zip64 = zip64_extent || (count16 == u16::MAX && has_zip64_locator);
     if !needs_zip64 {
         return Ok(CentralDirLocation { count: count16 as usize, cd_size: cd_size32 as usize, cd_offset: cd_offset32 as usize, end_record_offset: eocd, comment, comment_utf8 });
     }
 
-    if eocd < 20 || read_u32(data, eocd - 20)? != SIG_EOCD64_LOCATOR {
+    if !has_zip64_locator {
         return Err(ZipError::Malformed("ZIP64 sentinel in EOCD but no ZIP64 locator record precedes it".into()));
     }
     let locator = eocd - 20;

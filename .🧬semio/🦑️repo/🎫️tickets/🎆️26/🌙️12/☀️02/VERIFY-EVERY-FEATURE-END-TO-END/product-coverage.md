@@ -58,3 +58,9 @@ Two real installed Assistant runs answered initialization, listed no tools while
 ## December 4 SQLite staging integrity
 
 The production SQL witness reproduced a stale temporary operation joining two different writes after a crash and reopen. SQLite staging now lives in a connection-local table. Fresh connections discard interrupted stages and isolate simultaneous writers reusing the same process-local operation ID. The exact production statements passed the file-backed reopen and concurrent-connection fixtures against independent SQLite reads. The registered native adapter regression and full backup/restore flow remain open. [SQLite staging integrity](sqlite-staging-integrity-2026-12-04.md)
+
+## Hub backup prerequisite workspace authority
+
+The running backup target admitted its graph and launched prerequisites. A shell typegen prerequisite failed at Cargo workspace authorization when its command ran from the frozen implementation lane and the invocation carried the live checkout as the repository authority. The team reproduced that mismatch in the real ScriptRouter with an issued live workspace and a pinned implementation path. Other prerequisites continue to run. No current drill round or restore receipt has completed.
+
+The active backup-and-restore drill owner was confirmed in the native Windows process list as repo.exe PID 56716 with its Bun child 34880. Its log advanced to 612 of 615 admitted project checks. The earlier interactive command handle is no longer available, but the original owner is still live. The restore workflow has yet to produce a receipt.

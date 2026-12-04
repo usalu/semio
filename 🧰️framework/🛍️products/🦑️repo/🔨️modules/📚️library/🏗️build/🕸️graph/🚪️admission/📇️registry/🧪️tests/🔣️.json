@@ -1,0 +1,558 @@
+[
+  {
+    "id": "private empty providers",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": []
+    },
+    "digest": "2c69623e10fb15043b78f62cf287fd96ce17dd12deaf34160140cae30fcf9b58"
+  },
+  {
+    "id": "real provider graph identity",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "✏️s",
+          "sourcePath": "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts",
+          "consumerRoots": [
+            "consumer"
+          ]
+        }
+      ]
+    },
+    "digest": "c79f6fbe5fe46d67dd815808190d606391a2bac4275fcb5105d3cb56e69770de"
+  },
+  {
+    "id": "original provider order",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "✏️s",
+          "sourcePath": "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts",
+          "consumerRoots": [
+            "consumer"
+          ]
+        },
+        {
+          "ownerRoot": "β\t",
+          "sourcePath": "🌙️/source\"\u0001.ts",
+          "consumerRoots": [
+            "consumer"
+          ]
+        }
+      ]
+    },
+    "digest": "2a6d277cb59d637685e04063501c78cb0370d4379331805ce464dd93b18e557d"
+  },
+  {
+    "id": "reverse provider order",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "β\t",
+          "sourcePath": "🌙️/source\"\u0001.ts",
+          "consumerRoots": [
+            "consumer"
+          ]
+        },
+        {
+          "ownerRoot": "✏️s",
+          "sourcePath": "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts",
+          "consumerRoots": [
+            "consumer"
+          ]
+        }
+      ]
+    },
+    "digest": "eb456b29c550433f1da39c090f14943c202df5115f3770a3576ecef388d4cb3e"
+  },
+  {
+    "id": "consumer edits leave identity",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "✏️s",
+          "sourcePath": "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts",
+          "consumerRoots": [
+            "changed",
+            "another"
+          ]
+        }
+      ]
+    },
+    "digest": "c79f6fbe5fe46d67dd815808190d606391a2bac4275fcb5105d3cb56e69770de"
+  },
+  {
+    "id": "identical rows merge absent and empty",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": [
+            "a"
+          ]
+        },
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": [
+            "a"
+          ],
+          "nativeRoots": []
+        }
+      ],
+      "catalogProviders": [
+        {
+          "ownerRoot": "✏️s",
+          "sourcePath": "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts",
+          "consumerRoots": [
+            "consumer"
+          ]
+        }
+      ]
+    },
+    "digest": "c79f6fbe5fe46d67dd815808190d606391a2bac4275fcb5105d3cb56e69770de"
+  },
+  {
+    "id": "dot Cargo owner",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": ".",
+          "manifest": "Cargo.toml",
+          "packages": []
+        }
+      ],
+      "catalogProviders": []
+    },
+    "digest": "2c69623e10fb15043b78f62cf287fd96ce17dd12deaf34160140cae30fcf9b58"
+  },
+  {
+    "id": "native roots share physical namespace",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": [],
+          "nativeRoots": [
+            "b"
+          ]
+        },
+        {
+          "name": "B",
+          "root": "b",
+          "manifest": "b/📋️project.json",
+          "packages": []
+        }
+      ],
+      "catalogProviders": []
+    },
+    "digest": null
+  },
+  {
+    "id": "native roots can match no owner twice",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": [],
+          "nativeRoots": [
+            "nested",
+            "nested"
+          ]
+        }
+      ],
+      "catalogProviders": []
+    },
+    "digest": null
+  },
+  {
+    "id": "same name different package order",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": [
+            "p",
+            "q"
+          ]
+        },
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": [
+            "q",
+            "p"
+          ]
+        }
+      ],
+      "catalogProviders": []
+    },
+    "digest": null
+  },
+  {
+    "id": "same name different native roots",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": []
+        },
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": [],
+          "nativeRoots": [
+            "z"
+          ]
+        }
+      ],
+      "catalogProviders": []
+    },
+    "digest": null
+  },
+  {
+    "id": "same owner root named differently",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": []
+        },
+        {
+          "name": "B",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": []
+        }
+      ],
+      "catalogProviders": []
+    },
+    "digest": null
+  },
+  {
+    "id": "package reused by another owner",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": [
+            "common"
+          ]
+        },
+        {
+          "name": "B",
+          "root": "b",
+          "manifest": "b/📋️project.json",
+          "packages": [
+            "common"
+          ]
+        }
+      ],
+      "catalogProviders": []
+    },
+    "digest": null
+  },
+  {
+    "id": "package repeated in same owner",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": [
+            "common",
+            "common"
+          ]
+        }
+      ],
+      "catalogProviders": []
+    },
+    "digest": null
+  },
+  {
+    "id": "dot owner disallows dot prefix",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": ".",
+          "manifest": "./Cargo.toml",
+          "packages": []
+        }
+      ],
+      "catalogProviders": []
+    },
+    "digest": null
+  },
+  {
+    "id": "manifest disagrees with root",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "elsewhere/📋️project.json",
+          "packages": []
+        }
+      ],
+      "catalogProviders": []
+    },
+    "digest": null
+  },
+  {
+    "id": "empty consumer list",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "owner",
+          "sourcePath": "publisher.ts",
+          "consumerRoots": []
+        }
+      ]
+    },
+    "digest": null
+  },
+  {
+    "id": "duplicate consumer root",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "owner",
+          "sourcePath": "publisher.ts",
+          "consumerRoots": [
+            "a",
+            "a"
+          ]
+        }
+      ]
+    },
+    "digest": null
+  },
+  {
+    "id": "absolute provider source path",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "owner",
+          "sourcePath": "/a/file",
+          "consumerRoots": [
+            "consumer"
+          ]
+        }
+      ]
+    },
+    "digest": null
+  },
+  {
+    "id": "parent provider directory",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "a/../b",
+          "sourcePath": "publisher.ts",
+          "consumerRoots": [
+            "consumer"
+          ]
+        }
+      ]
+    },
+    "digest": null
+  },
+  {
+    "id": "parent native directory",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": [],
+          "nativeRoots": [
+            "../foreign"
+          ]
+        }
+      ],
+      "catalogProviders": []
+    },
+    "digest": null
+  },
+  {
+    "id": "backslash consumer directory",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "owner",
+          "sourcePath": "publisher.ts",
+          "consumerRoots": [
+            "a\\b"
+          ]
+        }
+      ]
+    },
+    "digest": null
+  },
+  {
+    "id": "null provider directory",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "a\u0000b",
+          "sourcePath": "publisher.ts",
+          "consumerRoots": [
+            "consumer"
+          ]
+        }
+      ]
+    },
+    "digest": null
+  },
+  {
+    "id": "trailing line terminator",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "a ",
+          "sourcePath": "publisher.ts",
+          "consumerRoots": [
+            "consumer"
+          ]
+        }
+      ]
+    },
+    "digest": null
+  },
+  {
+    "id": "path length boundary",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourcePath": "publisher.ts",
+          "consumerRoots": [
+            "consumer"
+          ]
+        }
+      ]
+    },
+    "digest": "9d95e5284995100720acc7b973e1e5048ba2681249d3369d461ddb5e571f2652"
+  },
+  {
+    "id": "path length over boundary",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourcePath": "publisher.ts",
+          "consumerRoots": [
+            "consumer"
+          ]
+        }
+      ]
+    },
+    "digest": null
+  },
+  {
+    "id": "unknown owner field",
+    "registry": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "A",
+          "root": "a",
+          "manifest": "a/📋️project.json",
+          "packages": [],
+          "unexpected": true
+        }
+      ],
+      "catalogProviders": []
+    },
+    "digest": null
+  },
+  {
+    "id": "unknown provider field",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [
+        {
+          "ownerRoot": "owner",
+          "sourcePath": "publisher.ts",
+          "consumerRoots": [
+            "consumer"
+          ],
+          "unexpected": true
+        }
+      ]
+    },
+    "digest": null
+  },
+  {
+    "id": "unknown registry field",
+    "registry": {
+      "version": 1,
+      "owners": [],
+      "catalogProviders": [],
+      "unexpected": true
+    },
+    "digest": null
+  }
+]

@@ -49,6 +49,35 @@ pub enum TypedOperationResultLane {
     Diagnostic,
 }
 
+impl TypedOperationResultLane {
+    /// 🔢️ Returns the stable renderer wire tag for this publication lane.
+    pub const fn renderer_tag(self) -> u8 {
+        match self {
+            Self::Artifact => 0,
+            Self::Config => 1,
+            Self::Draft => 2,
+            Self::Presence => 3,
+            Self::Transient => 4,
+            Self::Child => 5,
+            Self::Effect => 6,
+            Self::Event => 7,
+            Self::Ui => 8,
+            Self::Download => 9,
+            Self::Terminal => 10,
+            Self::Fault => 11,
+            Self::Interaction => 12,
+            Self::WindowTransient => 13,
+            Self::WindowConfig => 14,
+            Self::Diagnostic => 15,
+        }
+    }
+
+    /// 🚪️ Checks a renderer wire tag against the contiguous result-lane vocabulary.
+    pub const fn accepts_renderer_tag(tag: u8) -> bool {
+        tag <= Self::Diagnostic.renderer_tag()
+    }
+}
+
 enum PageBody{Cold(Vec<u8>),Original(ManuallyDrop<Vec<u8>>),Source(RetainedCloneSource<Vec<u8>>),Projection(RetainedOwnedProjection<Vec<u8>>),Admitting(StagedSourceAdmission<Vec<u8>,Vec<u8>>),Published(StagedSourceAdmission<Vec<u8>,Vec<u8>>,Option<RetainedCloneSource<Vec<u8>>>),AdmissionClosing(ControlledRetirement<StagedSourceAdmission<Vec<u8>,Vec<u8>>>),Closing(ControlledRetirement<Vec<u8>>),Empty}
 
 /// 📃️ One bounded actor result retains its original backing and immutable recipient token.
@@ -107,31 +136,14 @@ impl TypedOperationResultPage {
         bytes.extend_from_slice(&self.token.generation.to_le_bytes());
         bytes.extend_from_slice(&self.token.sequence.to_le_bytes());
         bytes.push(self.token.attempt);
-        bytes.push(match self.lane {
-            TypedOperationResultLane::Artifact => 0,
-            TypedOperationResultLane::Config => 1,
-            TypedOperationResultLane::Draft => 2,
-            TypedOperationResultLane::Presence => 3,
-            TypedOperationResultLane::Transient => 4,
-            TypedOperationResultLane::Child => 5,
-            TypedOperationResultLane::Effect => 6,
-            TypedOperationResultLane::Event => 7,
-            TypedOperationResultLane::Ui => 8,
-            TypedOperationResultLane::Download => 9,
-            TypedOperationResultLane::Terminal => 10,
-            TypedOperationResultLane::Fault => 11,
-            TypedOperationResultLane::Interaction => 12,
-            TypedOperationResultLane::WindowTransient => 13,
-            TypedOperationResultLane::WindowConfig => 14,
-            TypedOperationResultLane::Diagnostic => 15,
-        });
+        bytes.push(self.lane.renderer_tag());
         bytes.extend_from_slice(&(self.len as u32).to_le_bytes());
         bytes.extend_from_slice(self.bytes());
         bytes
     }
 
     /// 🧾️ Writes the exact original wire header into a caller-owned fixed destination.
-    pub fn renderer_header(&self,bytes:&mut[u8;TYPED_OPERATION_RESULT_HEADER_BYTES]){let magic=Self::RENDERER_PAGE_MAGIC.len();bytes[..magic].copy_from_slice(Self::RENDERER_PAGE_MAGIC);let header=&mut bytes[magic..];header[..4].copy_from_slice(&self.token.receiver.to_le_bytes());header[4..12].copy_from_slice(&self.token.operation.to_le_bytes());header[12..20].copy_from_slice(&self.token.generation.to_le_bytes());header[20..24].copy_from_slice(&self.token.sequence.to_le_bytes());header[24]=self.token.attempt;header[25]=match self.lane{TypedOperationResultLane::Artifact=>0,TypedOperationResultLane::Config=>1,TypedOperationResultLane::Draft=>2,TypedOperationResultLane::Presence=>3,TypedOperationResultLane::Transient=>4,TypedOperationResultLane::Child=>5,TypedOperationResultLane::Effect=>6,TypedOperationResultLane::Event=>7,TypedOperationResultLane::Ui=>8,TypedOperationResultLane::Download=>9,TypedOperationResultLane::Terminal=>10,TypedOperationResultLane::Fault=>11,TypedOperationResultLane::Interaction=>12,TypedOperationResultLane::WindowTransient=>13,TypedOperationResultLane::WindowConfig=>14,TypedOperationResultLane::Diagnostic=>15};header[26..30].copy_from_slice(&(self.len as u32).to_le_bytes());}
+    pub fn renderer_header(&self,bytes:&mut[u8;TYPED_OPERATION_RESULT_HEADER_BYTES]){let magic=Self::RENDERER_PAGE_MAGIC.len();bytes[..magic].copy_from_slice(Self::RENDERER_PAGE_MAGIC);let header=&mut bytes[magic..];header[..4].copy_from_slice(&self.token.receiver.to_le_bytes());header[4..12].copy_from_slice(&self.token.operation.to_le_bytes());header[12..20].copy_from_slice(&self.token.generation.to_le_bytes());header[20..24].copy_from_slice(&self.token.sequence.to_le_bytes());header[24]=self.token.attempt;header[25]=self.lane.renderer_tag();header[26..30].copy_from_slice(&(self.len as u32).to_le_bytes());}
 
     pub fn renderer_ack_token(bytes: &[u8]) -> Option<TypedOperationResultToken> {
         let body = bytes.strip_prefix(Self::RENDERER_ACK_MAGIC)?;

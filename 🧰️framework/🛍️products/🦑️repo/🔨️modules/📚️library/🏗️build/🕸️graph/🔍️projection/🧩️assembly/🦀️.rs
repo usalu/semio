@@ -1,7 +1,11 @@
 //! 🧩️ Reconstructs one graph from its retained generation and expanded owner records.
 
+#[path="project_frame.rs"]
+pub(crate) mod project_frame;
+
 use super::{JsonProjectionWriter, RenderError, sealed};
 use semio_framework_schema_validator::{JsonValue, OwnedJsonSchemaValidator};
+use serde::Deserialize;
 use serde_json::{Value, json, value::RawValue};
 use std::collections::{BTreeMap, HashSet};
 use std::io::{BufRead, Write};
@@ -31,6 +35,19 @@ struct Begin {
     sha256: String,
     registry: String,
     document: String,
+    #[serde(default, deserialize_with = "present_scope")]
+    scope: Option<ProjectScope>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProjectScope {
+    project: String,
+    owners: Vec<String>,
+}
+
+fn present_scope<'de, D: serde::Deserializer<'de>>(source: D) -> Result<Option<ProjectScope>, D::Error> {
+    ProjectScope::deserialize(source).map(Some)
 }
 
 #[derive(serde::Deserialize)]
@@ -85,7 +102,7 @@ fn line(source: &mut impl BufRead, text: &mut String, remaining: &mut usize, can
     let mut buffer = Vec::new();
     loop {
         if cancelled() { return Err(130); }
-        let block = source.fill_buf().map_err(|_| 2)?;
+        let block = source.fill_buf().map_err(|_| if cancelled() { 130 } else { 2 })?;
         if block.is_empty() {
             if buffer.is_empty() { return Ok(false); }
             return Err(2);
@@ -108,20 +125,47 @@ fn index(name: &str) -> u32 {
     name.parse::<u32>().ok().filter(|value| value.to_string() == name).unwrap_or(u32::MAX)
 }
 
-pub(crate) fn reconstruct(mut source: impl BufRead, mut output: impl Write, cancelled: &dyn Fn() -> bool) -> Result<(), i32> {
+pub(crate) fn reconstruct(mut source: impl BufRead, output: impl Write, scoped: bool, cancelled: &dyn Fn() -> bool) -> Result<(), i32> {
     let mut remaining = CONTRACT["definitions"]["Policy"]["const"]["maximumStreamBytes"].as_u64().unwrap() as usize;
     let next = |source: &mut _, text: &mut _, remaining: &mut _| line(source, text, remaining, cancelled);
     let mut text = String::new();
     if !next(&mut source, &mut text, &mut remaining)? { return Err(2); }
     let begin: Begin = record(&text)?;
     let registry = begin.registry;
-    if begin.kind != "begin" || !digest(&registry) { return Err(2); }
+    if begin.kind != "begin" || begin.scope.is_some() != scoped || !digest(&registry) { return Err(2); }
     let manifest = sealed::verify(&begin.document, &begin.sha256, &begin.identity, begin.generation, cancelled)?;
-    let expected = manifest["owners"].as_object().ok_or(2)?.iter().filter(|(_, row)| row["kind"] == "project");
+    reconstruct_rows(source, output, &manifest, &registry, begin.scope.as_ref(), remaining, cancelled)
+}
+
+/// 🧾️ Projects rows under a generation manifest already owned by the physical Store reader.
+pub(crate) fn reconstruct_current(source: impl BufRead, output: impl Write, manifest: &JsonValue,
+    registry: &str, maximum_bytes: usize, cancelled: &dyn Fn() -> bool) -> Result<(), i32> {
+    if !digest(registry) { return Err(2); }
+    reconstruct_rows(source, output, manifest, registry, None, maximum_bytes, cancelled)
+}
+
+fn reconstruct_rows(mut source: impl BufRead, mut output: impl Write, manifest: &JsonValue, registry: &str,
+    scope: Option<&ProjectScope>, mut remaining: usize, cancelled: &dyn Fn() -> bool) -> Result<(), i32> {
+    let next = |source: &mut _, text: &mut _, remaining: &mut _| line(source, text, remaining, cancelled);
+    let mut text = String::new();
+    let owners = manifest["owners"].as_object().ok_or(2)?;
+    let mut scoped_names = HashSet::new();
+    let mut scoped_roots = HashSet::new();
+    if let Some(scope) = scope {
+        for name in &scope.owners {
+            if cancelled() { return Err(130); }
+            if name.is_empty() || !scoped_names.insert(name.as_str()) { return Err(2); }
+            scoped_roots.insert(owners.get(name.as_str()).and_then(|owner| owner["root"].as_str()).ok_or(2)?);
+        }
+        if !scoped_names.contains(scope.project.as_str()) || !owners.get(scope.project.as_str()).is_some_and(|owner| owner["kind"] == "project") { return Err(2); }
+    }
+    let expected = owners.iter().filter(|(name, row)| {
+        row["kind"] == "project" && (scope.is_none() || scoped_names.contains(*name))
+    });
     let mut expected = expected.collect::<BTreeMap<_, _>>();
     let mut roots = HashSet::new();
     let mut names = HashSet::new();
-    let mut members = Vec::with_capacity(expected.len());
+    let mut members = Vec::with_capacity(if scope.is_some() { 1 } else { expected.len() });
     for _ in 0..expected.len() {
         if !next(&mut source, &mut text, &mut remaining)? { return Err(2); }
         let member: Member = record(&text)?;
@@ -141,7 +185,7 @@ pub(crate) fn reconstruct(mut source: impl BufRead, mut output: impl Write, canc
             return Err(2);
         }
         names.insert(name.clone());
-        members.push((name, member.project));
+        if scope.is_none_or(|scope| scope.project == name) { members.push((name, member.project)); }
     }
     if !next(&mut source, &mut text, &mut remaining)? { return Err(2); }
     let end: End = record(&text)?;
@@ -158,7 +202,25 @@ pub(crate) fn reconstruct(mut source: impl BufRead, mut output: impl Write, canc
         }
     }
     if let Some(notices) = manifest.get("catalogueUnavailable") {
-        if !semio_framework_schema_validator::json_values_equal(notices, &tail["unavailable"]) { return Err(2); }
+        let expected = notices.as_array().ok_or(2)?.iter().filter(|row| {
+            let root = row["root"].as_str().unwrap_or_default();
+            scope.is_none() || scoped_roots.contains(root) || root.match_indices('/').any(|(index, _)| scoped_roots.contains(&root[..index]))
+        });
+        let actual = tail["unavailable"].as_array().ok_or(2)?;
+        let mut matched = 0;
+        for row in expected {
+            if cancelled() { return Err(130); }
+            if !actual.get(matched).is_some_and(|got| semio_framework_schema_validator::json_values_equal(row, got)) { return Err(2); }
+            matched += 1;
+        }
+        if matched != actual.len() { return Err(2); }
+    }
+    if scope.is_some() {
+        let [(_, project)] = members.as_slice() else { return Err(2); };
+        let mut writer = JsonProjectionWriter::new(&mut output, 1024, usize::MAX);
+        writer.feed(project.get().as_bytes(), cancelled).map_err(render_status)?;
+        writer.finish(cancelled).map_err(render_status)?;
+        return output.write_all(b"\n").and_then(|_| output.flush()).map_err(|_| 1);
     }
     members.sort_by_cached_key(|(name, _)| index(name));
     let admission = format!(r#"{{"selection":{{"kind":"all"}},"registry":"{}","closure":{}}}"#, registry, manifest["membership"]);

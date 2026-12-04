@@ -34,9 +34,44 @@ export function readCatalogueUnavailableV1(value){
 /** 📜️ Admits one closed immutable generation manifest. */
 export function readGenerationManifestV1(bytes){
  const value=JSON.parse(Buffer.from(bytes).toString("utf8"));
- requireKeys(value,["version","generation","parent","identity","implementation","env","membership","frontier","factIndex","global","owners","built"],["envParts","catalogueUnavailable"],"generation manifest");
+ requireKeys(value,["version","generation","parent","identity","implementation","env","membership","frontier","factIndex","global","owners","built"],["envParts","catalogueUnavailable","assembly"],"generation manifest");
  if(value.envParts!==undefined)readEnvironmentPartsV1(value.envParts);
  if(value.catalogueUnavailable!==undefined)readCatalogueUnavailableV1(value.catalogueUnavailable);
+ if(value.assembly!==undefined){
+  requireKeys(value.assembly,["sha256","bytes","registry","registrySource"],["inventories","projectFrames"],"generation assembly receipt");
+  requireHex(value.assembly.sha256,"generation assembly digest");
+  requireHex(value.assembly.registry,"generation assembly registry");
+  requireHex(value.assembly.registrySource,"generation assembly registry source");
+  requireCount(value.assembly.bytes,"generation assembly bytes",P.maximumAssemblyBytes);
+  if(value.assembly.projectFrames!==undefined){
+   const frames=value.assembly.projectFrames,owners=value.owners;
+   if(!isObject(frames)||!isObject(owners)||Object.keys(frames).length!==Object.keys(owners).length)throw fail("Complete project frame index required");
+   for(const [name,row] of Object.entries(frames)){
+    if(!Object.hasOwn(owners,name))throw fail("Unknown project frame owner");
+    requireKeys(row,owners[name]?.kind==="project"?["neighbors","offset","length"]:["neighbors"],[],"project frame");
+    if(!Array.isArray(row.neighbors)||row.neighbors.length>P.maximumOwners||row.neighbors.some(next=>typeof next!=="string"||next!=="*"&&!Object.hasOwn(owners,next)))throw fail("Declared project frame neighbors required");
+    if(row.offset!==undefined){
+     requireCount(row.offset,"project frame offset",value.assembly.bytes);
+     requireCount(row.length,"project frame length",value.assembly.bytes-row.offset);
+     if(!row.length)throw fail("Nonempty project frame required");
+    }
+   }
+  }
+  if(value.assembly.bytes===0)throw fail("Generation assembly is empty");
+  const {inventories}=value.assembly;
+  if(inventories!==undefined){
+   if(!Array.isArray(inventories)||inventories.length>P.maximumAssemblyInventories)throw fail("Bounded assembly inventories required");
+   let previous="";
+   for(const row of inventories){
+    requireKeys(row,["namespace","digest"],[],"assembly inventory");
+    if(row.namespace!=="build-input-closures"&&row.namespace!=="build-lock-closures")throw fail("Closed assembly inventory namespace required");
+    requireHex(row.digest,"assembly inventory digest");
+    const identity=row.namespace+":"+row.digest;
+    if(identity<=previous)throw fail("Unique ordered assembly inventories required");
+    previous=identity;
+   }
+  }
+ }
  if(value.version!==1)throw fail("Generation manifest version 1 required");
  requireCount(value.generation,"generation");
  if(value.parent!==null)requireHex(value.parent,"parent");

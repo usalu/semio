@@ -68,14 +68,14 @@ describe.skipIf(process.platform === "win32")("parent death", () => {
   }, 40_000);
 
   test("a parent that ends normally with a registered child reaps it too", async () => {
-    const parent = spawn(process.execPath, [parentScript], { stdio: ["ignore", "pipe", "inherit"] });
+    const parent = spawn(process.execPath, [parentScript, "natural"], { stdio: ["ignore", "pipe", "inherit"] });
+    const done = new Promise<number|null>((resolve) => parent.once("exit", resolve));
     let text = "";
     parent.stdout!.on("data", (bytes: Buffer) => { text += bytes.toString("utf8"); });
     expect(await until(() => text.includes("\n"), 20_000)).toBe(true);
     const { parent: parentPid, pids } = JSON.parse(text.split("\n")[0]!) as { parent: number; pids: Record<string, number> };
     leftovers.push(...Object.values(pids));
-    await Bun.sleep(1500);
-    process.kill(parentPid, "SIGTERM");
+    expect(await done).toBe(0);
     expect(await until(() => !alive(pids.polite!) && !alive(pids.stubborn!), REAPER_POLICY_V1.graceMilliseconds + 8000)).toBe(true);
     try { process.kill(-pids.released!, "SIGKILL"); } catch {}
     rmSync(join(tmpdir(), REAPER_POLICY_V1.directoryName, `${parentPid}.log`), { force: true });
@@ -83,6 +83,26 @@ describe.skipIf(process.platform === "win32")("parent death", () => {
 });
 
 describe.skipIf(process.platform === "win32")("stop of one registered child", () => {
+  test("a closing owner pipe lets an accepted cancellation reach terminal state", async () => {
+    const root = spawn("sh", ["-c", 'trap "" TERM; echo ready; exec sleep 300'], { detached: true, stdio: ["ignore", "pipe", "ignore"] });
+    const pid = root.pid!, spawnedMs = Date.now(), { commands, exit, rootAlive } = pruneFixture.cancellation;
+    leftovers.push(pid);
+    let ready = false;
+    root.stdout!.on("data", () => { ready = true; });
+    expect(await until(() => ready, 5000)).toBe(true);
+    const sentinel = spawn(process.execPath, [join(import.meta.dir, "..", "📜️script.ts"), String(pid)], { stdio: ["pipe", "ignore", "inherit"] });
+    const done = new Promise<number|null>((resolve) => sentinel.once("exit", resolve));
+    try {
+      for (const command of commands) {
+        if (command === "add") sentinel.stdin!.write(reaperLineTextV1({ kind: "add", pid, spawnedMs }));
+        else if (command === "stop") sentinel.stdin!.write(reaperLineTextV1({ kind: "stop", pid }));
+        else sentinel.stdin!.end();
+      }
+      expect(await done).toBe(exit);
+      expect(alive(pid)).toBe(rootAlive);
+    } finally { rmSync(join(tmpdir(), REAPER_POLICY_V1.directoryName, `${pid}.log`), { force: true }); }
+  }, 20_000);
+
   test("`stop` ends the registered tree now, the parent and the other registered child live on", async () => {
     const options = { stdio: "ignore", detached: true } as const;
     const doomed = spawn("sh", ["-c", "sleep 300 & wait"], options), kept = spawn("sh", ["-c", "sleep 300 & wait"], options);
@@ -97,6 +117,12 @@ describe.skipIf(process.platform === "win32")("stop of one registered child", ()
     forgetDoomed();
     forgetKept();
     try { process.kill(-kept.pid!, "SIGKILL"); } catch {}
+    const later = spawn("sleep", ["300"], options);
+    leftovers.push(later.pid!);
+    const forgetLater = reapWithParentV1(later.pid);
+    stopRegisteredV1(later.pid);
+    expect(await until(() => !alive(later.pid!), REAPER_POLICY_V1.graceMilliseconds + 8000)).toBe(true);
+    forgetLater();
   }, 40_000);
 
   test("a pid that was never registered is not stopped and starts no sentinel", () => {

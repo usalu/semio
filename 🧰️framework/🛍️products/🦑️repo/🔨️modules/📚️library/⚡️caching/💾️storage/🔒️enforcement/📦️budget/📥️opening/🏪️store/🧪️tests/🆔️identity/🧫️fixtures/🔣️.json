@@ -6,6 +6,8 @@
     {"id": "root-replaced-by-a-new-directory", "change": "replace-root", "accepted": false},
     {"id": "root-replaced-by-a-symlink", "change": "root-symlink", "accepted": false},
     {"id": "backing-replaced-by-a-new-file", "change": "replace-backing", "accepted": false},
+    {"id": "backing-content-rewritten-at-the-same-size", "change": "rewrite-backing", "accepted": true},
+    {"id": "backing-replaced-by-a-link-to-original", "change": "backing-symlink", "accepted": false},
     {"id": "backing-grown", "change": "grow-backing", "accepted": false},
     {"id": "backing-removed", "change": "remove-backing", "accepted": false}
   ]

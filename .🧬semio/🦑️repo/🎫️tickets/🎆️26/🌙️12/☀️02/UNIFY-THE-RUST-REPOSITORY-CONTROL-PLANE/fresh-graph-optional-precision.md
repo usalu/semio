@@ -1,0 +1,9 @@
+# Fresh Graph With Optional Input Precision
+
+The public fresh Inputs fixture reached the normal resident Graph host with a real selected project and a physically absent optional precision rules file. It obtained a real graph slice grant and logged the native authored target observation, then returned BUILD_OWNER_FAILED in English and German. The cause was a destructuring TypeError. The assembly observation intentionally returns undefined for missing rules, and the precise-inputs branch already preserves its policy when no rule is selected. On a first query, the old context-cache check treated absent cached context and absent rules as equal and returned an undefined object.
+
+The project assembly now reuses a context only when that context exists and its rules document matches. The resulting context carries the absent document, so input selection preserves the authored target policy and normal downstream graph work. Document loading and validation run first, so an incorrectly supplied policy still reports its existing parse or validation failure.
+
+The shared public acceptance cases model the precision rules present and physically absent. Their fixture prepares only private Store prerequisites, adopts the verified pinned Rust toolchain read-only and starts a real cold Graph through the installed command route. It stages the declared command runtime, package patches and watcher Source and uses the public host status to identify which private service generated the profile. A previous reproduced cold runtime closure failure was a separate bad relative source import inside Semio cache reset. The original source pointed one directory above the authored build profile module. The corrected import is included when proving final public output.
+
+[Neutral cases](public-authored-precision.json) · [Public fixture](verify-public-authored-owner.ts) · [Physical fixture runner](verify-physical-graph-suites.py)

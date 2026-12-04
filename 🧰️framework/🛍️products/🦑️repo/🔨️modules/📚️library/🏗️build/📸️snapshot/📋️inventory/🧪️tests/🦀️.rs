@@ -25,7 +25,7 @@ fn cargo_configuration_v2_scan_and_delta() {
         assert!(!names.contains(".cargo/credentials.toml"));
         let mut entries = serde_json::Map::new();
         for row in &rows {
-            let path=row[0].as_str().unwrap();let fingerprint=format!("{}:{}:{}:{}",row[1].as_str().unwrap(),row[2].as_str().unwrap(),row[3].as_str().unwrap(),row[4].as_str().unwrap_or(""));
+            let path=row[0].as_str().unwrap();let fingerprint=format!("{}:{}:{}:{}:{}",row[1].as_str().unwrap(),row[2].as_str().unwrap(),row[3].as_str().unwrap(),if row[4].as_bool().unwrap() { 'x' } else { '-' },row[5].as_str().unwrap_or(""));
             entries.insert(path.to_owned(),json!([fingerprint,"hash"]));
         }
         let bytes=serde_json::to_vec(&json!({"version":1,"open":false,"entries":entries})).unwrap();let baseline=Baseline::read(&bytes,None).unwrap();

@@ -21,7 +21,7 @@
         "properties": {
           "name": { "type": "string", "minLength": 1 },
           "lock": {},
-          "authority": { "type": "object", "additionalProperties": false, "required": ["root", "offline", "elapsed"], "properties": { "root": { "enum": ["workspace", "other"] }, "offline": { "type": "boolean" }, "elapsed": { "anyOf": [{ "type": "null" }, { "type": "integer", "minimum": 1 }] } } },
+          "authority": { "type": "object", "additionalProperties": false, "required": ["root", "offline", "elapsed"], "properties": { "root": { "enum": ["workspace", "other", "snapshot"] }, "offline": { "type": "boolean" }, "elapsed": { "anyOf": [{ "type": "null" }, { "type": "integer", "minimum": 1 }] } } },
           "response": {
             "type": "object",
             "additionalProperties": false,

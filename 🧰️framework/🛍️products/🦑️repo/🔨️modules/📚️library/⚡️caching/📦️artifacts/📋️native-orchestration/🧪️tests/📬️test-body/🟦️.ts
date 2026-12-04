@@ -1,7 +1,7 @@
 import {registeredToolExecutableV1} from "../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
 import {Database} from "bun:sqlite";
 import {evaluateExtractedFunctionV1,loadProductFunctionsV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
-import {withBuildTestInvocationV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
+import {registerIsolatedBuildTestV1,withBuildTestInvocationV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
 import {checkResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { SCRIPT_PROCESS_INVOCATION_ENV, scriptInvocationEnvironment, checkScriptInvocation } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type { ScriptInvocation } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -147,13 +147,13 @@ test("actual fresh Hub Cargo consumers asynchronously prepare controlled current
 });
 
 
-test("current Cargo relay physical authority retains cancellation through publication",async()=>{
+const relayCaseV1=async(compile:(text:string)=>string,published:boolean)=>{
  const {EventEmitter}=await import("node:events"),{PassThrough}=await import("node:stream"),fs=await import("node:fs"),{createInterface}=await import("node:readline"),{randomUUID,createHash}=await import("node:crypto"),{homedir}=await import("node:os");
  const repository=resolve(library,"../../../../.."),general=join(repository,"🧰️framework/🔨️modules"),{CurrentPhysicalOwnerV1}=await import(join(general,"📁️filesystem/🧾️observation/📁️current/🟦️.ts")),writer=await import(join(general,"🏃️process/📦️artifacts/🏗️native-build/🟦️.ts")),leases=await import(join(general,"🏃️process/📦️artifacts/🏗️native-build/🔒️lease/🟦️.ts")),{decodeCargoProvenanceV1}=await import(join(general,"🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts"));
  const syntax=ts.createSourceFile("relay.ts",readFileSync(join(library,"🏃️process/🟦️.ts"),"utf8"),ts.ScriptTarget.Latest,true),source=syntax.statements.find((node:any)=>node.name?.text==="cargoStreamingStatus")!.getText(syntax).replace(/^export /,"");
  const edge='await import("../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts")';expect(source.split(edge).length).toBe(2);
  const output=process.env.SEMIO_TEST_ARTIFACT_DIR!;expect(isAbsolute(output)).toBe(true);fs.mkdirSync(output,{recursive:true});
- for(const compile of [(text:string)=>new Bun.Transpiler({loader:"ts"}).transformSync(text),(text:string)=>transformSync(text,{loader:"ts",target:"es2022"}).code])for(const row of fixture.provenanceRelay.cases){
+ for(const row of fixture.provenanceRelay.cases.filter((row:any)=>Boolean(row.published)===published)){
   const root=fs.mkdtempSync(join(output,"r-")),manifest=join(root,"Cargo.toml"),original=join(root,"lib.rs"),artifact=join(root,"libselected.rmeta"),depInfo=join(root,"libselected.d"),receiptRoot=join(root,"receipts"),build=join(root,"build"),target=join(root,"target");
   fs.mkdirSync(receiptRoot);fs.mkdirSync(build);fs.writeFileSync(manifest,'[package]\nname="selected"\nversion="0.1.0"\n');fs.writeFileSync(original,fixture.provenanceRelay.source);fs.writeFileSync(artifact,Buffer.from([0,255,1,128]));fs.writeFileSync(depInfo,`${artifact}: ${original}\n`);
   const policy={version:1 as const,mode:process.env.SEMIO_BUILD_MODE as "prototype"|"release",cwd:root,compilerConfiguration:join(repository,".cargo/config.toml"),buildDirectory:build,leaseDirectory:join(privateStore.root,".cache/b/l/m/data"),captureDirectory:root,budgetMs:0},compilerArgs=writer.cargoArtifactArgumentsV1(fixture.provenanceRelay.args,policy);
@@ -170,5 +170,10 @@ test("current Cargo relay physical authority retains cancellation through public
    if(row.published){const receipt=decodeCargoProvenanceV1(fs.readFileSync(join(receiptRoot,receipts[0]),"utf8")),unit=receipt.units[0],input=unit.inputs.find((entry:any)=>entry.path===original),bytes=fs.readFileSync(original),digest=createHash("sha256").update(bytes).digest("hex");expect(input.sha256).toBe(digest);expect(input.sha256).toBe(Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex"));expect(unit.artifacts[0].sha256).toBe(createHash("sha256").update(fs.readFileSync(artifact)).digest("hex"));expect(receipt.status).toBe(row.status);expect(receipt.args).toEqual(compilerArgs);expect(receipt.cancelled).toBe(false);}
   }finally{fs.rmSync(root,{recursive:true,force:true});}
  }
+};
+const relayCompilersV1=[["Bun transpiler",(text:string)=>new Bun.Transpiler({loader:"ts"}).transformSync(text)],["esbuild",(text:string)=>transformSync(text,{loader:"ts",target:"es2022"}).code]] as const;
+test("current Cargo relay physical authority retains cancellation through publication",async()=>{
+ for(const[,compile]of relayCompilersV1)await relayCaseV1(compile,true);
  {const dashboard=JSON.parse(readFileSync(process.cwd()+"/📋️project.json","utf8")).metadata.semio.dashboard,tool=dashboard.tools.find((row:any)=>row.id==="run-script");expect(tool.command).toEqual(["repo","exec","--projects={project}","--dry-run={dry-run}","--","repo","{workspace}/{script}"]);expect(tool.parameters.find((row:any)=>row.id==="script").required).toBe(true);}
 });
+for(const[label,compile]of relayCompilersV1)registerIsolatedBuildTestV1(import.meta.path,"current Cargo relay physical authority retains cancellation through publication: cancelled read closes its own Original ("+label+")",{bodyMilliseconds:60000,scope:{kind:"body"}},async checkpoint=>{await relayCaseV1(compile,false);checkpoint();},/Current observation cancelled/u);

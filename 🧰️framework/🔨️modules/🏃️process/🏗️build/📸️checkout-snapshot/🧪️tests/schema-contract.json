@@ -1,0 +1,18 @@
+{
+  "receipt": {
+    "version": 1,
+    "origin": "/workspace",
+    "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+    "files": 1,
+    "links": 0,
+    "bytes": 3,
+    "selection": {
+      "entries": [
+        "src"
+      ],
+      "omitGeneratedOutputLinks": false
+    }
+  },
+  "minimumRowsBytes": 67108864,
+  "minimumReceiptBytes": 4096
+}

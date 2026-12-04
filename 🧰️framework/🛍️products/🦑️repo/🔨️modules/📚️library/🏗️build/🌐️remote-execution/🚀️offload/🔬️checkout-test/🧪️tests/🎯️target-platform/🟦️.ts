@@ -28,25 +28,30 @@ test("the target platform maps the neutral fixture and draft-07 enum",()=>{
 });
 
 test("a named Windows action uses Windows properties and never a requester platform or peer",async()=>{
- const observations:{platform?:string;properties?:Record<string,string>}[]=[];
+ const observations:{platform?:string;origin?:string;signal?:AbortSignal;properties?:Record<string,string>}[]=[];
+ const target=rows.find(row=>"pinned" in row)!;
+ const controller=new AbortController();
  const ports={
   replica:{origin:"requester",async cut(){return {requester:{segment:1,bytes:1}};},async ready(){return{ready:true,detail:""};},digest(){return "1".repeat(64);},
-   async peers(platform?:string){observations.push({platform});return platform==="win32-x64"?["windows-fixture"]:["requester-host"];}},
+   async peers(platform?:string,signal?:AbortSignal,origin?:string){observations.push({platform,signal,origin});return platform===target.platform&&origin===target.pinned?[target.pinned]:[];}},
   async openSession(){return {endpoint:"http://fixture",content:{} as never,instance:"main",token:undefined,executionToken:undefined,workspace:undefined};},
   async ship({platform}:Parameters<NonNullable<NonNullable<Parameters<typeof offloadCheckoutTestV1>[0]["ports"]>["ship"]>>[0]){
    observations.at(-1)!.properties=Object.fromEntries(platform.map(row=>[row.name,row.value]));
    return {declined:"infrastructure" as const,detail:"fixture"};
   },
  };
- const basis={root:cwd,memoRoot:cwd,environment:{},language:"en" as const,ports};
- await offloadCheckoutTestV1({...basis,file:"fixture.test.ts",budgetSeconds:1,target:{platform:"win32-x64",worker:"windows-fixture"}});
- await runRemoteOperationV1({...basis,id:"doctor",arguments:{},target:{kind:"worker",name:"windows-fixture"},platform:"win32-x64",budget:{seconds:1,memoryMegabytes:1}});
+ const basis={root:cwd,memoRoot:cwd,environment:{},language:"en" as const,signal:controller.signal,ports};
+ await offloadCheckoutTestV1({...basis,file:"fixture.test.ts",budgetSeconds:1,target:{platform:"win32-x64",worker:target.pinned}});
+ await runRemoteOperationV1({...basis,id:"doctor",arguments:{},target:{kind:"worker",name:target.pinned},platform:"win32-x64",budget:{seconds:1,memoryMegabytes:1}});
  expect(observations).toHaveLength(2);
  for(const observation of observations){
-  expect(observation.platform).toBe("win32-x64");
-  expect(observation.properties).toMatchObject({Arch:"amd64",OSFamily:"windows","semio-pin":"windows-fixture"});
+  expect(observation.platform).toBe(target.platform);
+  expect(observation.origin).toBe(target.pinned);
+  expect(observation.signal).toBe(controller.signal);
+  expect(observation.properties).toMatchObject({Arch:"amd64",OSFamily:"windows","semio-pin":target.pinned});
  }
- const refused=await offloadCheckoutTestV1({...basis,file:"fixture.test.ts",budgetSeconds:1,target:{platform:"win32-x64",worker:"requester-host"}});
+ const refused=await offloadCheckoutTestV1({...basis,file:"fixture.test.ts",budgetSeconds:1,target:{platform:"win32-x64",worker:target.refused}});
  expect(refused).toMatchObject({kind:"local",reason:"no-idle-machine"});
+ expect(observations.at(-1)?.origin).toBe(target.refused);
  expect(observations.at(-1)?.properties).toBeUndefined();
 });

@@ -1,0 +1,9 @@
+# React Normal Cold Entry Audit
+
+The normal live-source React route starts in `serveRootPlaygroundV1`: it validates the original request, ensures and reads the catalog, refreshes the session, discovers declared generator owners, prepares browser support and fonts, builds missing boot components, prepares declared engines, activates and serves. Prototype React uses per-component boot passes and rechecks the publication before each pass. This audit found no verified current fundamental production blocker in those examined steps and changed no production code.
+
+The repository light Bun invocation of `🎛️commands/🛠️dev/🌱️birth/🧪️tests/🟦️.ts` with `--test-name-pattern graph-free playground` passed the boot staging, engine loader, emitter and transpiler tests (4 tests, 65 assertions) but failed the request/profile test before executing the route: strict Ajv rejects the existing `PlaygroundRequest/allOf/0/if` because `sourceCutDigest` is required without local declaration. The production request parser uses the repository subset validator, so this is not evidence that the actual route fails. A direct Generation3D birth-only scan was stopped after ten seconds to avoid interfering with active work; it supplied no result. No build, listener or existing run was touched.
+
+## Strict schema repair
+
+The schema now locally declares the existing required digest and source-cut properties with `true` subschemas, preserving validation semantics while permitting strict Ajv compilation. A new neutral source-cut fixture and the real request parser check valid and invalid digest, variant, renderer and profile cases against strict Ajv. The focused source-cut and existing pinned-emitter profile tests pass: 2 tests, 35 assertions. Before the schema repair the existing graph-free request fixture failed on strict Ajv compilation. Its full rerun was stopped after 15 seconds because it repeatedly scans the repository; the focused tests require no such scan.

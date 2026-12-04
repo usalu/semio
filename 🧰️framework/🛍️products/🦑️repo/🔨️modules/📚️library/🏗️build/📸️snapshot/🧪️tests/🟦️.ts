@@ -1,17 +1,20 @@
 import {snapshotTestRepoV1} from "./🚪️gate/🟦️.ts";
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {snapshotDoorRequestV1,snapshotDoorV1} from "../🚪️door/🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
 import inventoryProtocol from "../📋️inventory/🔣️.json" with {type:"json"};
+import sourceObservation from "../../📥️source/🔬️observation/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import digestCases from "./🔣️digest.json" with {type:"json"};
+import executeModes from "./execute-modes.json" with {type:"json"};
 import cargoInputs from "../⏩️advance/🧪️tests/🔣️cargo-inputs.json" with {type:"json"};
 import {landLinkWorkspaceV1} from "../../🚉️land/🪟️overlay/🟦️.ts";
-import {readSnapshotPolicyV1,snapshotCaptureV1,snapshotDigestV1,snapshotDueV1,snapshotEnumerateV1,snapshotNoticesV1,snapshotObservedFilesV1,snapshotPruneV1,snapshotReceiptOfV1,snapshotRunV1,snapshotTakeLaneV1,validateSnapshotReceiptV1} from "../🟦️.ts";
+import {readSnapshotPolicyV1,snapshotCaptureV1,snapshotDigestV1,snapshotDueV1,snapshotEnumerateV1,snapshotNoticesV1,snapshotObservedFilesV1,snapshotPruneV1,snapshotReceiptOfV1,snapshotBaseV1,snapshotMachineStateUnindexedV1,snapshotRunV1,snapshotTakeLaneV1,validateSnapshotReceiptV1} from "../🟦️.ts";
+import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"semio-snap-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
@@ -71,7 +74,18 @@ test("a capture copies the closure and its digest equals an independent SHA-256 
  expect(receipt.digest).toBe(oracle(root,["package.json","✏️s/Cargo.toml","🧰️framework/a/x.ts","🧰️framework/a/y.ts"]));
 }));
 
-test("the digest follows the content only, never the modification time",scratch(async directory=>{
+test.skipIf(process.platform==="win32")("capture and refresh preserve executable identity and match an independent digest",scratch(async directory=>{
+ const root=live(directory),name="🧰️framework/a/"+executeModes.path,file=join(root,name),paths=["package.json","✏️s/Cargo.toml","🧰️framework/a/x.ts","🧰️framework/a/y.ts",name],options=ports(directory);
+ write(root,name,executeModes.body);let previous="";
+ for(const step of executeModes.steps){
+  chmodSync(file,step.mode);const receipt=await snapshotCaptureV1({root,lane:"mode"},options);
+  const script="import hashlib,os,stat,sys\nrows=[]\nfor p in sys.argv[2:]:\n f=os.path.join(sys.argv[1],p); d=hashlib.sha256(open(f,'rb').read()).hexdigest(); rows.append((p,d+('\\0x' if os.stat(f).st_mode & 0o111 else '')))\nh=hashlib.sha256()\nfor p,d in sorted(rows): h.update((p+'\\0'+d+'\\n').encode())\nprint('sha256:'+h.hexdigest())";
+  const oracle=spawnSync("python3",["-I","-c",script,root,...paths],{encoding:"utf8"});expect(oracle.status).toBe(0);expect(receipt.digest).toBe(oracle.stdout.trim());
+  expect(Boolean(lstatSync(join(receipt.snapshotRoot,name)).mode&0o111)).toBe(step.executable);if(previous)expect(receipt.digest).not.toBe(previous);previous=receipt.digest;
+ }
+}));
+
+test("a modification time alone does not change the digest",scratch(async directory=>{
  const root=live(directory),first=await snapshotCaptureV1({root,lane:"a"},ports(directory));
  utimesSync(join(root,"🧰️framework/a/x.ts"),new Date(2020,1,1),new Date(2020,1,1));
  const second=await snapshotCaptureV1({root,lane:"b"},ports(directory));
@@ -430,7 +444,7 @@ test("the captured root refuses a live door outside the admitted snapshot roster
 test("a fresh root reports unverifiable recorded results and releases its lane",scratch(async directory=>{
  const root=live(directory),entry=join(root,"door.mjs"),notices:string[]=[];
  write(root,"door.mjs","process.exit(0)");
- const request={root,cwd:root,operation:["typecheck"],mode:"root" as const,entry,arguments:["repo","typecheck","--no-importers","🧰️framework/a/x.ts"],environment:{SEMIO_LANGUAGE:"en",SEMIO_SOURCE_SNAPSHOT_FRESH:"1",SEMIO_ADMITTED_SOURCE_DIGESTS_V1:"1",SEMIO_TOOL_SOURCE_SNAPSHOT:process.execPath} as NodeJS.ProcessEnv,lane:"h95"};
+ const request={root,cwd:root,operation:["typecheck"],mode:"root" as const,entry,arguments:["repo","typecheck","--no-importers","🧰️framework/a/x.ts"],environment:{SEMIO_LANGUAGE:"en",SEMIO_SOURCE_SNAPSHOT_FRESH:"1",[sourceObservation.definitions.Worker.const.environment]:"1",SEMIO_TOOL_SOURCE_SNAPSHOT:process.execPath} as NodeJS.ProcessEnv,lane:"h95"};
  await expect(snapshotRunV1(request,ports(directory,{notice:(line:string)=>notices.push(line)}))).rejects.toThrow();
  expect(notices.some(line=>line.includes("Could not verify the command result"))).toBe(true);
  expect(existsSync(join(directory,"base","h95.lock"))).toBe(false);
@@ -444,4 +458,13 @@ test("a fresh root refuses to launch without the exact execution manifest",scrat
  await expect(snapshotRunV1(request,ports(directory,{notice:()=>{}}))).rejects.toThrow("execution manifest");
  const lane=await snapshotTakeLaneV1(join(directory,"base"),"h95",readSnapshotPolicyV1());
  try{expect(lane.busy).toBe(false);}finally{lane.release();}
+}));
+
+test("the snapshot base and the machine state root are excluded from Spotlight on macOS only",scratch(async directory=>{
+ const base=await snapshotBaseV1(join(directory,"live"),{SEMIO_LAND_CACHE:join(directory,"cache")}),overlay=dirname(base),marker=".metadata_never_index";
+ expect(existsSync(join(overlay,marker))).toBe(process.platform==="darwin");
+ expect(await snapshotBaseV1(join(directory,"live"),{SEMIO_LAND_CACHE:join(directory,"cache")})).toBe(base);
+ write(directory,"live/.cache/keep","x");
+ expect(snapshotMachineStateUnindexedV1(join(directory,"live"))).toBe(process.platform==="darwin");
+ expect(existsSync(join(machinePathV1(join(directory,"live"),".cache"),marker))).toBe(process.platform==="darwin");
 }));

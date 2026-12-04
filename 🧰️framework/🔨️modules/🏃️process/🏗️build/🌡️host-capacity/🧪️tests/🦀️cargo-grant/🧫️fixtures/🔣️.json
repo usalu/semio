@@ -1,5 +1,8 @@
 {
   "lineage": [
+    {"name":"detached FEM config prelude","arguments":["--config","build.rustc-wrapper=''","--config","G:/t/fem profile.toml","build","-p","semio-hub-fem-component"],"lineage":["cargo","cargo:build","cargo:build:semio-hub-fem-component"]},
+    {"name":"global Cargo options with attached and separate values","arguments":["+nightly","-C","/w","--color","never","--config=net.offline=true","-Z","unstable-options","check","--workspace"],"lineage":["cargo","cargo:check","cargo:check:workspace"]},
+    {"name":"no command before argument boundary","arguments":["--config","build.target-dir=\"/w\"","--","build"],"lineage":["cargo"]},
     {
       "name": "package check",
       "arguments": [
@@ -429,10 +432,10 @@
     {"name": "below the largest unit", "megabytes": 2149, "units": 1},
     {"name": "the 8 GB host: a session cap of 3.3 GB above the 1536 MB fixed block", "megabytes": 1764, "units": 1},
     {"name": "the largest unit alone", "megabytes": 2150, "units": 1},
-    {"name": "the two largest classes together", "megabytes": 3600, "units": 2},
-    {"name": "one typical unit beside them", "megabytes": 4688, "units": 3},
+    {"name": "the two largest classes together", "megabytes": 3686, "units": 2},
+    {"name": "the third measured peak beside them", "megabytes": 5136, "units": 3},
     {"name": "the 16 GB host: a 7.1 GB share above the fixed block", "megabytes": 5632, "units": 3},
-    {"name": "seven units", "megabytes": 9040, "units": 7},
-    {"name": "nine units", "megabytes": 11216, "units": 9}
+    {"name": "seven units", "megabytes": 9850, "units": 7},
+    {"name": "nine units", "megabytes": 12026, "units": 9}
   ]
 }

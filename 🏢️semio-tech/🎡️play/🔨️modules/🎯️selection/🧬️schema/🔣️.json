@@ -1,0 +1,198 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/semio-tech/play/selection/schema.json",
+  "title": "PlaySelectionV1",
+  "description": "Rules and corpus of the changed-file to play-scope selection: which pane variants a set of changed paths makes necessary.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Rules"
+    },
+    {
+      "$ref": "#/$defs/Fixture"
+    }
+  ],
+  "$defs": {
+    "Prefix": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "/$"
+    },
+    "Rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "shellVariant",
+        "maxScopedVariants",
+        "ignoredPrefixes",
+        "ignoredSuffixes",
+        "shellPrefixes",
+        "fullPrefixes"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "shellVariant": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The smallest pane variant launched when only the play shell changed."
+        },
+        "maxScopedVariants": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "A selection of more variants serves every pane."
+        },
+        "ignoredPrefixes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Prefix"
+          }
+        },
+        "ignoredSuffixes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "shellPrefixes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Prefix"
+          }
+        },
+        "fullPrefixes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Prefix"
+          }
+        }
+      }
+    },
+    "Graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "panes",
+        "components"
+      ],
+      "properties": {
+        "panes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "variant",
+              "components"
+            ],
+            "properties": {
+              "variant": {
+                "type": "string"
+              },
+              "components": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "ownerRoot"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "ownerRoot": {
+                "$ref": "#/$defs/Prefix"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "variants",
+        "scope"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "none",
+            "scoped",
+            "full"
+          ]
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scope": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rules",
+        "graph",
+        "cases"
+      ],
+      "properties": {
+        "rules": {
+          "$ref": "#/$defs/Rules"
+        },
+        "graph": {
+          "$ref": "#/$defs/Graph"
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "changed",
+              "expected"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "changed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "expected": {
+                "$ref": "#/$defs/Selection"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

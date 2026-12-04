@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "namespace": "build-input-closures",
+      "text": "{\"version\":1,\"files\":[\"pkg/p0/z.ts\",\"pkg/p0/a.ts\"]}",
+      "digest": "8ddbbafaa0bbcd2f4fe244d2fac8d73320a495d683a7a0882939574c30c5ff5c",
+      "files": [
+        "{workspaceRoot}/pkg/p0/a.ts",
+        "{workspaceRoot}/pkg/p0/z.ts"
+      ]
+    },
+    {
+      "namespace": "build-lock-closures",
+      "text": "{\"version\":1,\"manifest\":\"pkg/p0/Cargo.toml\"}",
+      "digest": "253e6a0050fde80ed9afbd5491dc8bfb0c8975f694883d936552eb0add778a2f",
+      "files": [
+        "{workspaceRoot}/Cargo.lock",
+        "{workspaceRoot}/pkg/p0/Cargo.toml"
+      ]
+    },
+    {
+      "namespace": "build-input-closures",
+      "text": "{\"version\":1,\"files\":[\"../outside.ts\"]}",
+      "digest": "1ee4560e8c226578ae49766fba42ac9da27eb482ad213ec5d230ada813ae8c59",
+      "files": null
+    },
+    {
+      "namespace": "build-lock-closures",
+      "text": "{\"version\":1,\"manifest\":\"C:/outside.toml\"}",
+      "digest": "51599296bdad411908e8a1bcf793b18912f56d87d169eea22c24dbeb2d4d6a6f",
+      "files": null
+    }
+  ]
+}

@@ -20,9 +20,11 @@ export interface NxAuthorizerSourceManifestV1 {readonly version:1;readonly mode:
 export interface NxAuthorizerSourcesV1 {readonly manifest:NxAuthorizerSourceManifestV1;readonly digest:string;}
 /** 📌️ The exact pinned tool intrinsics shared by runtime source capture and compilation. */
 export const nxAuthorizerExternalModulesV1=Object.freeze(["nx/src/tasks-runner/create-task-graph","nx/src/hasher/task-hasher","nx/src/utils/workspace-context","nx/src/daemon/client/client","nx/src/native","nx/src/utils/consume-messages-from-socket","nx/src/daemon/socket-utils","nx/src/daemon/client/daemon-environment"]);
-const capturedBytes=new WeakMap<NxAuthorizerSourcesV1,ReadonlyMap<string,Uint8Array>>(),capturedInstalled=new WeakMap<NxAuthorizerSourcesV1,Readonly<{installed:Readonly<Record<string,string>>;roots:ReadonlyMap<string,readonly string[]>}>>(),capturedImports=new WeakMap<NxAuthorizerSourcesV1,ReadonlyMap<string,Readonly<Record<string,string>>>>();
+import graphMaterials from "../../../../🏗️build/🕸️graph/🔐️authority/📋️sources/🔣️.json" with{type:"json"};
+
+const capturedBytes=new WeakMap<NxAuthorizerSourcesV1,ReadonlyMap<string,Uint8Array>>(),capturedInstalled=new WeakMap<NxAuthorizerSourcesV1,Readonly<{installed:Readonly<Record<string,string>>;roots:ReadonlyMap<string,readonly string[]>;dataOnly?:ReadonlySet<string>}>>(),catalogueCaptures=new WeakSet<NxAuthorizerSourcesV1>(),capturedImports=new WeakMap<NxAuthorizerSourcesV1,ReadonlyMap<string,Readonly<Record<string,string>>>>();
 /** 🛠️ Selects what a capture derives beyond the compiler toolkit: installed third-party packages and computed-site roots for command closures. */
-export interface NxAuthorizerCaptureOptionsV1{readonly installed?:boolean;readonly roots?:ReadonlyMap<string,readonly string[]>;readonly memo?:Readonly<{file:string;served?:(served:"memo"|"capture")=>void}>;readonly report?:(text:string)=>void;readonly probe?:(kind:"read"|"entry",path:string,attempt:number)=>void|Promise<void>}
+export interface NxAuthorizerCaptureOptionsV1{readonly installed?:boolean;readonly catalogueData?:boolean;readonly roots?:ReadonlyMap<string,readonly string[]>;readonly memo?:Readonly<{file:string;served?:(served:"memo"|"capture")=>void}>;readonly report?:(text:string)=>void;readonly probe?:(kind:"read"|"entry",path:string,attempt:number)=>void|Promise<void>}
 function requireCapturedBytesV1(source:NxAuthorizerSourcesV1):ReadonlyMap<string,Uint8Array>{
  const bytes=capturedBytes.get(source);
  if(!bytes)throw Error("Original captured authorizer bytes required");
@@ -39,6 +41,15 @@ const external=new Set([...nxAuthorizerExternalModulesV1,...nxAuthorizerInstalle
 const hash=(bytes:Uint8Array|string)=>createHash("sha256").update(bytes).digest("hex");
 const compare=(left:string,right:string)=>Buffer.compare(Buffer.from(left),Buffer.from(right));
 const sourceText=(bytes:Uint8Array)=>Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength).toString("utf8");
+/** 🧱️ The workspace path of the roster that declares the graph implementation files; the only graph fact this module holds before a capture, because every other one is read from the captured bytes of the roster.
+ * @see ../../../../🏗️build/🕸️graph/🔐️authority/📋️sources/🔣️.json */
+export const nxAuthorizerGraphRosterPathV1=graphMaterials.workspaceLibraryPath+"/🏗️build/🕸️graph/🔐️authority/📋️sources/🔣️.json";
+/** 🧾️ Reads the graph authority and the implementation files a captured roster declares, so the closure follows the captured bytes and never a roster this process loaded before the file changed. */
+export function nxAuthorizerGraphCompanionsV1(bytes:Uint8Array):Readonly<{authority:string;companions:readonly string[]}>{
+ const roster:unknown=JSON.parse(sourceText(bytes)),names=(value:unknown):readonly string[]=>{if(!Array.isArray(value)||value.some(name=>typeof name!=="string"))throw Error("Closed graph roster names required");return value as string[];};
+ if(roster===null||typeof roster!=="object")throw Error("Graph roster object required");const row=roster as Record<string,unknown>;if(typeof row.workspaceLibraryPath!=="string"||typeof row.graphAuthority!=="string")throw Error("Graph roster library and authority required");
+ return Object.freeze({authority:row.workspaceLibraryPath+"/"+row.graphAuthority,companions:Object.freeze([...names(row.graphSelf),...names(row.graphAdditional)].map(name=>row.workspaceLibraryPath+"/"+name))});
+}
 /** 🔎️ Reads the literal sites a capture follows: scanner imports and relative createRequire calls, plus, when third-party packages are derived, every literal require, resolve and package site. */
 function scannedImportRowsV1(path:string,source:string,installed:boolean):readonly {path:string;lenient:boolean}[]{
  return closureLiteralSitesV1(path,source).filter(row=>installed||row.scanned||row.kind==="create-require"&&row.specifier.startsWith(".")).map(row=>({path:row.specifier,lenient:row.lenient}));
@@ -121,6 +132,7 @@ async function installedMarkV1(root:string,from:string,candidate:string,actual:s
     }
     /** 🧬️ The import shape of one file: everything its bytes contribute to the closure (the literal import sites and the relative JSON paths it names), so a file whose bytes changed but whose shape did not leaves every other fact of the capture as it was. */
     function fileShapeV1(path:string,bytes:Uint8Array,installed:boolean):string{
+     if(path===nxAuthorizerGraphRosterPathV1)return hash(JSON.stringify(["graph-roster",nxAuthorizerGraphCompanionsV1(bytes)]));
      if(extname(path)===".json"||runtimeDataCompanionPathsV1.has(path))return hash("data");
      const source=sourceText(bytes).replace(/^#![^\r\n]*/u,"");
      return hash(JSON.stringify([scannedImportRowsV1(path,source,installed),[...source.matchAll(/(["'\x60])(\.{1,2}\/[^"'\x60\\\r\n$]+\.json)\1/gu)].map(row=>row[2])]));
@@ -196,14 +208,15 @@ async function traverseNxAuthorizerSourcesV1(workspace:string,entry:string,signa
 }
 async function walkNxAuthorizerSourcesV1(workspace:string,entry:string,signal:AbortSignal,options:NxAuthorizerCaptureOptionsV1,progress:((files:number,phase:"capture"|"projection")=>void)|undefined,attempt:number):Promise<NxAuthorizerSourcesV1|NxAuthorizerCensusV1>{
  const remembered=options.memo!==undefined&&options.roots===undefined?await replayCapturedV1(workspace,entry,signal,options.installed===true,options.memo.file):undefined;
- const incremental=remembered===undefined&&options.memo!==undefined&&options.roots===undefined?await replayCapturedPartialV1(workspace,entry,signal,options.installed===true,options.memo.file,options.report):undefined;
- if(remembered??incremental){options.memo!.served?.("memo");return (remembered??incremental)!;}
+ const incremental=remembered===undefined&&options.catalogueData!==true&&options.memo!==undefined&&options.roots===undefined?await replayCapturedPartialV1(workspace,entry,signal,options.installed===true,options.memo.file,options.report):undefined;
+ if(remembered??incremental){const result=(remembered??incremental)!;if(options.catalogueData)catalogueCaptures.add(result);options.memo!.served?.("memo");return result;}
  if(options.memo!==undefined&&options.roots===undefined)options.report?.("memo absent or stale, walking the tool closure");
  const shapes=new Map<string,string>(),installed=options.installed===true,roots=options.roots??computedRoots,root=resolve(workspace),files=new Map<string,string>(),contents=new Map<string,Uint8Array>(),pending=[entry],resolutions=new Map<string,string>(),marks=new Map<string,string>(),versions=new Map<string,string>(),observed:NxAuthorizerObservationV1[]=[],ancestry=createNxAuthorizerAncestryV1(),discovery:RuntimeDataDiscoveryV1={directories:new Set(),results:new Set(),observed,ancestry,...options.probe?{probe:(kind:"entry",path:string)=>options.probe!(kind,path,attempt)}:{},entries:0,bytes:0};let total=0;
  const origins=new Map<string,{kind:string;importer:string|null;specifier?:string}>([[entry,{kind:"entry",importer:null}]]);
  const rememberOrigin=(target:string,origin:{kind:string;importer:string|null;specifier?:string})=>{if(!origins.has(target))origins.set(target,origin);};
  const reading=new Map<string,Promise<Uint8Array>>(),slots={free:authorizerSchema.$defs.SourceReadAhead.const.concurrency,queue:[] as (()=>void)[]},ahead=(path:string):Promise<Uint8Array>=>{let row=reading.get(path);if(!row){row=(async()=>{if(slots.free<=0)await new Promise<void>(go=>slots.queue.push(go));else slots.free--;try{await options.probe?.("read",path,attempt);return await readNxAuthorizerSourceV1(root,path,signal,ancestry);}finally{const next=slots.queue.shift();if(next)next();else slots.free++;}})();row.catch(()=>undefined);reading.set(path,row);}return row;};
  const capture=async(path:string)=>{if(contents.has(path))return contents.get(path)!;let bytes:Uint8Array;try{bytes=await ahead(path);reading.delete(path);}catch(error){const detail=error as NodeJS.ErrnoException;if(typeof error==="object"&&error!==null)Object.defineProperty(error,"lineage",{value:Object.freeze({root,entry,installed,operation:"required-source-read",request:path,origin:origins.get(path)??null,code:detail?.code??null,failedPath:detail?.path??null}),enumerable:false});throw error;}signal.throwIfAborted();files.set(path,hash(bytes));contents.set(path,new Uint8Array(bytes));total+=bytes.byteLength;if(files.size%authorizerSchema.$defs.SourceReadAhead.const.reportFiles===0)options.report?.("walked "+files.size+" files, now "+path);if(progress&&!nxAuthorizerCensusCapacityV1(files.size,total))throw Error("Authorizer source census capacity exceeded");if(progress&&files.size%authorizerSchema.$defs.SourceCensusPolicy.const.progressFiles===0){progress(files.size,"capture");signal.throwIfAborted();}if(!progress&&!buildSourceCapacityV1(files.size,total)){const policy=authorizerSchema.$defs.SourceCapacityDiagnostic.properties,chain:string[]=[];for(let at:string|undefined=path;at!==undefined&&!chain.includes(at)&&chain.length<policy.chain.maxItems;at=origins.get(at)?.importer??undefined)chain.push(at);const largest=[...contents].map(([path,bytes])=>Object.freeze({path,bytes:bytes.byteLength})).sort((left,right)=>right.bytes-left.bytes||compare(left.path,right.path)).slice(0,policy.largest.maxItems);const failure=Object.assign(Error(nxAuthorizerCapacityTextV1({files:files.size,bytes:total,path,chain})),{diagnostic:Object.freeze({version:1,path,origin:origins.get(path)?.kind??"unknown",chain:Object.freeze(chain),files:files.size,bytes:total,largest:Object.freeze(largest)})});Object.defineProperty(failure,"sourceCensus",{value:Object.freeze([...contents].slice(0,maximumSourceFiles+1).map(([path,bytes])=>Object.freeze({path,bytes:bytes.byteLength,origin:origins.get(path)?.kind??"unknown",importer:origins.get(path)?.importer??null}))),enumerable:false});throw failure;}return bytes;};
+ const drain=async()=>{
  while(pending.length){signal.throwIfAborted();const path=pending.pop()!;if(files.has(path))continue;const bytes=await capture(path);signal.throwIfAborted();shapes.set(path,fileShapeV1(path,bytes,installed));
   for(const companion of [...(runtimeDataCompanions.get(path)??[]),...(options.roots?.get(path)??[])]){sourcePath(root,companion);rememberOrigin(companion,{kind:"declared-companion",importer:path});pending.push(companion);ahead(companion);}
   if(extname(path)===".json"){JSON.parse(sourceText(bytes));continue;}
@@ -225,6 +238,68 @@ async function walkNxAuthorizerSourcesV1(workspace:string,entry:string,signal:Ab
    sourcePath(root,child);if(!viaV1.has(child))viaV1.set(child,path);rememberOrigin(child,{kind:"import",importer:path,specifier});pending.push(child);if(!files.has(child))ahead(child);
   }
  }
+ };
+ await drain();
+ const dataOnly=new Set<string>();
+ const roster=contents.get(nxAuthorizerGraphRosterPathV1),graph=roster&&nxAuthorizerGraphCompanionsV1(roster),graphAuthority=graph?.authority;
+ if(graph&&graphAuthority!==undefined&&files.has(graphAuthority)){
+  for(const path of graph.companions){
+   signal.throwIfAborted();
+   sourcePath(root,path);
+   if(files.has(path))continue;
+   rememberOrigin(path,{kind:"declared-companion",importer:graphAuthority});
+   if(installed){await capture(path);dataOnly.add(path);shapes.set(path,hash("data"));}
+   else{pending.push(path);ahead(path);}
+  }
+  await drain();
+ }
+ let dataAdmitted=false;
+ if(installed&&options.catalogueData){
+  const area=new Map<string,Uint8Array>(),missing=new Set<string>();
+  const policy=closureSchema.definitions.Policy.const;
+  let bytes=0;
+  try{
+   const {collectCatalogueDataV1}=await import("../../../../🏗️build/🕸️graph/📥️inference/♻️revision/📋️roster/📌️capture/📥️source/🟨️.mjs");
+   const read=async(path:string)=>{
+    signal.throwIfAborted();
+    const seen=contents.get(path)??area.get(path);
+    if(seen)return seen;
+    const value=await readNxAuthorizerSourceV1(root,path,signal,ancestry);
+    bytes+=value.byteLength;
+    if(area.size+files.size>=policy.maximumFiles||!buildSourceCapacityV1(area.size+files.size+1,total+bytes))
+     throw Error("Catalogue Source data exceeds admitted extent");
+    area.set(path,value);
+    return value;
+   };
+   const exists=async(path:string)=>{
+    signal.throwIfAborted();
+    if(contents.has(path)||area.has(path))return true;
+    if(missing.has(path))return false;
+    const target=sourcePath(root,path);
+    try{
+     const facts=await lstat(target);
+     if(facts.isFile())return true;
+     if(facts.isDirectory())return false;
+     throw Error("Catalogue Source candidate is not ordinary");
+    }catch(error){
+     if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;
+     missing.add(path);
+     return false;
+    }
+   };
+   await collectCatalogueDataV1(root,{exists,read});
+   signal.throwIfAborted();
+   for(const [path,value]of area){
+    dataOnly.add(path);
+    origins.set(path,{kind:"catalogue-data",importer:entry});
+    files.set(path,hash(value));contents.set(path,value);shapes.set(path,hash("data"));
+   }
+   for(const path of missing)observed.push({kind:"absent",path});
+   total+=bytes;
+   dataAdmitted=true;
+   options.report?.("admitted " + area.size + " catalogue DATA files (" + bytes + " bytes)");
+  }catch{signal.throwIfAborted();}
+ }
  await verifyNxAuthorizerAncestryV1(ancestry,signal);
  if(progress){
   progress(files.size,"projection");signal.throwIfAborted();const sorted=[...files].sort(([left],[right])=>compare(left,right)),resolutionRows=[...resolutions].sort(([left],[right])=>compare(left,right)).map(([specifier,path])=>({specifier,path})),derived=installed?{installed:Object.fromEntries([...marks].sort(([left],[right])=>compare(left,right))),roots}:undefined,imports=new Map<string,Readonly<Record<string,string>>>(),batch=authorizerSchema.$defs.SourceCensusPolicy.const.progressFiles;
@@ -234,14 +309,15 @@ async function walkNxAuthorizerSourcesV1(workspace:string,entry:string,signal:Ab
   progress(files.size,"projection");signal.throwIfAborted();return Object.freeze({kind:"source-census" as const,version:1 as const,entry,files:files.size,sourceBytes:total,snapshotBytes,sources:Object.freeze(sources)});
  }
  const manifest:NxAuthorizerSourceManifestV1=Object.freeze({version:1,mode:"release",entry,resolutions:Object.freeze([...resolutions].sort(([left],[right])=>compare(left,right)).map(([specifier,path])=>Object.freeze({specifier,path}))),sources:Object.freeze([...files].sort(([left],[right])=>compare(left,right)).map(([path,sha256])=>Object.freeze({path,sha256})))});
- const result=Object.freeze({manifest,digest:hash(JSON.stringify(manifest)+"\n")});capturedBytes.set(result,contents);if(installed)capturedInstalled.set(result,Object.freeze({installed:Object.freeze(Object.fromEntries([...marks].sort(([left],[right])=>compare(left,right)))),roots}));
- if(options.memo!==undefined&&options.roots===undefined){options.memo.served?.("capture");await rememberCapturedV1(root,entry,installed,options.memo.file,result,marks,observed,shapes);}
+ const result=Object.freeze({manifest,digest:hash(JSON.stringify(manifest)+"\n")});capturedBytes.set(result,contents);if(installed)capturedInstalled.set(result,Object.freeze({installed:Object.freeze(Object.fromEntries([...marks].sort(([left],[right])=>compare(left,right)))),roots,dataOnly}));
+ if(dataAdmitted)catalogueCaptures.add(result);
+ if(options.memo!==undefined&&options.roots===undefined&&(!options.catalogueData||dataAdmitted)){options.memo.served?.("capture");await rememberCapturedV1(root,entry,installed,options.memo.file,result,marks,observed,shapes);}
  return result;
 }
 /** 🕸️ Resolves only executable compiler imports against the same privately captured byte census; with installed markers it also resolves third-party packages and computed-site roots. */
-export function nxAuthorizerImportProjectionV1(workspace:string,bytes:ReadonlyMap<string,Uint8Array>,resolutions:readonly NxAuthorizerResolutionV1[],derived?:Readonly<{installed:Readonly<Record<string,string>>;roots:ReadonlyMap<string,readonly string[]>}>,check:()=>void=()=>{},available:ReadonlyMap<string,Uint8Array>=bytes):ReadonlyMap<string,Readonly<Record<string,string>>>{
+export function nxAuthorizerImportProjectionV1(workspace:string,bytes:ReadonlyMap<string,Uint8Array>,resolutions:readonly NxAuthorizerResolutionV1[],derived?:Readonly<{installed:Readonly<Record<string,string>>;roots:ReadonlyMap<string,readonly string[]>;dataOnly?:ReadonlySet<string>}>,check:()=>void=()=>{},available:ReadonlyMap<string,Uint8Array>=bytes):ReadonlyMap<string,Readonly<Record<string,string>>>{
  const root=resolve(workspace),packages=new Map(resolutions.map(row=>[row.specifier,row.path])),result=new Map<string,Readonly<Record<string,string>>>();
- for(const[path,value]of bytes){check();const imports:Record<string,string>={};if(extname(path)!==".json"&&!runtimeDataCompanionPathsV1.has(path)){const text=sourceText(value).replace(/^#![^\r\n]*/u,"");
+ for(const[path,value]of bytes){check();const imports:Record<string,string>={};if(derived?.dataOnly?.has(path)){result.set(path,Object.freeze(imports));continue;}if(extname(path)!==".json"&&!runtimeDataCompanionPathsV1.has(path)){const text=sourceText(value).replace(/^#![^\r\n]*/u,"");
   for(const row of scannedImportRowsV1(path,text,derived!==undefined)){check();const specifier=row.path,kind=closureSpecifierKindV1(specifier);if(kind==="builtin"||derived!==undefined&&(kind==="absolute"||kind==="scheme")||derived===undefined&&external.has(specifier))continue;const target=kind==="relative"?relative(root,resolve(dirname(join(root,path)),specifier)).replaceAll("\\","/"):packages.get(specifier)??derived?.installed[specifier];if(!target||!target.startsWith(closureTargetSchemesV1.installed)&&!available.has(target)){if(row.lenient&&derived!==undefined)continue;throw Error("Complete immutable compiler import required: "+specifier);}if(!target.startsWith(closureTargetSchemesV1.installed))sourcePath(root,target);imports[specifier]=target;}
   if(derived!==undefined)for(const target of derived.roots.get(path)??[])if(available.has(target)){sourcePath(root,target);imports[closureTargetSchemesV1.root+target]=target;}}
   result.set(path,Object.freeze(imports));}
@@ -251,7 +327,7 @@ export function nxAuthorizerCapturedImportsV1(workspace:string,source:NxAuthoriz
 /** 🔎️ Re-enumerates the actual runtime closure and names the first source whose bytes or membership moved since `original` was captured (the entry when only a failed walk shows it); `undefined` when the closure still holds. */
 export async function nxAuthorizerSourcesMovedV1(root:string,original:NxAuthorizerSourcesV1,signal:AbortSignal):Promise<string|undefined>{
  try{
-  const live=await captureNxAuthorizerSourcesV1(root,original.manifest.entry,signal,{installed:capturedInstalled.has(original),roots:capturedInstalled.get(original)?.roots});
+  const live=await captureNxAuthorizerSourcesV1(root,original.manifest.entry,signal,{installed:capturedInstalled.has(original),roots:capturedInstalled.get(original)?.roots,catalogueData:catalogueCaptures.has(original)});
   if(live.digest===original.digest)return undefined;
   const before=new Map(original.manifest.sources.map(row=>[row.path,row.sha256])),after=new Map(live.manifest.sources.map(row=>[row.path,row.sha256]));
   for(const[path,sha256]of after)if(before.get(path)!==sha256)return path;

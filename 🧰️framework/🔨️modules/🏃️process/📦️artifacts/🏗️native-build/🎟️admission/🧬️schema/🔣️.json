@@ -67,7 +67,7 @@
           "progressMilliseconds": 30000
         },
         "bounds": {
-          "description": "Every client-to-broker request ends in a verdict, never in silence: a unit that waits in the broker queue is told so every `heartbeatMilliseconds` (the wrapper treats `silenceMilliseconds` without any line as a lost broker, drops the connection, and sends the request again, at most `attempts` times with a growing pause, so a request survives a broker that restarted); estimating the memory of a unit is bounded by `predictMilliseconds` and never fails the unit: a stalled estimate is replaced by a conservative forecast (the unit ceiling of its class, or its recorded peak when higher) and the unit is queued as a cold one, so the connection is never closed for it; a grant growth by its own wait plus `growthGraceMilliseconds`; a unit that waits with nothing running for `stallMilliseconds` runs alone beside the budget it cannot get; when the whole budget is held by work outside the queue (exclusive units, the driver's own processes: the budget is 0) that wait is a real state the queue cannot shorten, so only the first unit pays `stallMilliseconds`: as long as that hold lasts, every next unit in the order of the queue runs alone as soon as nothing runs, one after the other, never after a timeout of its own; a unit that waits longer than `queueMilliseconds` is refused only when it can never run: its estimate is above the whole physical memory of the machine (refused at once, reason `beyond-host`) or the memory grant of its build cannot carry it (reason `parent-memory`); a unit that fits the machine is never refused for memory that is only not free now: at the bound (and after the stall) it runs alone, it holds the admission door (no other unit is admitted, the running ones drain) and waits, cancellable and with a progress line, until the free memory reaches its estimate; a running unit whose scheduler sends no report (its resident memory is reported every second) for `runningSilenceMilliseconds` is taken for lost, its connection is closed and its memory booking is given back, so a wedged wrapper cannot hold the budget for ever. The listener of the broker is kept alive: every `listenerCheckMilliseconds` the broker connects to its own endpoint (answered within `listenerProbeMilliseconds`), and a listener that stopped, whose socket file vanished or that refuses its own probe is replaced by a new one on the same endpoint, so a scheduler that retries (its pauses add up to more than a check and a probe) finds a live endpoint again; `backlog` is the queue of connections the listener holds while the broker is busy (macOS refuses a connection beyond its own limit of 128 instead of waiting). Socket files of ended brokers are removed when a broker starts. The Rust scheduler keeps `silenceMilliseconds` and `attempts` as constants and a test compares them.",
+          "description": "Every client-to-broker request ends in a verdict, never in silence: a unit that waits in the broker queue is told so every `heartbeatMilliseconds` (the wrapper treats `silenceMilliseconds` without any line as a lost broker, drops the connection, and sends the request again, at most `attempts` times with a growing pause, so a request survives a broker that restarted); estimating the memory of a unit is bounded by `predictMilliseconds` and never fails the unit: a stalled estimate is replaced by a conservative forecast (the unit ceiling of its class, or its recorded peak when higher) and the unit is queued as a cold one, so the connection is never closed for it; a grant growth by its own wait plus `growthGraceMilliseconds`; a unit that waits with nothing running for `stallMilliseconds` runs alone beside the budget it cannot get; when the whole budget is held by work outside the queue (exclusive units, the driver's own processes: the budget is 0) that wait is a real state the queue cannot shorten, so only the first unit pays `stallMilliseconds`: as long as that hold lasts, every next unit in the order of the queue runs alone as soon as nothing runs, one after the other, never after a timeout of its own; a unit, strict final or not, that fits the whole memory grant of its build while nothing of its broker runs is never held for free host memory (the grant is already its reservation, so that wait would starve every other build): it runs alone at once when the build's foreign work leaves room for it and after `stallMilliseconds` otherwise, held only by a warden at guard or danger and by swap growth; a unit that waits longer than `queueMilliseconds` is refused only when it can never run: its estimate is above the whole physical memory of the machine (refused at once, reason `beyond-host`) or the memory grant of its build cannot carry it (reason `parent-memory`); a unit that fits the machine is never refused for memory that is only not free now: at the bound (and after the stall) it runs alone, it holds the admission door (no other unit is admitted, the running ones drain) and waits, cancellable and with a progress line, until the free memory reaches its estimate; a running unit whose scheduler sends no report (its resident memory is reported every second) for `runningSilenceMilliseconds` is taken for lost, its connection is closed and its memory booking is given back, so a wedged wrapper cannot hold the budget for ever. The listener of the broker is kept alive: every `listenerCheckMilliseconds` the broker connects to its own endpoint (answered within `listenerProbeMilliseconds`), and a listener that stopped, whose socket file vanished or that refuses its own probe is replaced by a new one on the same endpoint, so a scheduler that retries (its pauses add up to more than a check and a probe) finds a live endpoint again; `backlog` is the queue of connections the listener holds while the broker is busy (macOS refuses a connection beyond its own limit of 128 instead of waiting). Socket files of ended brokers are removed when a broker starts. The Rust scheduler keeps `silenceMilliseconds` and `attempts` as constants and a test compares them.",
           "heartbeatMilliseconds": 30000,
           "silenceMilliseconds": 180000,
           "attempts": 5,
@@ -1210,6 +1210,7 @@
             "asking": "unit {unit} needs about {predicted} MB but its memory grant is {grant} MB: asking the host to grow the grant by {extra} MB (at most {minutes} min)",
             "waiting": "unit {unit} still waits for {extra} MB of grant growth: it needs about {predicted} MB, grant {grant} MB, host {available} MB available, {reserve} MB reserved; waited {seconds} s",
             "grown": "unit {unit}: the memory grant grew to {granted} MB after {seconds} s",
+            "authentication": "unit {unit} cannot grow its grant because authenticated parent rebuild capacity is unavailable: it needs about {predicted} MB, grant {grant} MB",
             "timeout": "unit {unit} got no grant growth within {minutes} min: it needs about {predicted} MB, grant {grant} MB; the host may be busy, retry or use a fleet worker",
             "beyondHost": "unit {unit} needs about {predicted} MB but this host can hold at most {holdable} MB beside its reserves: it is queued for a larger machine (the largest holds {largest} MB) and never compiles here",
             "refused": "no machine of the fleet can hold unit {unit}: it needs about {predicted} MB and the largest host ({origin}) holds at most {largest} MB",
@@ -1254,6 +1255,7 @@
             "asking": "Einheit {unit} braucht etwa {predicted} MB, ihre Speicherzuteilung beträgt aber {grant} MB: der Host wird gebeten, die Zuteilung um {extra} MB zu vergrößern (höchstens {minutes} min)",
             "waiting": "Einheit {unit} wartet weiter auf {extra} MB Zuteilungswachstum: sie braucht etwa {predicted} MB, Zuteilung {grant} MB, Host {available} MB verfügbar, {reserve} MB reserviert; {seconds} s gewartet",
             "grown": "Einheit {unit}: die Speicherzuteilung ist nach {seconds} s auf {granted} MB gewachsen",
+            "authentication": "Einheit {unit} kann ihre Zuteilung nicht vergrößern, weil authentifizierte Kapazität des übergeordneten Neuaufbaus nicht verfügbar ist: sie braucht etwa {predicted} MB, Zuteilung {grant} MB",
             "timeout": "Einheit {unit} bekam innerhalb von {minutes} min kein Zuteilungswachstum: sie braucht etwa {predicted} MB, Zuteilung {grant} MB; der Host ist womöglich ausgelastet, erneut versuchen oder einen Flotten-Worker nutzen",
             "beyondHost": "Einheit {unit} braucht etwa {predicted} MB, dieser Host kann neben seinen Reserven höchstens {holdable} MB halten: sie wird für eine größere Maschine eingereiht (die größte hält {largest} MB) und wird hier nie kompiliert",
             "refused": "Keine Maschine der Flotte kann Einheit {unit} halten: sie braucht etwa {predicted} MB, der größte Host ({origin}) hält höchstens {largest} MB",
@@ -1304,7 +1306,11 @@
       ],
       "properties": {
         "lto": {
-          "enum": ["off", "thin", "other"]
+          "enum": [
+            "off",
+            "thin",
+            "other"
+          ]
         },
         "codegenUnits": {
           "type": "integer",
@@ -1463,7 +1469,11 @@
       ],
       "properties": {
         "lto": {
-          "enum": ["off", "thin", "other"]
+          "enum": [
+            "off",
+            "thin",
+            "other"
+          ]
         },
         "codegenUnits": {
           "type": "integer",
@@ -1587,6 +1597,12 @@
         "fleetOnly": {
           "description": "The pass is fleet-only: local compilation is refused, so a wrapper has no headroom to wait for.",
           "const": true
+        },
+        "predictedBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "The broker prediction for this exact unit, in bytes; an estimate, never measured peak evidence."
         }
       }
     },
@@ -1704,13 +1720,39 @@
     "RefusalV1": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["v", "op", "reason", "predictedBytes", "allowanceBytes"],
+      "required": [
+        "v",
+        "op",
+        "reason",
+        "predictedBytes",
+        "allowanceBytes"
+      ],
       "properties": {
-        "v": {"const": 1},
-        "op": {"const": "refused"},
-        "reason": {"enum": ["parent-memory", "physical-memory", "fleet-placement", "beyond-host", "no-host-fits"]},
-        "predictedBytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "allowanceBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+        "v": {
+          "const": 1
+        },
+        "op": {
+          "const": "refused"
+        },
+        "reason": {
+          "enum": [
+            "parent-memory",
+            "physical-memory",
+            "fleet-placement",
+            "beyond-host",
+            "no-host-fits"
+          ]
+        },
+        "predictedBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "allowanceBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
       }
     },
     "RssReportV1": {

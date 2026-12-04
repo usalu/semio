@@ -45,6 +45,10 @@ def dependency_activity(rows):
         {"prefix": sdk[key], "mode": "shared", "maximum": sdk["maximumEntries"]}
         for key in ("captureProgressPrefix", "verifyProgressPrefix")
     ]
+    with open(request["dependencyInstall"], encoding="utf-8") as source:
+        installation = json.load(source)["$defs"]
+    retirement = installation["SelectedRetirementProgress"]["const"]
+    retirement_limit = installation["InstalledPathProtocol"]["const"]["maximumWork"]
     seen = {}
     result = []
     binding_total = None
@@ -61,6 +65,17 @@ def dependency_activity(rows):
                     seen[binding["prefix"]] = value
                     binding_total = total
                     binding_canonical, binding_changed = canonical, changed
+                    matched = True
+            result.append(matched)
+            continue
+        if row["resource"].startswith(retirement["prefix"]):
+            suffix = row["resource"][len(retirement["prefix"]):]
+            match = re.fullmatch(retirement["pattern"], suffix)
+            if row.get("mode", "shared") == retirement["mode"] and match:
+                key = retirement["prefix"] + match.group(1)
+                count = int(match.group(2))
+                if seen.get(key, 0) < count <= retirement_limit:
+                    seen[key] = count
                     matched = True
             result.append(matched)
             continue

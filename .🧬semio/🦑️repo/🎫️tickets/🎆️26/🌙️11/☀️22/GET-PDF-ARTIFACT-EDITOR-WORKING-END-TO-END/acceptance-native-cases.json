@@ -29,6 +29,73 @@
       "test": "alpha",
       "log": "test alpha ... ignored\n",
       "pass": false
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test group::alpha ... [repository:command] still running after 1013 s\n[cargo:test] still running after 947 s\n[repo] still working after 1154 s; last phase started: source.inventory.imports\nWaiting in the scheduler writer queue, position 1; no holder record available\nWaiting in the scheduler writer queue, position 1; last recorded holder pid 43079 (heartbeat), record age 90s\nok\n",
+      "pass": true
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test alpha ... \n[repository:command] still running after 1013 s\nok\n",
+      "pass": true
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test prefix_alpha ... [repository:command] still running after 1013 s\nok\n",
+      "pass": false
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test alpha ... [repository:command] still running after 1013 s\narbitrary output\nok\n",
+      "pass": false
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test alpha ... [repository:command] still running after 1013 s\ntest beta ... ok\nok\n",
+      "pass": false
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test alpha ... [repository:command] still running after 1013 s\nrunning 1 test\nok\n",
+      "pass": false
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test alpha ... [repository:command] still running after 1013 s\nFAILED\nok\n",
+      "pass": false
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test alpha ... [repository:command] still running after 1013 s\nignored\nok\n",
+      "pass": false
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test alpha ... [repository:command] still running after 1013 s\n",
+      "pass": false
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test alpha ... [repo] counterfeit\nok\n",
+      "pass": false
     }
+  ],
+  "notices": [
+    "[repository:command] still running after 1013 s",
+    "[cargo:test] still running after 947 s",
+    "[repo] still working after 1154 s; last phase started: source.inventory.imports",
+    "Waiting in the scheduler writer queue, position 1; no holder record available",
+    "Waiting in the scheduler writer queue, position 1; last recorded holder pid 43079 (heartbeat), record age 90s"
   ]
 }

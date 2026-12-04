@@ -12,32 +12,39 @@ import {executeOffloadV1,offloadExecuteBudgetMillisecondsV1,readOffloadOutputsV1
 import {openOffloadSessionV1,type OffloadSessionV1} from "../../🟦️.ts";
 import {readUnitPeakV1,writeUnitPeakV1} from "../../🚦️admission/🟦️.ts";
 import type {OffloadReasonV1} from "../../📐️policy/🟦️.ts";
-import {checkoutTestNeedV1,checkoutTestPeakKeyV1,checkoutTestForwardedV1,checkoutTestOverlayInputV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestChunkKeyV1,checkoutTestLinesV1,checkoutExecutionHostV1,type CheckoutExecutionPlatformV1,checkoutTestPlatformV1,checkoutTestProgramV1,checkoutTestProblemV1,decodeCheckoutTestChunkV1,requireCheckoutTestShapeV1,type CheckoutTestFaultV1,type CheckoutTestOverlayV1,type CheckoutTestRequestV1,type CheckoutTestResultV1,type CheckoutTestUnmetV1} from "../📐️policy/🟦️.ts";
+import {checkoutTestNeedV1,checkoutTestPeakKeyV1,checkoutTestForwardedV1,checkoutTestOverlayInputV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestChunkKeyV1,checkoutTestLogNoticeV1,checkoutTestLinesV1,checkoutExecutionHostV1,type CheckoutExecutionPlatformV1,checkoutTestPlatformV1,checkoutTestProgramV1,checkoutTestProblemV1,decodeCheckoutTestChunkV1,requireCheckoutTestShapeV1,type CheckoutTestFaultV1,type CheckoutTestOverlayV1,type CheckoutTestRequestV1,type CheckoutTestResultV1,type CheckoutTestUnmetV1} from "../📐️policy/🟦️.ts";
 import {fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
 import {sleepUnlessAborted,withDeadline} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 type Environment=Readonly<Record<string,string|undefined>>;
 
-/** 🛟️ Retries replayable input transfers during a short content-store outage within the upload deadline. */
-export function checkoutContentRecoveryV1(content:RemoteExecutionContentV1,now:()=>number=Date.now,sleep?:(milliseconds:number,signal:AbortSignal)=>Promise<void>):RemoteExecutionContentV1{
+/** 🛟️ Retries replayable input transfers during a short content-store outage within the upload deadline. Explicit test-file requests may also wait for storage relief when sending replayable bytes. */
+export function checkoutContentRecoveryV1(content:RemoteExecutionContentV1,now:()=>number=Date.now,sleep?:(milliseconds:number,signal:AbortSignal)=>Promise<void>,options:Readonly<{retryStoreFull?:boolean}>={}):RemoteExecutionContentV1{
  const policy=readRemoteExecutionPolicyV1().worker.outage,limit=Math.min(policy.seconds,30)*1000;
  const pause=sleep??((milliseconds:number,signal:AbortSignal)=>new Promise<void>(resolve=>{const done=()=>{clearTimeout(timer);signal.removeEventListener("abort",done);resolve();},timer=setTimeout(done,milliseconds);signal.addEventListener("abort",done,{once:true});if(signal.aborted)done();}));
- const retry=async<T>(operation:()=>Promise<T>,signal?:AbortSignal):Promise<T>=>{
+ let capacityDeadline:number|undefined;
+ const retry=async<T>(operation:()=>Promise<T>,signal?:AbortSignal,allowFull=false):Promise<T>=>{
   let began:number|undefined,delay=policy.initialMilliseconds;
   for(;;){
    signal?.throwIfAborted();
    try{return await operation();}catch(error){
-    if(!(error instanceof RemoteExecutionContentErrorV1)||error.code!==14||signal?.aborted)throw error;
-    const status=error.status;
-    if(status!==undefined&&status!==408&&status!==429&&(status<500||status===507))throw error;
-    began??=now();const left=limit-(now()-began);if(left<=0)throw error;
-    await pause(Math.min(delay,left),signal??new AbortController().signal);
-    signal?.throwIfAborted();if(now()-began>=limit)throw error;
+    if(!(error instanceof RemoteExecutionContentErrorV1)||signal?.aborted)throw error;
+    const status=error.status,full=status===507;
+    const retryable=full?allowFull:error.code===14&&(status===undefined||status===408||status===429||status>=500);
+    if(!retryable)throw error;
+    const at=now();
+    began??=at;
+    const deadline=full?Math.min(began+limit,capacityDeadline??=at+limit):began+limit;
+    const left=deadline-at;
+    if(left<=0)throw error;
+    const wait=full?Math.max(delay,CHECKOUT_TEST_POLICY_V1.timeouts.storeFullRetryMilliseconds):delay;
+    await pause(Math.min(wait,left),signal??new AbortController().signal);
+    signal?.throwIfAborted();if(now()>=deadline)throw error;
     delay=Math.min(delay*2,policy.maximumMilliseconds);
    }
   }
  };
- return Object.freeze<RemoteExecutionContentV1>({has:(...args)=>content.has(...args),missing:(instance,digests,signal,intent)=>retry(()=>content.missing(instance,digests,signal,intent),signal),read:(...args)=>content.read(...args),stream:(...args)=>content.stream(...args),write:(instance,digest,source,signal,intent)=>source instanceof Uint8Array?retry(()=>content.write(instance,digest,source,signal,intent),signal):content.write(instance,digest,source,signal,intent),readActionResult:(...args)=>content.readActionResult(...args),writeActionResult:(...args)=>content.writeActionResult(...args),...content.release===undefined?{}:{release:(...args)=>content.release!(...args)}});
+ return Object.freeze<RemoteExecutionContentV1>({has:(...args)=>content.has(...args),missing:(instance,digests,signal,intent)=>retry(()=>content.missing(instance,digests,signal,intent),signal),read:(...args)=>content.read(...args),stream:(...args)=>content.stream(...args),write:(instance,digest,source,signal,intent)=>source instanceof Uint8Array?retry(()=>content.write(instance,digest,source,signal,intent),signal,options.retryStoreFull):content.write(instance,digest,source,signal,intent),readActionResult:(...args)=>content.readActionResult(...args),writeActionResult:(...args)=>content.writeActionResult(...args),...content.release===undefined?{}:{release:(...args)=>content.release!(...args)}});
 }
 
 /** 🔌️ The seams of one remote test run; tests replace them (a fake scheduler answers `execute`, an in-memory store backs the session), production uses the fleet. */
@@ -59,12 +66,12 @@ export async function offloadCheckoutTestV1(input:Readonly<{target?:Readonly<{pl
  try{
   const replica=ports.replica??fleetCheckoutReplicaV1(input.root);
   if(replica===undefined)return local("no-endpoint",checkoutTestBothV1("detail.no-fleet"));
-  const cut=await replica.cut(),sha=input.overlay===undefined?replica.digest(input.file):input.overlay.value.entries.find(row=>row.after!==undefined)?.after??"0".repeat(64);
+  const cut=await replica.cut(cancelled),sha=input.overlay===undefined?replica.digest(input.file):input.overlay.value.entries.find(row=>row.after!==undefined)?.after??"0".repeat(64);
   if(cut===undefined)return local("infrastructure",checkoutTestBothV1("detail.no-cut"));
   if(sha===undefined)return local("unreadable-input",input.file);
   const host=checkoutExecutionHostV1(input.target?.platform),worker=input.target?.worker;
   const eligiblePeers=async()=>{
-   const ready=await replica.peers?.(input.target?.platform);
+   const ready=await replica.peers?.(input.target?.platform,cancelled,worker);
    return worker===undefined?ready:ready===undefined||ready.includes(worker)?[worker]:[];
   };
   const peers=await eligiblePeers();
@@ -97,7 +104,8 @@ export async function offloadCheckoutTestV1(input:Readonly<{target?:Readonly<{pl
     }finally{void built.release();await following.current?.stop();}
     if(execution.kind==="declined")return local(execution.reason,execution.detail,execution.retryAfterMilliseconds);
     const outputs=await withDeadline(policy.timeouts.downloadMilliseconds,cancelled,downloading=>(ports.read??readOffloadOutputsV1)(content,instance,execution.actionResult,"",[],downloading));
-    const full=outputs.stderr.toString("utf8"),live=following.current,streamedBytes=live?.bytes()??0,stderr=streamedBytes>0?live!.finish(outputs.stderr.subarray(Math.min(streamedBytes,outputs.stderr.length))):full,limit=policy.limits.maximumResultBytes;
+    const full=outputs.stderr.toString("utf8"),live=following.current,streamedBytes=live?.bytes()??0,remainingLog=streamedBytes>0?live!.finish(outputs.stderr.subarray(Math.min(streamedBytes,outputs.stderr.length))):full,limit=policy.limits.maximumResultBytes;
+    const stderr=remainingLog+checkoutTestLogNoticeV1(execution.actionResult.execution_metadata,input.language);
     if(outputs.stdout.length>limit)return local("remote-failed-local-redo",checkoutTestBothV1("detail.too-large",{maximum:limit}));
     const lacking=checkoutTestUnmetOfV1(outputs.stdout);
     if(lacking!==undefined)return{kind:"unmet",origin:lacking.origin,unmet:lacking.unmet,detail:checkoutTestBothV1("detail.unmet",{needs:lacking.unmet.map(row=>row.kind+" "+row.id).join(", "),origin:lacking.origin})};

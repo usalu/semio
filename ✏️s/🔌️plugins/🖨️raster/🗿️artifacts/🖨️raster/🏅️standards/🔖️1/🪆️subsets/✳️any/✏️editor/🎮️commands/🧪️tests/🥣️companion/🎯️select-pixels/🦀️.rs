@@ -3,7 +3,7 @@ use semio_framework_value::RetainedCloneGrant;
 use semio_s_artifact_raster_raster_model::{RasterLayerNode,RasterTransform,RasterOwnedMap};
 use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 
-fn spans(rows:Vec<RasterSelectionSpan>)->crate::selection::RasterSelectionSpans{let mut caller=OriginalWorkFixture::new();let result=caller.receive_native(rows,wallet());caller.finish();result}
+fn spans(rows:Vec<RasterSelectionSpan>)->crate::selection::RasterSelectionSpans{let mut caller=OriginalWorkFixture::with_source(semio_framework_job::OperationId(991),semio_framework_job::Generation(17),OriginalWorkFixture::stock(),||Some(1),u64::MAX,1<<24);let grant=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:1<<17,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096};let result=caller.receive_native(semio_framework_value::ToValue::to_value(&rows),grant);caller.finish();result}
 fn retire<T:semio_framework_value::retirement::RetireOwned>(value:T){let mut fixture=OriginalWorkFixture::new();fixture.retire_owned(value,OriginalWorkFixture::stock());fixture.finish();}
 
 fn wallet()->RetainedCloneGrant{RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:128*1024*1024,maximum_release_bytes:128*1024*1024,maximum_depth:128}}

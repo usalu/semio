@@ -31,3 +31,4 @@ export function inferProjectInputs(json:Record<string,unknown>,root:string,works
 
 /** 🎯️ Compiles one portable predicate for an operation-owned input pattern. */
 export function createBuildInputPathMatcherV1(pattern: string): (path: string) => boolean;
+export function relieveBuildGraphOptionalQuotaV1(workspace:string):Promise<boolean>;

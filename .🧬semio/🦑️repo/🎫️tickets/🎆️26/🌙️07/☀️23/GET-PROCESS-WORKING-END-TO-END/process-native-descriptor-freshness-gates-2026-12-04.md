@@ -21,3 +21,9 @@ The native Viewer moved beyond scheduler admission and completed source admissio
 Process sealed `a782b83a18f3` with 178,307 files. Its held binary descriptor and JSON match the current checkout exactly. The binary SHA-256 is `fc5ed43ed129441379a411ce7ca334bbfb489fa0309310bec841549e2c25320e`. Demonstrator sealed `56759708feeb` with 178,306 files. Its held binary descriptor and JSON also match the checkout, with binary SHA-256 `657dd3639017c1a11ac13b32ddf79c89383398c688123787b4f9e9dc61943e39`. These checks read both actual held roots through their issued receipts. Neither exact native freshness law has settled on these roots.
 
 The repository audit found no supported command for transferring the V9 held lease to an arbitrary native descriptor test. The tests use normal managed strict capture.
+
+## Demonstrator runner recovery
+
+The strict Demonstrator attempt on 56759708feeb ended after the scheduler lost its runner. The terminal witness shows exit 1, zero named tests and a valid=false verdict. The prior owner was gone. A new exact Demonstrator descriptor_is_fresh run began under demonstrator-descriptor-current-d1204-retry. Its caller requires a consistent fresh managed snapshot, exactly one named pass and a single snapshot identity. The separate current Process recapture and Process3D workspace run remain live.
+
+The Demonstrator retry sealed managed snapshot 4eba2fdb81b9 with 178,424 files. Its frozen descriptor pack and JSON are byte-identical to their live authored counterparts. The pack hash is 657dd3639017c1a11ac13b32ddf79c89383398c688123787b4f9e9dc61943e39. The retry still owes the native assembled descriptor comparison.

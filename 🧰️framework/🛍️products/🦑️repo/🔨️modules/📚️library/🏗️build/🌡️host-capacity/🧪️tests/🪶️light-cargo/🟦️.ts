@@ -5,11 +5,15 @@ import {requirePinnedTestToolV1} from "../../../../../../../../🔨️modules/�
 import {buildCapacityAskV1,lightCargoResolutionV1,withBuildCapacityV1} from "../../🟦️.ts";
 
 const python=requirePinnedTestToolV1("python"),script=`
-import json,sys
+import argparse,json,sys
+parser=argparse.ArgumentParser(add_help=False)
+for option in ("--config", "--color", "-C", "-Z"):
+    parser.add_argument(option, action="append")
 lock={"update","generate-lockfile"}
 for args in json.load(sys.stdin):
     tail=args[args.index("--")+1:] if "--" in args else []
-    word=next((a for a in tail if not a.startswith("-")),"")
+    _, command=parser.parse_known_args(tail)
+    word=next((a for a in command if not a.startswith(("-", "+"))),"")
     print(json.dumps(args[0]=="cargo" and "--" in args and word in lock))
 `;
 const vectors=[
@@ -22,6 +26,9 @@ const vectors=[
  ["cargo","--store=shared","--","fetch","--locked"],
  ["cargo","update"],
  ["run","p:update","--","update"],
+ ["cargo","--store=shared","--","--config","net.offline=true","generate-lockfile"],
+ ["cargo","--","-C","/w","--color","never","update","--offline"],
+ ["cargo","--","--config","net.offline=true","test","-p","update"],
 ];
 
 test("a lockfile-only cargo invocation asks for no capacity, every other cargo or build invocation keeps its ask, and Python agrees",()=>{
@@ -29,7 +36,7 @@ test("a lockfile-only cargo invocation asks for no capacity, every other cargo o
  expect(run.status,run.stderr).toBe(0);
  const expected=run.stdout.trim().split("\n").map(line=>JSON.parse(line) as boolean);
  expect(vectors.map(args=>lightCargoResolutionV1(args))).toEqual(expected);
- expect(expected).toEqual([true,true,true,false,false,false,false,false,false]);
+ expect(expected).toEqual([true,true,true,false,false,false,false,false,false,true,true,false]);
  for(const [index,args] of vectors.entries())expect(buildCapacityAskV1(args,{})===undefined,String(index)).toBe(expected[index]);
  expect(buildCapacityAskV1(vectors[3]!,{})?.operation).toBe("cargo");
  expect(buildCapacityAskV1(vectors[6]!,{})?.operation).toBe("cargo");

@@ -1,4 +1,4 @@
-import {bootstrapRepoCommandV1} from "../../🚪️door/🚀️launch/🟦️.ts";
+import {bootstrapRepoCommandV1} from "../🚪️command/🟦️.ts";
 import type { NativeBuildCallerCapabilitiesV1 } from "../📋️contract/🟦️.ts";
 import callerSchema from"../../🧬️schema/📥️caller.json" with { type: "json" };
 import {buildOperationHasNeutralBootstrapV1} from "../../⚙️operations/🟦️.ts";

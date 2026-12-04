@@ -1,9 +1,14 @@
+import authority from "./checkout-authority.json" with {type:"json"};
 import {afterAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fleetCacheLocalPathV1} from "../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
 import {explainRemoteExecutionEndpointAbsenceV1,resolveRemoteExecutionEndpointV1,resolveRemoteExecutionSchedulerV1} from "../🟦️.ts";
+
+import Ajv from "ajv";
+import schema from "../../../🏃️execution/🧬️schema/🌐️remote-execution.json" with {type:"json"};
+import {runRemoteExecutionCommandV1} from "../../⌨️command/🟦️.ts";
 
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -44,4 +49,29 @@ test("every reason why no endpoint resolves is told in English and German",()=>{
  const silent=explainRemoteExecutionEndpointAbsenceV1({environment:{},root:checkout({origin:"g1-server",port:8980,protocolVersion:1})});
  expect(silent).toContain("no address of g1-server answers on port 8980");expect(silent).toContain("keine Adresse von g1-server");
  for(const text of [explainRemoteExecutionEndpointAbsenceV1({environment:{}}),explainRemoteExecutionEndpointAbsenceV1({environment:{},root:missing}),silent])both(text);
+});
+
+test("an explicitly selected checkout owns its fleet endpoint even when its facts are unavailable",()=>{
+ const execution={origin:"g1-server",port:8980,protocolVersion:1};
+ const other=checkout(execution,"http://other:8980");
+ for(const row of authority){
+  const root=checkout(execution,row.state==="empty"?null:"http://selected:8980");
+  const file=fleetCacheLocalPathV1(root);
+  if(row.state==="missing")rmSync(file);
+  if(row.state==="invalid")writeFileSync(file,"{");
+  if(row.state==="expired")writeFileSync(file,JSON.stringify({version:1,fetchedAtMs:1,checkedAtMs:1,selectedEndpoint:null,candidates:[],selectedExecution:"http://selected:8980",facts:facts(execution)}));
+  const environment={SEMIO_WORKSPACE_ROOT:other,SEMIO_REMOTE_EXECUTION_ENDPOINT:row.explicit??undefined};
+  expect(resolveRemoteExecutionEndpointV1({root,environment})?.endpoint??null,row.state).toBe(row.expected);
+ }
+});
+
+test("status leaves execution local when only the other checkout publishes a scheduler",async()=>{
+ const environment={SEMIO_WORKSPACE_ROOT:checkout({origin:"g1-server",port:8980,protocolVersion:1},"http://127.0.0.1:9")};
+ const root=checkout();
+ rmSync(fleetCacheLocalPathV1(root));
+ const result=await runRemoteExecutionCommandV1(["status"],{root,environment,signal:new AbortController().signal,
+  progress:async()=>{},write:()=>{},spawnWorker:()=>{throw Error("unexpected worker");}});
+ const validate=new Ajv({validateFormats:false}).compile({$ref:"#/definitions/Status",definitions:schema.definitions});
+ expect(validate(result.result)).toBe(true);
+ expect(result).toEqual({exitCode:0,result:{version:1,configured:false,contract:null,scheduler:null,grpc:null,server:null,token:null,resolution:null}});
 });

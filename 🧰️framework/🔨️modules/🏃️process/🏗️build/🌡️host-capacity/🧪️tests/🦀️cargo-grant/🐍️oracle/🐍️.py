@@ -6,6 +6,7 @@ flags capped at a grant, and the toolchain a rust-toolchain.toml pins (parsed by
 implementation of the format, not the regular expression of the TypeScript code). It shares no code with the
 TypeScript implementation.
 """
+import argparse
 import json
 import re
 import sys
@@ -18,7 +19,11 @@ def own(arguments):
 
 def lineage(arguments):
     head = own(arguments)
-    subcommand = next((a for a in head if not a.startswith("-") and not a.startswith("+")), "")
+    parser = argparse.ArgumentParser(add_help=False)
+    for option in ("--color", "--config", "-C", "-Z"):
+        parser.add_argument(option, action="append")
+    _, command = parser.parse_known_args(head)
+    subcommand = next((arg for arg in command if not arg.startswith(("-", "+"))), "")
     part = None
     for i, a in enumerate(head):
         if a in ("-p", "--package") and i + 1 < len(head):
@@ -100,8 +105,21 @@ def fitting(classes, megabytes):
     return max([1] + [count for count in range(1, 4096) if sum(peaks[:count]) + max(0, count - len(peaks)) * typical <= megabytes])
 
 
+def graph_jobs(policy, row):
+    classes = {(item["packageName"], item["name"], item["kind"]): item["megabytes"]
+               for item in policy["unitPeakClasses"]}
+    typical = policy["typicalUnitMegabytes"]
+    values = [classes.get((target["packageName"], target["name"].replace("-", "_"), target["kind"]), typical)
+              for target in row["targets"]]
+    if not values:
+        return fitting({"peaks": sorted(classes.values(), reverse=True), "typical": typical}, row["budget"])
+    from itertools import accumulate
+    return max(1, sum(cost <= row["budget"] for cost in accumulate(sorted(values, reverse=True))))
+
+
 cases = json.load(sys.stdin)
 print(json.dumps({
+    "graphs": [graph_jobs(cases["policy"], row) for row in cases.get("graphs", [])],
     "memory": [fitting(cases["classes"], c["megabytes"]) for c in cases.get("memory", [])],
     "lineage": [lineage(c["arguments"]) for c in cases.get("lineage", [])],
     "jobs": [jobs(c["arguments"], c["environment"], c["cores"]) for c in cases.get("jobs", [])],

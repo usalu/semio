@@ -1,5 +1,7 @@
+import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {snapshotTestRepoV1} from "../../🧪️tests/🚪️gate/🟦️.ts";
 import {expect,test} from "bun:test";
+import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -11,12 +13,19 @@ import {snapshotUsedOfOperationV1} from "../📋️used/🟦️.ts";
 import {typecheckCompileV1,typecheckSplitFileListV1} from "../../../🔬️typecheck/🟦️.ts";
 import {USED_RECORD_ENVIRONMENT_V1,depInfoFilesOfV1,depInfoSourcesV1,recordDepInfoUsedV1,recordUsedAbsoluteV1,usedRelativeV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
+import texts from "../../📖️texts/🔣️.json" with {type:"json"};
+import {snapshotTextV1} from "../../📖️texts/🟦️.ts";
 
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"semio-frozen-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(directory,file)),{recursive:true});writeFileSync(join(directory,file),text);};
 const read=(directory:string,file:string)=>readFileSync(join(directory,file),"utf8");
-const sha=(text:string)=>spawnSync("python3",["-I","-c","import hashlib,sys;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())"],{input:text,encoding:"utf8"}).stdout.trim();
-const oracle=()=>JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"}).stdout);
+const reference=(args:string[],input?:string)=>{
+ const result=spawnSync(requireTestToolV1("python"),["-I",...args],{input,encoding:"utf8"});
+ if(result.status!==0)throw Error(result.stderr||result.error?.message||"Snapshot reference failed");
+ return result.stdout;
+};
+const sha=(text:string)=>reference(["-c","import hashlib,sys;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())"],text).trim();
+const oracle=()=>JSON.parse(reference([join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")]));
 const map=(row:Record<string,string|null>)=>new Map(Object.entries(row));
 
 test("the decision and verdict tables equal an independent Python implementation and the declared expectations",()=>{
@@ -294,8 +303,10 @@ test("a new lane starts from a clone of the newest lane nobody holds and copies 
  expect(first.copied).toBeGreaterThan(5);
  let clones=0;
  const clone=async(source:string,target:string)=>{clones++;const {landCloneTreeV1}=await import("../../../🚉️land/🪟️overlay/🟦️.ts");await landCloneTreeV1(source,target);};
- const second=await snapshotCaptureV1({root,lane:"b"},{...ports,clone});
+ const reasons:unknown[][]=[];
+ const second=await snapshotCaptureV1({root,lane:"b"},{...ports,clone,cloning:(...args)=>{reasons.push(args);}});
  expect(clones).toBe(1);expect(second.copied).toBe(0);expect(second.digest).toBe(first.digest);
+ expect(reasons).toEqual([["b",first.files,"donor","a"]]);
  expect(readFileSync(join(second.snapshotRoot,"🧰️framework/a/x.ts"),"utf8")).toBe("export const x=1;\n");
  write(root,"🧰️framework/a/x.ts","export const x=EDITED;\n");
  const third=await snapshotCaptureV1({root,lane:"c"},{...ports,clone});
@@ -320,6 +331,20 @@ test("a command that keeps running in this process is judged when it exits, only
  clock+=61_000;await longRun.finish();longRun.exit();
  expect(keys).toEqual(["verdict.void"]);
  expect(snapshotLedgerSummaryV1(join(base,"voids.jsonl"))).toMatchObject({runs:1,void:1,byCommand:{"run-many":{runs:1,void:1}}});
+}));
+
+test("snapshot watch verdict values match both localized templates",scratch(async directory=>{
+ for(const row of fixture.watchNotices){
+  const place=join(directory,row.edit?"changed":"unchanged"),root=tree(place),base=join(place,"base"),receipt=await snapshotCaptureV1({root,lane:"main"},{base,heavyMembers:[],link:async()=>{},sleep:async()=>{}});let clock=1000,calls=0;
+  const watch=snapshotWatchV1({liveRoot:root,base,manifest:join(base,"main."+policy.storage.manifestFile),files:receipt.files,command:"run",digest:receipt.digest,heavyMembers:[],now:()=>clock,notice:(key,values)=>{
+   calls++;expect(key).toBe(row.key);expect(Object.keys(values).sort()).toEqual(row.fields);
+   for(const language of ["en","de"] as const){
+    const template=texts.messages[key][language],oracle=spawnSync("python3",["-I","-c","import json,string,sys; print(json.dumps(sorted({name for _,name,_,_ in string.Formatter().parse(sys.stdin.read()) if name})))"],{input:template,encoding:"utf8"});
+    expect(oracle.status).toBe(0);const fields=JSON.parse(oracle.stdout) as string[];expect(fields).toEqual(row.fields);expect(new Ajv().validate({type:"object",required:fields,properties:Object.fromEntries(fields.map(field=>[field,{}])),additionalProperties:false},values)).toBe(true);expect(snapshotTextV1(language,key,values)).toBeTruthy();
+   }
+  }},readSnapshotPolicyV1());
+  if(row.edit)write(root,"🧰️framework/a/y.ts","edited\n");clock+=61_000;await watch.finish();expect(calls).toBe(1);
+ }
 }));
 
 const depInfo="target/debug/deps/libx-1a2b.rlib: ✏️s/x/src/lib.rs ✏️s/x/src/with\\ space.rs \\\n  /abs/outside.rs\ntarget/debug/deps/x-1a2b.d: ✏️s/x/src/lib.rs\n\n✏️s/x/src/lib.rs:\n✏️s/x/src/with\\ space.rs:\n";

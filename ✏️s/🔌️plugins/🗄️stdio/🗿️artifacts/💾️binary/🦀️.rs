@@ -114,7 +114,7 @@ pub use semio_s_artifact_stdio_binary_snapshot::examples;
 pub mod editor {
     #[path = "."]
     pub mod binary {
-        pub use semio_s_artifact_stdio_binary_mutations::editor::binary::*;
+        pub use semio_s_artifact_stdio_binary_editor::editor::binary::*;
         
         pub use semio_s_artifact_stdio_binary_snapshot::editor::binary::edit_rules;
         pub use semio_s_artifact_stdio_binary_snapshot::editor::binary::presence;
@@ -123,9 +123,9 @@ pub mod editor {
         pub mod modes {
             #[path = "."]
             pub mod edit {
-                pub use semio_s_artifact_stdio_binary_mutations::editor::binary::modes::edit::*;
+                pub use semio_s_artifact_stdio_binary_editor::editor::binary::modes::edit::*;
                 
-                pub use semio_s_artifact_stdio_binary_mutations::editor::binary::modes::edit::windows;
+                pub use semio_s_artifact_stdio_binary_editor::editor::binary::modes::edit::windows;
             }
         }
     }

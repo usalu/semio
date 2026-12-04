@@ -33,6 +33,9 @@ export { OwnedCommandFailure, isOwnedCommandFailureV1, ownedCommandExitCodeV1, r
 /** 🌓️ Names the closed stdout and stderr roles declared by the owned output stream schema. */
 export type OwnedCommandStreamV1="stdout"|"stderr";
 
+/** ⏸️ Carries authenticated intervals for the exact owned process. */
+export type OwnedCommandPauseV1=Readonly<{suspendedAtMs:number;resumedAtMs?:number;history?:readonly Readonly<{suspendedAtMs:number;resumedAtMs:number}>[]}>;
+
 /** 🎛️ Receives actual output, cancellation and awaited publication ports. `deadline` is the live control whose possibly renewable (progress-aware) deadline supervises the command: it is read again whenever it is believed due, so output, child CPU time and declared waits that renew it keep the command alive, where a remaining time passed as `timeoutMs` would be a fixed wall clock. */
 export interface OwnedCommandOptions {
   readonly stdout?: "inherit" | "ignore" | "stderr";
@@ -40,6 +43,8 @@ export interface OwnedCommandOptions {
   readonly progressIntervalMs?: number;
   readonly control?: ResourceLeaseControl;
   readonly deadline?: ResourceLeaseControl;
+  readonly pauseObservation?: Readonly<{start(pid:number): (at:number)=>OwnedCommandPauseV1|undefined}>;
+  readonly onSpawn?: (pid:number)=>void;
   readonly input?: string | Uint8Array;
   readonly auxiliaryInput?: OwnedCommandAuxiliaryInputV1;
   readonly diagnosticDescriptor?: 2;
@@ -55,12 +60,12 @@ export interface OwnedCommandOptions {
 /** 🧺️ Runs one tool without blocking the event loop and without forwarding its output: several tools run at once (jco, wasm-opt, a descriptor emitter, a
  * module probe), so their output is kept as a 64 KiB tail and surfaced only in the failure. Cancellation terminates the tool's process tree, forcefully after 2 s.
  * Resolves with the output tail. */
-export async function captureOwnedCommandV1(command: string, args: readonly string[], cwd: string, options: Readonly<{ input?: OwnedCommandInputV1|OwnedCommandInputFramesV1; env?: Readonly<Record<string, string | undefined>>; signal?: AbortSignal; control?: ResourceLeaseControl; output?: OwnedCommandOptions["output"] }> = {}): Promise<string> {
+export async function captureOwnedCommandV1(command: string, args: readonly string[], cwd: string, options: Readonly<{ input?: OwnedCommandInputV1|OwnedCommandInputFramesV1; env?: Readonly<Record<string, string | undefined>>; signal?: AbortSignal; control?: ResourceLeaseControl; output?: OwnedCommandOptions["output"]; onSpawn?: (pid:number,kill:()=>void)=>(()=>void)|void; onOutcome?: (outcome:Readonly<{status:number|null;signal:string|null}>)=>void }> = {}): Promise<string> {
  const prepared=prepareTestCommandV1(command,args,options.env??process.env,tmpdir()),started=performance.now(),granted=Object.keys(prepared.environment).length?{...options,env:{...(options.env??process.env),...prepared.environment}}:options;
  let captured:Awaited<ReturnType<typeof captureOwnedCommandBodyV1>>;
  try{captured=await captureOwnedCommandBodyV1(command,prepared.args,cwd,granted,false);}
  catch(error){try{prepared.finish({code:1,signal:null,reason:String(error instanceof Error?error.message:error).slice(0,2000),durationMs:performance.now()-started});}catch{}throw error;}
- const {result,tail}=captured;
+ const {result,tail}=captured;options.onOutcome?.(result);
  try{prepared.finish({code:result.status,signal:result.signal,durationMs:performance.now()-started});}catch(error){process.stderr.write(testProtocolMessageV1("reportFailed",{reason:String(error)})+"\n");}
  if(result.status===0&&result.signal===null)return tail;
  const origin=result.signal===null?"":options.signal?.aborted===true?" [ended by this process: its signal was aborted ("+String((options.signal.reason as Error)?.message??options.signal.reason).slice(0,160)+")]":options.control?.signal.aborted===true?" [ended by this process: its lease control was aborted ("+String((options.control.signal.reason as Error)?.message??options.control.signal.reason).slice(0,160)+")]":" [sent from outside this process: neither its signal nor its lease control was aborted; see the stop request notes of "+"repo service host stop"+" and the owner of the process "+process.pid+" (parent "+process.ppid+")]";
@@ -88,6 +93,17 @@ export function startOwnedCommandTimeoutV1(milliseconds:number,expire:()=>void):
   return()=>{active=false;if(timer!==undefined)clearTimeout(timer);};
 }
 
+/** ⏳️ Counts only intervals proved before the fixed execution budget was exhausted. */
+export function ownedCommandElapsedV1(start:number,at:number,budget:number,pause?:OwnedCommandPauseV1):number {
+ let credit=0,end=-Infinity;
+ for(const row of pause?[...(pause.history??[]),pause]:[]){
+  const from=row.suspendedAtMs,to=row.resumedAtMs??at;
+  if(!Number.isFinite(from)||!Number.isFinite(to)||from<end||to<from||from>at||from-start-credit>=budget)break;
+  credit+=Math.max(0,Math.min(to,at)-Math.max(start,from));end=to;
+ }
+ return Math.max(0,at-start-credit);
+}
+
 /** 🧭️ The typed refusal of a caller deadline that ended: a progress deadline names its idle or maximum reason in every selected language, a cancelled control is a cancellation, anything else is an exhausted deadline. */
 function deadlineRefusalV1(label: string, control: ResourceLeaseControl, reason: unknown): RepoErrorV1 {
   return reason instanceof ProgressDeadlineExpiredV1 ? refuseProcessV1("timeout", "execution.progress-expired", { label, notice: reason.message })
@@ -107,6 +123,7 @@ function stopRefusalV1(label: string, stop: "cancelled" | "SIGTERM" | "timeout" 
  * forwarded, never inherited: an inherited pipe shares this Bun process's `O_NONBLOCK`, and a burst from the command then fails with
  * `EAGAIN` once a slow reader lets the pipe fill ([[cargoStreamingStatus]], ticket 26/09/23 W4). */
 export async function runOwnedCommand(command: string, args: string[], cwd: string, label: string, timeoutMs: number, options: OwnedCommandOptions = {}): Promise<void> {
+  if(options.pauseObservation!==undefined&&!options.deadline)throw Error("Pause observation requires an independent lease deadline");
   if (options.stdout !== undefined && !stdoutDestination.enum.includes(options.stdout)) throw new Error(`${label} has an invalid stdout destination`);
   if(options.output!==undefined&&validateJsonSchemaSubset(outputSchema,options.output).length)throw new Error(`${label} has invalid output limits`);
   if(options.output?.stream&&(options.outputStyle==="static"||options.onLine!==undefined))throw Error(`${label} streaming output cannot buffer or observe unbounded lines`);
@@ -205,7 +222,13 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     });
   };
   const stopProgress = startNativeProgress(label, options.progressIntervalMs ?? 10_000, publish);
-  const stopFixed = startOwnedCommandTimeoutV1(timeoutMs,() => terminate(`timeout ${timeoutMs}ms`, stopRefusalV1(label, "timeout", timeoutMs))),
+  const pauseStarted=Date.now(),pauseClock=performance.now();let observePause:((at:number)=>OwnedCommandPauseV1|undefined)|undefined;
+  try{if(child.pid!==undefined){options.onSpawn?.(child.pid);observePause=options.pauseObservation?.start(child.pid);}}catch{}
+  const stopFixed = observePause&&timeoutMs>0 ? (()=>{
+    let active=true,timer:ReturnType<typeof setTimeout>|undefined;
+    const check=()=>{if(!active)return;const at=pauseStarted+Math.max(0,performance.now()-pauseClock);let pause:OwnedCommandPauseV1|undefined;try{pause=observePause(at);}catch{}const remaining=timeoutMs-ownedCommandElapsedV1(pauseStarted,at,timeoutMs,pause);if(remaining<=0){active=false;terminate(`timeout ${timeoutMs}ms`,stopRefusalV1(label,"timeout",timeoutMs));}else timer=setTimeout(check,Math.min(1000,Math.ceil(remaining)));};
+    timer=setTimeout(check,Math.min(timeoutMs,processBudgetSchema.$defs.TimerMaximumMilliseconds.const));return()=>{active=false;if(timer!==undefined)clearTimeout(timer);};
+  })() : startOwnedCommandTimeoutV1(timeoutMs,() => terminate(`timeout ${timeoutMs}ms`, stopRefusalV1(label, "timeout", timeoutMs))),
     stopLive = options.deadline === undefined ? undefined : watchResourceLeaseControlDeadlineV1(options.deadline, reason => terminate("deadline", deadlineRefusalV1(label, options.deadline!, reason))),
     stopTimeout = (): void => { stopFixed(); stopLive?.(); };
   let auxiliaryFailed=false,auxiliaryFailure:unknown;
@@ -231,6 +254,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     if(auxiliary)requireIssuedResourceControlV1(options.control!);
     if (stopped&&stopped!=="output delivery refused") throw stopRefusal ?? new Error(`${label} stopped: ${stopped}`);
     if(stopped==="output delivery refused"&&(settlement.signal!==null||settlement.kind==="lost"))throw deliveryFailure;
+    if(options.deadline!==undefined)try{checkResourceLeaseControl(options.deadline);}catch(reason){throw deadlineRefusalV1(label,options.deadline,reason);}
     const status = requireOwnedChildTerminalV1(settlement, label, child.pid);
     const death=deathCauseV1(status.signal,status.code);if(death!==undefined&&!stopped)try{const report=child.pid===undefined?undefined:await findCrashReportV1(child.pid);const sender=stopRequestSenderV1(),warden=child.pid===undefined?undefined:wardenKillSenderV1(child.pid);process.stderr.write(ownedDeathNoteV1({label,pid:child.pid,signal:death,status:status.code,stderrTail,...warden===undefined?{}:{warden},...report===undefined?{}:{report},...sender===undefined?{}:{sender}})+"\n");}catch{}
     if (status.signal !== null || status.code !== 0) throw new OwnedCommandFailure(label, { version: 1, status: status.code, signal: status.signal });

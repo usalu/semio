@@ -1,0 +1,83 @@
+[
+  {
+    "id": "current",
+    "outcome": "answer",
+    "current": true,
+    "closure": false,
+    "selection": false,
+    "pin": false,
+    "seed": false
+  },
+  {
+    "id": "stale",
+    "outcome": "answer",
+    "current": true,
+    "closure": false,
+    "selection": false,
+    "pin": false,
+    "seed": false
+  },
+  {
+    "id": "unavailable",
+    "outcome": "fallback",
+    "current": true,
+    "closure": false,
+    "selection": false,
+    "pin": false,
+    "seed": false
+  },
+  {
+    "id": "cancelled",
+    "outcome": "cancel",
+    "current": true,
+    "closure": false,
+    "selection": false,
+    "pin": false,
+    "seed": false
+  },
+  {
+    "id": "fresh",
+    "outcome": "guarded",
+    "current": false,
+    "closure": false,
+    "selection": false,
+    "pin": false,
+    "seed": false
+  },
+  {
+    "id": "closure",
+    "outcome": "guarded",
+    "current": true,
+    "closure": true,
+    "selection": false,
+    "pin": false,
+    "seed": false
+  },
+  {
+    "id": "selected",
+    "outcome": "guarded",
+    "current": true,
+    "closure": false,
+    "selection": true,
+    "pin": false,
+    "seed": false
+  },
+  {
+    "id": "pinned",
+    "outcome": "guarded",
+    "current": true,
+    "closure": false,
+    "selection": false,
+    "pin": true,
+    "seed": false
+  },
+  {
+    "id": "seed",
+    "outcome": "guarded",
+    "current": true,
+    "closure": false,
+    "selection": false,
+    "pin": false,
+    "seed": true
+  }
+]

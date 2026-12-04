@@ -1,0 +1,7 @@
+# Fleet NodeGraph Offload Audit
+
+During wpF63d4 the graph prerequisite remained at its local broker. Fleet worker status reported 14 ready, 0 working and 0 idle; individual ready records included machines still at tools or workspace stages, divergent/lagging replica views and guarded hosts. This is a readiness heartbeat, not evidence that a compatible execution slot is available. The separate `repo fleet status --section fleet` returned a section-unavailable URL/port error; `--section offload` reported zero fleet executions and 51,713 infrastructure declines in its aggregate counters.
+
+Unit-cache offload policy treats `SEMIO_OFFLOAD=never` as local only. The wrapper decides offload before entering local compiler admission, and the waiting process inherits its environment at launch, so changing a later shell or fleet readiness cannot move the already-waiting unit. No supported live migration or duplicate-free concurrent dispatch was found.
+
+The policy permits primary linked `wasm32-unknown-unknown` cdylib finals under `SEMIO_OFFLOAD=finals`; a future retry on the same correctly captured inputs can request that mode after the current run terminates. Placement still requires a reachable execution service, an eligible compatible worker advertising the exact compiler/target properties, sufficient placement capacity, and portable authenticated inputs and outputs. A worker heartbeat alone proves none of these. No dispatch or process changes were made.

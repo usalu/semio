@@ -1,0 +1,3 @@
+# SQLite Codec Registry Recheck
+
+The recorded Hub SQLite adapter build reported E0599 for ControlledRetirement::empty, original_slot, and original_slot_mut in the original pair receiver. The live controlled retirement implementation now defines all three methods together. Its mutable slot accessor checks that the original can be surrendered and that no close invocation, child reply, or child work is retained. The existing pair slot test covers denied close, paid close, refusal of replacement during close, and terminal retirement. The recorded build predates the live interface; rerun the staged build with the current source. No source was changed in this recheck.

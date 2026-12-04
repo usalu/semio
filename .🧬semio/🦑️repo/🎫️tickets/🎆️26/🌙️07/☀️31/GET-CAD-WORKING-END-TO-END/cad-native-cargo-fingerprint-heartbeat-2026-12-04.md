@@ -1,0 +1,11 @@
+# CAD native Cargo fingerprint and scheduler heartbeat
+
+The normal native Repo test-file route used to synchronously scan and hash Cargo sources on its caller event loop. It did the same scan again after getting the scheduler ticket and before acquiring the execution capacity grant. In that interval, any timer on the same event loop, including the runner heartbeat, had to wait for the scan.
+
+Repo now runs both native test-file measurements in a single-purpose worker thread, one measurement at a time. The existing Cargo fingerprint algorithm is shared unchanged between the normal worker and synchronous clients. The scheduler still uses the first measurement as its work identity and refuses to start the test if the second changes or is unresolved. Cancellation can stop the worker and the parent waits for thread exit before releasing the held source. Capacity and scheduler cancellation continue to use their existing admission scopes.
+
+The integration regression failed first because the old route did not await an asynchronous fingerprint. On the final source, five focused tests passed with 162 assertions. The tests cover the existing independent Python fingerprint vectors, the real worker's digest and source drift, worker cancellation, actual scheduler and capacity ordering, and the not-run result for a cancelled capacity wait. The new worker is exercised through Repo's registered Bun tool. No current-source full native acceptance is inferred from these tests.
+
+The missed heartbeats of the paid and History runners coincide with the old preparation path. A sample of the live import-media runner showed synchronous disk calls and a first heartbeat after 53.791 seconds. The native sample leaves attribution of the older failures unproven. The current import-media runner continues past capacity and into Cargo on its earlier pinned source. The next import-progress, engagement, paid, pane and History owners remain queued through their ordinary routes. Sealed adoption and their actual results remain outstanding.
+
+Dev CAD's original owner and HTTP probe are still live. The latest port 6020 check refused the connection. The managed g1-m08 browser request and authenticated release Hub owner also remain live and await terminal evidence. No active native, browser, or Dev process was restarted for the worker change.

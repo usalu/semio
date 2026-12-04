@@ -182,7 +182,7 @@
  },
  {
   "name": "X18 The GLB renders as display-only geometry without a solid volume",
-  "js": "(async()=>{const h=window.__h;await h.actions();const status=await h.until(()=>[...document.querySelectorAll('span,div')].find(e=>e.childElementCount===0&&/0\\/0 Steps.*Display-only mesh/i.test(e.textContent||'')),90000,'display-only GLB');const world=document.querySelector('.semio-world-3d-host');const instances=JSON.parse(world?.dataset.instancesJson||'[]');h.ok(instances.some(x=>x.label==='Imported GLB'),'GLB scene '+h.json(instances));h.ok(!/Preview failed/i.test(status.textContent),'GLB preview failed');return h.json({status:status.textContent,instances})})()",
+  "js": "(async()=>{const h=window.__h;await h.actions();const status=await h.until(()=>[...document.querySelectorAll('span,div')].find(e=>e.childElementCount===0&&/0\\/0 Steps.*Display-only mesh/i.test(e.textContent||'')),90000,'display-only GLB');const world=document.querySelector('.semio-world-3d-host');const instances=JSON.parse(world?.dataset.instancesJson||'[]');const d=await window.__doc();h.ok(instances.length===1&&instances[0].meshId==='processed'&&d.rows.includes('Imported GLB'),'GLB scene '+h.json({instances,rows:d.rows}));h.ok(!/Preview failed/i.test(status.textContent),'GLB preview failed');return h.json({status:status.textContent,instances})})()",
   "settleMs": 300,
   "timeoutMs": 110000,
   "capture": true,

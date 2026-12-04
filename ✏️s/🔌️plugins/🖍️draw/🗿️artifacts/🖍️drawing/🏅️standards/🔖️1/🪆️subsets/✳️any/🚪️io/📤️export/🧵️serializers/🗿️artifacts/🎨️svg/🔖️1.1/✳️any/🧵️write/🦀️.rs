@@ -1,5 +1,5 @@
 //! 🧵️ Resolved scene custody emits scalar SVG fragments and segmented byte owners.
-use semio_s_artifact_draw_drawing_scene::preparation::{advance_original_scene, DocumentScenePlan, DocumentSceneContent, DocumentSceneError};
+use semio_s_artifact_draw_drawing_scene::preparation::{advance_original_scene, SceneUnit, DocumentScenePlan, DocumentSceneContent, DocumentSceneError};
 use semio_s_artifact_draw_drawing_model::{FillStyle, PathSegment};
 use semio_framework_pixels::{editing::PixelEditError, png_encoding::PngEncodeJob, retirement::RasterLease};
 use semio_framework_job::{OriginalWorkFailure, StepContext};
@@ -217,12 +217,12 @@ impl SvgWriteJob{
         if matches!(demand, Ok(false)) { return Ok(idle); }
         let before = cx.fuel_remaining();
         advance_original_scene(cx, idle, |work, effect| {
-            if let Err(error) = demand { return (Err(DocumentSceneError::Refused(error)), 0); }
-            if let Err(error) = status { return (Err(DocumentSceneError::literal(error)), 0); }
+            if let Err(error) = demand { return SceneUnit { result: Err(DocumentSceneError::Refused(error)), cpu: 0, semantic: 0, stop: true }; }
+            if let Err(error) = status { return SceneUnit { result: Err(DocumentSceneError::literal(error)), cpu: 0, semantic: 0, stop: true }; }
             let result = self.advance_step(&mut Storage::Original(work, effect)).map_err(DocumentSceneError::literal);
             work.note_source(true);
-            (result.map(|()| self.progress()), 1)
-        })?;
+            SceneUnit { result: result.map(|()| self.progress()), cpu: 1, semantic: 0, stop: true }
+        }).result?;
         if before == cx.fuel_remaining() { break; }
     }
     Ok(self.progress())

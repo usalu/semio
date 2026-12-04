@@ -8,7 +8,7 @@ import {createRequire} from "node:module";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {buildSourceClosureLoaderV1} from "../../../../📥️source/🔏️closure/🟦️.ts";
+import {buildSourceClosureLoaderV1} from "../../../../📥️source/🔏️closure/🍞️bun/📜️file/🟦️.ts";
 import {closureLiteralSitesV1} from "../../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts";
 import {inspectTypescriptCompilerV1,typescriptCompilerV1} from "../../🟨️.mjs";
 

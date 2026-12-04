@@ -245,12 +245,16 @@ test("a successor on the same directory and port takes over while the first drai
 });
 
 test("more requests than the file budget allows are answered 503 with a retry hint instead of being opened, and the ones in flight finish",async()=>{
- const server=await serve({tokens:{write:"w"},validation:"off",maximumConcurrentRequests:2}),held:(()=>void)[]=[],slow=(name:string)=>{const body=new ReadableStream<Uint8Array>({start(controller){controller.enqueue(new TextEncoder().encode("a"));held.push(()=>{controller.enqueue(new TextEncoder().encode("b"));controller.close();});}});return fetch(`${server.url}/main/cas/${sha("ab")}`,{method:"PUT",headers:{authorization:"Bearer w","content-length":"2","x-name":name},body,duplex:"half"} as RequestInit);};
+ const full=Promise.withResolvers<void>();let peak=0;
+ const server=await serve({onActivity:active=>{peak=Math.max(peak,active);if(active===2)full.resolve();},tokens:{read:"r",write:"w"},validation:"off",maximumConcurrentRequests:2}),held:(()=>void)[]=[],slow=(name:string)=>{const body=new ReadableStream<Uint8Array>({start(controller){controller.enqueue(new TextEncoder().encode("a"));held.push(()=>{controller.enqueue(new TextEncoder().encode("b"));controller.close();});}});return fetch(`${server.url}/main/cas/${sha("ab")}`,{method:"PUT",headers:{authorization:"Bearer w","content-length":"2","x-name":name},body,duplex:"half"} as RequestInit);};
  try{
-  const one=slow("one"),two=slow("two");await new Promise(done=>setTimeout(done,150));
+  const one=slow("one"),two=slow("two");await full.promise;
   const refused=await fetch(`${server.url}/healthz`);expect(refused.status).toBe(503);expect(refused.headers.get("retry-after")).toBe("1");
-  for(const release of held)release();
+  const denied=await fetch(`${server.url}/status`,{headers:{authorization:"Bearer wrong"}});expect(denied.status).toBe(401);
+  const observed=await fetch(`${server.url}/status`,{headers:{authorization:"Bearer r"}});expect(observed.status).toBe(200);
+  expect(await observed.json()).toMatchObject({version:1});expect(peak).toBe(3);
+  for(const release of held.splice(0))release();
   const answers=await Promise.all([one,two]);expect(answers.every(response=>response.status<300||response.status===409||response.status===200)).toBe(true);
   expect((await fetch(`${server.url}/healthz`)).status).toBe(200);
- }finally{await server.stop();}
+ }finally{for(const release of held.splice(0))release();await server.stop();}
 });

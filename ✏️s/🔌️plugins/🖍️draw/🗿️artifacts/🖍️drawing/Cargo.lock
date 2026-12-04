@@ -254,6 +254,48 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
+name = "i_float"
+version = "1.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "813145bb0ad5b60f55cbbf3c74cdceda1c0a9d253b35c4cc36ae0df7887cb78f"
+dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "i_key_sort"
+version = "0.10.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d73d122b937fca067feb0ad74f62388920272b27c356d4df2d0cfdd59e044cf0"
+
+[[package]]
+name = "i_overlay"
+version = "4.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8dd314b4668e2b3a12508f2e125558c82a6c0a8636fa5107a900f79ce414e450"
+dependencies = [
+ "i_float",
+ "i_key_sort",
+ "i_shape",
+ "i_tree",
+]
+
+[[package]]
+name = "i_shape"
+version = "1.18.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bfa9eac533d7509a8ab87672b60ac610c17240f9ea4851d26227689fdfe349c8"
+dependencies = [
+ "i_float",
+]
+
+[[package]]
+name = "i_tree"
+version = "0.18.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4804bdc1dc124eb7e1aa9e144ecc04096bcf787a10a15fa44af682b51f0f6cce"
+
+[[package]]
 name = "id-arena"
 version = "2.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1985,6 +2027,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-pack-json-canonical",
  "semio-framework-pack-json-float",
+ "semio-framework-pack-json-member-index",
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-owned",
@@ -2006,6 +2049,15 @@ dependencies = [
 [[package]]
 name = "semio-framework-pack-json-float"
 version = "0.1.0"
+
+[[package]]
+name = "semio-framework-pack-json-member-index"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+]
 
 [[package]]
 name = "semio-framework-pack-json-native-input"
@@ -9262,6 +9314,7 @@ dependencies = [
 name = "semio-s-artifact-draw-drawing-scene-paint"
 version = "0.1.0"
 dependencies = [
+ "i_overlay",
  "semio-framework-2d",
  "semio-framework-job",
  "semio-framework-test-fixtures",
@@ -9544,9 +9597,33 @@ dependencies = [
  "semio-os-command",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-stdio-binary-editor",
  "semio-s-artifact-stdio-binary-io-registry",
  "semio-s-artifact-stdio-binary-mutations",
  "semio-s-artifact-stdio-binary-schema",
+ "semio-s-artifact-stdio-binary-snapshot",
+ "semio-s-artifact-stdio-contract",
+ "semio-ui-locale",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-binary-editor"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-compute",
+ "semio-framework-artifact-reference",
+ "semio-framework-diagnostic",
+ "semio-framework-dispatch-macros",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-job",
+ "semio-framework-schema-registry",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-stdio-binary-mutations",
  "semio-s-artifact-stdio-binary-snapshot",
  "semio-s-artifact-stdio-contract",
  "semio-ui-locale",
@@ -9577,6 +9654,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-stdio-binary-editor",
  "semio-s-artifact-stdio-binary-mutations",
  "semio-s-artifact-stdio-binary-schema",
  "semio-s-artifact-stdio-binary-snapshot",
@@ -9590,8 +9668,6 @@ name = "semio-s-artifact-stdio-binary-mutations"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
- "semio-framework-2d-compute",
- "semio-framework-action-bus",
  "semio-framework-artifact-reference",
  "semio-framework-async",
  "semio-framework-diagnostic",

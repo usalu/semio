@@ -20,7 +20,13 @@ pub enum StoreCellSourceStatus{ Progress, NeedWork(usize), Accepted, Stale, Unsu
 pub struct StoreCellSourceTurn{status:StoreCellSourceStatus,progress:RetainedCloneProgress}
 fn fixed_mark(d:RetirementDemand)->RetainedCloneProgress { RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()} }
 fn pay(e:&mut RetainedAllocationEffect<'_>,work:u64)->Result<(),ValueError>{if e.performed(work)? {Ok(())}else{Err(ValueError("work"))}}
+struct ReplacementCellRevision;
+struct ReplacementCellSources<'a,'b,'c>{worksheet:Ref<'a,XmlNode>,before:Ref<'b,XmlNode>,after:Ref<'c,XmlNode>,path:[usize;3]}
 impl StoreCellSource {
+    fn shared_revision_sources_quote()->Result<(RetirementDemand,u64),ValueError>{Ok((Self::receive_demand(),1))}
+    fn project_shared_revision_sources<'a>(&self,_:Ref<'a,XlsxSnapshot>,_:Ref<'_,XlsxCellAddress>,_:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<(ReplacementCellSources<'a,'a,'a>,RetainedCloneProgress)>>{RetainedWorkOutcome{result:Err(ValueError("unexpected shared")),work:0}}
+    fn shared_promotion_quote()->Result<(RetirementDemand,u64),ValueError>{Ok((Self::receive_demand(),1))}
+    fn promote_shared(&mut self,_:Ref<'_,XlsxSnapshot>,_:Ref<'_,XlsxCellAddress>,_:&ReplacementCellRevision,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>>{let start=e.performed_work();let result=pay(e,1).map(|()|Some(fixed_mark(Self::receive_demand())));RetainedWorkOutcome{result,work:e.performed_work()-start}}
     fn receive_demand()->RetirementDemand{RetirementDemand{copy_bytes:8,depth:1,..Default::default()}}
     fn advance_demand(_:usize)->Result<RetirementDemand,ValueError>{Ok(Self::receive_demand())}
     fn receive(_:Ref<'_,XlsxSnapshot>,address:Ref<'_,XlsxCellAddress>,slot:&mut Option<Self>,e:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
@@ -207,6 +213,7 @@ fn selection_with_value(root:XmlNode,node:XmlNode,expected:Option<XlsxCellValue>
                     assert!(stage.terminal_is_empty());
                     reached=true;break;
                 }
+                ReplacementSelectionStep::Shared(_)=>panic!("unexpected shared candidate"),
                 ReplacementSelectionStep::Refused(mark,_)=>{assert!(mark.copied_bytes<=quote.copy_bytes&&expected.is_none()); reached=true;break;}
             }
         }

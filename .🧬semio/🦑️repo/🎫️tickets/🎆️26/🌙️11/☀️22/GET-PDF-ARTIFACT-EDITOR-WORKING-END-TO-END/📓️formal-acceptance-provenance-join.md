@@ -1,0 +1,20 @@
+# Formal Acceptance Provenance Join
+
+From the repository root, after a completed authorized connected owner and while a coordinator-owned official serve process remains live, use the actual observed paths and origin:
+
+```sh
+PDF_OFFICIAL_URL="$ORIGIN" \
+PDF_OFFICIAL_INSTANCE="$INSTANCE" \
+PDF_ACCEPTANCE_STAGED_PROOF="$T/🗑️generated/transpile-export-command-gBLwbW/verified-components.json" \
+PDF_ACCEPTANCE_CONNECTED_REPORT="$CONNECTED_REPORT" \
+PDF_ACCEPTANCE_JOBS=1 \
+repo tools exec --light bun -- "$T/acceptance.ts"
+```
+
+`T` is the absolute ticket root; `ORIGIN` and `INSTANCE` are printed by the actual official managed serve, and the origin must be explicit `http://127.0.0.1:<port>/`. Use its managed short data root, not an oversized ticket-local natural-file path. Do not combine the staged proof with `PDF_ACCEPTANCE_WASM_DIR` or `PDF_ACCEPTANCE_DESCRIPTOR_DIR`, and do not inherit `PDF_ISOLATED_EDITOR`. No stage arguments runs both gates and e2e; explicit `gates e2e` is equivalent. The fresh output path is printed as `Acceptance report: …/🗑️generated/a-*/report.json`. Require terminal process exit 0 and report `pass: true`, complete stages, current inventory, all check exits, verdicts and coverage.
+
+The full connected owner prints `Connected PDF report: …/🗑️generated/hub-local-*/evidence/connected-pdf-peers.json`; use that exact completed report, with `live-chrome-export.pdf` and `live-agent-export.pdf` adjacent. Preserve its owner log, source-cut identity, release MCP and Hub publisher/closure receipts and trusted catalog generation. The owner verifies the activation PDF roster against staged proof, builds and binds MCP output to its completed retained-source compiler receipt, materializes and validates the trusted catalog, then runs the journey inside the retained Hub and MCP lifetimes. Starting the owner or producing partial files is not success.
+
+The acceptance e2e stage fingerprints all staged `.wasm`, `.js`, descriptor JSON and descriptor Pack files, checks equality to the staged receipt and official instance before browser tests, checks product stability after them, and requires English and German browser-received editor-core proofs. Its connected join requires exact report product equality, the two real peer and agent histories, stable product, catalog and cleanup, then SHA-256 matches and independent PDF reader oracles on both adjacent exports. This binds the connected browser product to the official staged product.
+
+The gates separately run prototype package check/build/test, harness typecheck, the PDF workspace Cargo suite and a separate Stdio contract suite, plus native named verdicts and the clipboard oracle. They compile distinct prototype/native artifacts and the report stores commands, exit codes, logs, verdicts and a component receipt; it does not hash gate executables or prove their source closure equals the connected release build. Even when both stages pass in one invocation, byte identity or a single source cut across native gate, prototype browser and release MCP/Hub is not established by this join. Preserve each managed producer source snapshot identity and completion/publisher receipt, compare the relevant actual source closures and product receipt independently, and explicitly report any drift; do not substitute a release hash for a prototype artifact or claim a relationship the receipts do not prove.

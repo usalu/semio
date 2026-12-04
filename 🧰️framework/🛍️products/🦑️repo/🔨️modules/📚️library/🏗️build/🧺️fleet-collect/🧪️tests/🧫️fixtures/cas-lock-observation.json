@@ -1,0 +1,80 @@
+{
+  "cases": [
+    {
+      "name": "observed background collector",
+      "holder": {
+        "pid": 42,
+        "beatMs": 1234,
+        "role": "guard-background"
+      },
+      "expected": {
+        "state": "observed",
+        "pid": 42,
+        "beatMs": 1234,
+        "role": "guard-background"
+      }
+    },
+    {
+      "name": "invalid role is withheld",
+      "holder": {
+        "pid": 42,
+        "beatMs": 5,
+        "role": "/private/path"
+      },
+      "expected": {
+        "state": "observed",
+        "pid": 42,
+        "beatMs": 5
+      }
+    },
+    {
+      "name": "missing",
+      "holder": null,
+      "expected": {
+        "state": "unknown"
+      }
+    },
+    {
+      "name": "invalid pid",
+      "holder": {
+        "pid": -1,
+        "beatMs": 1
+      },
+      "expected": {
+        "state": "unknown"
+      }
+    },
+    {
+      "name": "fractional age",
+      "holder": {
+        "pid": 42,
+        "beatMs": 0.5
+      },
+      "expected": {
+        "state": "unknown"
+      }
+    },
+    {
+      "name": "largest platform pid",
+      "holder": {
+        "pid": 4294967295,
+        "beatMs": 5
+      },
+      "expected": {
+        "state": "observed",
+        "pid": 4294967295,
+        "beatMs": 5
+      }
+    },
+    {
+      "name": "pid outside platform bound",
+      "holder": {
+        "pid": 4294967296,
+        "beatMs": 5
+      },
+      "expected": {
+        "state": "unknown"
+      }
+    }
+  ]
+}

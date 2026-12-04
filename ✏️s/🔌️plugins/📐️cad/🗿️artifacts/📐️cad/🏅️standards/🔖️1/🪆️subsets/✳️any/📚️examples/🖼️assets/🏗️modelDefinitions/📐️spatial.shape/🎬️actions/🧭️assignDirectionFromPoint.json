@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "command.assignDirectionFromPoint",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Assign Direction From Point", "de": "Richtung aus Punkt zuweisen" },
+    "reuse": { "en": "Assign Direction From Point", "de": "Richtung aus Punkt zuweisen" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

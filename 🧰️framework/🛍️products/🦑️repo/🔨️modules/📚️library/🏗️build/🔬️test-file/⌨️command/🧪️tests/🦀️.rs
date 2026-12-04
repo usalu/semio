@@ -135,10 +135,10 @@ fn static_test_imports_match_the_independent_source_corpus() {
 fn plain_import_planning_preserves_ownership_and_cancellation() {
     let file = "pkg/tests/real.ts";
     let bun = "import {it} from 'bun:test';";
-    assert_eq!(plain_import_rule(file, bun, &|| false).unwrap()["id"], "bun-test");
-    assert!(plain_import_rule(file, bun, &|| true).is_none());
-    assert!(plain_import_rule(file, "import {it} from 'vitest';", &|| false).is_none());
-    assert!(plain_import_rule(file, "import {it} from 'bun:test'; import {it} from 'vitest';", &|| false).is_none());
+    assert_eq!(plain_import_rule(file, imports::imported(bun, &|| false)).unwrap()["id"], "bun-test");
+    assert!(plain_import_rule(file, imports::imported(bun, &|| true)).is_none());
+    assert!(plain_import_rule(file, imports::imported("import {it} from 'vitest';", &|| false)).is_none());
+    assert!(plain_import_rule(file, imports::imported("import {it} from 'bun:test'; import {it} from 'vitest';", &|| false)).is_none());
 }
 
 #[test]
@@ -180,5 +180,65 @@ fn mixed_feature_and_go_routes_preserve_first_occurrence() {
     let rows = document["files"].as_array().unwrap();
     for (field, expected) in [("file", "files"), ("mode", "modes")] {
         assert_eq!(rows.iter().map(|row| row[field].clone()).collect::<Vec<_>>(), *fixture[expected].as_array().unwrap());
+    }
+}
+
+#[test]
+fn live_suite_registrations_follow_the_checkout_policy() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/native-table-policy.json")).unwrap();
+    let mut policy = POLICY.clone();
+    policy["tables"] = serde_json::json!([fixture["table"]]);
+    let read = |policy: &Value| checkout_tables(&policy.to_string(), true, &|| false).map(|tables| tables.into_owned());
+    assert_eq!(read(&policy).unwrap(), vec![fixture["table"].clone()]);
+    assert!(checkout_tables(&policy.to_string(), true, &||true).is_none());
+    policy["tables"][0]["id"] = fixture["invalidId"].clone();
+    assert!(read(&policy).is_none());
+    policy["tables"] = serde_json::json!([fixture["table"], fixture["table"]]);
+    assert!(read(&policy).is_none());
+    policy["tables"] = serde_json::json!([fixture["table"]]);
+    policy["needs"]["files"] = serde_json::json!([fixture["executionNeed"]]);
+    assert!(read(&policy).is_some(), "dry-run plan remains valid with checkout-owned file execution requirements");
+    assert!(checkout_tables(&policy.to_string(), false, &|| false).is_none());
+    let mut invalid = policy.clone();
+    invalid["needs"]["files"][0]["unexpected"] = true.into();
+    assert!(read(&invalid).is_none());
+    let mut changed_condition = policy.clone();
+    changed_condition["needs"]["conditions"]["tracked-checkout"]["checkoutOnly"] = false.into();
+    assert!(read(&changed_condition).is_none());
+    policy["limits"]["maximumFiles"] = serde_json::json!(1);
+    assert!(read(&policy).is_none());
+}
+
+#[test]
+fn nested_suite_scripts_keep_member_counts_and_canonical_routes() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors()
+        .find(|path| path.join("MODULE.bazel").is_file()).unwrap().canonicalize().unwrap();
+    let rows: Vec<Value> = serde_json::from_str(include_str!("../../🎯️affected/🧪️tests/nested-suite.json")).unwrap();
+    for row in rows {
+        let directory = row["directory"].as_str().unwrap();
+        let script = format!("{directory}/🟦️.ts");
+        for changed in [directory, &script] {
+            let args = ["test-file", "--affected", "--dry-run", "--json", "--", changed].map(str::to_owned);
+            let Some(Outcome::Affected { output, notices }) = direct_plan(&root, &root, &args, "en", &|| false) else { panic!("native affected plan for {changed}") };
+            let plan: Value = serde_json::from_str(&output).unwrap();
+            assert_eq!(plan["files"].as_array().unwrap().len(), 1);
+            assert_eq!(plan["files"][0]["file"], format!("{directory}/{}", row["result"].as_str().unwrap()));
+            assert_eq!(plan["files"][0]["suite"], row["suite"]);
+            let expected = if changed == directory {
+                text("en", "affected.row.member", &[("file", changed), ("tests", &row["members"].to_string())])
+            } else { text("en", "affected.row.test", &[("file", changed)]) };
+            assert_eq!(notices, [expected]);
+        }
+    }
+}
+
+#[test]
+fn deleted_operands_remain_checkout_relative_changes() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap();
+    let data: Value = serde_json::from_str(include_str!("../../🎯️affected/🧪️tests/deleted-sources.json")).unwrap();
+    for row in data.as_array().unwrap() {
+        let file = row["removed"].as_str().unwrap();
+        assert_eq!(paths(&root, &root, &[file,file], true, &|| false).unwrap().ok(), Some(vec![file.to_owned()]));
+        assert_eq!(paths(&root, &root, &[file], false, &|| false).unwrap().err().unwrap().key, "file.missing");
     }
 }

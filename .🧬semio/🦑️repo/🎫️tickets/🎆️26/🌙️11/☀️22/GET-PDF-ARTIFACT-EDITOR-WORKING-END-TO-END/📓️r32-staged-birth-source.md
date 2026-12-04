@@ -1,0 +1,5 @@
+# R32 Staged Birth Source Admission
+
+In checkout snapshot `83093a6b0617`, `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📜️pair/🦀️.rs:169` explicitly declares `#[path="🌱️staged/🦀️.rs"] mod staged_birth;`. The Rust source admission resolver at `🏗️native-build/📥️source/🟦️.ts:73–76` resolves a top-level explicit path against the declaring file directory. That exact target is absent in the snapshot and its `.snapshot.rows`, so `process.source.unresolved-module` is correct; this is not an implicit-module lookup or resolver bug.
+
+The current live tree has the same explicit module target, a 7,703-byte regular file with SHA-256 `a40a68df2866ee7759e401609f0bca852e5d2e425c1b372917452e3eab161623`. Its filesystem birth time was 2026-12-04 17:30:56 UTC; the snapshot receipt was written at 16:48:20 UTC. The live declaration and target are both present. A newly captured consistent source cut containing both is required before another managed native build; the sealed older cut must not be changed. No live source fix, resolver relaxation, Cargo run or browser was made.

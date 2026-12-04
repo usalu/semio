@@ -8,7 +8,7 @@ import type {SchedulerStoreV1} from "../../🗓️scheduler/💾️store/🟦️
 import {join} from "node:path";
 import {parseBuildInvocationV1} from "../🟦️.ts";
 import {withDriverWritersV1} from "../../../🧼️workspace-cleanup/🖊️driver-writers/🟦️.ts";
-import {buildBooleanOptionV1,planOnlyInvocationV1,semioTaskPlanOnlyV1} from "../../🧭️selection/🟦️.ts";
+import {buildBooleanOptionV1,planOnlyInvocationV1,repositoryTaskPlanOnlyV1} from "../../🧭️selection/🟦️.ts";
 import {buildOperationRequiresV1} from "../../⚙️operations/🟦️.ts";
 import {NATIVE_IMAGE_SHARED_READ_POLICY_V1,withNativeImageSharedReadV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
 
@@ -49,6 +49,10 @@ export function runFailureTextV1(args:readonly string[],plan:Readonly<{scoped:{t
 async function runInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
  const{root,args,signal,execute,environment=process.env,write=line=>{process.stderr.write(line+"\n");}}=options,request=await invocationPlanRequestV1(root,args,environment);
  if(request===undefined){await execute();return;}
+ if(environment[PLAN_HANDOFF_V1]===undefined){
+  const{cargoManifestGateV1}=await import("../../../⚡️caching/🦀️cargo/🚧️manifest-gate/🟦️.ts"),gate=await cargoManifestGateV1({root,args:request.arguments,environment,...signal?{signal}:{},write});
+  if(gate.state==="failed"){process.exitCode=1;write(gate.text!);return;}
+ }
  const agent=currentAgentSessionV1({environment}).agent.id.replace(/[^A-Za-z0-9._:-]/gu,"_").slice(0,64)||"agent";
  const plan=await requestInvocationPlanV1({root,request,environment,agent,...signal?{signal}:{},write,...options.ports?{ports:options.ports}:{}});
  const bypass=buildBooleanOptionV1(request.arguments,"skip-cache")===true,planOnly=planOnlyInvocationV1(request.arguments);
@@ -57,7 +61,7 @@ async function runInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
   write(`Up to date: ${plan.scoped.tasks.length} task(s) have the recorded key of their declaration, inputs and dependencies; the build tool was not asked. / Aktuell: ${plan.scoped.tasks.length} Aufgabe(n) haben den aufgezeichneten Schlüssel ihrer Deklaration, Eingaben und Abhängigkeiten; das Build-Werkzeug wurde nicht gefragt.`);
   return;
  }
- const verifiedPlan=semioTaskPlanOnlyV1(request.tool,request.arguments);
+ const verifiedPlan=repositoryTaskPlanOnlyV1(request.tool,request.arguments);
  const command=request.arguments[0]??"";
  const phase=Object.freeze({
   needsDependencies:!planOnly&&buildOperationRequiresV1(command)==="dependencies",

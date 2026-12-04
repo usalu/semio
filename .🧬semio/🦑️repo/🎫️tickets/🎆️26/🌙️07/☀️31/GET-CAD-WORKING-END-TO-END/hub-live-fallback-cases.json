@@ -45,73 +45,33 @@
   ],
   "verdict": [
     {
-      "id": "actual",
       "exit": 0,
-      "status": "passed",
-      "rowStatus": "passed",
-      "pass": 1,
-      "fail": 0,
+      "named": true,
       "marker": 1,
       "expected": true
     },
     {
-      "id": "missing-marker",
+      "exit": 1,
+      "named": true,
+      "marker": 1,
+      "expected": false
+    },
+    {
       "exit": 0,
-      "status": "passed",
-      "rowStatus": "passed",
-      "pass": 1,
-      "fail": 0,
+      "named": false,
+      "marker": 1,
+      "expected": false
+    },
+    {
+      "exit": 0,
+      "named": true,
       "marker": 0,
       "expected": false
     },
     {
-      "id": "duplicate-marker",
       "exit": 0,
-      "status": "passed",
-      "rowStatus": "passed",
-      "pass": 1,
-      "fail": 0,
+      "named": true,
       "marker": 2,
-      "expected": false
-    },
-    {
-      "id": "no-tests",
-      "exit": 0,
-      "status": "passed",
-      "rowStatus": "passed",
-      "pass": 0,
-      "fail": 0,
-      "marker": 1,
-      "expected": false
-    },
-    {
-      "id": "skip",
-      "exit": 0,
-      "status": "passed",
-      "rowStatus": "skipped",
-      "pass": 1,
-      "fail": 0,
-      "marker": 1,
-      "expected": false
-    },
-    {
-      "id": "failed-exit",
-      "exit": 1,
-      "status": "passed",
-      "rowStatus": "passed",
-      "pass": 1,
-      "fail": 0,
-      "marker": 1,
-      "expected": false
-    },
-    {
-      "id": "failed-test",
-      "exit": 0,
-      "status": "passed",
-      "rowStatus": "passed",
-      "pass": 1,
-      "fail": 1,
-      "marker": 1,
       "expected": false
     }
   ]

@@ -2,7 +2,9 @@
 use super::{number, report, snapshot, text, POLICY};
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
 use serde_json::{json, Value};
-use std::io::{self, Read, Write};
+use semio_framework_process_stdio::{read_stdin_prefix, WorkerOutput};
+use std::io;
+use std::time::Duration;
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -18,11 +20,19 @@ pub fn try_run(arguments: &[std::ffi::OsString], cancelled: &dyn Fn()->bool) -> 
     if env("SEMIO_LEASE_ORDER_POLICY").is_some_and(|path|!path.is_empty()) || env("SEMIO_LEASE_ORDER").is_some_and(|mode|!matches!(mode.as_str(),""|"off"|"observe"|"enforce")){
         return Some(unavailable);
     }
-    let mut payload=String::new();
-    let max=number(&PORT["maximumRequestBytes"]);
-    if io::stdin().lock().take(max+1).read_to_string(&mut payload).is_err(){return Some(2);}
-    if payload.len() as u64>max||VALIDATOR.validate_json(&payload).is_err(){return Some(unavailable);}
-    let request:Value=serde_json::from_str(&payload).ok()?;
+    let max = number(&PORT["maximumRequestBytes"]);
+    let deadline = Duration::from_millis(number(&PORT["maximumInputMilliseconds"]));
+    let bytes = match read_stdin_prefix(max + 1, deadline, cancelled) {
+        Err(_) if cancelled() => return Some(130),
+        Err(error) if error.kind() == io::ErrorKind::TimedOut => return Some(unavailable),
+        Err(_) => return Some(2),
+        Ok(bytes) if bytes.len() as u64 <= max => bytes,
+        Ok(_) => return Some(unavailable),
+    };
+    if cancelled() { return Some(130); }
+    let Ok(payload) = std::str::from_utf8(&bytes) else { return Some(2); };
+    if VALIDATOR.validate_json(payload).is_err() { return Some(unavailable); }
+    let request: Value = serde_json::from_slice(&bytes).ok()?;
     let root=snapshot::registry_root(&env);
     let at=number(&request["atMs"]);
     let limit=number(&request["violations"]) as usize;
@@ -43,7 +53,12 @@ pub fn try_run(arguments: &[std::ffi::OsString], cancelled: &dyn Fn()->bool) -> 
         }
         json!({"version":1,"reports":reports,"lines":lines})
     }else{json!({"version":1,"reports":reports})};
-    let output=serde_json::to_string(&output).ok()?;
-    if output.len() as u64>=number(&PORT["maximumResponseBytes"]){return Some(unavailable);}
-    Some(if writeln!(io::stdout().lock(),"{output}").is_ok(){0}else{1})
+    let mut bytes = serde_json::to_vec(&output).ok()?;
+    if bytes.len() as u64 >= number(&PORT["maximumResponseBytes"]) { return Some(unavailable); }
+    bytes.push(b'\n');
+    Some(match WorkerOutput::stdout(cancelled).and_then(|output| output.send(bytes)) {
+        Ok(()) => 0,
+        Err(_) if cancelled() => 130,
+        Err(_) => 1,
+    })
 }

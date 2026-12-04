@@ -1,0 +1,15 @@
+[package]
+name = "semio-framework-repo-dependency-facts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../../.."
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-filesystem-workspace.workspace = true
+semio-framework-hash.workspace = true
+semio-framework-schema-validator.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,30 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-energy-model-snapshot-state"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Energy model snapshot state: the typed immutable rows, sparse row patches, borrowed views and retained field preparation"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replication = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust" }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-framework-value-native-owned = { workspace = true }
+semio-framework-value-persistent = { workspace = true }
+semio-framework-value-snapshot-projection = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-s-plugin-energy-engine-air-exchange = { workspace = true }
+semio-s-plugin-energy-engine-calendar = { workspace = true }
+semio-s-plugin-energy-engine-model = { workspace = true }
+semio-s-plugin-energy-engine-scene = { workspace = true }
+semio-s-plugin-energy-engine-schedule = { workspace = true }

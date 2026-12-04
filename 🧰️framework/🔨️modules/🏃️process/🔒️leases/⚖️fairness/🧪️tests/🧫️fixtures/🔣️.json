@@ -69,6 +69,17 @@
   },
   "turns": {
     "writerPreferenceMilliseconds": 120000,
+    "preferenceCases": [
+      { "id": "window-before-boundary", "resource": "other", "nowMs": 120029, "arrivalMs": 30, "proceeds": false },
+      { "id": "window-at-boundary", "resource": "other", "nowMs": 120030, "arrivalMs": 30, "proceeds": true },
+      { "id": "draining-image-still-blocks", "resource": "native-fixed-image:/x", "nowMs": 3600000000, "arrivalMs": 10, "proceeds": false },
+      { "id": "cycle-last-yielding-tick", "resource": "native-storage-mapping:/x", "nowMs": 4029, "arrivalMs": 30, "proceeds": true },
+      { "id": "cycle-first-blocking-tick", "resource": "native-storage-mapping:/x", "nowMs": 4030, "arrivalMs": 30, "proceeds": false },
+      { "id": "cycle-last-blocking-tick", "resource": "native-storage-mapping:/x", "nowMs": 5029, "arrivalMs": 30, "proceeds": false },
+      { "id": "cycle-restarts", "resource": "native-storage-mapping:/x", "nowMs": 5030, "arrivalMs": 30, "proceeds": true },
+      { "id": "cycle-block-recurs", "resource": "native-storage-mapping:/x", "nowMs": 9030, "arrivalMs": 30, "proceeds": false },
+      { "id": "cycle-signed-clock-offset", "resource": "native-storage-mapping:/x", "nowMs": 100, "arrivalMs": 400, "proceeds": true }
+    ],
     "cases": [
       {
         "id": "empty-queue",

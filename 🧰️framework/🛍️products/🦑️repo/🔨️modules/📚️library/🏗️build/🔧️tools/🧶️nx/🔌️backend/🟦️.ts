@@ -16,20 +16,20 @@ export const backend:BuildBackendV1=Object.freeze({
  },
  async prepareStorage(context:BackendContextV1,snapshotBytes:number){const {root,invocation,phase:phaseControl}=context;
   const {prepareNxGraphCacheStorageV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts");await prepareNxGraphCacheStorageV1(root,invocation,phaseControl,snapshotBytes);
-  await (await import("../../../🧹️cache-gc/🚀️launch/🟦️.ts")).launchNxToolingCollectorIfPressedV1(root);
+  await (await import("../../../🧹️cache-gc/🚀️launch/🧹️auxiliary/🟦️.ts")).launchNxToolingCollectorIfPressedV1(root);
  },
  async cache(){return (await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/⚙️operations/🟦️.ts")).nxBuildCacheToolV1();},
  async cacheProbe(context:Readonly<{root:string;invocation:import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation}>){const {root,invocation}=context;await (await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/🟦️.ts")).prepareNxToolingStorageV1(root,invocation,createIssuedResourceControlV1(invocation,"cache-verify:nx",0));return (await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔁️probe/🟦️.ts")).nxCacheProbeV1(root);},
  async remoteCache(){return (await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/🌐️remote-cache/🟦️.ts")).nxRemoteCacheToolV1();},
  async execute(context:BackendExecutionContextV1){const {root,invocation,graph}=context,resolved={args:[...context.args],watch:context.watch},artifactPhase=context.phase,command=context.args[0]!;
-    if(command==="exec"&&resolved.args.slice(0,resolved.args.indexOf("--")<0?undefined:resolved.args.indexOf("--")).some(argument=>argument==="--dry-run"||argument==="--dry-run=true"||argument==="--graph"||argument.startsWith("--graph="))){
-      const selection=await import("../../../🧭️selection/🟦️.ts"),{buildExecPlanV1}=await import("../../../⚙️operations/🟦️.ts"),listed=(names:string[])=>selection.buildOptionsV1(resolved.args,names).flatMap(value=>value.split(",").filter(Boolean));
-      console.log(JSON.stringify(buildExecPlanV1(selection.selectBuildProjectsV1(graph,listed(["projects","p"]),listed(["exclude"]))),null,2));
+    if(command==="exec"&&(await import("../../../🧭️selection/🟦️.ts")).planOnlyInvocationV1(resolved.args)){
+      const {publishExecPlanV1}=await import("../../../⚙️operations/🗓️exec-plan/🟦️.ts");
+      await publishExecPlanV1(root,graph,resolved.args,invocation,artifactPhase);
       return;
     }
     const {runOwnedNxInvocationV1,publishBootstrapSources}=await import("../../../../⚡️caching/🚀️bootstrap/📜️script.ts"),{nxOperationArgumentsV1}=await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/⚙️operations/🟦️.ts");
     publishBootstrapSources(root);
-    if(["run","run-many","affected","exec"].includes(command)){const selection=await import("../../../🧭️selection/🟦️.ts"),request=await selection.selectBuildTasksV1(root,graph,resolved.args,invocation).catch(()=>undefined);if(request!==undefined&&request.tasks.length){const {ensureBuildScopesV1}=await import("../../../🚀️bootstrap/🟦️.ts");await ensureBuildScopesV1(root,invocation,artifactPhase,()=>selection.buildTaskClosureRootsV1(graph,request.tasks),process.env);}}
+    if(["run","run-many","affected","exec"].includes(command)){const selection=await import("../../../🧭️selection/🟦️.ts"),read=selection.selectBuildTasksV1(root,graph,resolved.args,invocation,undefined,undefined,command==="exec"?artifactPhase:undefined),request=await(command==="exec"?read:read.catch(()=>undefined));if(request!==undefined&&request.tasks.length){const {ensureBuildScopesV1}=await import("../../../🚀️bootstrap/🟦️.ts");await ensureBuildScopesV1(root,invocation,artifactPhase,()=>selection.buildTaskClosureRootsV1(graph,request.tasks),process.env);}}
     const {storeReceiptTasksV1,withStoreReceiptsV1}=await import("../../../🧾️store-receipt/🟦️.ts"),{storeRepairNxArgumentsV1}=await import("../../../🧾️store-receipt/🟨️.mjs"),boundary=resolved.args.indexOf("--"),forwarded=boundary<0?[]:resolved.args.slice(boundary+1);
     const {watchExitCodeOriginV1}=await import("../🪵️failure-tail/🟦️.ts");
     const nx=async(nxArguments:string[])=>{const prior=process.exitCode,watch=watchExitCodeOriginV1();process.exitCode=undefined;try{await runOwnedNxInvocationV1(root,nxArguments,invocation,artifactPhase);if(process.exitCode)throw new Error(`Build invocation failed (${process.exitCode}); the Nx run itself ended clean, the status was set by: ${watch.origin()??"unknown"} / Der Nx-Lauf selbst endete sauber, der Status wurde gesetzt von: ${watch.origin()??"unbekannt"}`);}finally{watch.stop();process.exitCode=prior;}};

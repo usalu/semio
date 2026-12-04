@@ -292,7 +292,7 @@ impl ArtifactApp for SpaceApp {
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<Self>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction: &mut semio_framework_job::OriginalConstructionAdmission, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        let original = request.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original tool producer request is absent"))?;
+        let original = request.as_ref().ok_or_else(|| semio_framework_value_control_contract::ValueError::literal(semio_framework_value_control_contract::ValueRefusalKind::InvariantViolated, "original tool producer request is absent"))?;
 
         if !SPACE_BOUNDED_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
@@ -412,7 +412,7 @@ impl ArtifactApp for SpaceApp {
             "setActivePanelTab" => Ok(SpaceCommand::SetActivePanelTab(semio_hub_space_commands_media::set_active_panel_tab::SetActivePanelTab { tab_id: str_field("tabId").or_else(|| str_field("tab_id")).unwrap_or_default() })),
             "nodeGraphViewport" => {
                 let value = args.and_then(|value| value.get("viewport")).cloned().ok_or_else(|| Fault::from("nodeGraphViewport requires viewport"))?;
-                let viewport = <semio_os_kernel::Viewport2d as semio_framework_value::FromValue>::from_value(value).map_err(|error| Fault::from(format!("invalid nodeGraphViewport viewport: {error}")))?;
+                let viewport = <semio_os_kernel::Viewport2d as semio_framework_value_intrinsic::FromValue>::from_value(value).map_err(|error| Fault::from(format!("invalid nodeGraphViewport viewport: {error}")))?;
                 Ok(SpaceCommand::NodeGraphViewport(semio_hub_space_commands_authoring::node_graph_viewport::NodeGraphViewport { viewport }))
             }
             "presenceHeartbeat" => Ok(SpaceCommand::PresenceHeartbeat(semio_hub_space_commands_media::presence_heartbeat::PresenceHeartbeat {})),
@@ -479,7 +479,7 @@ impl ArtifactApp for SpaceApp {
     /// `🔁️workflow` crate's `🔖️InstanceIdentity` doc) so `selectAll`/range-selection behave correctly
     /// under either granularity; no real parent/child structure exists in the node graph, so every
     /// node is a root.
-    async fn interaction_topology(doc: &ArtifactView<'_, WorkflowSnapshot>, _cfg: &ConfigView<'_, SpaceConfig>) -> Result<InteractionTopology, semio_framework_value::ValueError> {
+    async fn interaction_topology(doc: &ArtifactView<'_, WorkflowSnapshot>, _cfg: &ConfigView<'_, SpaceConfig>) -> Result<InteractionTopology, semio_framework_value_control_contract::ValueError> {
         let mut ordered = Vec::new();
         for node in &doc.snapshot.graph.nodes {
             ordered.push(TopologyNode { id: node.id.clone(), granularity: "instance".into(), parent: None });

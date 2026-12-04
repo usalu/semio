@@ -130,7 +130,14 @@ export function landImageBuildV1(request:LandImageRequestV1):Readonly<{image:Lan
 const stack:Map<string,ServedV1>[]=[];
 let registered=false;
 const unseenOf=new WeakMap<Map<string,ServedV1>,Set<string>>();
-let layout:Readonly<{root:string;policy:LandImagePolicyV1}>|undefined;
+let layout:Readonly<{root:string;policy:LandImagePolicyV1;salt:string}>|undefined;
+
+/** 🧂️ The line appended to every module the plugin serves: it names the realpath root the load happened below. Bun's runtime transpiler cache is keyed by the bytes of the source alone, while a plugin that resolves a specifier makes it print the resolved ABSOLUTE path into the output; two overlays holding identical bytes would otherwise share one entry whose imports point into whichever overlay wrote it first (and fail, or silently load that tree's code, once it is gone). With the line the key differs per root, and modules no plugin touches keep sharing their entries across roots. The line is a comment, so lines, columns and source maps are unchanged.
+ * @see ./🧬️schema/🔣️.json transpileSalt */
+export function landImageSaltV1(root:string,policy:LandImagePolicyV1=policyFile):string{
+ const salt=policy.transpileSalt;
+ return "\n"+salt.prefix+hex(posix(root).replace(/\/+$/u,"")).slice(0,salt.digestLength)+"\n";
+}
 
 const escaped=(text:string):string=>text.replace(/[.*+?^${}()|[\]\\]/gu,"\\$&");
 
@@ -162,7 +169,7 @@ function registerV1(policy:LandImagePolicyV1):void{
   });
   build.onLoad({filter},args=>{
    const served=serveV1(args.path);
-   if(served.loader!=="json")return {contents:served.text,loader:served.loader as "ts"|"tsx"|"js"};
+   if(served.loader!=="json")return {contents:layout!==undefined&&layout.policy.transpileSalt.loaders.includes(served.loader)?served.text+layout.salt:served.text,loader:served.loader as "ts"|"tsx"|"js"};
    const value=served.value??=JSON.parse(served.text);
    return {exports:{default:value,...value!==null&&typeof value==="object"&&!Array.isArray(value)?value:{}},loader:"object"};
   });
@@ -191,7 +198,7 @@ export async function landImageInstallV1(request:LandImageRequestV1):Promise<Lan
  const missed=new Set<string>();
  unseenOf.set(table,missed);
  registerV1(policy);
- layout={root:image.root,policy};
+ layout={root:image.root,policy,salt:landImageSaltV1(image.root,policy)};
  stack.push(table);
  return {image,unseen:()=>[...missed].sort(byBytes),dispose:()=>{const at=stack.indexOf(table);if(at>=0)stack.splice(at,1);}};
 }

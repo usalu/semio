@@ -11,7 +11,7 @@ import {createFleetClientV1,readFleetSettingsV1,type FleetClientV1} from "../../
 import {encodeActionResultV1} from "../../📦️wire/🟦️.ts";
 import {manifestIdV1} from "../../📋️manifest/🟦️.ts";
 import {FLEET_POLICY_V1} from "../../🪪️identity/🟦️.ts";
-import {clearSeedV1,finishSeedV1,obtainSeedRecordV1,observedSeedSlotsV1,parseSeedRecordV1,publishSeedRecordV1,recordSeedSlotV1,seedClosureIdV1,seedDirectoryV1,seedFingerprintV1,seedLaneV1,seededClientV1,seedRecordWireV1,seedRunReportV1} from "../🟦️.ts";
+import {clearSeedV1,finishSeedV1,localSeedRecordPathV1,obtainSeedRecordV1,readLocalSeedRecordV1,observedSeedSlotsV1,parseSeedRecordV1,publishSeedRecordV1,recordSeedSlotV1,seedClosureIdV1,seedDirectoryV1,seedFingerprintV1,seedLaneV1,seededClientV1,seedRecordWireV1,seedRunReportV1} from "../🟦️.ts";
 import vectors from "./🔣️.json" with {type:"json"};
 
 /** 🌱️ Contract of the lane seed: the fingerprint and closure id are fixed by the vectors beside this file (recomputed by Python), the record travels through a real fleet cache server (newest version listed first, a second version supersedes the first), the seed prefetches the newest entry of each recorded slot with bounded concurrency into the lane and a wrapper's client answers from it without a request, a blob is verified, the local object store spares downloads, a cancelled seed stops, and the record only grows. */
@@ -103,14 +103,14 @@ test("blobs this machine already holds in its object store are neither prefetche
 });
 
 test("the closure record only grows: it is published when the run succeeded and the lane noted a slot the record lacks, never otherwise; and the run report tallies local hits, fleet fetches, compiles and offloads of the lane",async()=>{
- const {client:make}=await fleet("finish"),client=make(directory("m")),laneRoot=directory("lane"),closure=seedClosureIdV1("c".repeat(64));
+ const {client:make}=await fleet("finish"),root=directory("m"),client=make(root),laneRoot=directory("lane"),closure=seedClosureIdV1("c".repeat(64));
  const record=[sha("r1")],noted=[sha("r1"),sha("n1"),sha("n2")];
  for(const slot of noted)recordSeedSlotV1(laneRoot,slot);recordSeedSlotV1(laneRoot,"not a slot");recordSeedSlotV1(undefined,sha("x"));
  expect(observedSeedSlotsV1(laneRoot)).toEqual(noted);
- expect(await finishSeedV1({client,laneRoot,closureId:closure,record,toolchain:"t",succeeded:false})).toEqual({published:false,slots:1,added:0});
- expect(await finishSeedV1({client,laneRoot,closureId:closure,record,toolchain:"t",succeeded:true})).toEqual({published:true,slots:3,added:2});
+ expect(await finishSeedV1({client,cacheRoot:root,laneRoot,closureId:closure,record,toolchain:"t",succeeded:false})).toEqual({published:false,slots:1,added:0,local:0});
+ expect(await finishSeedV1({client,cacheRoot:root,laneRoot,closureId:closure,record,toolchain:"t",succeeded:true})).toEqual({published:true,slots:3,added:2,local:3});
  expect(await obtainSeedRecordV1(client,closure)).toEqual({state:"found",slots:[sha("n1"),sha("n2"),sha("r1")]});
- expect(await finishSeedV1({client,laneRoot,closureId:closure,record:[sha("r1"),sha("n1"),sha("n2")],toolchain:"t",succeeded:true})).toMatchObject({published:false,added:0});
+ expect(await finishSeedV1({client,cacheRoot:root,laneRoot,closureId:closure,record:[sha("r1"),sha("n1"),sha("n2")],toolchain:"t",succeeded:true})).toMatchObject({published:false,added:0});
  const cache=directory("cache"),lane="L1",events=join(cache,"x");mkdirSync(events,{recursive:true});
  const row=(kind:string,crate:string,key:string,extra:object={})=>JSON.stringify({version:1,atMs:Date.now(),lane,pid:1,kind,crate,key,milliseconds:1,waitedMs:0,...extra});
  writeFileSync(join(events,lane+".jsonl"),[row("hit","a","k1"),row("remote-hit","b","k2"),row("remote-hit","c","k3"),row("miss","d","k4"),row("miss","e","k5"),row("script-hit","f",null as unknown as string)].join("\n")+"\n");
@@ -118,4 +118,30 @@ test("the closure record only grows: it is published when the run succeeded and 
  mkdirSync(seedDirectoryV1(laneRoot),{recursive:true});writeFileSync(join(seedDirectoryV1(laneRoot),"used.log"),"ac k2\ncas x\nac k3\n");
  expect(seedRunReportV1({cacheRoot:cache,lane,laneRoot,sinceMs:0})).toEqual({total:5,local:1,fleet:2,prefetched:2,compiled:1,offloaded:1,scripts:1});
  expect(seedRunReportV1({cacheRoot:cache,lane:"other",laneRoot,sinceMs:0}).total).toBe(0);
+});
+
+test("a request the fleet cannot answer keeps a local closure record: written after a successful run without any fleet, read back on any machine root by closure id, never preferred over the fleet's, ignored when malformed, and equal to what an independent Python reader sees",async()=>{
+ const root=directory("local-root"),laneRoot=directory("local-lane"),closure=seedClosureIdV1("d".repeat(64)),noted=[sha("a1"),sha("a2")];
+ for(const slot of noted)recordSeedSlotV1(laneRoot,slot);
+ expect(readLocalSeedRecordV1(root,closure)).toEqual([]);
+ expect(await finishSeedV1({client:undefined,cacheRoot:root,laneRoot,closureId:closure,record:[],toolchain:"t",succeeded:false})).toEqual({published:false,slots:0,added:0,local:0});
+ expect(readLocalSeedRecordV1(root,closure)).toEqual([]);
+ expect(await finishSeedV1({client:undefined,cacheRoot:root,laneRoot,closureId:closure,record:[],toolchain:"t",succeeded:true})).toEqual({published:false,slots:2,added:0,local:2});
+ expect(readLocalSeedRecordV1(root,closure)).toEqual(noted);
+ if(python){
+  const run=Bun.spawnSync([python,"-I","-c","import json,sys\nv=json.load(open(sys.argv[1]))\nassert v['version']==1\nprint(json.dumps(v['slots']))",localSeedRecordPathV1(root,closure)]);
+  expect(run.exitCode).toBe(0);expect(JSON.parse(run.stdout.toString())).toEqual(noted);
+ }
+ const second=await seedLaneV1({client:undefined,cacheRoot:root,laneRoot:directory("local-lane2"),closureId:closure});
+ expect(second.stats).toMatchObject({state:"local",slots:2,fetched:0,blobs:0});expect(second.record).toEqual(noted);
+ expect((await seedLaneV1({client:undefined,cacheRoot:root,laneRoot:directory("local-lane3"),closureId:seedClosureIdV1("e".repeat(64))})).stats.state).toBe("off");
+ const {client:make}=await fleet("local"),client=make(root),nothing=await seedLaneV1({client,cacheRoot:root,laneRoot:directory("local-lane4"),closureId:closure});
+ expect(nothing.stats.state,"the fleet does not know the request: the local record answers").toBe("local");expect(nothing.record).toEqual(noted);
+ expect((await seedLaneV1({client,cacheRoot:root,laneRoot:directory("local-lane5"),closureId:seedClosureIdV1("f".repeat(64))})).stats.state).toBe("no-record");
+ expect(await publishSeedRecordV1(client,closure,[sha("fleet")],declareV1({kind:"input-manifest",toolchain:"t",sources:[],externs:[]}))).toBe("stored");
+ const preferred=await seedLaneV1({client,cacheRoot:root,laneRoot:directory("local-lane6"),closureId:closure,prefetch:false});
+ expect(preferred.record,"the fleet's record wins over the local one").toEqual([sha("fleet")]);
+ writeFileSync(localSeedRecordPathV1(root,closure),"{\"version\":1,\"slots\":[\"nope\"]}");expect(readLocalSeedRecordV1(root,closure)).toEqual([]);
+ writeFileSync(localSeedRecordPathV1(root,closure),"not json");expect(readLocalSeedRecordV1(root,closure)).toEqual([]);
+ expect(readLocalSeedRecordV1(root,"../escape")).toEqual([]);
 });

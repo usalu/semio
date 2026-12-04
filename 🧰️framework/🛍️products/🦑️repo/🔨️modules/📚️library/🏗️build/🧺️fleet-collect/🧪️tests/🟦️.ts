@@ -9,7 +9,7 @@ import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import{FLEET_COLLECT_POLICY_V1 as P,createFleetCollectPickupV1,createFleetCollectRequestV1,createFleetCollectWorkerStateV1,fleetCollectLastV1,fleetCollectNamesV1,fleetCollectProblemV1,fleetCollectStateV1,fleetCollectTransitionV1,pickUpFleetCollectV1,readFleetCollectRequestV1,readFleetCollectResultV1,readFleetCollectPickupOwnersV1,waitFleetCollectV1,writeFleetCollectRequestV1,type FleetCollectCollectorV1,type FleetCollectIoV1,type FleetCollectSigningV1,type FleetCollectWorkerPortsV1}from"../🟦️.ts";
 import{collectLeakedImagesV1,decideLeakedImageV1,scanLeakedImagesV1,type LeakedImageFactsV1,type LeakedImagePortsV1}from"../🧹️leaked-images/🟦️.ts";
-import{attachedImagesFromLosetupV1,attachedImagesFromPlistV1,cacheHostFleetCollectorsV1,imageHoldersFromLsofV1,realFleetCollectorsV1}from"../🔌️real/🟦️.ts";
+import{attachedImagesFromLosetupV1,attachedImagesFromPlistV1,casCollectionOutcomeV1,cacheHostFleetCollectorsV1,imageHoldersFromLsofV1,realFleetCollectorsV1}from"../🔌️real/🟦️.ts";
 import{createCasStoreV1}from"../../🗄️cas/🗃️store/🟦️.ts";
 import{collectCasV1}from"../../🗄️cas/🧹️collector/🟦️.ts";
 import{CAS_POLICY_V1}from"../../🗄️cas/🧬️schema/🟦️.ts";
@@ -17,6 +17,7 @@ import Ajv from "ajv";
 import{fleetCollectArgumentsV1,fleetCollectLinesV1,runFleetCollectCliV1}from"../⌨️command/🟦️.ts";
 import vectors from"./🧫️fixtures/🔣️.json"with{type:"json"};
 import ownerVectors from"./🧫️fixtures/owner-observation.json"with{type:"json"};
+import lockVectors from"./🧫️fixtures/cas-lock-observation.json"with{type:"json"};
 import corpus from"../../🚢️fleet-status/🧪️tests/🧫️fixtures/🔣️.json"with{type:"json"};
 import{formatFleetReportV1,formatFleetSummaryV1,summarizeFleetReportV1,summarizeFleetV1,validateFleetReportV1,validateFleetSummaryV1,type FleetFactsV1}from"../../🚢️fleet-status/🟦️.ts";
 
@@ -100,6 +101,38 @@ test("the signed cache-host pickup plans only the served content store",async()=
   expect(await host.has([retained.hash])).toEqual([true]);
   expect(existsSync(join(root,"other-home"))).toBe(false);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("cache maintenance refuses incomplete preview totals",()=>{
+ const db=new Database(":memory:");
+ try{
+  for(const sample of [
+   {status:"collected" as const,partial:true,dryRun:true,freedBytes:32},
+   {status:"collected" as const,partial:false,dryRun:true,freedBytes:32},
+   {status:"collected" as const,partial:true,dryRun:false,freedBytes:32},
+   {status:"idle" as const,partial:false,dryRun:true,freedBytes:0},
+  ]){
+   const expected=db.query<{bytes:number},[number,number,number]>("select case when ? and ? then 0 else ? end as bytes")
+    .get(+sample.dryRun,+sample.partial,sample.freedBytes)!;
+   const outcome=casCollectionOutcomeV1(sample);
+   expect(outcome.bytes).toBe(expected.bytes);
+   const refused=db.query("select ? and ?").values(+sample.dryRun,+sample.partial)[0]?.[0];
+   if(refused===1)expect(outcome.refusal?.code).toBe("cas-preview-incomplete");
+   else expect(outcome.refusal?.code).toBeUndefined();
+  }
+ }finally{db.close();}
+});
+
+test("a signed incomplete cache preview cannot be reported as a successful estimate",async()=>{
+ const w=world({collectors:{"content-store":async()=>casCollectionOutcomeV1({status:"collected",partial:true,dryRun:true,freedBytes:32})}});
+ const request=w.send(["content-store"],{dryRun:true});
+ await pickUpFleetCollectV1(w.ports("g1-m07"),createFleetCollectWorkerStateV1());
+ const result=await w.answer(request);
+ expect(result?.classes[0]).toMatchObject({class:"content-store",state:"refused",bytes:0,refusal:{code:"cas-preview-incomplete"}});
+ const lines:string[]=[];
+ const status=await runFleetCollectCliV1("/root",["collect","status",request.id,"--lang=en"],{},line=>lines.push(line),{io:w.store.io,signing:signingOf("g1-server"),machine:{originId:"g1-server"} as never,now:()=>NOW});
+ expect(status).toBe(1);
+ expect(lines.join("\n")).toContain("did not finish its scan");
 });
 
 test("the cache host waits for the current collector before starting its signed dry run",async()=>{
@@ -371,6 +404,26 @@ test("the command: arguments are closed, a request is written per worker and ans
  expect(readFleetCollectRequestV1(w.store.io,"g1-server","aaaaaaaaaaaa")?.classes).toEqual(["leaked-images","overlays"]);
 });
 
+test("the fleet collection CLI reports a failed class even when the worker is done",async()=>{
+ using db=new Database(":memory:");
+ for(const row of vectors.commandOutcomes){
+  const w=world({collectors:{
+   overlays:async()=>({bytes:0}),
+   "content-store":async()=>{
+    if(row.content==="failed")throw Error("Cache host CAS collector is busy");
+    return row.content==="refused"?{bytes:0,refusal:{code:"fixture-refused",en:"refused",de:"abgelehnt"}}:{bytes:0};
+   },
+  }}),pickup=createFleetCollectPickupV1(w.ports("g1-m07")),id="aaaaaaaaaaaa",result:string[]=[];
+  const ports={io:w.store.io,signing:signingOf("g1-server"),machine:{originId:"g1-server",storeRoot:"/store"},now:()=>w.clock.at,sleep:async(milliseconds:number)=>{w.clock.at+=milliseconds;await pickup.tick();},id:()=>id};
+  const values=["collect","g1-m07","--what=overlays,content-store","--json","--lang=en",...(row.dryRun?["--dry-run"]:[])];
+  const oracle=db.query("select case when ? = 'ok' then 0 else 1 end as code").get(row.content) as {code:number};
+  expect(oracle.code,row.name).toBe(row.expectedExit);
+  expect(await runFleetCollectCliV1("/root",values,{},line=>result.push(line),ports),row.name).toBe(oracle.code);
+  expect(JSON.parse(result[0]!).requests[0].state).toBe("done");
+  expect(await runFleetCollectCliV1("/root",["collect","status",id,"--json","--lang=en"],{},()=>{},ports),row.name).toBe(oracle.code);
+ }
+});
+
 test("the lines of an answer name the class, the bytes, what was kept and why, and a typed refusal, in both languages",()=>{
  const row={target:"g1-m07",id:"aaaaaaaaaaaa",state:"done" as const,result:{version:1 as const,kind:"collect-result" as const,id:"aaaaaaaaaaaa",requester:"g1-server",origin:"g1-m07",state:"done" as const,dryRun:true,startedAtMs:1,updatedAtMs:2,finishedAtMs:3000,durationMs:2000,bytes:56*2**30,progress:{done:2,total:2,current:null},classes:[{class:"leaked-images",state:"dry-run" as const,bytes:56*2**30,kept:[{reason:"young",count:3,bytes:3*2**30}],keptItems:[{path:".🧬semio/x/young.dmg",bytes:2**30,reason:"young"},{path:".cache/scratch/y/held.dmg",bytes:2**30,reason:"open-handle"}],items:[{path:".🧬semio/x/h197.sparseimage",bytes:56*2**30,reason:"attached-foreign-aged"}]},{class:"unit-cache",state:"refused" as const,bytes:0,kept:[],items:[],refusal:{code:"failed",en:"cannot tell",de:"kann nicht sagen"}}]}};
  const en=fleetCollectLinesV1("en",row).join("\n"),de=fleetCollectLinesV1("de",row).join("\n");
@@ -435,9 +488,60 @@ test("pickup owner observations are signed, request-bound and never assert a ter
 });
 
 
+test("stopping a pickup waits for its signed cancellation",async()=>{
+ const {io}=memory(),requester="g1-m14",origin="g1-server";
+ const request=createFleetCollectRequestV1({requester,target:origin,classes:["content-store"],dryRun:true,nowMs:NOW});
+ writeFleetCollectRequestV1(io,signingOf(requester),request,NOW);
+ const entered=Promise.withResolvers<AbortSignal>(),release=Promise.withResolvers<void>();
+ const pickup=createFleetCollectPickupV1({origin,io,signing:signingOf(origin),now:()=>NOW,busy:()=>null,
+  collectors:{"content-store":async({signal})=>{entered.resolve(signal);await release.promise;signal.throwIfAborted();return {bytes:0};}},report:()=>{}});
+ const processing=pickup.tick();
+ try{
+  const signal=await entered.promise,stopping=pickup.stop();
+  expect(signal.aborted).toBe(true);
+  expect((await readFleetCollectResultV1(io,signingOf(requester),request))?.state).toBe("running");
+  release.resolve();
+  await stopping;
+  const result=await readFleetCollectResultV1(io,signingOf(requester),request);
+  expect(result).toMatchObject({state:"cancelled",finishedAtMs:NOW,classes:[{class:"content-store",state:"cancelled",bytes:0}]});
+  const schema=JSON.parse(await Bun.file(SCHEMA).text()),validate=new Ajv({strict:true}).compile({definitions:schema.definitions,$ref:"#/definitions/Result"});
+  expect(validate(result),JSON.stringify(validate.errors)).toBe(true);
+  expect(await pickup.tick()).toBe(0);
+ }finally{release.resolve();await processing;}
+});
+
+
 test("pickup observation failure preserves the independently signed result",async()=>{
  const {io}=memory(),requester="g1-m14",origin="g1-server",request=createFleetCollectRequestV1({requester,target:origin,classes:["content-store"],dryRun:true,nowMs:NOW});
  const atomic={...io,writeNew:()=>{throw Error("unavailable");}};writeFleetCollectRequestV1(atomic,signingOf(requester),request,NOW);
  const pickup=createFleetCollectPickupV1({origin,io:atomic,signing:signingOf(origin),now:()=>NOW,busy:()=>null,ownerIdentity:()=>({pid:42,startMs:NOW-1000}),collectors:{"content-store":async()=>({bytes:0})},report:()=>{}});
  expect(await pickup.tick()).toBe(1);expect<string>((await readFleetCollectPickupOwnersV1(atomic,signingOf(requester),request)).state).toBe(ownerVectors.unknown);expect((await readFleetCollectResultV1(atomic,signingOf(requester),request))?.state).toBe("done");
+});
+
+
+test("CAS lock evidence survives the signed failed class result",async()=>{
+ const {casCollectionOutcomeV1}=await import("../🔌️real/🟦️.ts");
+ const schema=JSON.parse(await Bun.file(SCHEMA).text()),validate=new Ajv({strict:true}).compile({definitions:schema.definitions,$ref:"#/definitions/ResultEnvelope"});
+ for(const vector of lockVectors.cases){
+  const w=world({collectors:{"content-store":async()=>casCollectionOutcomeV1({status:"locked",freedBytes:0,partial:false,dryRun:true,lockedBy:vector.holder??undefined})}}),request=w.send(["content-store"],{dryRun:true});
+  await pickUpFleetCollectV1(w.ports("g1-m07"),createFleetCollectWorkerStateV1());
+  const name=fleetCollectNamesV1.result(request.id),text=w.store.io.read("g1-m07",name)!,envelope=JSON.parse(text),result=await w.answer(request);
+  expect(validate(envelope),JSON.stringify(validate.errors)).toBe(true);
+  expect(result?.classes[0]).toMatchObject({class:"content-store",state:"failed",bytes:0,casLock:vector.expected,refusal:{code:"failed"}});
+  expect<unknown>(result?.classes[0]?.casLock).toEqual(vector.expected);
+  for(const change of [
+   (row:any)=>{row.casLock={state:"observed",pid:0,beatMs:1};},
+   (row:any)=>{row.casLock={state:"observed",pid:42,beatMs:1,role:"/private/path"};},
+   (row:any)=>{row.class="unit-cache";},
+   (row:any)=>{row.state="done";},
+   (row:any)=>{row.items=[{path:"item",bytes:1,reason:"kept",casLock:vector.expected}];},
+  ]){const invalid=structuredClone(envelope);change(invalid.result.classes[0]);expect(validate(invalid),vector.name).toBe(false);expect(fleetCollectProblemV1("Result",invalid.result),vector.name).toBeDefined();}
+  const display={target:"g1-m07",id:request.id,state:"done" as const,result:result!};
+  for(const language of ["en","de"] as const){const expected=vector.expected.state==="observed"?String(vector.expected.pid):language==="en"?"could not be observed":"nicht beobachtet werden";expect(fleetCollectLinesV1(language,display).join("\n")).toContain(expected);const lines:string[]=[];const code=await runFleetCollectCliV1("/root",["collect","status",request.id,"--lang="+language],{},line=>lines.push(line),{io:w.store.io,signing:signingOf("g1-server"),machine:{originId:"g1-server"} as never,now:()=>NOW});expect(code).toBe(1);expect(lines.join("\n")).toContain(expected);}
+
+  const role=vector.expected.role;
+  if(typeof role==="string")for(const language of ["en","de"] as const)expect(fleetCollectLinesV1(language,display).join("\n")).toContain(role);
+  envelope.result.classes[0].casLock={state:"unknown"};if(vector.expected.state==="observed"){w.store.io.write("g1-m07",name,JSON.stringify(envelope));expect(await w.answer(request)).toBeUndefined();}
+ }
+ expect(casCollectionOutcomeV1({status:"idle",freedBytes:12,partial:false,dryRun:true})).toEqual({bytes:12});
 });

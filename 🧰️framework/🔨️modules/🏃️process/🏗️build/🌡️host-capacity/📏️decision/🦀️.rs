@@ -103,6 +103,10 @@ fn integral_numbers(value:&mut Value){
 }
 
 #[cfg(test)]
+#[path = "../🧪️tests/🔑️exclusive-key/🦀️.rs"]
+mod exclusive_key_tests;
+
+#[cfg(test)]
 mod idle_report_tests {
     use super::*;
 

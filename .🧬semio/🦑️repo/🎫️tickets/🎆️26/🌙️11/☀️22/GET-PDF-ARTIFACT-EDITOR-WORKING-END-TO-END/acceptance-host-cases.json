@@ -1,0 +1,4 @@
+[
+  { "statuses": [503, 200], "ready": true },
+  { "statuses": [503], "ready": false }
+]

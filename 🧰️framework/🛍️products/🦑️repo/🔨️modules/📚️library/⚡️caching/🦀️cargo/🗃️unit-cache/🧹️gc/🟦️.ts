@@ -18,7 +18,7 @@ import {measureNativeImageShardFreeV1,measureNativeImageShardRootV1,nativeImageS
 
 const policy=UNIT_CACHE_POLICY_V1.gc,layout=UNIT_CACHE_POLICY_V1.layout;
 /** 🧮️ One measured lane. */
-export type GcLaneV1=Readonly<{id:string;bytes:number;incrementalBytes:number;temporariesBytes?:number;lastUsedMs:number;live:boolean;retained?:boolean;own?:boolean}>;
+export type GcLaneV1=Readonly<{id:string;bytes:number;incrementalBytes:number;temporariesBytes?:number;lastUsedMs:number;live:boolean;retained?:boolean;held?:boolean;own?:boolean}>;
 /** 📥️ The measured state of one cache root: `capacityBytes` is the share basis of its parts, `volumeBytes` and `freeBytes` are the image the root lives in, `demandBytes` is what waiting compiles still need freed whatever the water marks say (the headroom they were refused for). */
 export type GcInputV1=Readonly<{capacityBytes:number;volumeBytes:number;freeBytes:number;nowMs:number;lanes:readonly GcLaneV1[];demandBytes?:number}>;
 /** 🚦️ What a command that just looked at the image's free space does about the unit cache. */
@@ -53,11 +53,11 @@ export function gcOutOfSpaceV1(text:string,patterns:readonly string[]=policy.out
 
 /** 🧹️ Plans the bounded cleanup of one cache root. Pure and deterministic.
  * A retained lane (a product lane of an open release generation, see `laneRetainedV1`) is exempt from the idle age and the lane share and is removed only by free-space pressure, after every other idle lane. A retained lane that lives in an image of its own (`own`) is never removed by pressure at all: its own bytes are what filled that image, deleting them frees nothing the next build of the same lane does not need again at once (it would restart empty and fill the image the same way), so the pressure is answered by the temporaries, incremental sets and units collected before (and by the growth of the image when the lane is next taken).
- * Order: idle lanes; free-space pressure above the high-water mark down to the low-water mark of the image, or the demand of waiting compiles when that is more (incremental directories, then lanes, then objects, oldest first); the lane, incremental and object shares of the capacity. Live lanes are never touched and count against their share first. */
+ * Order: idle lanes; free-space pressure above the high-water mark down to the low-water mark of the image, or the demand of waiting compiles when that is more (incremental directories, then lanes, then objects, oldest first); the lane, incremental and object shares of the capacity. Restart-held lanes are excluded until their hold expires. Live lanes are never touched and count against their share first. */
 export function planGcV1(input:GcInputV1,override:Partial<typeof policy>={}):GcPlanV1{
  const rules={...policy,...override},cap=(share:number)=>Math.floor(input.capacityBytes*share);
  const removeLanes=new Set<string>(),removeIncremental=new Set<string>();
- const lanes=[...input.lanes].sort(oldestFirst(row=>row.id)),idle=lanes.filter(row=>!row.live),pressure=[...idle.filter(row=>!row.retained),...idle.filter(row=>row.retained)],whole=pressure.filter(row=>!(row.retained&&row.own===true));
+ const lanes=[...input.lanes].sort(oldestFirst(row=>row.id)),idle=lanes.filter(row=>!row.live&&!row.held),pressure=[...idle.filter(row=>!row.retained),...idle.filter(row=>row.retained)],whole=pressure.filter(row=>!(row.retained&&row.own===true));
  for(const lane of idle)if(!lane.retained&&input.nowMs-lane.lastUsedMs>rules.laneIdleMilliseconds)removeLanes.add(lane.id);
  const laneBytes=(lane:GcLaneV1)=>removeLanes.has(lane.id)?0:lane.bytes-(removeIncremental.has(lane.id)?lane.incrementalBytes:0);
  let need=Math.max(gcNeedBytesV1(input.volumeBytes,input.freeBytes,rules),input.demandBytes??0);
@@ -116,7 +116,7 @@ export function measureGcV1(root:string,capacityBytes:number,nowMs:number,measur
  return{capacityBytes,...measure(root,capacityBytes),nowMs,lanes:listLanesV1(root,nowMs).map(lane=>images===undefined||images.of(lanePathsV1(root,lane.id).base)==="home"?lane:{...lane,own:true})};
 }
 
-/** 🗓️ Applies a plan. Live lanes are re-checked at removal time, so a lane that became live since measuring survives. Returns what was removed. */
+/** 🗓️ Applies a plan. Live lanes and restart holds are rechecked at removal time. Returns what was removed. */
 export function applyGcV1(root:string,plan:GcPlanV1,nowMs:number):{lanes:number;incremental:number}{
  let lanes=0,incremental=0;
  for(const id of plan.removeLanes)if(removeLaneV1(root,id,"lane",nowMs))lanes++;

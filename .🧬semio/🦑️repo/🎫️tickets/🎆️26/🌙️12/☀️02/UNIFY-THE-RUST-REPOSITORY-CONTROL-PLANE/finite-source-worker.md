@@ -1,0 +1,19 @@
+# Finite source worker input and cancellation
+
+The public Rust source materializer used a blocking read-to-EOF and the launcher passed a constant false cancellation check. With incomplete input on an open pipe, optimized binary dca131ce remained alive beyond nine seconds. A real SIGINT terminated it by signal. The ordinary malformed closed pipe returned 2.
+
+The finite stdin reader now lives in the framework process stdio module with the streaming reader and output writer. It observes one overall deadline and checks for cancellation even when input is available. The source materializer and four graph entry points share it. The materializer uses the process cancellation signal installed by the launcher and its authored input contract gives an unfinished request eight seconds. Cancellation during physical snapshot production activates the existing cleanup and emits no success receipt. The source worker and the two leaf graph crates dropped their dependency on the filesystem store gate for stdin.
+
+The integrated macOS binary 71f212a08eee passed 15 independently driven process cases covering interruption, unfinished input and malformed input across five entry points. The maintained Bun suite also passed all four cases with 14 assertions, including canonical snapshot bytes checked against Node crypto, stale source and hard-link refusal. In a separate real process, SIGINT after 87,696 bytes had appeared on disk returned 130 in two milliseconds and the partial snapshot was removed. The test synchronizes its signal with a drained input pipe so timing includes the handler itself. The latest materializer change has no native Windows runtime result.
+
+[Independent input oracle](verify-materializer-transport.py) · [Partial publication oracle](verify-materializer-interrupt.py) · [Public source A/B](source-delivery-ab.md)
+
+The full fresh private Original supplied 3,025 physical source files. Independent Python encoding agreed with the real Rust process on all 46,582,377 output bytes, SHA-256 8dd72cfc2bccbaafdb4b61c91767bca8a5d921eda9c0ba9d0d2b5cf24fac95cd. The comparison ran during the lifetime of that Original. [Corpus verifier](verify-materializer-corpus.py)
+
+## Physical digest worker
+
+The native source digest worker used by compiler and cache observation also blocked on an unfinished request. A baseline real pipe stayed open beyond nine seconds. SIGINT exited through the OS signal. The integrated worker now uses the shared finite stdin reader, a progress-aware filesystem observation, the public cancellation signal and the cancellable output writer. The common inventory dispatcher supplies that signal to its other workers, including the limits worker.
+
+On macOS, candidate 7cfec04c04e28be277a3ee8808d376066a0b5ecd2b700f5e696b90c9041683ef returned 130 on interruption, 75 on unfinished input at 8.02 seconds and 2 on malformed input. Six maintained tests passed with 25 assertions, including 384 source paths against the independent portable digest reader, missing files and confined path refusal. A real request touching the unreliable dependency mount exited 130 in 0.21 seconds when interrupted. Its unsignalled counterpart returned a valid null observation after 5.73 seconds. These timings do not establish an idle timeout on that physical mount. [Independent mount trial](verify-stalled-source-digest.py) · [Limits classification](limits-stalled-interruption.md)
+
+The materializer now uses the operator cancellation state to distinguish a system I/O interruption from cancellation. An injected interrupted filesystem operation returned exit 130 on the prior implementation. The maintained Rust regression now returns 75 for that operation and 130 after an operator interrupt. The existing physical interrupted-image test also verified cleanup of partial output. The live mounted-file probe ended with status 75 before the delayed signal could be sent on this host. That probe therefore exercises availability handling only.

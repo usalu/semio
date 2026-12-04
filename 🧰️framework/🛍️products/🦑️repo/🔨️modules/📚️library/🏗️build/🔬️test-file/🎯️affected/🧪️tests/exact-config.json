@@ -1,0 +1,16 @@
+{
+  "project": "area/package",
+  "declaration": {
+    "config": "{projectRoot}/config.ts",
+    "environment": "jsdom",
+    "files": [
+      "../tests/case.ts"
+    ]
+  },
+  "file": "area/tests/case.ts",
+  "owner": {
+    "root": "area/package",
+    "config": "config.ts",
+    "environment": "dom"
+  }
+}

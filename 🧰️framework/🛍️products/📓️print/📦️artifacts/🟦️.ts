@@ -1,5 +1,5 @@
-import{repositoryCachePartitionRootDataV1}from"../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
-import {posix,win32,relative,sep} from "node:path";
+import{repositoryCachePartitionRelativePathV1}from"../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
+import {posix,win32,relative,resolve,sep} from "node:path";
 import {validateJsonSchemaSubset} from "../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -19,4 +19,4 @@ export async function runPrintWorkersV1<T>(items:readonly T[],signal:AbortSignal
 export function printScratchOwnerV1(name:string):string{if(validateJsonSchemaSubset(schema.definitions.ScratchName,name,schema).length)throw Error("Closed portable Print scratch name required");return schema.definitions.Protocol.const.scratchNamespace+"/"+name;}
 
 /** 🗺️ Projects the exact selected-mode producer slot as build-graph DATA without opening or adopting storage. */
-export function printArtifactNxOutputV1(workspace:string,request:unknown):string{const root=repositoryCachePartitionRootDataV1(workspace,"products"),layout=printArtifactLayoutV1(root,request),row=request as {kind:string;mode:string};if(layout.store!=="products"||!["fonts","document","measurement"].includes(row.kind))throw Error("Mode-owned Print product output required");const parts=relative(root,layout.directory).split(sep);if(parts[0]!==schema.definitions.Protocol.const.namespace||parts[1]!==row.mode)throw Error("Exact Print product mode slot required");parts[1]=schema.definitions.NxProjection.const.modeToken;return"{workspaceRoot}/"+[relative(workspace,root).split(sep).join("/"),...parts].join("/");}
+export function printArtifactNxOutputV1(workspace:string,request:unknown):string{if(resolve(workspace)!==workspace||/[\u0000-\u001f\u007f]/u.test(workspace))throw Error("Canonical Print graph workspace required");const partition=repositoryCachePartitionRelativePathV1("products"),root=resolve(workspace,partition),layout=printArtifactLayoutV1(root,request),row=request as {kind:string;mode:string};if(layout.store!=="products"||!["fonts","document","measurement"].includes(row.kind))throw Error("Mode-owned Print product output required");const parts=relative(root,layout.directory).split(sep);if(parts[0]!==schema.definitions.Protocol.const.namespace||parts[1]!==row.mode)throw Error("Exact Print product mode slot required");parts[1]=schema.definitions.NxProjection.const.modeToken;return"{workspaceRoot}/"+[partition,...parts].join("/");}

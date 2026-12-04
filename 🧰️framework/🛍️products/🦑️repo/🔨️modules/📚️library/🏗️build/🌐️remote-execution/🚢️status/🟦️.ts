@@ -79,10 +79,11 @@ export async function readRemoteExecutionFleetFactsV1(context:Readonly<{root:str
     }catch{return undefined;}
    };
    const executable=context.environment.SEMIO_FLEET_NATIVE_READER;
-   if(executable===undefined||context.environment.SEMIO_FLEET_NATIVE_KEYS!=="1")return readKeyComparisonV1(refs,get);
+   const nativeKeys=context.environment.SEMIO_FLEET_NATIVE_KEYS;
+   if(executable===undefined||(nativeKeys!=="1"&&nativeKeys!=="adaptive"))return readKeyComparisonV1(refs,get);
    const {readNativeKeyComparisonV1}=await import("../../🚢️fleet-status/📝️worker-report/🔑️keys/🟦️.ts");
    const control=context.signal??AbortSignal.timeout(fleetStatusSchema.definitions.Policy.const.readers.timeoutMilliseconds);
-   return profilePhaseV1("tool.fleet.fleet.native-keys",()=>readNativeKeyComparisonV1({executable,root:context.root,nowMs:Date.now(),signal:control},refs,get));
+   return profilePhaseV1("tool.fleet.fleet.key-dispatch",()=>readNativeKeyComparisonV1({executable,root:context.root,nowMs:Date.now(),signal:control,adaptive:nativeKeys==="adaptive"},refs,get));
   }),
   profilePhaseV1("tool.fleet.fleet.tree",async()=>{
    try{

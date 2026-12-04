@@ -1,6 +1,7 @@
 /** 🔌️ Contract: a probe of the store root tells a volume that lists from one that answers a `stat` and blocks every open (`waiting-for-consent`), from one that does not answer at all (`stalled`) and from no mount (`missing`), and it never holds more than its own thread.
  * @see ./🧫️fixtures/🔣️.json the cases */
 import {expect,test} from "bun:test";
+import {spawnSync} from "node:child_process";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -16,7 +17,7 @@ const workers:Record<string,string>={
 for(const row of fixture.cases)test(`the probe of ${row.name} ends as ${row.expect}`,async()=>{
  const directory=mkdtempSync(join(tmpdir(),"store-gate-probe-")),root=row.root==="directory"?directory:join(directory,"none"),started=Date.now();
  try{
-  expect(await probeStoreAccessV1(root,fixture.deadlineMilliseconds,workers[row.worker])).toBe(row.expect as never);
+  expect<string>(await probeStoreAccessV1(root,fixture.deadlineMilliseconds,workers[row.worker])).toBe(row.expect);
   expect(Date.now()-started).toBeLessThan(fixture.limitMilliseconds);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
@@ -25,6 +26,12 @@ test("a blocked probe is shared by the next caller instead of starting another t
  const directory=mkdtempSync(join(tmpdir(),"store-gate-probe-"));
  try{
   const first=probeStoreAccessV1(directory,fixture.deadlineMilliseconds,workers["blocks-after-stat"]),second=probeStoreAccessV1(directory,fixture.deadlineMilliseconds,workers.normal);
-  expect(await Promise.all([first,second])).toEqual(["waiting-for-consent","waiting-for-consent"]);
+  expect<readonly string[]>(await Promise.all([first,second])).toEqual([fixture.concurrent.blocked,fixture.concurrent.blocked]);
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test.skipIf(process.platform==="win32")("a blocking physical open in the probe cannot retain the caller process",()=>{
+ const oracle=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),process.execPath,import.meta.resolve("../🟦️.ts"),String(fixture.deadlineMilliseconds),String(fixture.limitMilliseconds)],{encoding:"utf8",timeout:fixture.limitMilliseconds+2000});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ expect(JSON.parse(oracle.stdout)).toEqual(fixture.blockedOpen);
 });

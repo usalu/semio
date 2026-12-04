@@ -4,6 +4,7 @@ import os
 import re
 import json
 from pathlib import Path, PurePosixPath
+from urllib.parse import urlsplit
 import shutil
 import sys
 import uuid
@@ -32,22 +33,46 @@ def prepare(out, tag, scenario=None, *, ticket=Path(__file__).resolve().parent):
         run = report['run']
         if scenario_name and run.get('scenario') != scenario_name:
             return False
-        if hashlib.sha256(scenario.encode()).hexdigest() != run['scenarioSha256'] or len(steps) != run['expectedSteps']:
+        if not isinstance(steps, list) or hashlib.sha256(scenario.encode()).hexdigest() != run['scenarioSha256'] or len(steps) != run['expectedSteps']:
             return False
-        if metadata['version'] != 1 or metadata['url'] != report['url'] or not classifier.timestamp(report['run']['startedAt']) <= classifier.timestamp(metadata['capturedAt']) <= min(e['at'] for e in report['consoleErrors']):
+        preflight = run.get('receiptFailure', {}).get('phase') == 'preflight'
+        if preflight:
+            path = urlsplit(run['receiptFailure']['endpoint']).path
+            key = next((name for name, expected in classifier.RECEIPT_PATHS.items() if path == expected), None)
+            local = os.environ.get('HUB_RECEIPT' if key == 'hubReceipt' else 'ROBOTIC_RECEIPT') if key else None
+            if not local or not isinstance(run.get(key), dict) or json.loads(Path(local).read_text(encoding='utf-8')) != run[key]:
+                return False
+        incident_start = run['receiptFailure']['attemptStartedAt'] if preflight else min(e['at'] for e in report['consoleErrors'])
+        if metadata['version'] != 1 or metadata['url'] != report['url'] or not classifier.timestamp(run['startedAt']) <= classifier.timestamp(metadata['capturedAt']) <= incident_start:
             return False
         with open(metadata['journal'], encoding='utf-8') as journal:
             events = [json.loads(line) for line in journal if line.strip()]
         listener = metadata['listener']['id']
         ancestors = [row['id'] for row in metadata['ancestors']]
-        if not classifier.retryable(report, events, metadata['endpoint'], listener, ancestors):
+        grant_subjects = []
+        after_path = out / f'{tag}-preview-metadata-after.json'
+        if after_path.is_file():
+            after = json.loads(after_path.read_text(encoding='utf-8'))
+            chain = [metadata['listener'], *metadata['ancestors']]
+            if (after['version'] != 1 or after['url'] != metadata['url'] or after['endpoint'] != metadata['endpoint'] or after['journal'] != metadata['journal'] or
+                [after['listener'], *after['ancestors']] != chain or
+                not classifier.timestamp(metadata['capturedAt']) <= classifier.timestamp(after['capturedAt']) <= classifier.timestamp(run['finishedAt'])):
+                return False
+            if preflight and classifier.timestamp(after['capturedAt']) < run['receiptFailure']['failedAt']:
+                return False
+            after_grants = after['grants']
+            for grant in metadata['grants']:
+                if (grant in after_grants and isinstance(grant['id'], str) and grant['id'] and type(grant['startMs']) is int and
+                    any(row['pid'] == grant['pid'] and row['id'] == grant['subject'] for row in chain)):
+                    grant_subjects.append(grant['subject'])
+        if not classifier.retryable(report, events, metadata['endpoint'], listener, ancestors, grant_subjects):
             return False
         start = classifier.timestamp(report['run']['startedAt'])
         end = classifier.timestamp(report['run']['finishedAt'])
         evidence = [event for event in events if event.get('id') in [listener, *ancestors] and start <= event.get('atMs', -1) <= end]
         saves = {step['save']['path'] for step in steps if 'save' in step}
         recorded = run.get('savedFiles', {})
-        if set(recorded) != saves:
+        if set(recorded) != (set() if preflight else saves):
             return False
         evidence_files = {}
         for identifier, receipt in recorded.items():
@@ -69,7 +94,7 @@ def prepare(out, tag, scenario=None, *, ticket=Path(__file__).resolve().parent):
             destination = archive / 'evidence' / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(content)
-        names = {f'{tag}-{suffix}' for suffix in ('report.json', 'preview-metadata.json', 'out.txt', 'live.txt', 'attempts.txt', 'guarded.status')} | {f'{tag}.png', f'{tag}.status'}
+        names = {f'{tag}-{suffix}' for suffix in ('report.json', 'preview-metadata.json', 'preview-metadata-after.json', 'out.txt', 'live.txt', 'attempts.txt', 'guarded.status')} | {f'{tag}.png', f'{tag}.status'}
         for path in out.iterdir():
             if path.is_file() and (path.name in names or re.fullmatch(re.escape(tag) + r'-step[0-9]+\.png', path.name)):
                 shutil.move(str(path), str(archive / path.name))

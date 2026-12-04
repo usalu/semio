@@ -1,7 +1,9 @@
 import {expect,test} from "bun:test";
-import {existsSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {existsSync,mkdtempSync,readFileSync,readdirSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {createReadyStoreWriterV1} from "../../🚦️ready/🟦️.ts";
+import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
+import {dirname,join} from "node:path";
 import {createSidecarCodeMirrorV1,createSidecarCodeRecorderV1,readSidecarCodeRecordV1,sidecarCodeMirrorOfV1,sidecarCodeStoreFileV1} from "../../📇️code-record/🟦️.ts";
 
 const SECOND=1000,HASH_A="a".repeat(64),HASH_B="b".repeat(64);
@@ -34,21 +36,25 @@ test("the table of a machine counts a role whose record is older than two minute
  expect(sidecarCodeMirrorOfV1({origin:"g1-m09",now:1_000_000,rows:{agent:{...base,atMs:995_000}}}).current).toBe(true);
 });
 
-test("the mirror writes one file per origin into the store, only when something changed or a minute passed, and says nothing without a store",()=>{
+test("the mirror writes one file per origin into the store, only when something changed or a minute passed, and says nothing without a store",async()=>{
  const root=mkdtempSync(join(tmpdir(),"code-record-")),store=mkdtempSync(join(tmpdir(),"code-store-"));
  try{
+  expect(await storeGateV1.settle(store)).toBe("ok");
+  const writer=createReadyStoreWriterV1();
   let clock=2_000_000;
   const recorder=createSidecarCodeRecorderV1({root,role:"ready",pid:3,startedMs:clock,now:()=>clock});
   recorder.record(HASH_A,HASH_A);
-  const mirror=createSidecarCodeMirrorV1({root,store,origin:"g1-m09",roles:["agent","ready"],now:()=>clock}),file=sidecarCodeStoreFileV1(store,"g1-m09");
+  const mirror=createSidecarCodeMirrorV1({root,store,origin:"g1-m09",roles:["agent","ready"],writer,now:()=>clock}),file=sidecarCodeStoreFileV1(store,"g1-m09");
   expect(mirror.tick()?.current).toBe(true);
+  await writer.flush();
   const first=readFileSync(file,"utf8");
-  clock+=10*SECOND;mirror.tick();
+  clock+=10*SECOND;mirror.tick();await writer.flush();
   expect(readFileSync(file,"utf8"),"unchanged inside a minute").toBe(first);
   recorder.record(HASH_A,HASH_B);clock+=10*SECOND;
   expect(mirror.tick()?.current).toBe(false);
+  await writer.flush();
   expect(JSON.parse(readFileSync(file,"utf8")).roles.ready).toMatchObject({running:"a".repeat(12),disk:"b".repeat(12),current:false});
-  expect(createSidecarCodeMirrorV1({root,store:undefined,origin:"g1-m09",roles:["ready"]}).tick()).toBeUndefined();
+  expect(createSidecarCodeMirrorV1({root,store:undefined,origin:"g1-m09",roles:["ready"],writer}).tick()).toBeUndefined();
   expect(existsSync(join(store,"v1","origins","g1-m10"))).toBe(false);
  }finally{rmSync(root,{recursive:true,force:true});rmSync(store,{recursive:true,force:true});}
 });
@@ -67,15 +73,24 @@ test("an unchanged role is rewritten every minute, inside the two minutes after 
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("an asynchronous mirror returns at once, writes the store file off the event loop, one write at a time, and writes again after a failure",async()=>{
+test("the asynchronous code mirror publishes after the store refuses an atomic rename",async()=>{
  const root=mkdtempSync(join(tmpdir(),"code-record-")),store=mkdtempSync(join(tmpdir(),"code-store-"));
+ const writer=createReadyStoreWriterV1({rename:async()=>{throw Object.assign(Error("rename refused"),{code:"EPERM"});}});
  try{
+  expect(await storeGateV1.settle(store)).toBe("ok");
   let clock=3_000_000;
-  createSidecarCodeRecorderV1({root,role:"ready",pid:3,startedMs:clock,now:()=>clock}).record(HASH_A,HASH_A);
-  const mirror=createSidecarCodeMirrorV1({root,store,origin:"g1-m11",roles:["ready"],asynchronous:true,now:()=>clock}),file=sidecarCodeStoreFileV1(store,"g1-m11");
+  const recorder=createSidecarCodeRecorderV1({root,role:"ready",pid:3,startedMs:clock,now:()=>clock});
+  recorder.record(HASH_A,HASH_A);
+  const mirror=createSidecarCodeMirrorV1({root,store,origin:"g1-m11",roles:["ready"],writer,now:()=>clock}),file=sidecarCodeStoreFileV1(store,"g1-m11");
   expect(mirror.tick()?.current).toBe(true);
   expect(existsSync(file),"nothing was written on the calling stack").toBe(false);
-  for(let wait=0;!existsSync(file)&&wait<200;wait++)await Bun.sleep(10);
+  await writer.flush();
   expect(JSON.parse(readFileSync(file,"utf8")).roles.ready).toMatchObject({running:"a".repeat(12),current:true});
+  clock+=15*SECOND;
+  recorder.record(HASH_A,HASH_B);
+  expect(mirror.tick()?.current).toBe(false);
+  await writer.flush();
+  expect(JSON.parse(readFileSync(file,"utf8")).roles.ready).toMatchObject({running:"a".repeat(12),disk:"b".repeat(12),current:false});
+  expect(readdirSync(dirname(file))).toEqual(["sidecar-code.json"]);
  }finally{rmSync(root,{recursive:true,force:true});rmSync(store,{recursive:true,force:true});}
 });

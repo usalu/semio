@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { test } from "node:test";
 import { assessCoverage, auditInventory, verbRoster } from "./acceptance-coverage.mjs";
 import { CONNECTED_AGENT_TEXT, CONNECTED_TEXT, connectedPdfVerdicts } from "./connected-pdf-evidence.mjs";
@@ -152,4 +154,48 @@ test("official delivery proof requires one successful receipt per locale", async
   assert.equal(officialReceiptsComplete([row("en-US")]), false);
   assert.equal(officialReceiptsComplete([row("en-US"), row("en-US")]), false);
   assert.equal(officialReceiptsComplete([row("en-US"), row("de-DE", false)]), false);
+});
+
+test("official readiness retries a transient HTTP failure and reports a bounded failure", async context => {
+  const { waitForOfficialHost } = await import("./acceptance-host.mjs");
+  const vectors = JSON.parse(await readFile(new URL("./acceptance-host-cases.json", import.meta.url), "utf8"));
+  for (const { statuses, ready } of vectors) {
+    let attempts = 0;
+    const server = createServer((_, response) => {
+      response.writeHead(statuses[Math.min(attempts++, statuses.length - 1)]).end("fixture");
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    context.after(() => {
+      server.close();
+      server.closeAllConnections();
+    });
+    const address = `http://127.0.0.1:${server.address().port}/`;
+    const probe = waitForOfficialHost(address, new AbortController().signal, ready ? 5000 : 1250);
+    if (ready) {
+      await probe;
+      assert.equal(attempts, statuses.length);
+    } else {
+      await assert.rejects(probe, /Official PDF host.*HTTP 503/);
+      assert.ok(attempts >= 1);
+    }
+  }
+});
+
+test("official readiness cancellation closes a pending HTTP probe", async context => {
+  const { waitForOfficialHost } = await import("./acceptance-host.mjs");
+  const server = createServer();
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  context.after(() => {
+    server.close();
+    server.closeAllConnections();
+  });
+  const controller = new AbortController();
+  const reason = new Error("fixture cancelled readiness");
+  const request = once(server, "request", { signal: AbortSignal.timeout(5000) });
+  const probe = waitForOfficialHost(`http://127.0.0.1:${server.address().port}/`, controller.signal);
+  await request;
+  controller.abort(reason);
+  await assert.rejects(probe, error => error === reason);
 });

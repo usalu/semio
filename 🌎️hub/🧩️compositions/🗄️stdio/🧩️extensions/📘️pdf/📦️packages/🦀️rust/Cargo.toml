@@ -29,7 +29,8 @@ semio-s-artifact-stdio-contract = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-dispatch-macros = { workspace = true }
 semio-framework-job = { workspace = true }
-semio-framework-value = { workspace = true }
+semio-framework-value-derive-root = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
+semio-framework-value-intrinsic = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 

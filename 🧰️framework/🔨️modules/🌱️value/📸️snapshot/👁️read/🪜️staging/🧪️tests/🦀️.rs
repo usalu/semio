@@ -78,3 +78,4 @@ fn snapshot_read_staging_projects_and_releases_the_exact_store_read() {
         assert!(registry.terminal_is_empty());
     }
 }
+

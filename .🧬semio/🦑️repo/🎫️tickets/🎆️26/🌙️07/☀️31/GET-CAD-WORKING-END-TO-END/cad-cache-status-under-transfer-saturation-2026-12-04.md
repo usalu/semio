@@ -1,0 +1,9 @@
+# CAD Linux cache observation under transfer saturation
+
+The current Linux retry is still alive and made no new submission. Its independent signed census showed g1-m04 registered, compatible and idle with normal headroom, but behind five replica origins at the sample. The cache's authenticated status request independently returned HTTP 503. The two gates must both clear.
+
+The cache server put authenticated GET /status behind the same concurrency ceiling as file transfers. A real reproduction held both transfer slots open and received HTTP 503 when requesting status. The server now has one bounded overflow slot for GET requests to its existing status path. Both valid and invalid status credentials still go through the ordinary network and authentication checks. Data and other requests retain the same 503 retry behavior under saturation. Activity reporting also counts the overflow request. The checked-in g1 topology specifies trusted LAN for in-group transport. The reserved path applies to directly visible status requests.
+
+The changed real-server test passed after reproducing the status refusal. It also checked a wrong token, the unchanged data-slot refusal and a maximum active count of three with two data slots. The nearby graceful-drain and authenticated physical-capacity contracts passed as well. Three focused tests ran with 25 assertions and the scoped diff check passed. The cache sidecar still serves an older closure and the existing rollout watcher has not submitted a maintenance preview.
+
+Native Pane obtained orchestration admission and reached Cargo's owned build-entry stage in its frozen lane. The command remains live without a named verdict. Actor typegen still waits in graph planning after its source-safe retry. Dev and the overseeing HTTP watcher are still active and port 6020 refuses connections. Hub waits for the graph resident, and Windows remains on its normal readiness gate.

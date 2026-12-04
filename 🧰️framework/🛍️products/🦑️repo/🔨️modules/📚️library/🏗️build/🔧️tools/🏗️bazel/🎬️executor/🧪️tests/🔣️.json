@@ -57,7 +57,7 @@
   "required": [
     {
       "reason": "actions run under the caller's capabilities",
-      "fragment": "/🏗️build/📥️caller/🟦️.ts"
+      "fragment": "/🏗️build/📥️caller/🎫️task/🟦️.ts"
     },
     {
       "reason": "failures keep their tail",
@@ -69,7 +69,7 @@
     },
     {
       "reason": "every captured entry binds the shared loader",
-      "fragment": "/🏗️build/📥️source/🔏️closure/🟦️.ts"
+      "fragment": "/🏗️build/📥️source/🔏️closure/🍞️bun/📜️file/🟦️.ts"
     }
   ]
 }

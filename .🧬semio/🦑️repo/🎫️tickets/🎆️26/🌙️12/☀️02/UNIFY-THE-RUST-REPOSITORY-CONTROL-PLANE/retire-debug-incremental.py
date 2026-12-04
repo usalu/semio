@@ -7,7 +7,7 @@ import uuid
 
 generated = Path(__file__).resolve().parent / "🗑️generated"
 host = generated / "entry/debug"
-profiles = [host, generated / "entry/x86_64-pc-windows-gnu/debug"]
+profiles = [generated / "entry/aarch64-unknown-linux-musl/debug", host, generated / "entry/x86_64-pc-windows-gnu/debug"]
 for profile in profiles:
     cache = profile / "incremental"
     if cache.resolve() != cache or not cache.is_dir():

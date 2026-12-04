@@ -75,6 +75,23 @@
       "entry": null
     }
   ],
+  "literalRoots": {
+    "workspace": "checkout-$&-{projectRoot}",
+    "project": "package-$$-{workspaceRoot}",
+    "command": "repo {workspaceRoot}/{projectRoot}/📜️script.ts test",
+    "cwd": "{workspaceRoot}/{projectRoot}",
+    "entry": "package-$$-{workspaceRoot}/📜️script.ts"
+  },
+  "executionTokens": {
+    "workspace": "checkout-{projectName}",
+    "root": "owner-$&-$$",
+    "project": "package-{options.mode}",
+    "mode": "{workspaceRoot}",
+    "template": "{projectName}:{options.mode}",
+    "rendered": "package-{options.mode}:{workspaceRoot}",
+    "output": "{projectRoot}/result.txt",
+    "relativeOutput": "owner-$&-$$/result.txt"
+  },
   "refusals": [
     {
       "name": "source escapes repository",

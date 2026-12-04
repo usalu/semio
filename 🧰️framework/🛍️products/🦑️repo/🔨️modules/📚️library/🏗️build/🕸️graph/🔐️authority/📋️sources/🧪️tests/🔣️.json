@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "recursive-order-and-index",
+      "text": "{\"z\":[{\"10\":\"ten\",\"2\":\"two\",\"◇\":0,\"a\":-3}], \"skip\":{\"data\":22},\"a\":true}",
+      "ignore": [
+        "skip"
+      ],
+      "digest": "d6f98eb46c58a1277d6338ee0f48921690ab58a6571325bc045e71cf124f11d5"
+    },
+    {
+      "id": "ignored-mutation-preserves-identity",
+      "text": "{\"skip\":999,\"a\":true,\"z\":[{\"a\":-3,\"10\":\"ten\",\"◇\":0,\"2\":\"two\"}]}",
+      "ignore": [
+        "skip"
+      ],
+      "digest": "d6f98eb46c58a1277d6338ee0f48921690ab58a6571325bc045e71cf124f11d5"
+    },
+    {
+      "id": "non-object-refused",
+      "text": "[]",
+      "ignore": [],
+      "digest": null
+    },
+    {
+      "id": "beyond-exact-js-integer-refused",
+      "text": "{\"n\":9007199254740993}",
+      "ignore": [],
+      "digest": null
+    },
+    {
+      "id": "ambiguous-javascript-top-level-prototype-refused",
+      "text": "{\"__proto__\":{},\"x\":1}",
+      "ignore": [],
+      "digest": null
+    }
+  ]
+}

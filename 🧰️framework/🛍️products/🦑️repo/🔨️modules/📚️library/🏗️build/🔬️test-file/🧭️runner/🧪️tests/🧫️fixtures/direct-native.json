@@ -152,6 +152,90 @@
         "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\n[workspace]\nmembers = []\n[[test]]\nname = \"entry\"\npath = \"custom.rs\"\n"
       },
       "deferred": true
+    },
+    {
+      "file": "isolated/code/über.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\n[workspace]\nmembers = [\".\"]\n[lib]\npath = \"code/über.rs\"\n",
+        "isolated/code/über.rs": "#[test] fn ok() {}"
+      },
+      "selection": {
+        "crate": "example",
+        "kind": "lib",
+        "target": null,
+        "manifest": "isolated/Cargo.toml",
+        "program": "repo",
+        "arguments": [
+          "cargo",
+          "--store=shared",
+          "--configuration=prototype",
+          "--",
+          "test",
+          "-p",
+          "example",
+          "--lib"
+        ]
+      }
+    },
+    {
+      "file": "isolated/code/über.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\n[workspace]\nmembers = [\".\"]\n[lib]\npath = \"./code/über.rs\"\n",
+        "isolated/code/über.rs": "#[test] fn ok() {}",
+        "isolated/tests/probe.rs": "#[test] fn probe() {}"
+      },
+      "deferred": true,
+      "selection": {
+        "crate": "example",
+        "kind": "lib",
+        "target": null,
+        "manifest": "isolated/Cargo.toml",
+        "program": "repo",
+        "arguments": [
+          "cargo",
+          "--store=shared",
+          "--configuration=prototype",
+          "--",
+          "test",
+          "-p",
+          "example",
+          "--lib"
+        ]
+      }
+    },
+    {
+      "file": "isolated/code/über.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\nautotests = false\n[workspace]\nmembers = [\".\"]\n[lib]\npath = \"./code/über.rs\"\n",
+        "isolated/code/über.rs": "#[test] fn ok() {}",
+        "isolated/tests/ignored.rs": ""
+      },
+      "selection": {
+        "crate": "example",
+        "kind": "lib",
+        "target": null,
+        "manifest": "isolated/Cargo.toml",
+        "program": "repo",
+        "arguments": [
+          "cargo",
+          "--store=shared",
+          "--configuration=prototype",
+          "--",
+          "test",
+          "-p",
+          "example",
+          "--lib"
+        ]
+      }
+    },
+    {
+      "file": "isolated/code/über.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\n[workspace]\nmembers = [\".\"]\n[lib]\npath = \"code/über.rs\"\ntest = false\n",
+        "isolated/code/über.rs": "#[test] fn ok() {}"
+      },
+      "deferred": true,
+      "refusal": "runner.cargo-target"
     }
   ],
   "go": [

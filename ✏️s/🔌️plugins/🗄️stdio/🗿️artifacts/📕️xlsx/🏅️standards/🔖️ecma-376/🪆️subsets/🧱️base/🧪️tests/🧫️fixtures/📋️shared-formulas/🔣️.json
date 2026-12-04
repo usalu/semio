@@ -1,5 +1,5 @@
 {
-  "generator": "openpyxl 3.1.5 Translator + formulas 1.3.4",
+  "generator": "translations: openpyxl 3.1.5 Translator + formulas 1.3.4; sheetSpanRenames and sheetScopedRemovals: neutral expectations, openpyxl tokenization and workbook round-trip",
   "translations": [
     {
       "master": "A2*2+$A$1",
@@ -420,6 +420,200 @@
       "type": "str",
       "xml": "hello",
       "expected": "hello"
+    }
+  ],
+  "sheetSpanRenames": [
+    {
+      "formula": "SUM(Sheet1:Sheet3!A1)",
+      "from": "Sheet1",
+      "to": "Archive",
+      "expected": "SUM(Archive:Sheet3!A1)"
+    },
+    {
+      "formula": "SUM(Sheet1:Sheet3!A1)",
+      "from": "Sheet3",
+      "to": "Archive",
+      "expected": "SUM(Sheet1:Archive!A1)"
+    },
+    {
+      "formula": "SUM('Sheet One:Sheet Three'!A1)",
+      "from": "Sheet One",
+      "to": "New Name",
+      "expected": "SUM('New Name:Sheet Three'!A1)"
+    },
+    {
+      "formula": "SUM('O''Brien:Sheet Three'!A1)",
+      "from": "O'Brien",
+      "to": "Archive",
+      "expected": "SUM('Archive:Sheet Three'!A1)"
+    },
+    {
+      "formula": "SUM('[Book.xlsx]Sheet1:Sheet3'!A1)+Sheet1!A1",
+      "from": "Sheet3",
+      "to": "Archive",
+      "expected": "SUM('[Book.xlsx]Sheet1:Sheet3'!A1)+Sheet1!A1"
+    },
+    {
+      "formula": "SUM([Book.xlsx]Sheet1:Sheet3!A1)+Sheet1!A1",
+      "from": "Sheet1",
+      "to": "Archive",
+      "expected": "SUM([Book.xlsx]Sheet1:Sheet3!A1)+Archive!A1"
+    },
+    {
+      "formula": "\"Sheet1:Sheet3!A1\"&Sheet1!A1",
+      "from": "Sheet1",
+      "to": "Archive",
+      "expected": "\"Sheet1:Sheet3!A1\"&Archive!A1"
+    },
+    {
+      "formula": "SUM('Sheet One:Sheet Three'!A1)",
+      "from": "Sheet Three",
+      "to": "Last",
+      "expected": "SUM('Sheet One:Last'!A1)"
+    },
+    {
+      "formula": "SUM(Sheet1:Sheet3!A1)",
+      "from": "Sheet1",
+      "to": "O'Brien",
+      "expected": "SUM('O''Brien:Sheet3'!A1)"
+    },
+    {
+      "formula": "SUM(Sheet1:Sheet1!A1)",
+      "from": "Sheet1",
+      "to": "Archive",
+      "expected": "SUM(Archive:Archive!A1)"
+    },
+    {
+      "formula": "SUM('[Book.xlsx]Sheet1:Sheet3'!A1)",
+      "from": "Sheet3",
+      "to": "Archive",
+      "expected": "SUM('[Book.xlsx]Sheet1:Sheet3'!A1)"
+    }
+  ],
+  "sheetScopedRemovals": [
+    {
+      "formula": "SUM(Old!Tax_Rate)+Tax_Rate",
+      "from": "Old",
+      "expected": "SUM(#REF!)+Tax_Rate"
+    },
+    {
+      "formula": "Old!rate.v2+Old!$A$1:$B$3",
+      "from": "Old",
+      "expected": "#REF!+#REF!"
+    },
+    {
+      "formula": "'Old Sheet'!_Rate+Other!_Rate",
+      "from": "Old Sheet",
+      "expected": "#REF!+Other!_Rate"
+    },
+    {
+      "formula": "Old!\\Rate+1",
+      "from": "Old",
+      "expected": "#REF!+1"
+    },
+    {
+      "formula": "\"Old!Tax_Rate\"&Old!Tax_Rate",
+      "from": "Old",
+      "expected": "\"Old!Tax_Rate\"&#REF!"
+    },
+    {
+      "formula": "[1]Old!Tax_Rate+Old!Tax_Rate",
+      "from": "Old",
+      "expected": "[1]Old!Tax_Rate+#REF!"
+    },
+    {
+      "formula": "Old!#REF!+Other!#REF!",
+      "from": "Old",
+      "expected": "#REF!+Other!#REF!"
+    }
+  ],
+  "sheetScopedRemovalWorkbook": {
+    "formulaCase": 0,
+    "inputName": "Old",
+    "remainingName": "Result",
+    "localName": "Tax_Rate",
+    "inputValue": 7,
+    "globalValue": 2,
+    "cachedBefore": 9
+  },
+  "sheetSpanRemovals": [
+    {
+      "formula": "SUM(Old:End!A1)",
+      "removed": "Old",
+      "sheets": [
+        "Old",
+        "Middle",
+        "End"
+      ],
+      "expected": "SUM(Middle:End!A1)"
+    },
+    {
+      "formula": "SUM(Start:Old!$B$2:$C$3)",
+      "removed": "Old",
+      "sheets": [
+        "Start",
+        "Middle",
+        "Old"
+      ],
+      "expected": "SUM(Start:Middle!$B$2:$C$3)"
+    },
+    {
+      "formula": "SUM(Old:Keep!A1)",
+      "removed": "Old",
+      "sheets": [
+        "Old",
+        "Keep"
+      ],
+      "expected": "SUM(Keep!A1)"
+    },
+    {
+      "formula": "SUM(Old:End!A1)",
+      "removed": "Old",
+      "sheets": [
+        "Old",
+        "Next Sheet",
+        "End"
+      ],
+      "expected": "SUM('Next Sheet:End'!A1)"
+    },
+    {
+      "formula": "SUM(End:Old!A1)",
+      "removed": "Old",
+      "sheets": [
+        "Old",
+        "Middle",
+        "End"
+      ],
+      "expected": "SUM(End:Middle!A1)"
+    },
+    {
+      "formula": "SUM(Start:End!A1)",
+      "removed": "Middle",
+      "sheets": [
+        "Start",
+        "Middle",
+        "End"
+      ],
+      "expected": "SUM(Start:End!A1)"
+    },
+    {
+      "formula": "SUM(Old:Old!A1:A2)",
+      "removed": "Old",
+      "sheets": [
+        "Old",
+        "Keep"
+      ],
+      "expected": "SUM(#REF!)"
+    },
+    {
+      "formula": "SUM([1]Old:End!A1)+Old!B2",
+      "removed": "Old",
+      "sheets": [
+        "Old",
+        "Middle",
+        "End"
+      ],
+      "expected": "SUM([1]Old:End!A1)+#REF!"
     }
   ]
 }

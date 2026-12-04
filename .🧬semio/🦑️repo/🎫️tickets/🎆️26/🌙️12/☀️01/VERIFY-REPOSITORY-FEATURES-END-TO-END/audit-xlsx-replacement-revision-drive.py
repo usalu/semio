@@ -67,7 +67,7 @@ extra=r'''
 assert needle in scope["law"]
 law=scope["law"].replace(needle,extra+needle)
 with tempfile.TemporaryDirectory(dir=ticket/"🗑️generated") as d:
- p=Path(d)/"law.rs";p.write_text(support+"\n"+mounts+"\n"+scope["scope"]["scope"]["scope"]["checks"]+scope["glue"]+law)
+ p=Path(d)/"law.rs";p.write_text(support+"\n"+mounts+"\n"+scope["scope"]["scope"]["scope"]["checks"]+scope["glue"].replace("struct ReplacementCellRevision;\n","").replace("struct ReplacementCellSources<'a,'b,'c>{worksheet:Ref<'a,XmlNode>,before:Ref<'b,XmlNode>,after:Ref<'c,XmlNode>,path:[usize;3]}\n","")+law)
  subprocess.run(["rustc","--edition=2021","-Awarnings",str(p),"-o",str(p.with_suffix(""))],check=True,timeout=30)
  subprocess.run([p.with_suffix("")],check=True,timeout=30)
 print("Actual revision scheduler: paid original views, scratch growth, stable issuer and close passed with shaped revision/frame owners")

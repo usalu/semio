@@ -1,9 +1,12 @@
 {
   "version": 1,
-  "description": {"en": "Declared graph-size budget (admitted owners) per named target; a target without a row has no budget. Rows are added only from a measured closure.", "de": "Deklariertes Graphgrössen-Budget (zugelassene Owner) je benanntem Target; ein Target ohne Zeile hat kein Budget. Zeilen entstehen nur aus einer gemessenen Hülle."},
+  "description": {"en": "Graph-size budgets count admitted owners per named target. Unlisted targets use the default. Each entry records a completed measurement or the owner count at a measured refusal.", "de": "Graphgrössen-Budgets zählen zugelassene Owner je benanntem Target. Nicht aufgeführte Targets verwenden das Standardbudget. Jeder Eintrag enthält eine abgeschlossene Messung oder die Owner-Anzahl bei einer gemessenen Verweigerung."},
   "defaultOwners": 1000,
   "budgets": [
-    {"project": "repo-graph-maintenance", "target": "test", "owners": 64, "measured": 1}
+    {"project": "repo-graph-maintenance", "target": "test", "owners": 64, "measured": 1},
+    {"project": "@semio-tech/framework-os-dev", "target": "activate-layout-wgpu-prototype", "owners": 1200, "measured": 1142},
+    {"project": "@semio-tech/framework-os-dev", "target": "dev-cad-react-prototype", "owners": 1450, "observedAtRefusal": 1109},
+    {"project": "semio-hub-stdio-component", "target": "component", "owners": 1450, "measured": 1351}
   ],
   "texts": {
     "over": {"en": "{target} admits {owners} owners, budget {limit} (over by {over}); edges by kind {kinds}; heaviest admitters {heavy}", "de": "{target} lässt {owners} Owner zu, Budget {limit} (um {over} überschritten); Kanten nach Art {kinds}; grösste Zulasser {heavy}"},

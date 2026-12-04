@@ -1,0 +1,18 @@
+{
+  "table": {
+    "id": "fixture-table",
+    "root": "fixture",
+    "table": "fixture/table.json",
+    "owner": "fixture-owner",
+    "route": "fixture-suite",
+    "project": "fixture-project",
+    "launchers": false
+  },
+  "invalidId": "BAD ID",
+  "executionNeed": {
+    "file": "fixture/check.ts",
+    "conditions": [
+      "tracked-checkout"
+    ]
+  }
+}

@@ -18,6 +18,7 @@ test("the independent oracle ran and the free bytes and reserve of every volume 
  vectors.rows.forEach((row,index)=>{
   const measured=casOwnedVolumePartitionV1({partition:"/volume",totalBytes:row.volume.total,freeBytes:row.volume.free},{totalBytes:row.host.total,freeBytes:row.host.free},row.role);
   expect([measured.totalBytes,measured.freeBytes,casReserveBytesV1(CAS_POLICY_V1,measured)],JSON.stringify(row)).toEqual(vectors.expected[index]!);
+  expect(measured.ownedVolume,JSON.stringify(row)).toEqual({freeBytes:row.volume.free,backingFreeBytes:row.host.free});
  });
 });
 

@@ -1,5 +1,5 @@
 import {basename,dirname,join} from "node:path";
-import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
+import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {readPhysicalFileV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
 import {checkResourceLeaseControl,withResourceLeases,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {nativeRepoExecutableEvidenceV1,nativeRepoDigestV1} from "../🟨️.mjs";

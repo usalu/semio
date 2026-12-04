@@ -21,7 +21,7 @@ export function diskTextV1(key:string,language:DiskLanguageV1,values:Record<stri
 }
 
 /** 🗂️ One registered writer: who fills which root, how it is bounded, who collects it and in which order the gate frees it (`priority` ascending), whether freeing it returns bytes to the host volume at once (`relief`), and the exact command that frees it by hand; `floor` marks a derivable class outside the content stores that the volume floor frees, oldest first, before the cache store's free-space reserve is breached. */
-export type DiskWriterRowV1=Readonly<{id:string;priority:number;inodeRank?:number;floor?:true;class:"derivable"|"recoverable"|"content"|"store"|"image";relief:"host"|"image"|"none";root:string;collector:"ledger"|"bun-cache"|"cas-lru"|"staging-sweep"|"image-sweep"|"age-prune"|"log-rotate"|"native-shards"|"image-reset"|"store-compaction"|"ticket-output"|"manual";command:string;bound:Readonly<{en:string;de:string}>}>;
+export type DiskWriterRowV1=Readonly<{id:string;priority:number;inodeRank?:number;floor?:true;backingFloor?:true;class:"derivable"|"recoverable"|"content"|"store"|"image";relief:"host"|"image"|"none";root:string;collector:"ledger"|"bun-cache"|"cas-lru"|"staging-sweep"|"image-sweep"|"age-prune"|"log-rotate"|"native-shards"|"image-reset"|"store-compaction"|"ticket-output"|"manual";command:string;bound:Readonly<{en:string;de:string}>}>;
 export const DISK_WRITERS_V1:readonly DiskWriterRowV1[]=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Writers.const)));
 
 /** 🔌️ A registered writer bound to its collector: what it holds now and how to free it; `collect` answers the bytes it claims to have freed (the recovery trusts the volume, not the claim). */
@@ -44,6 +44,7 @@ export function requireDiskWritersV1(rows:readonly DiskWriterRowV1[]=DISK_WRITER
  for(const row of rows){
   if(ids.has(row.id)||priorities.has(row.priority))throw Error("Unique disk writer ids and priorities required / Eindeutige Plattenschreiber-Kennungen und -Prioritäten erforderlich: "+row.id);
   ids.add(row.id);priorities.add(row.priority);
+  if(row.backingFloor&&(row.floor||row.class!=="derivable"||row.relief!=="host"||row.collector==="manual"))throw Error("Backing disk relief requires a bounded derivable host writer / Die Entlastung des Trägerlaufwerks erfordert einen begrenzten, ableitbaren Host-Schreiber: "+row.id);
   if(row.inodeRank!==undefined){if(ranks.has(row.inodeRank))throw Error("Unique inode ranks required / Eindeutige Inode-Ränge erforderlich: "+row.id);ranks.add(row.inodeRank);}
   if(row.command.trim()===""||row.bound.en.trim()===""||row.bound.de.trim()==="")throw Error("A command and a bound in both languages required / Ein Befehl und eine Grenze in beiden Sprachen erforderlich: "+row.id);
   if(row.collector==="manual"&&row.relief==="none")throw Error("A manual writer must say what it relieves / Ein manueller Schreiber muss sagen, was er entlastet: "+row.id);

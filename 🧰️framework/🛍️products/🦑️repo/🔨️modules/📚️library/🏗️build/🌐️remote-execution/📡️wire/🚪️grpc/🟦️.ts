@@ -175,6 +175,7 @@ export type GrpcClientCallV1=Readonly<{metadata?:Readonly<Record<string,string>>
 /** 🔌️ A small gRPC client over one HTTP/2 connection, for health probes, tests and tools. */
 export interface GrpcClientV1{
  unary(method:string,request:ProtobufMessageV1,call?:GrpcClientCallV1):Promise<ProtobufMessageV1>;
+ unaryBytes(method:string,request:ProtobufMessageV1,call:GrpcClientCallV1,maximumMessageBytes:number):Promise<Uint8Array>;
  stream(method:string,request:ProtobufMessageV1,call?:GrpcClientCallV1):AsyncGenerator<ProtobufMessageV1>;
  upload(method:string,requests:Iterable<ProtobufMessageV1>,call?:GrpcClientCallV1):Promise<ProtobufMessageV1>;
  close():void;
@@ -185,6 +186,7 @@ export function connectGrpcV1(url:string,options:Readonly<{certificateAuthority?
  const parsed=new URL(url.replace(/^grpc(s?):/u,"http$1:")),session=http2.connect(parsed.origin,options.certificateAuthority?{ca:readFileSync(options.certificateAuthority)}:{});
  session.on("error",()=>{});
  const open=(method:string,call:GrpcClientCallV1|undefined,content:string="-")=>{
+  call?.signal?.throwIfAborted();
   const definition=METHODS.get(method);
   if(!definition)throw Error(`Declared method required: ${method}`);
   const headers:http2.OutgoingHttpHeaders={":method":"POST",":path":"/"+method,"content-type":"application/grpc",te:"trailers","grpc-accept-encoding":"identity",...(call?.timeoutMilliseconds?{"grpc-timeout":`${call.timeoutMilliseconds}m`}:{}),...(options.sign?.(method,content)??{}),...(call?.metadata??{})},
@@ -192,22 +194,40 @@ export function connectGrpcV1(url:string,options:Readonly<{certificateAuthority?
   call?.signal?.addEventListener("abort",()=>{request.close(http2.constants.NGHTTP2_CANCEL);},{once:true});
   return {definition,request};
  };
- async function* responses(method:string,send:(request:http2.ClientHttp2Stream,definition:ProtobufMethodV1)=>void,call?:GrpcClientCallV1,messages?:Iterable<ProtobufMessageV1>):AsyncGenerator<ProtobufMessageV1>{
+ async function* responseBodies(method:string,send:(request:http2.ClientHttp2Stream,definition:ProtobufMethodV1)=>void,call?:GrpcClientCallV1,messages?:Iterable<ProtobufMessageV1>,maximumMessageBytes=33554432,requireTrailers=false){
   const definition0=METHODS.get(method),hash=createHash("sha256");
   if(messages!==undefined&&definition0!==undefined)for(const item of messages)hash.update(frame(encodeProtobufV1(definition0.request,item)));
-  const {definition,request}=open(method,call,hash.digest("hex"));let status:string|undefined,message="",details:string|undefined;
+  const {definition,request}=open(method,call,hash.digest("hex"));let status:string|undefined,message="",details:string|undefined,received=false,trailers=false;
   request.on("response",headers=>{if(headers["grpc-status"]!==undefined){status=String(headers["grpc-status"]);message=decodeURIComponent(String(headers["grpc-message"]??""));details=headers["grpc-status-details-bin"] as string|undefined;}});
-  request.on("trailers",headers=>{status=String(headers["grpc-status"]??"");message=decodeURIComponent(String(headers["grpc-message"]??""));details=headers["grpc-status-details-bin"] as string|undefined;});
+  request.on("trailers",headers=>{trailers=headers["grpc-status"]!==undefined;status=trailers?String(headers["grpc-status"]):undefined;message=decodeURIComponent(String(headers["grpc-message"]??""));details=headers["grpc-status-details-bin"] as string|undefined;});
   request.on("error",()=>{});
   send(request,definition);
-  try{for await(const body of messageFrames(chunksOf(request),33554432,undefined))yield decodeProtobufV1(definition.response,body);}
+  try{for await(const body of messageFrames(chunksOf(request),maximumMessageBytes,undefined)){received=true;yield {definition,body};}}
   catch(error){if(error instanceof GrpcErrorV1||call?.signal?.aborted)throw error;throw new GrpcErrorV1(GRPC_CODES_V1.UNAVAILABLE,`Transport failed: ${(error as {code?:string}).code??(error as Error).message}`);}
-  if(status===undefined)throw new GrpcErrorV1(GRPC_CODES_V1.UNAVAILABLE,"Call closed without status");
+  if(status===undefined||requireTrailers&&received&&!trailers)throw new GrpcErrorV1(GRPC_CODES_V1.UNAVAILABLE,"Call closed without status");
   if(Number(status)!==0)throw new GrpcErrorV1(Number(status),message,details===undefined?undefined:Buffer.from(details,"base64"));
+ }
+ async function* responses(method:string,send:(request:http2.ClientHttp2Stream,definition:ProtobufMethodV1)=>void,call?:GrpcClientCallV1,messages?:Iterable<ProtobufMessageV1>):AsyncGenerator<ProtobufMessageV1>{
+  for await(const {definition,body} of responseBodies(method,send,call,messages)){
+   let decoded:ProtobufMessageV1;
+   try{decoded=decodeProtobufV1(definition.response,body);}
+   catch(error){if(error instanceof GrpcErrorV1||call?.signal?.aborted)throw error;throw new GrpcErrorV1(GRPC_CODES_V1.UNAVAILABLE,`Transport failed: ${(error as {code?:string}).code??(error as Error).message}`);}
+   yield decoded;
+  }
  }
  const sendAll=(request:http2.ClientHttp2Stream,definition:ProtobufMethodV1,messages:Iterable<ProtobufMessageV1>)=>{for(const item of messages)request.write(frame(encodeProtobufV1(definition.request,item)));request.end();};
  const client:GrpcClientV1={
   async unary(method,request,call){for await(const value of responses(method,(stream,definition)=>sendAll(stream,definition,[request]),call,[request]))return value;throw new GrpcErrorV1(GRPC_CODES_V1.INTERNAL,"Response message required");},
+  async unaryBytes(method,request,call,maximumMessageBytes){
+   let answer:Uint8Array|undefined;
+   for await(const {body} of responseBodies(method,(stream,definition)=>sendAll(stream,definition,[request]),call,[request],maximumMessageBytes,true)){
+    if(answer!==undefined)throw new GrpcErrorV1(GRPC_CODES_V1.INTERNAL,"Single response message required");
+    answer=body;
+   }
+   call.signal?.throwIfAborted();
+   if(answer===undefined)throw new GrpcErrorV1(GRPC_CODES_V1.INTERNAL,"Response message required");
+   return answer;
+  },
   stream:(method,request,call)=>responses(method,(stream,definition)=>sendAll(stream,definition,[request]),call,[request]),
   async upload(method,requests,call){const all=[...requests];for await(const value of responses(method,(stream,definition)=>sendAll(stream,definition,all),call,all))return value;throw new GrpcErrorV1(GRPC_CODES_V1.INTERNAL,"Response message required");},
   close:()=>{session.close();},

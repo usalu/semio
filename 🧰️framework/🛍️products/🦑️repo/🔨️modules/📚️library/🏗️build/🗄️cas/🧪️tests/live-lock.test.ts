@@ -17,6 +17,20 @@ test("stale heartbeat cannot replace a live owner while dead owners recover",asy
  try{for(const row of fixture.cases){const root=scratch(),directory=join(root,"v1"),lock=join(directory,"gc.lock");try{mkdirSync(directory);const now=Date.now(),identity=row.alive?ownProcessIdentityV1():{pid:2147483647,startMs:1};writeFileSync(lock,JSON.stringify({...identity,atMs:row.stale?now-CAS_POLICY_V1.lockStaleMs-1:now}));const observed=await collectCasV1({root,dryRun:true,now:()=>now});const takeover=observed.status!=="locked",oracle=db.query("select not ?1 as takeover").get(Number(row.alive)) as {takeover:number};expect(takeover,row.name).toBe(row.takeover);expect(Number(takeover),row.name).toBe(oracle.takeover);if(row.alive)expect(existsSync(lock)).toBe(true);}finally{rmSync(root,{recursive:true,force:true});}}}finally{db.close();}
 });
 
+test("a competing collector can identify the role after a heartbeat",async()=>{
+ const root=scratch(),area=join(root,"area");
+ try{
+  mkdirSync(area);for(let i=0;i<5;i++)writeFileSync(join(area,String(i)),String(i));
+  let observations=0;
+  await collectCasV1({root,role:"guard-background",dryRun:true,areas:[{id:"fixture",directory:area}],policy:{...CAS_POLICY_V1,checkEvery:1,progressMs:0},progress:async()=>{
+   observations++;
+   const attempt=await collectCasV1({root,dryRun:true});
+   expect(attempt.lockedBy).toMatchObject({pid:process.pid,role:"guard-background"});
+  }});
+  expect(observations).toBeGreaterThan(1);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
 test("heartbeat and release preserve a replacement lock",async()=>{
  const root=scratch(),area=join(root,"area"),lock=join(root,"v1","gc.lock"),prior=join(root,"v1","old.lock");
  try{mkdirSync(area);for(let i=0;i<5;i++)writeFileSync(join(area,String(i)),String(i));let replacement="",changed=false;

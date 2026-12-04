@@ -1,5 +1,5 @@
 import {expect,test} from "bun:test";
-import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {acquireProductLaneV1,awaitProductLaneFreeV1,ProductLaneBusyErrorV1,ProductLaneWaitBoundErrorV1,retryWhileProductLaneBusyV1} from "../../🟦️.ts";
@@ -73,4 +73,35 @@ test("the product toolchain digest derives from the pinned toolchain file alone,
   writeFileSync(join(root,"rust-toolchain.toml"),"[toolchain]\nchannel = \"1.91.0\"\n");
   expect(compilerProductToolchainDigestV1(root)).not.toBe(first);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a cold image is unchanged by pre-admission observation",async()=>{
+ const root=scratch(),partition=join(root,"r"),mount=join(partition,"m"),cache=join(mount,"u"),signal=new AbortController().signal;
+ const imageEntries=()=>{const result=Bun.spawnSync(["python3","-c","import json,pathlib,sys; p=pathlib.Path(sys.argv[1]); print(json.dumps(sorted(x.relative_to(p).as_posix() for x in p.rglob(chr(42)))))",partition]);expect(result.exitCode).toBe(0);return JSON.parse(result.stdout.toString());};
+ try{
+  await awaitProductLaneFreeV1(cache,fixture.key,{signal});
+  expect(imageEntries()).toEqual(fixture.observation.absent);
+  expect(existsSync(partition)).toBe(false);
+  mkdirSync(mount,{recursive:true});
+  await awaitProductLaneFreeV1(cache,fixture.key,{signal});
+  expect(imageEntries()).toEqual(fixture.observation.placeholder);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("observers never claim the lane and a later same-key acquisition stays exclusive",async()=>{
+ const root=scratch(),marks=join(root,"marks"),signal=new AbortController().signal,controller=new AbortController();mkdirSync(marks);
+ const holder=startHolder(root,marks);
+ try{
+  await until(()=>existsSync(join(marks,"holder-ready")));
+  const stopped=awaitProductLaneFreeV1(root,fixture.key,{signal:controller.signal,noticeMilliseconds:0,report:()=>controller.abort()}).catch(reason=>reason);
+  expect(await stopped).toBe(controller.signal.reason);
+  const contenders=Array.from({length:3},()=>awaitProductLaneFreeV1(root,fixture.key,{signal}));
+  writeFileSync(join(marks,"holder-release"),"1");
+  await Promise.all(contenders);expect(await holder.exited).toBe(0);
+  const entries=readdirSync(join(root,"k"));
+  expect(entries).toEqual(fixture.observation.released);
+  const acquired=await acquireProductLaneV1(root,request,{signal,onHeld:"refuse"});
+  try{await expect(acquireProductLaneV1(root,request,{signal,onHeld:"refuse"})).rejects.toBeInstanceOf(ProductLaneBusyErrorV1);}
+  finally{acquired.release();}
+ }finally{writeFileSync(join(marks,"holder-release"),"1");await holder.exited;rmSync(root,{recursive:true,force:true});}
 });

@@ -95,21 +95,6 @@
           "rustdoc",
           "clippy"
         ],
-        "globalValueFlags": [
-          "--config",
-          "--color",
-          "--manifest-path",
-          "--target-dir",
-          "--target",
-          "--profile",
-          "--package",
-          "-p",
-          "--bin",
-          "--example",
-          "--test",
-          "--bench",
-          "--features"
-        ],
         "readOnlyFlags": [
           "--version",
           "-V",

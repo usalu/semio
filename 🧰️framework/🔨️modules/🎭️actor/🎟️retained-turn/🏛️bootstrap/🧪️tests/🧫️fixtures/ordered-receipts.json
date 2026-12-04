@@ -1,0 +1,60 @@
+[
+  {
+    "kind": "original-stock-request",
+    "version": 1,
+    "request": "2",
+    "command": "receive",
+    "operation": "1",
+    "generation": "1",
+    "receipt": {
+      "input": {
+        "operation": "1",
+        "generation": "1",
+        "epoch": "1",
+        "grant": {
+          "maximumItems": 20,
+          "maximumCopyBytes": 64,
+          "maximumCapacityBytes": 128,
+          "maximumReleaseBytes": 128,
+          "maximumDepth": 8
+        }
+      },
+      "spent": {
+        "copiedItems": 1,
+        "copiedBytes": 3,
+        "retainedCapacityBytes": 4,
+        "releasedBytes": 5
+      },
+      "workUnitsSpent": 4
+    }
+  },
+  {
+    "kind": "original-stock-request",
+    "version": 1,
+    "request": "3",
+    "command": "receive",
+    "operation": "1",
+    "generation": "1",
+    "receipt": {
+      "input": {
+        "operation": "1",
+        "generation": "1",
+        "epoch": "2",
+        "grant": {
+          "maximumItems": 19,
+          "maximumCopyBytes": 61,
+          "maximumCapacityBytes": 124,
+          "maximumReleaseBytes": 123,
+          "maximumDepth": 8
+        }
+      },
+      "spent": {
+        "copiedItems": 2,
+        "copiedBytes": 5,
+        "retainedCapacityBytes": 7,
+        "releasedBytes": 11
+      },
+      "workUnitsSpent": 3
+    }
+  }
+]

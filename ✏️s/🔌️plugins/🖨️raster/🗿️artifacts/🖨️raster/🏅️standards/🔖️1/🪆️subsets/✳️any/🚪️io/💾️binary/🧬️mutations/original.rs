@@ -116,6 +116,47 @@ fn selection_text(input: &RasterMutationDsl) -> Option<&str> {
     }
 }
 
+/// 📥️ Converts a decoded cold command with the same bounded actions as original binary receiving.
+pub(crate) fn receive_decoded_mutation(mirror: RasterMutationDsl) -> Result<RasterMutation, ValueError> {
+    use semio_framework_pixels::{BlockingTurns, EffectTurns};
+    use semio_framework_value::RetainedCloneGrant;
+    use semio_s_artifact_raster_raster_model::{RASTER_OWNED_FIELD_BYTES, retire_raster_value_cold};
+
+    let mut input = Some(mirror);
+    let mut state = Conversion::default();
+    let mut output = None;
+    let mut progress = |_| true;
+    let mut native = NativeDecodeControl::new_retained(&mut progress);
+    let body = RASTER_OWNED_FIELD_BYTES;
+    let result = (|| {
+        while output.is_none() {
+            let demand = RasterMutation::conversion_demand(&state, &input, body)?;
+            let work = RasterMutation::conversion_work_demand(&state, &input, body)?;
+            let grant = RetainedCloneGrant {
+                maximum_items: 1,
+                maximum_copy_bytes: demand.copy_bytes,
+                maximum_capacity_bytes: demand.capacity_bytes,
+                maximum_release_bytes: demand.release_bytes,
+                maximum_depth: demand.depth,
+            };
+            native.admit_turn_capacity(grant.maximum_capacity_bytes)?;
+            let receipt = BlockingTurns::new(work).turn(grant, |effect| {
+                RasterMutation::convert_step(&mut state, &mut input, &mut output, body, &mut native, effect)
+            })??;
+            if receipt == RetainedCloneProgress::default() && output.is_none() {
+                return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "quoted Raster operation conversion made no progress"));
+            }
+        }
+        Ok(())
+    })();
+    let closed = retire_raster_value_cold((state, input));
+    if let Err(error) = result.and(closed) {
+        retire_raster_value_cold(output)?;
+        return Err(error);
+    }
+    output.ok_or_else(failed)
+}
+
 impl OriginalConvertedOperation for RasterMutation {
     type Mirror = RasterMutationDsl;
     type Conversion = Conversion;

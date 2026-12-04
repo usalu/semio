@@ -11,7 +11,7 @@ import fixture from "./🔣️identity.json" with {type:"json"};
 test.skipIf(process.platform==="win32")("capacity submissions recover identity after a failed lookup and respect only verified pauses",async()=>{
  const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});
  const root=mkdtempSync(join(base,"sched-identity-")),path=process.env.PATH;let now=1000,paused=false,identity:{pid:number;start:string}|undefined;
- const store=createFileSchedulerStoreV1(root,{...SCHEDULER_POLICY_V1,pollMs:1,heartbeatTimeoutMs:fixture.timeout},{now:()=>now,host:()=>({budgetMegabytes:4096,pauseFor:subject=>{identity=subject;return paused?{suspendedAtMs:1000,resumedAtMs:3000}:undefined;}})});
+ const store=createFileSchedulerStoreV1(root,{...SCHEDULER_POLICY_V1,pollMs:1,heartbeatTimeoutMs:fixture.timeout,liveSilenceMs:fixture.timeout},{now:()=>now,host:()=>({budgetMegabytes:4096,pauseFor:subject=>{identity=subject;return paused?{suspendedAtMs:1000,resumedAtMs:3000}:undefined;}})});
  const request={id:"first",agent:"test",workspace:root,class:"plan",priority:"agent",depth:0,key:"first",estimate:{class:"plan",floorMegabytes:1,limitMegabytes:1}} as const;
  try{
   process.env.PATH=join(root,"missing");
@@ -19,12 +19,12 @@ test.skipIf(process.platform==="win32")("capacity submissions recover identity a
   if(path===undefined)delete process.env.PATH;else process.env.PATH=path;
   using db=new Database(":memory:");const oracle=db.query("SELECT (? - ? - CASE WHEN ? THEN ? ELSE 0 END) >= ? AS lost");
   for(const row of fixture.cases){
-   now=1000;paused=row.paused;identity=undefined;
+   now=1000;paused=row.paused;identity=undefined as typeof identity;
    let lost=false;
    const pending=runSingleFlightCommandV1({args:["capacity","run","--memory=1","--","fixture",row.name],cwd:root,environment:{...process.env,SEMIO_LANGUAGE:"en"},write:()=>undefined,store,run:async()=>{
     now=3001;
     const state=await store.transact(state=>({events:[],result:state}));
-    const job=Object.values(state.jobs).find(job=>job.key.includes("capacity run")&&job.status!=="finished");
+    const job=Object.values(state.jobs).find(job=>job.key.includes("capacity run"));
     lost=job===undefined;
     expect(Boolean((oracle.get(now,1000,Number(row.paused),2000,fixture.timeout) as {lost:number}).lost)).toBe(row.lost);
     return 0;

@@ -7,9 +7,9 @@ import type {DoctorPortsV1} from "../../../🔌️ports/🟦️.ts";
 
 /** 👓️ Runs a read of the files of one cache image under the shared lease of that image, so the doctor never reads behind a retirement, regrow or detach that holds the image exclusively: it waits at most `sampleWaitMilliseconds` and answers `"busy"` when a writer holds or awaits the image. A lease directory that is not mounted holds no lease and the read runs unguarded, as nothing can retire the image then.
  * @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts */
-export async function readUnderImageLeaseV1<T>(ports:DoctorPortsV1,relativeDirectory:string,body:()=>T|Promise<T>):Promise<T|"busy">{
+export async function readUnderImageLeaseV1<T>(ports:DoctorPortsV1,relativeDirectory:string,body:(directory:string)=>T|Promise<T>):Promise<T|"busy">{
  const leaseDirectory=machinePathV1(ports.root,REPOSITORY_LEASE_DIRECTORY_V1),imageDirectory=machinePathV1(ports.root,...relativeDirectory.split("/"));
- try{return await withNativeImageSharedReadV1({leaseDirectory,imageDirectory,signal:ports.signal,timeoutMs:NATIVE_IMAGE_SHARED_READ_POLICY_V1.sampleWaitMilliseconds},body);}
+ try{return await withNativeImageSharedReadV1({leaseDirectory,imageDirectory,signal:ports.signal,timeoutMs:NATIVE_IMAGE_SHARED_READ_POLICY_V1.sampleWaitMilliseconds},()=>body(imageDirectory));}
  catch(error){if(/timed out/iu.test(error instanceof Error?error.message:String(error)))return "busy";throw error;}
 }
 

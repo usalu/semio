@@ -33,9 +33,9 @@ pub(super) struct SuiteRoute {
     mode: &'static str,
     runner: &'static str,
     environment: &'static str,
-    table: &'static str,
+    table: String,
     suite: String,
-    owner: &'static str,
+    owner: String,
     typecheck: String,
     budget_ms: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -74,7 +74,7 @@ impl<'a> Planner<'a> {
         Self { root, workspace, cancelled, policy_checked: false }
     }
 
-    pub(super) fn plan(&mut self, file: &str, module: &str, source: &str, owner: &'static Value, suites: &[&JsonValue]) -> Option<Vec<SuiteRoute>> {
+    pub(super) fn plan(&mut self, file: &str, module: &str, source: &str, owner: &Value, suites: &[&JsonValue]) -> Option<Vec<SuiteRoute>> {
         let cancelled = self.cancelled;
         let workspace = self.workspace;
         let imported = imports::imported(source, cancelled)?;
@@ -108,9 +108,9 @@ impl<'a> Planner<'a> {
                     mode: "suite",
                     runner: rule["runner"].as_str()?,
                     environment,
-                    table: owner["id"].as_str()?,
+                    table: owner["id"].as_str()?.into(),
                     suite: suite["id"].as_str()?.to_owned(),
-                    owner: owner["owner"].as_str()?,
+                    owner: owner["owner"].as_str()?.into(),
                     typecheck: suite["typecheck"].as_str()?.to_owned(),
                     budget_ms: suite["budgetMs"].as_u64()?,
                     preparation_ms: suite["preparationMs"].as_u64(),

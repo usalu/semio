@@ -79,9 +79,26 @@ fn navigation_and_launch_stay_responsive_beside_a_large_retained_fleet() {
     let prefix = fixture["originPrefix"].as_str().unwrap();
     let budget = steps::scaled(Duration::from_millis(fixture["maximumInteractionMilliseconds"].as_u64().unwrap()));
     let baseline = std::env::var_os("SEMIO_PTY_FLEET_BASELINE").is_some();
+    let history = &vectors["retainedSessions"];
     let observations: serde_json::Value = serde_json::from_str(include_str!("../../../📊️fleet/🧪️tests/🧫️fixtures/observation.json")).unwrap();
     for locale in ["en", "de"] {
         let ws = Workspace::with_fixture_tool("retained fleet navigation", "terminalReceipt");
+        let count_history = history["count"].as_u64().unwrap();
+        let id_prefix = history["idPrefix"].as_str().unwrap();
+        let title_prefix = history["titlePrefix"].as_str().unwrap();
+        let journal = ws.root.join(".🧬semio/🦑️repo/⚡️cache/🎛️dashboard");
+        std::fs::create_dir_all(&journal).unwrap();
+        let mut events = String::new();
+        for item in 0..count_history {
+            let event = json!({"type":"session_changed","session":{
+                "session_id":format!("{id_prefix}{item:03}"),
+                "command":{"cmd":format!("{title_prefix}{item:03}"),"args":[],"cwd":ws.root,"env":[],"cols":80,"rows":24},
+                "status":"exited","pid":null,"code":0,"started_ms":1000+item,"ended_ms":2000+item
+            }});
+            events.push_str(&event.to_string());
+            events.push('\n');
+        }
+        std::fs::write(journal.join("events.jsonl"), events).unwrap();
         let store = ws.root.join("unavailable-store");
         let saved = ws.root.join(".cache/f/dashboard-observations");
         std::fs::create_dir_all(&saved).unwrap();
@@ -105,28 +122,60 @@ fn navigation_and_launch_stay_responsive_beside_a_large_retained_fleet() {
         let labels = &vectors["taskMonitoring"]["labels"][locale];
         let mut env = ws.env();
         env.push(("SEMIO_FLEET_STORE_ROOT".into(), store.display().to_string()));
+        let cold = Instant::now();
         let mut term = Terminal::spawn(&workspace::binary(), &["--language", locale], &ws.root, &env, steps::ROWS, 220);
-        term.wait_for(vectors["localizedForm"]["labels"][locale]["newTask"].as_str().unwrap(), SLOW).unwrap();
-        let open = Instant::now();
-        term.leader("W");
-        term.wait_until("retained fleet snapshot", SLOW, |screen| screen.contains(stale) && screen.contains(&first)).unwrap();
-        eprintln!("{locale} retained fleet painted after {:?}", open.elapsed());
+        let new_task = vectors["localizedForm"]["labels"][locale]["newTask"].as_str().unwrap();
+        term.wait_frame("first dashboard frame", SLOW, |screen| screen.contains(new_task)).unwrap();
+        let first_frame = cold.elapsed();
+        let first_task = format!("{title_prefix}000");
+        let last_task = format!("{title_prefix}{:03}", count_history - 1);
+        term.wait_frame("first retained task page", SLOW, |screen| screen.contains(&first_task)).unwrap();
+        let first_tasks = cold.elapsed();
         let start = Instant::now();
         let mut down = b"\x1b[B".repeat(moves as usize);
         down.extend_from_slice(b"\x1b[F");
         term.send(&down);
-        term.wait_for(&last, SLOW).unwrap();
+        term.wait_frame("last retained task", SLOW, |screen| screen.contains(&last_task)).unwrap();
+        let task_end = start.elapsed();
+        let start = Instant::now();
+        term.send(b"\x1b[H");
+        term.wait_frame("first retained task again", SLOW, |screen| screen.contains(&first_task)).unwrap();
+        let task_home = start.elapsed();
+        eprintln!("{locale} {count_history} tasks, {moves} cursor moves and End {task_end:?}, Tasks Home {task_home:?}");
+        #[cfg(unix)]
+        if std::env::var_os("SEMIO_PTY_TASK_CURSOR_CPU").is_some() {
+            let cycles = 64;
+            let used = term.cpu_seconds().expect("working dashboard process");
+            let start = Instant::now();
+            for _ in 0..cycles {
+                term.send(&down);
+                term.wait_frame("retained task end", SLOW, |screen| screen.contains(&last_task)).unwrap();
+                term.send(b"\x1b[H");
+                term.wait_frame("retained task home", SLOW, |screen| screen.contains(&first_task)).unwrap();
+            }
+            let elapsed = start.elapsed();
+            let consumed = term.cpu_seconds().expect("working dashboard process") - used;
+            eprintln!("{locale} retained task cursor CPU {consumed:.3}s CTIME, wall {elapsed:?}, cycles {cycles}");
+        }
+
+        let open = Instant::now();
+        term.send(b"\x02W");
+        term.wait_frame("retained fleet snapshot", SLOW, |screen| screen.contains(stale) && screen.contains(&first)).unwrap();
+        eprintln!("{locale} first frame {first_frame:?}, first retained task list {first_tasks:?}, first fleet {:?}", open.elapsed());
+        let start = Instant::now();
+        term.send(&down);
+        term.wait_frame("last fleet worker", SLOW, |screen| screen.contains(&last)).unwrap();
         let bottom = start.elapsed();
         let start = Instant::now();
         term.send(b"\x1b[H");
-        term.wait_until("first worker and stale observation restored on Home", SLOW, |screen| screen.contains(&first) && screen.contains(stale)).unwrap();
+        term.wait_frame("first worker and stale observation restored on Home", SLOW, |screen| screen.contains(&first) && screen.contains(stale)).unwrap();
         let top = start.elapsed();
         let start = Instant::now();
-        term.leader("n");
-        term.wait_for(labels["launcher"].as_str().unwrap(), SLOW).unwrap();
+        term.send(b"\x02n");
+        term.wait_frame("launcher opened", SLOW, |screen| screen.contains(labels["launcher"].as_str().unwrap())).unwrap();
         let launch = start.elapsed();
         eprintln!("{locale} {count} workers, {moves} cursor moves and End {bottom:?}, Home {top:?}, launcher {launch:?}");
-        if !baseline { assert!([bottom, top, launch].iter().all(|time| *time <= budget), "keyboard budget {budget:?}"); }
+        if !baseline { assert!([task_end, task_home, bottom, top, launch].iter().all(|time| *time <= budget), "keyboard budget {budget:?}"); }
         let task = &vectors["terminalReceipt"];
         let command = task["commandId"].as_str().unwrap();
         let marker = task["marker"].as_str().unwrap();
@@ -145,7 +194,20 @@ fn navigation_and_launch_stay_responsive_beside_a_large_retained_fleet() {
         let receipt = wait_task(&ws, "cancelled exact task", |task| task["session"] == running["session"] && task["status"] == "exited");
         assert_eq!(receipt["startedMs"],running["startedMs"]);
         assert_eq!(receipt["code"],23);
-        eprintln!("{locale} launch to fixture output and receipt {first_output:?}, task stop {:?}", stopped.elapsed());
+        let stop = stopped.elapsed();
+        let reopened = Instant::now();
+        term.send(b"\x02h");
+        term.wait_for(&format!("{title_prefix}001"), SLOW).unwrap();
+        term.leader("i");
+        term.wait_for(history["languages"][locale]["filter"].as_str().unwrap(), SLOW).unwrap();
+        term.paste(running["session"].as_str().unwrap());
+        term.send(terminal::ENTER);
+        let outcome = term.wait_until("the exact task's terminal status in the refreshed list", SLOW, |screen| {
+            screen.lines().any(|line| line.contains(history["languages"][locale]["exited"].as_str().unwrap()) && line.contains(task["cases"][locale]["exit"].as_str().unwrap()))
+        }).unwrap();
+        assert!(!outcome.contains(marker));
+        eprintln!("{locale} Tasks switch, filter and updated exit row {:?}", reopened.elapsed());
+        eprintln!("{locale} launch to fixture output and receipt {first_output:?}, task stop {stop:?}");
     }
 }
 

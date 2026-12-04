@@ -1,11 +1,12 @@
 //! 📡️ Private Unix socket relay that can cut the real dashboard transport without stopping its daemon.
 
 use std::fs;
-use std::io::{self, Read, Write};
+use std::io::{Read, Write};
 use std::net::Shutdown;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const DAEMON: &str = "SEMIO_JOURNEY_RELAY_DAEMON";
@@ -44,8 +45,8 @@ impl Relay {
         fs::remove_file(root.join(PAUSE)).unwrap();
     }
 
-    pub fn drop_next_start(&self, root: &Path) {
-        fs::write(root.join(DROP_START), "").unwrap();
+    pub fn break_next_start(&self, root: &Path, admitted: bool) {
+        fs::write(root.join(DROP_START), if admitted { "forward" } else { "drop" }).unwrap();
     }
 
     pub fn dropped_start(&self, root: &Path) -> serde_json::Value {
@@ -70,14 +71,18 @@ fn until_exists(path: &Path) {
     }
 }
 
-fn copy(mut from: UnixStream, mut to: UnixStream) -> std::thread::JoinHandle<()> {
+fn copy(mut from: UnixStream, mut to: UnixStream, gate: Arc<Mutex<()>>) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
-        let _ = io::copy(&mut from, &mut to);
+        let mut bytes = [0; 8192];
+        while let Ok(count @ 1..) = from.read(&mut bytes) {
+            let _guard = gate.lock().unwrap();
+            if to.write_all(&bytes[..count]).is_err() { break; }
+        }
         let _ = to.shutdown(Shutdown::Write);
     })
 }
 
-fn outbound(mut from: UnixStream, mut to: UnixStream) -> std::thread::JoinHandle<()> {
+fn outbound(mut from: UnixStream, mut to: UnixStream, gate: Arc<Mutex<()>>) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
         let mut length = [0; 4];
         while from.read_exact(&mut length).is_ok() {
@@ -87,8 +92,14 @@ fn outbound(mut from: UnixStream, mut to: UnixStream) -> std::thread::JoinHandle
             if from.read_exact(&mut frame).is_err() { break; }
             if frame[0] == 1 && Path::new(DROP_START).exists()
                 && serde_json::from_slice::<serde_json::Value>(&frame[1..]).is_ok_and(|message| message["type"] == "spawn_group")
-                && fs::remove_file(DROP_START).is_ok()
+                && let Ok(mode) = fs::read_to_string(DROP_START)
             {
+                let _guard = gate.lock().unwrap();
+                fs::remove_file(DROP_START).unwrap();
+                if mode == "forward" {
+                    to.write_all(&length).unwrap();
+                    to.write_all(&frame).unwrap();
+                }
                 fs::write(DROPPED, &frame[1..]).unwrap();
                 fs::write(PAUSE, "").unwrap();
                 let _ = from.shutdown(Shutdown::Both);
@@ -126,8 +137,9 @@ fn forward_in_child() {
             && let Ok(daemon) = UnixStream::connect(&daemon)
         {
             client.set_nonblocking(false).unwrap();
-            let outgoing = outbound(client.try_clone().unwrap(), daemon.try_clone().unwrap());
-            let incoming = copy(daemon.try_clone().unwrap(), client.try_clone().unwrap());
+            let gate = Arc::new(Mutex::new(()));
+            let outgoing = outbound(client.try_clone().unwrap(), daemon.try_clone().unwrap(), gate.clone());
+            let incoming = copy(daemon.try_clone().unwrap(), client.try_clone().unwrap(), gate);
             connections.push((client, daemon, outgoing, incoming));
         }
         connections.retain(|(_, _, outgoing, incoming)| !outgoing.is_finished() || !incoming.is_finished());

@@ -234,11 +234,11 @@ fn a_repeated_press_on_a_row_yields_to_the_double_click_and_does_not_fold_or_act
 }
 
 fn domain_binding(surface: &str) -> semio_ui_action::UiIntentBindings {
-    let hover = ui_contract::ActionId::try_v1("outliner", "interactionHover").expect("hover id");
+    let select = ui_contract::ActionId::try_v1("outliner", "interactionSelect").expect("select id");
     semio_ui_action::UiIntentBindings {
-        address: semio_ui_action::UiIntentAddress { surface: surface.into(), revision: 0, node: 1, node_key: "row".into() },
-        bindings: vec![(ui_contract::Trigger::HoverPreview, hover)],
-        args: vec![(ui_contract::Trigger::HoverPreview, semio_framework_value::DslValue::Object(vec![("domain".into(), semio_framework_value::DslValue::String("outliner.objects".into()))]))],
+        address: semio_ui_action::UiIntentAddress { surface: surface.into(), revision: 0, node: 1, node_key: "tree".into() },
+        bindings: vec![(ui_contract::Trigger::Activate, select)],
+        args: vec![(ui_contract::Trigger::Activate, semio_framework_value::DslValue::Object(vec![("domainId".into(), semio_framework_value::DslValue::String("outliner.objects".into()))]))],
     }
 }
 
@@ -261,10 +261,14 @@ fn a_domain_bound_row_picks_with_shift_range_and_ctrl_toggle_through_interaction
         row
     }).collect();
     let mut m = mount(&tree_node(flat, "Pieces", true, true));
-    for id in ["a", "b", "c", "d"] {
+    {
         let window = m.ui.windows.get_mut("fixture").expect("window");
-        let row = row_node(&window.tree, id);
-        window.tree.node_mut(row).expect("row").intent = Some(domain_binding("surface"));
+        fn find_tree(tree: &UiTree, parent: NodeId) -> Option<NodeId> {
+            if matches!(&tree.node(parent)?.spec.0, UiNode::Tree(_)) { return Some(parent); }
+            tree.children(parent).find_map(|child| find_tree(tree, child))
+        }
+        let owner = find_tree(&window.tree, window.tree.root.expect("root")).expect("tree owner");
+        window.tree.node_mut(owner).expect("tree").intent = Some(domain_binding("surface"));
     }
     let mut draw = DrawList::default();
     drive_frame(&mut m.ui, &mut m.atlas, None, &mut draw);
@@ -282,6 +286,47 @@ fn a_domain_bound_row_picks_with_shift_range_and_ctrl_toggle_through_interaction
     assert_eq!(picks(&keyed).len(), 1, "and extends the selection with one interactionSelect");
     let toggled = key(&mut m.ui, " ", EventModifiers { ctrl: true, ..EventModifiers::default() });
     assert_eq!(picks(&toggled), vec![("invertive".to_string(), r#"[{"granularity":"piece","id":"b"}]"#.to_string())], "Ctrl+Space toggles the focused row");
+}
+
+#[test]
+fn a_retained_artifact_tree_routes_its_authored_selection_binding() {
+    use semio_ui_retained_tree::reconcile::{UiDocumentReconcileCursor, UiDocumentReconcileStep};
+    use semio_ui_retained_tree::tree::UiDocumentTree;
+    use ui_contract::{SurfaceId, UiDocumentLeaseHeader, UiNodeId, UiNodeRecord, UiRevision};
+
+    let fixture: Value = serde_json::from_str(fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🌳️tree-domain-pick/🔣️.json")).expect("packet fixture");
+    let source = &fixture["document"];
+    let nodes = source["nodes"].as_array().expect("nodes");
+    let header = UiDocumentLeaseHeader { generation: 1, surface: SurfaceId::try_from(source["surface"].as_str().unwrap()).unwrap(), revision: UiRevision(1), root: UiNodeId(1), layout_epoch: 1, node_count: nodes.len() };
+    let mut document = UiDocumentTree::new(header).expect("document");
+    for node in nodes {
+        let record: UiNodeRecord = serde_json::from_value(node.clone()).expect("packet record");
+        document.try_upsert_record(record).expect("record admitted");
+    }
+    let mut tree = UiTree::new();
+    tree.publish_document(document);
+    let mut cursor = UiDocumentReconcileCursor::default();
+    cursor.rearm(1);
+    let mut complete = false;
+    for _ in 0..4096 {
+        match tree.step_document_reconcile(&mut cursor, "fixture", "raster") {
+            UiDocumentReconcileStep::Pending => {},
+            UiDocumentReconcileStep::Complete => { complete = true; break; },
+            UiDocumentReconcileStep::Fault(fault) => panic!("packet reconcile: {fault:?}"),
+        }
+    }
+    assert!(complete, "packet reconciled");
+    let mut m = mount(&tree_node(Vec::new(), "empty", true, false));
+    m.ui.windows.get_mut("fixture").expect("window").tree = tree;
+    drive_layout(&mut m.ui, &mut m.atlas, &m.pool);
+    let mut draw = DrawList::default();
+    drive_frame(&mut m.ui, &mut m.atlas, None, &mut draw);
+    let commands = click_row(&mut m, "tree.label.backdrop", EventModifiers::default());
+    assert_eq!(picks(&commands), vec![("replace".into(), r#"[{"granularity":"layer","id":"backdrop"}]"#.into())]);
+    let intent = commands.iter().find_map(|command| match command { UiCommand::App { intent, .. } if intent.action_name() == "interactionSelect" => Some(intent), _ => None }).expect("selection intent");
+    assert_eq!(intent.address.node_key, "raster-play-layers");
+    assert_eq!(intent.action.scope.as_str(), "s.raster.raster@1/*#editor");
+    assert_eq!(intent.args, Some(semio_framework_value::DslValue::Object(vec![("domainId".into(), semio_framework_value::DslValue::String("layers".into()))])));
 }
 
 fn glyph_rects(draw: &DrawList) -> Vec<[f32; 4]> {

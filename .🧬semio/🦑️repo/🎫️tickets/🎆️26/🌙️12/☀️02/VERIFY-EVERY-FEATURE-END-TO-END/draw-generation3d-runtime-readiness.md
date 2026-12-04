@@ -1,0 +1,7 @@
+# Draw and Generation3D Runtime Readiness
+
+The authored Hub component Cargo manifests identify semio-hub-draw-component, variant draw, ports 6064/6164 and semio-hub-procedural-component, variant generation3d, ports 6018/6118. A Windows listening-socket inventory showed no listener on those four ports at inspection. The live browser prototype module directory .cache/b/p/m/browser/prototype/modules contained only fem, shard and vendor; it contained no draw or procedural component/receipt. The browser release module directory did not exist. This is a scoped inventory, not proof that no component exists in any other cache.
+
+The exact expected semio_hub_draw_component.wasm and semio_hub_procedural_component.wasm leaves were absent from the checked G:/t/cwfg/target/wasm32-wasip2/prototype, J:/t/codex-fem-camera/target/wasm32-wasip2/prototype, J:/t/codex-stage3d/wasm32-wasip2/prototype and C:/semio/target/wasm32-wasip2/prototype directories. The existing generation3d prepared glTF output directory still held only native.log, modified at 01:12 local, and no prepared-rich.gltf or prepared-rich-edge.gltf. The malformed 11-byte oracle input is not a producer output. No receipt-backed Draw interactive export or Generation3D import could be run from these checked artifacts; no new native or graph build was started.
+
+The separately queued WFC controller session 52666 remained waiting on the verified FEM owner at this inspection.

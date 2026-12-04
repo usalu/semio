@@ -1,0 +1,10 @@
+# Independent Source Capture Audit
+
+The snapshot implementation supports two distinct ways to avoid waiting on the existing shared main lane. Neither makes a cold capture free.
+
+- `SEMIO_LAND_CACHE` selects a different land overlay base, and therefore a different snapshot base and main lock. With a configured journal store, the new base still has to seed its own main snapshot before producing a run snapshot. It consumes additional disk and copy/scan work, and can contend with the existing capture and other jobs. This is the available environment-level route for an ordinary root-mode `repo cargo` invocation; it does not eliminate cold cloning.
+- The internal `snapshotRunV1` API accepts `isolated: true`, an `expectedDigest` in `sha256:<64 lowercase hex>` form, a fresh absolute `base` outside the source root, root mode, and `SEMIO_SOURCE_SNAPSHOT_FRESH=1`. It deliberately bypasses journal-store discovery and directly captures into that private base, without a shared main lane. The captured source must match the supplied digest, so this route requires a previously established trusted digest and may fail if the live source moves during capture. It still performs an independent complete capture and consumes disk and I/O. No public CLI flag for this API option was located in the inspected entry routes.
+
+For native ZIP and standalone descriptor builds, preserve the root-mode cargo entry route and use fresh capture when an exact immutable source cut is required. `repo run` is assigned digest mode by snapshot policy and is not equivalent to executing the build inside a root snapshot; `SEMIO_SOURCE_SNAPSHOT_MODE=off` likewise does not preserve such a cut. A different agent lane alone does not replace the shared main lock. These are source-code findings, not a claim that either alternate route was exercised or that an existing binary came from the same digest.
+
+Relevant implementation: `🏗️build/📸️snapshot/🟦️.ts` (`snapshotDueV1`, `snapshotRunV1`), `🏗️build/📸️snapshot/⏩️advance/🟦️.ts` (`snapshotAcquireV1`), and `🏗️build/🚉️land/🟦️.ts` (`landOverlayBaseV1`).

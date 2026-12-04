@@ -16,6 +16,7 @@ import{Database}from"bun:sqlite";
 import memoryPolicy from"../../../🧠️memory/🧬️schema/🔣️.json";
 import hostPolicy from"../../../🏡️resident/🧬️schema/🔣️.json";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
+import loaderFixture from "../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🧪️tests/🔣️.json" with {type:"json"};
 
 const script=fileURLToPath(new URL("../🧫️fixtures/📜️trampoline.ts",import.meta.url)),roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -66,6 +67,17 @@ test("the exit code of the sealed door is the exit code of the command, and a st
  const started=Date.now();
  const stopped=await run(root,["sleep"],{SEMIO_REPO_SEAL:"sealed"},pid=>{setTimeout(()=>process.kill(pid,"SIGTERM"),2500);});
  expect(stopped.code).toBe(143);expect(Date.now()-started).toBeLessThan(20_000);
+},120_000);
+
+test("the sealed door runs long literal operands through the compact loader and refuses an overlong publication",async()=>{
+ const root=await fresh();await promote(root);
+ const env={SEMIO_REPO_SEAL:"sealed"};
+ const args=["x",...loaderFixture.arguments,loaderFixture.longArgument.unit.repeat(loaderFixture.longArgument.repeat)];
+ expect(await run(root,args,env)).toMatchObject({code:0,out:"DOOR A "+args.join(",")+"\n",err:""});
+ const overflow=await run(root,["x","q".repeat(policyData.maximumCommandLineCharacters-4096)],env);
+ expect(overflow).toMatchObject({code:2,out:""});
+ expect(overflow.err).toContain(policyData.texts.commandPublicationBounded.en);
+ expect(overflow.err).toContain(policyData.texts.commandPublicationBounded.de);
 },120_000);
 
 test("a snapshot that no longer loads is reported in both languages and the live door runs",async()=>{

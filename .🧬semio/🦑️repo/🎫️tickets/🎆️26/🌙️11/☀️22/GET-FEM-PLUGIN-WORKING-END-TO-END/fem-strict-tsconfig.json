@@ -1,0 +1,12 @@
+{
+  "extends": "../../../../../../../tsconfig.json",
+  "compilerOptions": { "typeRoots": ["../../../../../../../node_modules/@types"], "types": ["node", "bun"], "noEmit": true },
+  "include": [
+    "../../../../../../../✏️s/🔌️plugins/🏗️fem/**/*.ts",
+    "../../../../../../../✏️s/🔌️plugins/🏗️fem/**/*.tsx",
+    "../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🏗️fem/**/*.ts",
+    "../../../../../../../✏️s/🧑‍💻dev/🏗️fem/**/*.ts",
+    "../../../../../../../✏️s/🧑‍💻dev/🏗️fem/**/*.tsx"
+  ],
+  "exclude": ["**/node_modules/**", "**/🗑️generated/**", "**/target/**", "**/🎯️target/**", "**/dist/**", "**/📤️dist/**"]
+}

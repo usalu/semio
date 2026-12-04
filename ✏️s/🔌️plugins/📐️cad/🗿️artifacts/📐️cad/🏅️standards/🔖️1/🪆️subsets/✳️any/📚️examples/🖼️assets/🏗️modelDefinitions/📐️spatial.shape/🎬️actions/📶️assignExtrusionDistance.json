@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "command.assignExtrusionDistance",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Assign Extrusion Distance", "de": "Extrusionsabstand zuweisen" },
+    "reuse": { "en": "Assign Extrusion Distance", "de": "Extrusionsabstand zuweisen" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

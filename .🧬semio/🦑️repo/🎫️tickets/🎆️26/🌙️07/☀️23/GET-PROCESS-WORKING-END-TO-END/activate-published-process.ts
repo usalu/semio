@@ -59,7 +59,7 @@ async function verifyInstallation(pluginId: string, published: string, installed
   }
 }
 
-if (process.argv[2] !== "--verify") {
+if (process.argv[2] !== "--verify" && process.argv[2] !== "--verify-local") {
   const staged = components.slice(1).map(component => ({ ...component,
     published: join(modules, component.directoryName), installed: join(runtime, "extensions", component.directoryName),
     identity: next.plugins.find(row => row.pluginId === component.pluginId)!,

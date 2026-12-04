@@ -1,0 +1,1 @@
+{"cases":[{"id":"clean","lines":[],"accepted":true},{"id":"page-error","lines":["123 pageerror Error: broken"],"accepted":false},{"id":"panic","lines":["124 error renderer panicked"],"accepted":false},{"id":"surface-fault","lines":["125 error surface fault"],"accepted":false}]}

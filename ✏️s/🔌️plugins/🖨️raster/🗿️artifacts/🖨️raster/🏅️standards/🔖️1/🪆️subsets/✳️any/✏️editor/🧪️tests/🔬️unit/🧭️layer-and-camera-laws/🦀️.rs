@@ -49,6 +49,7 @@ async fn document_tree_binds_the_layers_interaction_domain() {
     let mut app = semio_app().await;
     let json = render(&mut app, document::RASTER_PLAY_BODY_LAYERS).await;
     assert!(json.contains("\"interactionDomain\":\"layers\""), "layer tree must bind the framework-owned layers domain: {json}");
+    assert!(json.contains("\"scope\":\"s.raster.raster@1/*#editor\""), "layer selection must address its mounted app controller: {json}");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -174,7 +175,7 @@ async fn two_instances_converge_disjoint_layer_edits_via_backbone() {
 
     let local = artifact_app_laws::meta("local");
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut instance_a.0, "commitCheckpoint", None, &local, &mut semio_plugin::artifact_app_laws::fixture_identity(), instance_a.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("a commits a checkpoint");
-    semio_plugin::plugin_app_close_prelude::settle_framework_reserved_admission(&mut instance_a.0, admitted).await.expect("a's checkpoint commit settles");
+    semio_plugin::plugin_app_close_prelude::settle_framework_reserved_admission(&mut instance_a.0, admitted, instance_a.1.cx()).await.expect("a's checkpoint commit settles");
     artifact_app_laws::settle_registered_typed_operation(&mut instance_a.0, local.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), instance_a.1.cx()).await.expect("a's checkpoint publication settles");
     instance_b.0.tick_backbone(&mut semio_plugin::artifact_app_laws::fixture_identity(), instance_b.1.cx()).await.expect("b folds a's checkpoint");
     assert_eq!(instance_a.snapshot().expect("projection a").layers.len(), instance_b.snapshot().expect("projection b").layers.len(), "a replicated checkpoint keeps both instances converged");
@@ -232,6 +233,7 @@ async fn raster_import_media_appends_layer_from_incoming_image() {
         payload: MediaPayload::Structured { schema: "2d.image".into(), json: semio_framework_io_base64::base64_standard_encode(semio_s_artifact_raster_raster_examples::art_raster_demo::emblem_image_asset().data) },
     };
     semio_plugin::artifact_app_laws::import_media(&mut app.0, "image:in", media, &artifact_app_laws::meta("local"), app.1.cx()).await.expect("import image:in");
+    artifact_app_laws::settle_registered_typed_operation(&mut app.0, artifact_app_laws::meta("local").instance_id, semio_s_artifact_raster_raster_editor::raster_mounted_owner_policy(), &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("settle imported media");
     let imported = app.snapshot().expect("snapshot");
     let layers = imported.layers.len();
     let image_key = match imported.layers.last().expect("imported layer") {
@@ -267,10 +269,11 @@ async fn raster_file_picker_imports_png_as_one_undoable_layer() {
     let chunks = semio_framework::kernel::import_payload_chunks(&payload);
     assert!(chunks.len() >= 3);
     let meta = artifact_app_laws::meta("local");
-    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let policy = semio_s_artifact_raster_raster_editor::raster_mounted_owner_policy();
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
     for chunk in chunks {
         let args = semio_framework::kernel::import_chunk_arguments("example.png", &chunk, None);
-        artifact_app_laws::dispatch_fixture_action(&mut app.0, "importPngFile", Some(args), &meta, &mut artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("staged PNG callback dispatch");
+        artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
         if chunk.chunk + 1 < chunk.chunk_count {
             let pending = app.snapshot().unwrap();
             assert!(pending.layers.is_empty() && pending.assets.is_empty());

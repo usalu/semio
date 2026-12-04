@@ -1,6 +1,6 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {createHash} from "node:crypto";
@@ -10,7 +10,7 @@ import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import {brokenParseCargoV1,brokenWriteBoardV1} from "../../💥️broken/🟦️.ts";
 import {readRustPolicyV1,rustArgumentsV1,rustClassifyV1,rustClosureV1,rustGraphV1,rustJobsV1,rustPlanV1,rustVerdictV1,validateRustDocumentV1,type RustErrorV1,type RustScopeV1} from "../🟦️.ts";
 import {TestFileCapacityExpiredV1,type TestFileCapacityV1} from "../../🔬️test-file/🛂️capacity/🟦️.ts";
-import {rustFleetPortV1,rustGateV1,rustLocalGrantedV1,rustKnownBrokenV1,rustLinesV1,rustScopeOfV1,rustSpawnV1,rustTailV1,type RustFleetOutcomeV1,type RustFleetRequestV1} from "../🚦️gate/🟦️.ts";
+import {rustDoorArgumentsV1,rustDoorV1,rustFleetPortV1,rustGateV1,rustLocalCoresV1,rustLocalGrantedV1,rustKnownBrokenV1,rustLinesV1,rustScopeOfV1,rustSpawnV1,rustTailV1,type RustFleetOutcomeV1,type RustFleetRequestV1} from "../🚦️gate/🟦️.ts";
 import {rustDecideV1,rustHeldLinesV1,rustHeldReadV1,rustHeldWriteV1,rustInterfaceDigestV1,rustPublishOutcomeV1,rustRefusalRowV1,rustSharedV1,type RustHeldRowV1} from "../🛡️guard/🟦️.ts";
 import {runRustChangeCliV1} from "../⌨️command/🟦️.ts";
 import {rustChangedNamesV1,rustSurfaceV1} from "../🔭️surface/🟦️.ts";
@@ -327,4 +327,84 @@ test("the fleet port ships the delta by digest with the gate kind cargo and the 
  expect(await rustFleetPortV1(live,{},graph,{offload:(()=>Promise.resolve({kind:"local",reason:"no-idle-machine",detail:"none"})) as never})(request("check"))).toEqual({kind:"unavailable",reason:"no-idle-machine",detail:"none"});
  expect(await rustFleetPortV1(live,{},graph,{offload:(()=>Promise.reject(Error("boom"))) as never})(request("check"))).toEqual({kind:"unavailable",reason:"fault",detail:"boom"});
  expect(await rustFleetPortV1(live,{},graph,{offload:(()=>Promise.resolve({kind:"unmet",origin:"w",unmet:"memory",detail:"no headroom"})) as never})(request("check"))).toEqual({kind:"unavailable",reason:"unmet",detail:"no headroom"});
+}));
+
+const store=(root:string,rows:Readonly<Record<string,string>>)=>{for(const [name,digest] of Object.entries(rows))write(root,[...policy.gate.door.store,name,policy.gate.door.pointer].join("/"),JSON.stringify({version:1,entry:"e",digest}));};
+
+test("the live door is chosen when the checkout holds a sealed implementation, names the digests it runs, and the overlay door is the cold fallback; the arguments name the overlay workspace by an absolute manifest path (an independent Python reading agrees)",scratch(directory=>{
+ const live=join(directory,"live"),overlay=join(directory,"overlay");mkdirSync(live,{recursive:true});mkdirSync(overlay,{recursive:true});
+ expect(rustDoorV1({root:live,overlay},{})).toEqual({kind:"overlay",cwd:overlay,root:overlay,identity:""});
+ store(live,{b2:"b".repeat(64),a1:"a".repeat(64)});
+ const door=rustDoorV1({root:live,overlay},{});
+ expect(door).toEqual({kind:"live",cwd:live,root:live,identity:"aaaaaaaaaaaa,bbbbbbbbbbbb"});
+ expect(rustDoorV1({root:live,overlay},{[policy.gate.door.variable]:"overlay"}).kind).toBe("overlay");
+ expect(rustDoorV1({root:live,overlay:live},{}).kind).toBe("overlay");
+ const root={id:0,crates:["base","mid"],jobs:3,workspace:"Cargo.toml"},nested={id:1,crates:["leaf"],jobs:2,workspace:"✏️s/🔌️plugins/Cargo.toml"};
+ const rooted=rustDoorArgumentsV1(root,"check",overlay),inner=rustDoorArgumentsV1(nested,"check",overlay);
+ expect(rooted.slice(rooted.indexOf("--manifest-path"),rooted.indexOf("--manifest-path")+2)).toEqual(["--manifest-path",join(overlay,"Cargo.toml")]);
+ expect(rooted.indexOf("--manifest-path")).toBeLessThan(rooted.indexOf("--jobs"));expect(rooted.slice(-4)).toEqual(["-p","base","-p","mid"]);
+ expect(inner[inner.indexOf("--manifest-path")+1]).toBe(join(overlay,"✏️s/🔌️plugins/Cargo.toml"));expect(inner.filter(argument=>argument==="--manifest-path").length).toBe(1);
+ const python3=spawnSync("python3",["-I","-c","import json,os,sys\nov=sys.argv[1]\nrows=json.loads(sys.argv[2])\nout=[]\nfor r in rows:\n i=r.index('--manifest-path')\n out.append(os.path.isabs(r[i+1]) and os.path.commonpath([ov,r[i+1]])==ov and r.index('--jobs')>i)\nprint(json.dumps(out))",overlay,JSON.stringify([rooted,inner])],{encoding:"utf8"});
+ expect(python3.status).toBe(0);expect(JSON.parse(python3.stdout)).toEqual([true,true]);
+}));
+
+test("the local run starts the repo tool from the live door in the checkout over the overlay manifest, speaks English, and a real child that reports 1 of 10 cores is ended at once (its whole process group) when the answer is hold, but runs on when the answer is go",scratch(async directory=>{
+ if(process.platform==="win32")return;
+ const live=workspace(directory,"live"),overlay=workspace(directory,"overlay",edits[0]!.files);store(live,{one:"c".repeat(64)});
+ const record=join(directory,"record.json"),pids=join(directory,"pids");
+ write(directory,"fake-repo.sh",`#!/bin/sh\nprintf '{"cwd":"%s","root":"%s","language":"%s","args":"%s"}' "$(pwd -P)" "$SEMIO_WORKSPACE_ROOT" "$SEMIO_LANGUAGE" "$*" > '${record}'\necho $$ > '${pids}'\nsleep 40 &\necho $! >> '${pids}'\necho '[capacity] admitted cargo with 1 of 10 job(s): the host cannot carry more right now' >&2\nif [ -n "$FAKE_FINISH" ]; then kill $!; exit 0; fi\nwait\n`);
+ const script=join(directory,"fake-repo.sh");spawnSync("chmod",["+x",script]);
+ const before=process.env[policy.gate.binaryVariable];process.env[policy.gate.binaryVariable]=script;
+ try{
+  const group={id:0,crates:["base"],jobs:2,workspace:"Cargo.toml"},seen:{jobs:number;planned:number}[]=[],began=Date.now();
+  const held=await rustSpawnV1({root:realpathSync(live),overlay:realpathSync(overlay),group,phase:"check",admitted:row=>{seen.push(row);return false;}});
+  expect(Date.now()-began).toBeLessThan(15000);expect(seen).toEqual([{jobs:1,planned:10}]);expect(held.exitCode).not.toBe(0);
+  const row=JSON.parse(readFileSync(record,"utf8")) as {cwd:string;root:string;language:string;args:string};
+  expect(row.cwd).toBe(realpathSync(live));expect(row.root).toBe(realpathSync(live));expect(row.language).toBe("en");
+  expect(row.args).toContain("--manifest-path "+realpathSync(overlay)+"/Cargo.toml");expect(row.args).toContain("-p base");
+  for(const pid of readFileSync(pids,"utf8").trim().split("\n").map(Number))expect(()=>process.kill(pid,0)).toThrow();
+  process.env.FAKE_FINISH="1";
+  const go=await rustSpawnV1({root:live,overlay,group,phase:"check",admitted:()=>true});
+  expect(go.exitCode).toBe(0);expect(go.output).toContain("admitted cargo with 1 of 10");
+  const overlayRun=await rustSpawnV1({root:live,overlay,group,phase:"check",door:{kind:"overlay",cwd:overlay,root:overlay,identity:""}});
+  expect(JSON.parse(readFileSync(record,"utf8")).root).toBe(realpathSync(overlay));
+  expect(overlayRun.exitCode).toBe(0);
+ }finally{delete process.env.FAKE_FINISH;if(before===undefined)delete process.env[policy.gate.binaryVariable];else process.env[policy.gate.binaryVariable]=before;}
+}));
+
+test("a long cargo is never started on a sliver of the machine: the run is held and queued again while the planned units at the admitted cores exceed the bound (decisions equal an independent Python table), goes on at enough cores, after the wait budget, without a measured hint or when everything planned was admitted, and the gate says so in both languages",async()=>{
+ const group={id:0,crates:["base"],jobs:2,workspace:"Cargo.toml"},base={root:"/r",overlay:"/o",group,phase:"check" as const},rule=policy.gate.cores;
+ const cases=[[300,1,10],[300,2,10],[300,4,10],[300,10,10],[120,1,10],[1000,3,3],[1000,1,1],[5000,8,10],[150,1,2]] as const;
+ const python3=spawnSync("python3",["-I","-c","import json,math,sys\nrule=json.loads(sys.argv[1])\nprint(json.dumps([[u,j,p,not(j>=p or math.ceil(u*rule['secondsPerUnit']/max(1,j))<=rule['maximumSeconds']),math.ceil(u*rule['secondsPerUnit']/max(1,j))] for u,j,p in json.loads(sys.argv[2])]))",JSON.stringify(rule),JSON.stringify(cases)],{encoding:"utf8"});
+ expect(python3.status).toBe(0);
+ for(const [units,jobs,planned,hold,expected] of JSON.parse(python3.stdout) as [number,number,number,boolean,number][]){
+  let attempt=0,clock=0;const holding:{expected:number;jobs:number}[]=[],pauses:number[]=[];
+  const inner=async(request:Parameters<ReturnType<typeof rustLocalCoresV1>>[0])=>{attempt++;const go=request.admitted!(attempt===1?{jobs,planned}:{jobs:planned,planned});return {exitCode:go?0:1,output:go?"ok":"",...go?{}:{signal:"SIGTERM"}};};
+  const run=await rustLocalCoresV1(inner,{units:()=>units,now:()=>clock,sleep:async milliseconds=>{pauses.push(milliseconds);clock+=milliseconds;}})({...base,holding:row=>holding.push({expected:row.expected,jobs:row.jobs})});
+  expect(run.exitCode,JSON.stringify([units,jobs,planned])).toBe(0);expect(attempt).toBe(hold?2:1);expect(holding).toEqual(hold?[{expected,jobs}]:[]);expect(pauses).toEqual(hold?[rule.pollMilliseconds]:[]);
+ }
+ let attempt=0,clock=0;const pauses:number[]=[];
+ const stubborn=async(request:Parameters<ReturnType<typeof rustLocalCoresV1>>[0])=>{attempt++;const go=request.admitted!({jobs:1,planned:10});return {exitCode:go?0:1,output:""};};
+ const final=await rustLocalCoresV1(stubborn,{units:()=>400,now:()=>clock,sleep:async milliseconds=>{pauses.push(milliseconds);clock+=milliseconds;}})(base);
+ expect(final.exitCode).toBe(0);expect(attempt).toBe(Math.ceil(rule.waitMilliseconds/rule.pollMilliseconds)+1);expect(pauses.reduce((sum,value)=>sum+value,0)).toBe(rule.waitMilliseconds);
+ let calls=0;
+ expect((await rustLocalCoresV1(async request=>{calls++;return {exitCode:request.admitted!({jobs:1,planned:10})?0:1,output:""};},{units:()=>undefined,sleep:async()=>{}})(base)).exitCode).toBe(0);expect(calls).toBe(1);
+ const control=new AbortController();let cancelled=0;
+ await expect(rustLocalCoresV1(async request=>{cancelled++;control.abort();request.admitted!({jobs:1,planned:10});return {exitCode:1,output:""};},{units:()=>900,sleep:async()=>{}})({...base,signal:control.signal})).rejects.toThrow("cancelled");expect(cancelled).toBe(1);
+});
+
+test("the gate tells which door ran the local group and why it queued again, in English and German",scratch(async directory=>{
+ const live=workspace(directory,"live"),bodyEdit=edits[0]!.files,overlay=workspace(directory,"overlay",bodyEdit);store(live,{one:"d".repeat(64)});
+ const ok=JSON.stringify({reason:"compiler-artifact",package_id:"path+file:///x/base#0.1.0"})+"\n";
+ for(const language of ["en","de"] as const){
+  const notices:string[]=[],doors:string[]=[];
+  const result=await rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language},{fleet:async()=>({kind:"unavailable",reason:"no-idle-machine",detail:"busy"}),local:async request=>{doors.push(request.door!.kind+":"+request.door!.identity);request.holding?.({jobs:1,planned:10,units:300,expected:1500,seconds:5});return {exitCode:0,output:ok};},notice:line=>notices.push(line),environment:{}});
+  expect(result.passed).toBe(true);expect(doors).toEqual(["live:dddddddddddd"]);
+  const all=notices.join("\n");
+  expect(all).toContain("dddddddddddd");expect(all).toContain(live);expect(all).toContain(overlay);expect(all).toContain(language==="en"?"queues again for more cores":"stellt sich für mehr Kerne erneut an");
+  expect(all).toContain("1 "+(language==="en"?"of":"von")+" 10");expect(all).not.toContain("{");
+ }
+ const forced:string[]=[];
+ await rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language:"en"},{fleet:async()=>({kind:"unavailable",reason:"x",detail:""}),local:async request=>{forced.push(request.door!.kind);return {exitCode:0,output:ok};},environment:{[policy.gate.door.variable]:"overlay"}});
+ expect(forced).toEqual(["overlay"]);
 }));

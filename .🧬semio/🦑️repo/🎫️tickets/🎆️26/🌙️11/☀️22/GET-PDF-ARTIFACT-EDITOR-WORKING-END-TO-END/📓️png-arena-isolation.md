@@ -1,0 +1,5 @@
+# PNG Arena Isolation
+
+The full native gate `da66b2f01cda` reported the Details test failing while closing its UI arena with borrowed descendants, followed in the same registered-edit binary by the PNG picker test failing reactor retirement with `stale UI value owner`. The native fixture abandons the registry if it cannot close; this makes contamination a plausible explanation, but the log does not identify a particular surviving handle.
+
+The exact frozen registered-edit test executable was run as a separate process from its package manifest directory under a normal 512 MB `repo capacity run`, with `RUST_MIN_STACK=67108864`, `RUST_TEST_THREADS=1`, `RUST_BACKTRACE=1`, and the exact PNG test filter. It passed 1/1 in 1.53 seconds, including the stale-loan checks, atomic image/mask edit, undo/redo and independent PDF save checks. Its output is `🗑️generated/native-png-isolated-da66.log`. This proves the frozen PNG law succeeds with a fresh process arena; it does not establish the precise prior arena leak. No PNG or retirement checks were changed.

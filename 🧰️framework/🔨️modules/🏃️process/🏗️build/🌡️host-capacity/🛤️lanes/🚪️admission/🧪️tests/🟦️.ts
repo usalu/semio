@@ -44,13 +44,14 @@ test("lent and foreign rows hold no lane and nothing running means the ask is al
 
 test("the gate runs a general step beside a link step, waits a second link step at once, and runs a lone link step",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"lane-"));roots.push(directory);
- await withHostCapacityV1(options(directory,request("cargo-link",4000)),async()=>{
-  expect(await withHostCapacityV1(options(directory,request("cargo-check",1000),{immediate:true}),async()=>"ran")).toBe("ran");
-  const refused=await withHostCapacityV1(options(directory,request("cargo-link",1000),{immediate:true}),async()=>"ran").catch(error=>error);
+ const bounded={...control(),signal:AbortSignal.timeout(25000)};
+ await withHostCapacityV1(options(directory,request("cargo-link",4000),{control:bounded}),async()=>{
+  expect(await withHostCapacityV1(options(directory,request("cargo-check",1000),{control:bounded,immediate:true}),async()=>"ran")).toBe("ran");
+  const refused=await withHostCapacityV1(options(directory,request("cargo-link",1000),{control:bounded,immediate:true}),async()=>"ran").catch(error=>error);
   expect(hostCapacityNotAdmittedV1(refused)).toBe(true);
  });
- expect(await withHostCapacityV1(options(directory,request("cargo-link",1000),{immediate:true}),async()=>"ran")).toBe("ran");
-});
+ expect(await withHostCapacityV1(options(directory,request("cargo-link",1000),{control:bounded,immediate:true}),async()=>"ran")).toBe("ran");
+},30000);
 
 test("the gate source calls the lane decision where a grant is admitted",()=>{
  const source=readFileSync(fileURLToPath(new URL("../../../🎫️gate/🟦️.ts",import.meta.url)),"utf8");

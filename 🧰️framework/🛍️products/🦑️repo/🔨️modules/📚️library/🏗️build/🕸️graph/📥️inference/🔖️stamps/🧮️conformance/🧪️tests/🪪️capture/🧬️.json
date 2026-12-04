@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["files", "ordered", "keys", "receipt"],
+  "additionalProperties": false,
+  "properties": {
+    "files": {"type": "object", "additionalProperties": {"type": "string"}},
+    "ordered": {"type": "array", "items": {"type": "string"}},
+    "keys": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
+    "receipt": {"type": "object"}
+  }
+}

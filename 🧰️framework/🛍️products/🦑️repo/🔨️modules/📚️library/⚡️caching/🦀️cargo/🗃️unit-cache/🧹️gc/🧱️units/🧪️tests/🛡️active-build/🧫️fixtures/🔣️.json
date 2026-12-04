@@ -382,6 +382,113 @@
      ]
     }
    ]
+  },
+  {
+   "name": "a restart hold protects every profile of an otherwise idle lane",
+   "holderProfile": "u/l/p123456/prototype",
+   "units": [
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "indexmap",
+     "hash": "a1a1",
+     "ageHours": 200
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "indexmap",
+     "hash": "b2b2",
+     "ageHours": 100
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "indexmap",
+     "hash": "c3c3",
+     "ageHours": 40
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "cpufeatures",
+     "hash": "d4d4",
+     "ageHours": 3
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "cpufeatures",
+     "hash": "e5e5",
+     "ageHours": 0.1
+    }
+   ],
+   "phases": [
+    {
+     "name": "held for retry while no compiler runs",
+     "holder": "restart-hold",
+     "removed": []
+    },
+    {
+     "name": "the build is released: the old units go, the one younger than the minimum age stays",
+     "holder": "none",
+     "removed": [
+      "indexmap/a1a1",
+      "indexmap/b2b2",
+      "indexmap/c3c3",
+      "cpufeatures/d4d4"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a restart hold arriving after planning protects the lane",
+   "holderProfile": "u/l/p123456/prototype",
+   "units": [
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "indexmap",
+     "hash": "a1a1",
+     "ageHours": 200
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "indexmap",
+     "hash": "b2b2",
+     "ageHours": 100
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "indexmap",
+     "hash": "c3c3",
+     "ageHours": 40
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "cpufeatures",
+     "hash": "d4d4",
+     "ageHours": 3
+    },
+    {
+     "profile": "u/l/p123456/prototype",
+     "crate": "cpufeatures",
+     "hash": "e5e5",
+     "ageHours": 0.1
+    }
+   ],
+   "phases": [
+    {
+     "name": "held while the collector acquires the profile lease",
+     "holder": "restart-hold",
+     "removed": [],
+     "appearsAfterPlan": true
+    },
+    {
+     "name": "the build is released: the old units go, the one younger than the minimum age stays",
+     "holder": "none",
+     "removed": [
+      "indexmap/a1a1",
+      "indexmap/b2b2",
+      "indexmap/c3c3",
+      "cpufeatures/d4d4"
+     ]
+    }
+   ]
   }
  ]
 }

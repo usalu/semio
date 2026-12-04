@@ -1,0 +1,16 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.solid.boolean-intersection",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Boolean Intersection", "de": "Boolesche Schnittmenge" },
+    "reuse": { "en": "Boolean Intersection", "de": "Boolesche Schnittmenge" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by solid.booleanIntersection.", "de": "Typologie, die von solid.booleanIntersection erzeugt wird." },
+    "reuse": { "en": "Typology produced by solid.booleanIntersection.", "de": "Typologie, die von solid.booleanIntersection erzeugt wird." }
+  },
+  "actions": ["command.addSelection"],
+  "interactions": ["solid.booleanIntersection"],
+  "primitiveKinds": ["solid"]
+}

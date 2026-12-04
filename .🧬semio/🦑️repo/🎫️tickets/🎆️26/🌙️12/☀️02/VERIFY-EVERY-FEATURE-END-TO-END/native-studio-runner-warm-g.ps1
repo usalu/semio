@@ -12,7 +12,7 @@ $env:TEMP = $output
 $env:TMP = $output
 $log = Join-Path $output 'native-studio-runner-warm-g.log'
 
-repo tools exec cargo -- --config 'build.rustc-wrapper=""' build --offline --locked --jobs 1 --manifest-path 'C:/semio/Cargo.toml' -p semio-os-run --bin semio-os-run --message-format=json-render-diagnostics *> $log
+repo tools exec --light cargo -- --config 'build.rustc-wrapper=""' build --offline --locked --jobs 1 --manifest-path 'C:/semio/Cargo.toml' -p semio-os-run --bin semio-os-run --message-format=json-render-diagnostics *> $log
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $paths = Get-Content -LiteralPath $log | Where-Object { $_ -match '^\{' } | ForEach-Object {

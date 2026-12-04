@@ -1,0 +1,5 @@
+# Native command cancellation and receiving
+
+The retained pixel producer test's cancellation assertion is valid: `PixelLeafWork::advance` checked fuel/deadline through `should_yield` but did not check the original cancellation token. The logged extra item and 40 copied bytes are consistent with one post-cancellation producer step. Its entry guard now checks `cx.is_cancelled()` before any demand or work, leaving closure to the existing original retirement path; the existing prefix law asserts no progress and terminal closure. This change has not been compiled or run.
+
+The selection failure arose inside `OriginalWorkFixture::retire_receiver` using the native retirement receiving scope, reporting an unresolved original Work quote. The logged executable predates the separately authored selection span builder admission/handoff correction, so it cannot establish that the current tree retains this fault or that the fixture is responsible. Rerun the same focused test with the new executable and preserve the original error if it remains; no broad helper change is justified by this stale observation.

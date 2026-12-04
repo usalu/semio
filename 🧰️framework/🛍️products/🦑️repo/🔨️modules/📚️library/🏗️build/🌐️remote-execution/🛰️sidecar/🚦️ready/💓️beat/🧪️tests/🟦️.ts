@@ -6,10 +6,11 @@ import {join} from "node:path";
 import {endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyHangNoticeV1,readyHangVerdictV1,readyRestartDecisionV1,startReadyBeatV1} from "../🟦️.ts";
 import {readySilenceChildWatchV1,readySilencePolicyV1} from "../../💔️silence/🟦️.ts";
 import unavailableStatusCases from "./📋️unavailable-status.json" with {type:"json"};
+import wedgedPublishCases from "./📋️wedged-publish.json" with {type:"json"};
 import {createReadyWatchStatusV1} from "../📖️watch-status/🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 
-/** 💓️ Contract: a silent `ready.json` ends the supervisor only when its heartbeat thread or its event loop stood still for `hangMilliseconds`; a supervisor that is busy (record silent, thread and loop alive) is left alone; a child is asked to hand its work back (SIGTERM) before it is killed. */
+/** 💓️ Contract: a silent `ready.json` ends the supervisor only when its heartbeat thread or its event loop stood still for `hangMilliseconds`; a supervisor that is busy (record silent, thread and loop alive) is left alone until its record stayed silent for `wedgedPublishMilliseconds` while the store answered (its writes are wedged); a child is asked to hand its work back (SIGTERM) before it is killed. */
 const P=readySilencePolicyV1,now=10_000_000,silent={ready:false,state:"running",updatedMs:now-10*P.statusHeartbeatMilliseconds},old=now-24*3_600_000;
 const beat=(over:Record<string,unknown>={})=>({version:1,pid:42,atMs:now-5000,loopAgeMs:1000,...over});
 
@@ -89,7 +90,7 @@ test("the heartbeat thread of this process writes and stops; a beat of another p
   await Bun.sleep(150);
   expect(readReadyBeatV1(file)!.atMs).toBeGreaterThan(first.atMs);
   expect(readyHangVerdictV1({beat:first,pid:process.pid+1,nowMs:Date.now()}).verdict).toBe("unproven");
-  writeFileSync(file,"{broken");expect(readReadyBeatV1(file)).toBeUndefined();
+  const broken=join(directory,"broken.json");writeFileSync(broken,"{broken");expect(readReadyBeatV1(broken)).toBeUndefined();
  }finally{running.stop();rmSync(directory,{recursive:true,force:true});}
 });
 
@@ -110,6 +111,20 @@ test("the notices say the numbers in both languages",()=>{
  expect(text).toContain("95 s");expect(text).toContain("301 s");expect(text).toContain(" / ");expect(text).toContain("SIGTERM");
  expect(readyHangNoticeV1({verdict:"busy",part:null,standMs:0,loopAgeMs:2000},{missedBeats:3,ageMs:95_000})).toContain("2 s");
  expect(readFileSync(join(import.meta.dir,"..","..","🧬️schema","🔣️.json"),"utf8")).toContain("ready-beat.json");
+});
+
+test("a busy child whose record stays silent for wedgedPublishMilliseconds while the store answers is restarted as wedged, matching the Python oracle",()=>{
+ const run=spawnSync(requireTestToolV1("python"),[join(import.meta.dir,"🐍️.py"),"--decide"],{input:wedgedPublishCases.map(row=>JSON.stringify(row)).join("\n"),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const oracle=run.stdout.split("\n").filter(Boolean).map(line=>JSON.parse(line) as {action:string;notice:string|null});
+ expect(oracle.length).toBe(wedgedPublishCases.length);
+ const words={busy:["busy","beschäftigt"],wedged:["wedged","hängen"],hung:["stood still","stand"]} as const;
+ wedgedPublishCases.forEach((row,index)=>{
+  const status={ready:row.ready,state:row.ready?"ready":"running",updatedMs:now-row.silentMs},result=readyRestartDecisionV1({watch:readySilenceChildWatchV1(),status,beat:beat({atMs:now-row.heartbeat,loopAgeMs:row.loop}),pid:42,nowMs:now,childStartedMs:now-row.age});
+  expect(oracle[index],JSON.stringify(row)).toEqual({action:row.action,notice:row.notice});
+  expect(result.action,JSON.stringify(row)).toBe(row.action as never);
+  if(row.notice!==null)for(const word of words[row.notice as keyof typeof words])expect(result.notice,JSON.stringify(row)).toContain(word);
+ });
 });
 
 test("an unavailable shared status leaves the watchdog with only exact local child evidence",()=>{

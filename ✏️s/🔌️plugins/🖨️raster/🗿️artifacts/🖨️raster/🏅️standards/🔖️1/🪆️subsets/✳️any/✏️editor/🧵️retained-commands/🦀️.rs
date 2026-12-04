@@ -64,7 +64,10 @@ pub const RASTER_SELECT_PIXELS_OUTPUT_BYTES:usize=16_777_216*64+8192;
 pub fn raster_select_pixels_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_SELECT_PIXELS_RAW_BYTES,4096,1024,RASTER_SELECT_PIXELS_OUTPUT_BYTES,7500,64,1)}
 pub const RASTER_MASK_SELECTION_RAW_BYTES:usize=3*semio_s_artifact_raster_raster_model::RASTER_OWNED_FIELD_BYTES*6+65_536;
 pub const RASTER_MASK_SELECTION_OUTPUT_BYTES:usize=16_777_216*4*4+4*semio_s_artifact_raster_raster_model::RASTER_OWNED_FIELD_BYTES*6+8192;
-pub fn raster_mask_selection_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_MASK_SELECTION_RAW_BYTES,4096,1,RASTER_MASK_SELECTION_OUTPUT_BYTES,7500,64,1)}
+pub fn raster_mask_selection_contract()->ToolExecutionContract{
+    let work=1+semio_s_artifact_raster_raster_model::RasterImagePayload::owned_birth_work();
+    ToolExecutionContract::resumable(RASTER_MASK_SELECTION_RAW_BYTES,4096,work,RASTER_MASK_SELECTION_OUTPUT_BYTES,7500,64,1)
+}
 pub const RASTER_LAYER_BAKE_TOOL_IDS:&[&str]=&["flattenLayers","mergeDown"];
 pub const RASTER_LAYER_BAKE_OUTPUT_BYTES:usize=16_777_216*4*4+4096*(4096*6+512)+64*(4096*6+128)+65_536;
 pub fn raster_layer_bake_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}

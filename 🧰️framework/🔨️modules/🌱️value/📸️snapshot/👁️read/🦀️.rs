@@ -1023,7 +1023,7 @@ mod registry_lock_tests;
 
 #[path="🪜️staging/🦀️.rs"]
 pub mod source_staging;
-pub use source_staging::SnapshotReadSourceStaging;
+pub use source_staging::{OriginalSourceStaging,SnapshotReadSourceStaging};
 
 #[path="🔗️source/🦀️.rs"]
 pub mod captured_snapshot_source;

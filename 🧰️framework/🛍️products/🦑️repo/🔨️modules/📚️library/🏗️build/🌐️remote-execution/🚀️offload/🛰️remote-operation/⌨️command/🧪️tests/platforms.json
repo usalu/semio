@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "value": "linux-amd64",
+      "valid": false
+    },
+    {
+      "value": "windows-amd64",
+      "valid": false
+    },
+    {
+      "value": "linux-x64",
+      "valid": true
+    },
+    {
+      "value": "win32-x64",
+      "valid": true
+    },
+    {
+      "value": "darwin-arm64",
+      "valid": true
+    }
+  ]
+}

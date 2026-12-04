@@ -1,0 +1,44 @@
+[
+  {
+    "changedServer": false,
+    "puts": 0,
+    "configured": true,
+    "readOnly": false,
+    "expected": false
+  },
+  {
+    "changedServer": false,
+    "puts": 1,
+    "configured": true,
+    "readOnly": false,
+    "expected": true
+  },
+  {
+    "changedServer": true,
+    "puts": 0,
+    "configured": true,
+    "readOnly": false,
+    "expected": false
+  },
+  {
+    "changedServer": true,
+    "puts": 1,
+    "configured": true,
+    "readOnly": false,
+    "expected": true
+  },
+  {
+    "changedServer": true,
+    "puts": 1,
+    "configured": false,
+    "readOnly": false,
+    "expected": false
+  },
+  {
+    "changedServer": false,
+    "puts": 1,
+    "configured": true,
+    "readOnly": true,
+    "expected": false
+  }
+]

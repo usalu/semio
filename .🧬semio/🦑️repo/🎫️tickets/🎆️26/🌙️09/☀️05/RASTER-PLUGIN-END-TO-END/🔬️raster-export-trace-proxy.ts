@@ -1,0 +1,82 @@
+const upstream = "http://127.0.0.1:6060";
+const events: unknown[] = [];
+const emit = `import { decodePackValue as rasterDecodePack } from \"/@fs/Users/ueli/Documents/semio/🧰️framework/📦️packages/🟦️typescript/🎁️packs/🟦️.ts\";
+const rasterTracked = new Set(); const rasterShape = (v,depth=0) => { if(depth>4 || v===null || v===undefined) return {type:String(v)}; if(Array.isArray(v)) return {type:\"array\",length:v.length,items:v.slice(0,5).map(x=>rasterShape(x,depth+1))}; if(typeof v!==\"object\") return {type:typeof v}; const out={type:\"object\",keys:Object.keys(v).slice(0,20)}; for(const key of [\"tag\",\"kind\",\"code\",\"name\",\"severity\"]) if(typeof v[key]===\"string\") out[key]=v[key].slice(0,120); for(const key of [\"error\",\"fault\",\"Err\",\"Ok\",\"value\"]) if(v[key]!==undefined)out[key]=rasterShape(v[key],depth+1); return out; };
+const rasterDescribeFrame = b => {try{const f=decodeAppFrame(b);if(f.Invocation){const r=f.Invocation;return {kind:\"Invocation\",sequence:r.in_reply_to,output:r.output.length?rasterShape(rasterDecodePack(new Uint8Array(r.output))):null,diagnostics:r.diagnostics.length?rasterShape(rasterDecodePack(new Uint8Array(r.diagnostics))):null};}return {kind:Object.keys(f)};}catch(e){return {decodeError:String(e).slice(0,160)}}};
+const rasterDescribeEffect = (e,id) => { const out={tag:e.tag,target:e.val?.target?.tag}; try {const b=shellFrameBytes(e,id);if(b)out.frame=rasterDescribeFrame(b);}catch(error){out.error=String(error).slice(0,160)} return out; };
+const rasterTrace = (event, ...args) => { void fetch(\"/__raster_trace\", {method:\"POST\",headers:{\"content-type\":\"application/json\"},body:JSON.stringify({event,args}, (_,value) => typeof value === \"bigint\" ? value.toString() : value)}).catch(()=>{}); };\n`;
+Bun.serve({hostname:"127.0.0.1",port:Number(process.env.RASTER_TRACE_PORT ?? 6062),async fetch(request) {
+ const url = new URL(request.url);
+ if(url.pathname === "/__raster_trace") { if(request.method === "POST") { events.push(await request.json());if(events.length>512)events.shift();return new Response(null,{status:204}); } return Response.json(events); }
+ const target = new URL(url.pathname+url.search,upstream);
+ const forwarded = new Headers(request.headers); forwarded.delete("if-none-match"); forwarded.delete("if-modified-since"); const response = await fetch(target,{method:request.method,headers:forwarded,redirect:"manual"});
+ const headers = new Headers(response.headers);
+ headers.delete("content-encoding");headers.delete("content-length");
+ if(decodeURIComponent(url.pathname).endsWith("/🔌️PluginRuntime/🧺️handle-ui-intake/🟦️.ts")) {
+ let body=await response.text();const trace=`let rasterIntakeSerial=0; const rasterIntakeTrace=(event,...args)=>{void fetch("/__raster_trace",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({event,args})}).catch(()=>{});};\n`;
+ const pairs=[
+ ["return serializeInstanceUiIntake(instanceId, async () => ({\n      acknowledgements: [],","const traceId=++rasterIntakeSerial; rasterIntakeTrace(\"intake-queued\",traceId,instanceId); return serializeInstanceUiIntake(instanceId, async () => (rasterIntakeTrace(\"intake-begin\",traceId,instanceId), {\n      acknowledgements: [],"],
+ ["turns: await collectUiAcknowledgementTurnsV1(turn, PLUGIN_UI_CONTINUATION_LIMIT, (next) => installOwnedUiPatchTurn(instanceId, next))","turns: await collectUiAcknowledgementTurnsV1(turn, PLUGIN_UI_CONTINUATION_LIMIT, (next) => installOwnedUiPatchTurn(instanceId, next)).then(v=>(rasterIntakeTrace(\"intake-complete\",traceId,instanceId),v))"],
+ ["const acknowledged = await submitPluginLifecycleTurn(lease, { kind: \"issued-ui-acks\", entries: admitted.map(({ entry }) => entry) }, \"Interactive\");","rasterIntakeTrace(\"intake-ack-submit\",instanceId,admitted.length); const acknowledged = await submitPluginLifecycleTurn(lease, { kind: \"issued-ui-acks\", entries: admitted.map(({ entry }) => entry) }, \"Interactive\"); rasterIntakeTrace(\"intake-ack-submitted\",instanceId);"]
+ ];for(const [a,b] of pairs){if(!body.includes(a))throw Error("intake anchor missing: "+a);body=body.replace(a,b)}return new Response(trace+body,{status:response.status,headers});
+ }
+ if(decodeURIComponent(url.pathname).endsWith("/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts")) {
+  let body=await response.text();
+  const trace=`let rasterSettleSerial=0; const rasterSettleTrace=(event,...args)=>{void fetch("/__raster_trace",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({event,args})}).catch(()=>{});};\n`;
+  const pairs=[
+   ["const results = [initial];\n  let cancellationSent = false;","const results = [initial]; const traceId=++rasterSettleSerial; if(drainOperations)rasterSettleTrace(\"settle-enter\",traceId,actorId);\n  let cancellationSent = false;"],
+   ["await call?.accept(result.effects);\n    const accepted = await acceptPatches?.(result) ?? [];","if(drainOperations)rasterSettleTrace(\"settle-accept-effects\",traceId,result.effects.map(e=>e.tag)); await call?.accept(result.effects); if(drainOperations)rasterSettleTrace(\"settle-accept-patches\",traceId,result.uiPatches.length);\n    const accepted = await acceptPatches?.(result) ?? []; if(drainOperations)rasterSettleTrace(\"settle-accepted\",traceId);"],
+   ["await drainIngressBoundaryRunsV1(actorId);\n    continuations = continuation + 1;","if(drainOperations&&continuation<5)rasterSettleTrace(\"settle-boundary\",traceId,continuation); await drainIngressBoundaryRunsV1(actorId);\n    continuations = continuation + 1;"],
+   ["const continued = await submitPluginTurn(actorId, [...acknowledgements, ...cancellationEvents], lane, void 0, void 0, activation);","if(drainOperations&&continuation<5)rasterSettleTrace(\"settle-submit\",traceId,continuation); const continued = await submitPluginTurn(actorId, [...acknowledgements, ...cancellationEvents], lane, void 0, void 0, activation); if(drainOperations&&continuation<5)rasterSettleTrace(\"settle-submitted\",traceId,continuation);"]
+  ];for(const [a,b] of pairs){if(!body.includes(a))throw Error("settle trace anchor missing: "+a);body=body.replace(a,b)}
+  return new Response(trace+body,{status:response.status,headers});
+ }
+ if(decodeURIComponent(url.pathname).endsWith("/🔌️PluginRuntime/🧩️module-loader/🟦️.ts")) {
+  let body=await response.text();
+  const trace=`const rasterRefreshTrace=(event,...args)=>{void fetch("/__raster_trace",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({event,args})}).catch(()=>{});};\n`;
+  const pairs=[
+   ["const resume = await serializeUiRefreshForActor(actorId, async () => {","const resume = await serializeUiRefreshForActor(actorId, async () => { rasterRefreshTrace(\"refresh-enter\",instanceId,handoffs,continuations,[...pending],[...missingAtSubmission()]);"],
+   ["await submitTurn(actorId, ingress, { lane: \"UserVisible\", activation }),","await submitTurn(actorId, ingress, { lane: \"UserVisible\", activation }).then(v=>{rasterRefreshTrace(\"refresh-submitted\",instanceId);return v}),"],
+   ["effects2.push(...settled.effects);","rasterRefreshTrace(\"refresh-settled\",instanceId,stop,continuations,patches,pending.size); effects2.push(...settled.effects);"]
+  ];
+  for(const [a,b] of pairs){if(!body.includes(a))throw Error("refresh trace anchor missing: "+a);body=body.replace(a,b)}
+  return new Response(trace+body,{status:response.status,headers});
+ }
+ if(decodeURIComponent(url.pathname).endsWith("/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts")) {
+  let body=await response.text();
+  const trace=`let rasterSerial=0; const rasterIngressTrace=(event,id,actor,lane)=>{const site=event===\"ingress-queued\" ? String(new Error().stack).split(\"\\n\").slice(2,7).map(x=>x.slice(0,240)) : undefined; void fetch("/__raster_trace",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({event,args:[id,actor,lane,site]})}).catch(()=>{});};\n`;
+  const start="function serializeCommandIngressForActor(actorId, run, lane = \"Interactive\", order) {\n  return serializePerActor(`command-ingress:${actorId}`, async () => {";
+  const replacement="function serializeCommandIngressForActor(actorId, run, lane = \"Interactive\", order) {\n  const traceId=++rasterSerial; rasterIngressTrace(\"ingress-queued\",traceId,actorId,lane); return serializePerActor(`command-ingress:${actorId}`, async () => { rasterIngressTrace(\"ingress-begin\",traceId,actorId,lane);";
+  const end="const holders = ingressHolds.get(actorId) ?? 1;";
+  if(!body.includes(start)||!body.includes(end)) throw Error("ingress trace anchor missing");
+  body=body.replace(start,replacement).replace(end,"rasterIngressTrace(\"ingress-end\",traceId,actorId,lane); "+end);
+  return new Response(trace+body,{status:response.status,headers});
+ }
+ if(!decodeURIComponent(url.pathname).endsWith("/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts")) return new Response(response.body,{status:response.status,headers});
+ let body=await response.text();
+ const replace=(old:string,next:string)=>{if(!body.includes(old)) throw Error("trace anchor missing: "+old);body=body.replace(old,next);};
+ replace("await shardClient.startJob(actorId, job, kind, input);\n      runningJobs.add(key);", "await shardClient.startJob(actorId, job, kind, input);\n      runningJobs.add(key); rasterTrace(\"start\",job,kind); let rasterTraceSteps=0;");
+ replace("let step = 0;\n      while (live())", "rasterTrace(\"spawned-start\",job,kind); let step = 0;\n      while (live())");
+ replace("last = await shardClient.stepJob(actorId, job, jobStepBudget);\n            step += 1;", "last = await shardClient.stepJob(actorId, job, jobStepBudget);\n            step += 1; if(step<=4 || step%128===0 || last.status!==\"running\" || last.progress?.byteLength) rasterTrace(\"spawned-step\",job,step,last.status,last.status===\"running\" && last.progress ? new TextDecoder().decode(last.progress.subarray(0,300)) : last.status===\"failed\" ? new TextDecoder().decode(last.value.subarray(0,300)) : \"\");");
+ replace("const previousIngress = terminal;", "const previousIngress = terminal; if(continuations<4 || continuations%128===0) rasterTrace(\"ingress\",inspected.actionId,continuations,terminal,typeof continued.status===\"string\" ? continued.status : continued.status?.tag,continued.effects.map(effect=>effect.tag));");
+ replace("let exportTiming;", "let rasterIsPng=false; let exportTiming;");
+ replace("const inspected = inspectEncodedAppCommand(events);", "const inspected = inspectEncodedAppCommand(events); rasterIsPng=inspected.actionId===\"exportPng\"; if(rasterIsPng)rasterTracked.add(instanceId);");
+ replace("await acceptTurn(continued);\n            if (importSignal?.aborted)", "await acceptTurn(continued); if(rasterIsPng) rasterTrace(\"effect-details\",continuations,continued.effects.map(e=>rasterDescribeEffect(e,instanceId)));\n            if (importSignal?.aborted)");
+ replace("await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn.port ?? void 0);", "if(rasterIsPng) rasterTrace(\"settled\",settled.effects.map(e=>rasterDescribeEffect(e,instanceId))); await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn.port ?? void 0);");
+ replace("turnOutcomes.push({ instanceId, frames: outFrames });", "if(rasterIsPng) rasterTrace(\"forwarded\",outFrames.map(rasterDescribeFrame)); turnOutcomes.push({ instanceId, frames: outFrames });");
+ replace("} catch (error) {\n      turnOutcomes.push({ instanceId, error });\n    } finally {\n      documentTurn.port?.release();", "} catch (error) {\n      if(rasterIsPng) rasterTrace(\"error\",String(error).slice(0,300)); turnOutcomes.push({ instanceId, error });\n    } finally {\n      documentTurn.port?.release();");
+ replace("results.push(turn);\n          const accepted = await acceptUiPatches(instanceId, turn);", "if(rasterIsPng) rasterTrace(\"accept-before\",turn.effects.map(e=>rasterDescribeEffect(e,instanceId)),turn.uiPatches.length); results.push(turn);\n          const accepted = await acceptUiPatches(instanceId, turn); if(rasterIsPng) rasterTrace(\"accept-ui-after\",accepted.turns.length,accepted.acknowledgements.length);");
+ replace("acknowledgements = [...accepted.acknowledgements, ...typedOperationAcknowledgements(turn), ...accepted.turns.flatMap(typedOperationAcknowledgements)];", "acknowledgements = [...accepted.acknowledgements, ...typedOperationAcknowledgements(turn), ...accepted.turns.flatMap(typedOperationAcknowledgements)]; if(rasterIsPng) rasterTrace(\"accept-done\",acknowledgements.length);");
+ replace("if (wireTurnStatusTag(result.status) === \"more-work\") void drainTypedOperations(instanceId);", "if(rasterIsPng) rasterTrace(\"command-status\",wireTurnStatusTag(result.status),result.nextWake); if (wireTurnStatusTag(result.status) === \"more-work\") void drainTypedOperations(instanceId);");
+ replace("const drainTypedOperations = async (instanceId) => {", "const drainTypedOperations = async (instanceId) => { rasterTrace(\"drain-called\",instanceId); let rasterPolls=0;");
+ replace("if (drainingInstances.has(instanceId)) {", "if (drainingInstances.has(instanceId)) { rasterTrace(\"drain-rearmed\",instanceId);");
+ replace("return { status: settled.status, nextWake: settled.nextWake };", "rasterPolls++; if(rasterTracked.has(instanceId)) rasterTrace(\"drain-poll\",rasterPolls,wireTurnStatusTag(settled.status),settled.nextWake,settled.effects.map(e=>e.tag)); return { status: settled.status, nextWake: settled.nextWake };");
+ replace("drainingInstances.delete(instanceId);\n      rearmedDrains.delete(instanceId);", "rasterTrace(\"drain-end\",instanceId,rasterPolls); drainingInstances.delete(instanceId);\n      rearmedDrains.delete(instanceId);");
+ replace("await drainTypedOperationBatches(PLUGIN_OPERATION_DRAIN_BUDGET, live, async () => {", "await drainTypedOperationBatches(PLUGIN_OPERATION_DRAIN_BUDGET, live, async () => { if(rasterPolls<3 || rasterPolls%128===0) rasterTrace(\"poll-enter\",instanceId,rasterPolls);");
+ replace("return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: \"UserVisible\", activation }), \"UserVisible\", /* @__PURE__ */ new Set(), (turn) => acceptUiPatches(instanceId, turn), false, activation, call);", "if(rasterPolls<3 || rasterPolls%128===0) rasterTrace(\"poll-submit\",instanceId,rasterPolls); const rasterTurn=await submitTurn(actorId, [], {lane: \"UserVisible\",activation}); if(rasterTracked.has(instanceId)){const r=rasterTurn.original?.retainedReceipt; rasterTrace(\"poll-receipt\",instanceId,rasterPolls,r?{epoch:r.input?.epoch,grant:r.input?.grant,spent:r.spent,remainingFuel:r.remainingFuel,workUnitsSpent:r.workUnitsSpent}:null);} if(rasterPolls<3 || rasterPolls%128===0) rasterTrace(\"poll-submitted\",instanceId,rasterPolls,wireTurnStatusTag(rasterTurn.status),rasterTurn.effects.map(e=>e.tag)); const rasterSettled=await settlePluginTurn(actorId,rasterTurn,\"UserVisible\",new Set(),(turn)=>acceptUiPatches(instanceId,turn),false,activation,call); if(rasterPolls<3 || rasterPolls%128===0) rasterTrace(\"poll-settled\",instanceId,rasterPolls,wireTurnStatusTag(rasterSettled.status)); return rasterSettled;");
+ replace("} catch (error) {\n      if (error instanceof SemioFaultError) publishOperationFault(instanceId, error);", "} catch (error) {\n      rasterTrace(\"drain-error\",instanceId,String(error).slice(0,300)); if (error instanceof SemioFaultError) publishOperationFault(instanceId, error);");
+ replace("const outcome = await shardClient.stepJob(actorId, job, jobStepBudget);", "const outcome = await shardClient.stepJob(actorId, job, jobStepBudget); rasterTraceSteps++; if(rasterTraceSteps<=4 || rasterTraceSteps%128===0 || outcome.status!==\"running\" || outcome.progress?.byteLength) rasterTrace(\"step\",job,rasterTraceSteps,outcome.status,outcome.status===\"running\" && outcome.progress ? new TextDecoder().decode(outcome.progress.subarray(0,300)) : outcome.status===\"failed\" ? new TextDecoder().decode(outcome.value.subarray(0,300)) : \"\");");
+ replace("for (const effect of routeHostEffects(instanceId, settled.effects, port, \"job-completion\"))","rasterTrace(\"completion\",job,outcome.status,settled.effects.map(effect=>effect.tag)); for (const effect of routeHostEffects(instanceId, settled.effects, port, \"job-completion\"))");
+ return new Response(emit+body,{status:response.status,headers});
+}});
+console.log(`Diagnostic proxy port ${process.env.RASTER_TRACE_PORT ?? 6062}; trace /__raster_trace`);

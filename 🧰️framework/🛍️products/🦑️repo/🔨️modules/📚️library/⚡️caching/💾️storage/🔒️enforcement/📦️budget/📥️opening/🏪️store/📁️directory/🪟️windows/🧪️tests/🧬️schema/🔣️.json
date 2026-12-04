@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "paths"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "paths": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expected",
+          "physical",
+          "matched"
+        ],
+        "properties": {
+          "expected": {
+            "type": "string"
+          },
+          "physical": {
+            "type": "string"
+          },
+          "matched": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

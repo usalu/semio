@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Stage overlay change sync / Änderungsabgleich des Stage-Overlays",
+  "$comment": "EN: A warm stage overlay is brought up to date from the change journal of the checkout (rows: kind a|m|r|n, directory flag, path) instead of a walk of the live tree: the cost is the number of changes, not the size of the tree. Every row only says that a path MAY have changed, so each row is judged by the live state of its path against the state the overlay holds (table `rules`, first matching rule wins; oracle `../🧪️tests/🐍️change-decision.py`). The overlay keeps a manifest `<overlay>.sync.json` with the journal cursor of its last complete sync and the paths the stage wrote; a journal that cannot vouch (no service, other epoch, gap, loss, overflow), a missing, torn or foreign manifest, a manifest older than `resyncAfterSeconds` (paths the journal never reports: dependency and build folders, caches, tickets), or the option --resync leads to a full walk, which is also the fallback on machines without a journal. DE: Ein warmes Stage-Overlay wird aus dem Änderungsjournal des Checkouts (Zeilen: Art a|m|r|n, Ordnerflag, Pfad) statt aus einem Lauf über den Live-Baum aufgefrischt: die Kosten sind die Zahl der Änderungen, nicht die Größe des Baums. Jede Zeile sagt nur, dass sich ein Pfad geändert haben KANN; daher wird jede Zeile nach dem Live-Zustand ihres Pfads gegen den Zustand im Overlay beurteilt (Tabelle `rules`, die erste passende Regel gilt; Orakel `../🧪️tests/🐍️change-decision.py`). Das Overlay führt ein Manifest `<Overlay>.sync.json` mit dem Journal-Cursor seines letzten vollständigen Abgleichs und den Pfaden, die die Stage geschrieben hat; ein Journal, das nicht bürgen kann (kein Dienst, andere Epoche, Lücke, Verlust, Überlauf), ein fehlendes, beschädigtes oder fremdes Manifest, ein Manifest älter als `resyncAfterSeconds` (Pfade, die das Journal nie meldet: Abhängigkeits- und Build-Ordner, Caches, Tickets) oder die Option --resync führen zu einem vollen Lauf, der auch der Rückfall auf Rechnern ohne Journal ist.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "manifestSuffix": ".sync.json",
+        "resyncAfterSeconds": 21600,
+        "rowKinds": ["a", "m", "r", "n"],
+        "states": ["absent", "file", "link", "dir"],
+        "actions": ["ignore", "keep", "remove", "clone", "replace", "relink", "link", "members", "subtree"],
+        "rules": [
+          {"when": {"inside": [true]}, "action": "ignore"},
+          {"when": {"skipped": [true], "live": ["dir"], "same": [true]}, "action": "keep"},
+          {"when": {"skipped": [true], "live": ["dir"]}, "action": "link"},
+          {"when": {"live": ["absent"], "held": ["absent"]}, "action": "keep"},
+          {"when": {"live": ["absent"]}, "action": "remove"},
+          {"when": {"live": ["file"], "held": ["file"], "same": [true]}, "action": "keep"},
+          {"when": {"live": ["file"], "held": ["absent", "file"]}, "action": "clone"},
+          {"when": {"live": ["file"]}, "action": "replace"},
+          {"when": {"live": ["link"], "held": ["link"], "same": [true]}, "action": "keep"},
+          {"when": {"live": ["link"]}, "action": "relink"},
+          {"when": {"live": ["dir"], "held": ["dir"], "row": ["m"], "directory": [true]}, "action": "members"},
+          {"when": {"live": ["dir"]}, "action": "subtree"}
+        ]
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["row", "directory", "live", "held", "same", "skipped", "inside", "action"],
+      "properties": {
+        "row": {"enum": ["a", "m", "r", "n"]},
+        "directory": {"type": "boolean"},
+        "live": {"enum": ["absent", "file", "link", "dir"]},
+        "held": {"enum": ["absent", "file", "link", "dir"]},
+        "same": {"type": "boolean"},
+        "skipped": {"type": "boolean"},
+        "inside": {"type": "boolean"},
+        "action": {"enum": ["ignore", "keep", "remove", "clone", "replace", "relink", "link", "members", "subtree"]}
+      }
+    },
+    "Manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "epoch", "seq", "at", "roots", "staged"],
+      "properties": {
+        "version": {"const": 1},
+        "epoch": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+        "seq": {"type": "integer", "minimum": 0},
+        "at": {"type": "integer", "minimum": 0},
+        "roots": {"type": "array", "items": {"type": "string"}},
+        "staged": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

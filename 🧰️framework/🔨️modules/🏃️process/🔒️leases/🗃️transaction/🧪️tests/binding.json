@@ -1,0 +1,6 @@
+[
+  {"case":"same-directory-and-resource","directory":".","resource":"graph","covered":true},
+  {"case":"foreign-resource","directory":".","resource":"other","covered":false},
+  {"case":"foreign-directory","directory":"other","resource":"graph","covered":false},
+  {"case":"foreign-directory-and-resource","directory":"other","resource":"other","covered":false}
+]

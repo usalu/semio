@@ -5,7 +5,7 @@ use semio_os::workflow::{BindParameterField as BindParameterFieldMutation, Unbin
 use semio_os::{WorkflowMutation, WorkflowParameterBinding, WorkflowSnapshot};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value_derive_root::RetireOwned)]
 #[dsl(keyword = "bind-parameter-field")]
 pub struct BindParameterField {
     pub node_id: String,

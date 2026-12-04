@@ -40,9 +40,7 @@ pub use autofix::{autofix, FixedFile};
 #[path = "🔏️digest/🦀️.rs"]
 mod digest;
 pub use digest::{sha256, sha256_hex};
-#[path = "🗜️deflate/🦀️.rs"]
-mod deflate;
-pub use deflate::{gzip_decode, gzip_encode};
+pub use semio_framework_pack_gzip::{gzip_decode, gzip_encode};
 #[path = "🧷️breach-cache/🦀️.rs"]
 mod breach_cache;
 pub use breach_cache::{breach_cache_digest, breachs_from_cache, decode_breach_cache, encode_breach_cache, encode_breach_cache_json, parse_breach_cache, BreachCacheEnvelope};

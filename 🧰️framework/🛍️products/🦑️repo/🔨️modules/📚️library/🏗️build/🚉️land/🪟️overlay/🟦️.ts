@@ -1,7 +1,7 @@
 import {spawn} from "node:child_process";
-import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,statSync,symlinkSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {cp,rm} from "node:fs/promises";
-import {dirname,isAbsolute,join,relative,resolve} from "node:path";
+import {basename,dirname,isAbsolute,join,relative,resolve} from "node:path";
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
 import {landCopyInputsV1} from "../📥️inputs/🟦️.ts";
 import {writeLandCheckoutRecordV1} from "../🏷️checkout/🟦️.ts";
@@ -20,9 +20,39 @@ export const landSpawnWaitV1=(command:string,args:readonly string[],options:Read
  child.on("close",status=>{if(aborted)fail(aborted);else finish({status,output});});
 });
 
+/** 🔗️ Makes `path` a link to `target` and never fails because it exists: a link that already points there is kept, a link to another target is replaced atomically (a temporary link renamed over it, so a reader never sees a missing link), a file or folder in the way is removed first. */
+export function landSymlinkV1(target:string,path:string,type?:"junction"|"dir"|"file"):void{
+ const held=lstatSync(path,{throwIfNoEntry:false});
+ if(held?.isSymbolicLink()&&readlinkSync(path)===target)return;
+ if(held!==undefined&&!held.isSymbolicLink())rmSync(path,{recursive:true,force:true});
+ if(held?.isSymbolicLink()){
+  const temporary=`${path}.${process.pid}.tmp`;
+  rmSync(temporary,{force:true});symlinkSync(target,temporary,type);renameSync(temporary,path);return;
+ }
+ symlinkSync(target,path,type);
+}
+
+const containsV1=(root:string,path:string):boolean=>{const part=relative(root,path);return part===""||!isAbsolute(part)&&part!==".."&&!part.startsWith("..\\")&&!part.startsWith("../");};
+const canonicalV1=(path:string):string=>{
+ let current=resolve(path);const suffix:string[]=[];
+ while(lstatSync(current,{throwIfNoEntry:false})===undefined){const parent=dirname(current);if(parent===current)throw Error("Tree clone path has no existing ancestor");suffix.unshift(basename(current));current=parent;}
+ try{return resolve(realpathSync(current),...suffix);}catch(error){
+  if(suffix.length!==0||(error as NodeJS.ErrnoException).code!=="ENOENT"||!lstatSync(current).isSymbolicLink())throw error;
+  return join(realpathSync(dirname(current)),basename(current));
+ }
+};
+
+/** 🛡️ Checks source existence and resolved root separation before a clone may replace its destination. */
+export function requireDisjointCloneRootsV1(source:string,target:string):void{
+ lstatSync(source);
+ const from=canonicalV1(source),to=canonicalV1(target);
+ if(containsV1(from,to)||containsV1(to,from))throw Error("Tree clone source and target overlap");
+}
+
 /** 🪞️ Clones a tree copy-on-write where the file system can (APFS `cp -c`, reflink `cp`), else copies it. */
 export async function landCloneTreeV1(source:string,target:string,signal?:AbortSignal,platform:string=process.platform):Promise<void>{
  signal?.throwIfAborted();
+ requireDisjointCloneRootsV1(source,target);
  mkdirSync(dirname(target),{recursive:true});
  try{
   const run=platform==="darwin"?await landSpawnWaitV1("cp",["-cR",source,target],{signal}):platform==="linux"?await landSpawnWaitV1("cp",["-a","--reflink=auto",source,target],{signal}):{status:1,output:""};
@@ -63,7 +93,7 @@ export async function landUpdateTreeV1(source:string,target:string,signal?:Abort
   if(entry.isDirectory()){await landUpdateTreeV1(from,to,signal);continue;}
   if(entry.isSymbolicLink()){
    if(held?.isSymbolicLink()&&readlinkSync(to)===readlinkSync(from))continue;
-   rmSync(to,{recursive:true,force:true});symlinkSync(readlinkSync(from),to);continue;
+   rmSync(to,{recursive:true,force:true});landSymlinkV1(readlinkSync(from),to);continue;
   }
   if(held!==undefined&&held.isFile()&&held.size===entry.size&&Math.abs(held.mtimeMs-entry.mtimeMs)<2)continue;
   rmSync(to,{recursive:true,force:true});
@@ -87,7 +117,7 @@ export function landBindDependenciesV1(root:string,overlay:string,limits:LandPol
    if(!existing.isSymbolicLink()||(existsSync(to)&&realpathSync(to)===realpathSync(destination)))return;
    unlinkSync(to);
   }
-  symlinkSync(destination,to,"junction");
+  landSymlinkV1(destination,to,"junction");
  };
  if(lstatSync(target,{throwIfNoEntry:false})?.isSymbolicLink())unlinkSync(target);
  mkdirSync(target,{recursive:true});
@@ -106,7 +136,7 @@ export function landMirrorDirectoriesV1(source:string,target:string,depth:number
  mkdirSync(target,{recursive:true});
  for(const entry of readdirSync(source,{withFileTypes:true})){
   const from=join(source,entry.name),to=join(target,entry.name);
-  if(depth>1&&entry.isDirectory())landMirrorDirectoriesV1(from,to,depth-1);else symlinkSync(from,to,"junction");
+  if(depth>1&&entry.isDirectory())landMirrorDirectoriesV1(from,to,depth-1);else landSymlinkV1(from,to,"junction");
  }
 }
 
@@ -135,19 +165,35 @@ export function landBindNestedDependenciesV1(root:string,overlay:string,limits:L
  for(const entry of readdirSync(overlay,{withFileTypes:true}))if(entry.isDirectory()&&entry.name!=="node_modules"&&statSync(join(root,entry.name,"node_modules"),{throwIfNoEntry:false})?.isDirectory())landBindDependenciesV1(root,overlay,limits,entry.name);
 }
 
-/** 🔗️ Binds the overlay or snapshot to the current workspace dependency generation and links any missing root files, mirrors, Rust members and declared inputs. */
-export async function landLinkWorkspaceV1(root:string,overlay:string,clone:(source:string,target:string,signal?:AbortSignal)=>Promise<void>=landCloneTreeV1,signal?:AbortSignal,limits:LandPolicyV1=readLandPolicyV1()):Promise<void>{
+/** 🦀️ Gives a Rust root of the live tree (`✏️s`) to the overlay as a real folder: its heavy members are linked, because the source capture refuses a symbolic link inside it, and every other member is cloned when the overlay does not hold it yet and brought up to date in place when it does, so a warm overlay never clones the whole Rust tree again; a member the live root no longer holds is removed. */
+export async function landLinkRustRootV1(root:string,overlay:string,name:string,clone:(source:string,target:string,signal?:AbortSignal)=>Promise<void>=landCloneTreeV1,signal?:AbortSignal,limits:LandPolicyV1=readLandPolicyV1()):Promise<void>{
+ const live=join(realpathSync(join(root,name))),target=join(overlay,name),children=readdirSync(live);
+ mkdirSync(target,{recursive:true});
+ for(const held of readdirSync(target))if(!children.includes(held))rmSync(join(target,held),{recursive:true,force:true});
+ for(const child of children){
+  const from=join(live,child),to=join(target,child),present=lstatSync(to,{throwIfNoEntry:false});
+  if(signal?.aborted)throw new Error("cancelled");
+  if(limits.overlay.heavyMembers.includes(child)){
+   landSymlinkV1(from,to,"junction");
+  }else if(statSync(from).isDirectory()){
+   if(present?.isDirectory())await landUpdateTreeV1(from,to,signal);else{rmSync(to,{recursive:true,force:true});await clone(from,to,signal);}
+  }else{rmSync(to,{recursive:true,force:true});copyFileSync(from,to,constants.COPYFILE_FICLONE);}
+ }
+}
+
+/** 🔗️ Binds the overlay or snapshot to the current workspace dependency generation and links any missing root files, mirrors, Rust members and declared inputs; the Rust roots named in `refresh` are brought up to date in place when the overlay holds them. */
+export async function landLinkWorkspaceV1(root:string,overlay:string,clone:(source:string,target:string,signal?:AbortSignal)=>Promise<void>=landCloneTreeV1,signal?:AbortSignal,limits:LandPolicyV1=readLandPolicyV1(),refresh:ReadonlySet<string>=new Set()):Promise<void>{
  const rootFiles=limits.overlay.rootFiles.includes("*")?readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isFile()).map(entry=>entry.name):limits.overlay.rootFiles;
  for(const name of rootFiles)if(existsSync(join(root,name))&&!existsSync(join(overlay,name)))copyFileSync(join(root,name),join(overlay,name),constants.COPYFILE_FICLONE);
- for(const name of limits.overlay.links)if(existsSync(join(root,name))&&(name==="node_modules"||!existsSync(join(overlay,name)))){
+ for(const name of limits.overlay.links)if(existsSync(join(root,name))&&(name==="node_modules"||refresh.has(name)||!existsSync(join(overlay,name)))){
   if(name==="node_modules")landBindDependenciesV1(root,overlay,limits);
   else if((limits.overlay.mirrors as Record<string,number>)[name]!==undefined)landMirrorDirectoriesV1(realpathSync(join(root,name)),join(overlay,name),(limits.overlay.mirrors as Record<string,number>)[name]!);
-  else if(limits.overlay.rustRoots.includes(name)&&statSync(join(root,name)).isDirectory()){mkdirSync(join(overlay,name));for(const child of readdirSync(join(root,name))){const from=join(realpathSync(join(root,name)),child);if(limits.overlay.heavyMembers.includes(child))symlinkSync(from,join(overlay,name,child),"junction");else if(statSync(from).isDirectory())await clone(from,join(overlay,name,child),signal);else copyFileSync(from,join(overlay,name,child),constants.COPYFILE_FICLONE);}}
-  else symlinkSync(realpathSync(join(root,name)),join(overlay,name),"junction");
+  else if(limits.overlay.rustRoots.includes(name)&&statSync(join(root,name)).isDirectory())await landLinkRustRootV1(root,overlay,name,clone,signal,limits);
+  else landSymlinkV1(realpathSync(join(root,name)),join(overlay,name),"junction");
  }
  landManifestFoldersV1(root,overlay,limits);
  await landCopyInputsV1(root,overlay,limits.overlay.inputs,clone,signal);
- for(const name of limits.overlay.rustRoots)if(existsSync(join(overlay,name))&&existsSync(join(root,name)))for(const child of limits.overlay.heavyMembers)if(existsSync(join(root,name,child))&&!existsSync(join(overlay,name,child)))symlinkSync(join(realpathSync(join(root,name)),child),join(overlay,name,child),"junction");
+ for(const name of limits.overlay.rustRoots)if(existsSync(join(overlay,name))&&existsSync(join(root,name)))for(const child of limits.overlay.heavyMembers)if(existsSync(join(root,name,child))&&!existsSync(join(overlay,name,child)))landSymlinkV1(join(realpathSync(join(root,name)),child),join(overlay,name,child),"junction");
  landBindNestedDependenciesV1(root,overlay,limits);
 }
 
@@ -170,7 +216,7 @@ export async function landBuildOverlayV1(root:string,overlay:string,changeset:La
  const warm=limits.overlay.retain&&existsSync(marker);
  if(warm){
   rmSync(marker,{force:true});
-  for(const name of readdirSync(overlay))if(!kept.has(name))rmSync(join(overlay,name),{recursive:true,force:true});
+  for(const name of readdirSync(overlay))if(!kept.has(name)&&!limits.overlay.rustRoots.includes(name))rmSync(join(overlay,name),{recursive:true,force:true});
  }else{
   const stuck=await landRemoveOverlayV1(overlay,ports,limits);
   if(stuck!==undefined)throw refuseLandV1("refused","overlay.stuck",{directory:overlay,code:stuck});
@@ -185,7 +231,7 @@ export async function landBuildOverlayV1(root:string,overlay:string,changeset:La
   if(existsSync(source)&&statSync(source).isDirectory())await(warm?update:clone)(source,join(overlay,name),ports.signal);
   else if(existsSync(source))copyFileSync(source,join(overlay,name));
  }
- await landLinkWorkspaceV1(root,overlay,clone,ports.signal,limits);
+ await landLinkWorkspaceV1(root,overlay,clone,ports.signal,limits,new Set(warm?limits.overlay.rustRoots.filter(name=>!staged.has(name)):[]));
  for(const entry of changeset.entries){
   const path=resolve(overlay,entry.path);
   if(entry.op==="write"){mkdirSync(dirname(path),{recursive:true});writeFileSync(path,changeset.bytes.get(entry.path)!);}else rmSync(path,{force:true});

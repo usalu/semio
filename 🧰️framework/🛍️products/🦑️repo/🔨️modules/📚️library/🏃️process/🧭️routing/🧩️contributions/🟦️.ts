@@ -1,4 +1,4 @@
-import {bootstrapRepoCommandV1} from "../../../🏗️build/🚪️door/🚀️launch/🟦️.ts";
+import {bootstrapRepoCommandV1} from "../../../🏗️build/📥️caller/🚪️command/🟦️.ts";
 import { checkScriptInvocation, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";

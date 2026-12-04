@@ -1,7 +1,11 @@
+import {DISK_BOUNDS_V1,selectTemporaryV1} from "../../../../🌡️host-capacity/🧹️disk-recovery/🧺️bounds/🟦️.ts";
 import {expect, test} from "bun:test";
 import {createHash} from "node:crypto";
+import {verifyFiniteInputV1} from "../../../../../../../../../🔨️modules/🏃️process/🔌️stdio/🧪️tests/input.ts";
+import transport from "../🔣️.json" with {type:"json"};
+import inputCases from "./input-transport.json" with {type:"json"};
 import {link, mkdtemp, readFile, realpath, rm, writeFile} from "node:fs/promises";
-import {isAbsolute, join} from "node:path";
+import {basename,dirname,isAbsolute, join} from "node:path";
 import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {buildSourceClosureTextV1} from "../../🟦️.ts";
 import {captureCompilerBuildSourceInventoryV1} from "../../🏗️compiler/🟦️.ts";
@@ -24,6 +28,14 @@ test.skipIf(!executable||!artifacts)("native materialization is byte-identical a
    let retired="";
    expect(await withNativeSourceSnapshotV1(executable!,inventory,original,control,async receipt=>{
     retired=receipt.file;
+    const name=basename(dirname(retired)),bound=DISK_BOUNDS_V1.temporaryDirectories;
+    const entry={name,directory:true,newestMs:0,bytes:receipt.bytes};
+    for(const [state,removed] of Object.entries(fixture.spoolLifetime)){
+     const selected=selectTemporaryV1([entry],bound.minimumAgeMilliseconds+1,bound,pid=>pid===process.pid&&state==="creatorAlive");
+     expect(selected.includes(name)).toBe(removed);
+     const containerName=name.replace("-"+process.pid+"-","-1-");
+     expect(selectTemporaryV1([{...entry,name:containerName}],bound.minimumAgeMilliseconds+1,bound,pid=>pid===1&&state==="creatorAlive").includes(containerName)).toBe(removed);
+    }
     const bytes=await readFile(receipt.file);
     expect(bytes.toString()).toBe(expected.text);
     expect(digest(bytes)).toBe(expected.sha256);
@@ -39,3 +51,5 @@ test.skipIf(!executable||!artifacts)("native materialization is byte-identical a
   });
  }finally{await rm(root,{force:true,recursive:true});}
 },15000);
+
+verifyFiniteInputV1(executable,transport.definitions.Port.const,inputCases);

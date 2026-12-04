@@ -140,10 +140,13 @@ impl<O:WindowConfigOwner> WindowConfigPartition<O>{
     }
     pub  fn preview_retirement_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
         if let Some(owner)=self.semantic_preview.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<WindowSemanticPreview<O>>>(),depth:1,..Default::default()})}else{owner.close_demand(&self.store,body)};}
+        self.preview_displaced_retirement_demand(body)
+    }
+    fn preview_displaced_retirement_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
         if let Some(projection)=self.pending_preview_projection.as_ref(){let mut d=self.store.retained_derived_read_demands(projection)?;d.copy_bytes+=size_of::<Option<store::os_store::snapshot_read::ArtifactDerivedSnapshot<O::State>>>();return Ok(d);}
         if let Some(owner)=self.preview_retirement.as_ref(){
             if owner.terminal_is_empty(){return Ok(RetirementDemand{copy_bytes:size_of::<Option<ControlledRetirement<WindowPreviewOwners>>>(),depth:1,..Default::default()});}
-            return owner.next_demand(body);
+            let mut d=owner.next_demand(body)?;let birth=semio_framework_value::original_failure_storage_birth_demand();d.copy_bytes=d.copy_bytes.max(birth.copy_bytes);d.capacity_bytes=d.capacity_bytes.max(birth.capacity_bytes);d.release_bytes=d.release_bytes.max(birth.release_bytes);d.depth=d.depth.max(birth.depth);return Ok(d);
         }
         Ok(RetirementDemand{copy_bytes:size_of::<WindowPreviewOwners>(),depth:1,..Default::default()})
     }
@@ -153,8 +156,15 @@ impl<O:WindowConfigOwner> WindowConfigPartition<O>{
         if !self.preview_retirement_pending(){return Ok(RetainedCloneStep::Complete(Default::default()));}
         let demand=self.preview_retirement_demand(body)?;
         if grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(RetainedCloneStep::Progress(Default::default()));}
-        if let Some(owner)=self.semantic_preview.as_mut(){if owner.terminal_is_empty(){self.semantic_preview=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}return match control.as_deref_mut(){Some(control)=>owner.close_controlled(&self.store,body,effect,control),None=>owner.close_step(&self.store,effect)};}
+        if let Some(owner)=self.semantic_preview.as_mut(){if owner.terminal_is_empty(){if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()));}self.semantic_preview=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}return match control.as_deref_mut(){Some(control)=>owner.close_controlled(&self.store,body,effect,control),None=>owner.close_step(&self.store,effect)};}
+        self.preview_displaced_retirement_step_original(body,effect,control)
+    }
+    fn preview_displaced_retirement_step_original(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>,mut control:Option<&mut dyn OriginalRetirementControl>)->Result<RetainedCloneStep,ValueError>{
+        let grant=effect.grant();
+        let demand=self.preview_displaced_retirement_demand(body)?;
+        if !registry::fits(grant,demand){return Ok(RetainedCloneStep::Progress(Default::default()));}
         if let Some(projection)=self.pending_preview_projection.as_ref(){
+            if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()));}
             if let Some(control)=control.as_deref_mut(){control.charge(demand.capacity_bytes)?;}
             let overhead=size_of::<Option<store::os_store::snapshot_read::ArtifactDerivedSnapshot<O::State>>>();
             let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
@@ -164,9 +174,10 @@ impl<O:WindowConfigOwner> WindowConfigPartition<O>{
             return Ok(RetainedCloneStep::Progress(progress));
         }
         if let Some(owner)=self.preview_retirement.as_mut(){
-            if owner.terminal_is_empty(){drop(self.preview_retirement.take());return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
+            if owner.terminal_is_empty(){if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()));}drop(self.preview_retirement.take());return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}));}
             return registry::settle_step(match control.as_deref_mut(){Some(control)=>owner.select(body)?.step_controlled(effect,control),None=>owner.select(body)?.step(effect)});
         }
+        if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()));}
         let originals=(self.pending_preview.take(),self.pending_preview_reads.take(),self.pending_preview_projection_read.take());
         match ControlledRetirement::new(originals){
             Ok(owner)=>self.preview_retirement=Some(owner),
@@ -217,6 +228,7 @@ pub trait ErasedWindowConfigStoreOwner: Send {
     fn preview_leaf_ready(&self,window:&str,epoch:u64)->bool;
     fn preview_input_held(&self,window:&str,epoch:u64)->bool;
     fn preview_partition_count(&self)->usize;
+    fn preview_epoch_close_birth_ticket(&mut self,index:usize,epoch:u64,published:bool)->Option<&mut (dyn store::ErasedSnapshotRetirement+'static)>;
     fn preview_epoch_close_demands(&self,index:usize,epoch:u64,published:bool,body:usize)->Result<RetirementDemand,ValueError>;
     fn preview_epoch_close_step(&mut self,index:usize,epoch:u64,published:bool,body:usize,effect:&mut RetainedAllocationEffect<'_>,control:&mut dyn OriginalRetirementControl)->Result<(bool,RetainedCloneProgress),ValueError>;
     fn preview_partition_demands(&self,index:usize,epoch:u64,closing:bool,body:usize)->Result<RetirementDemand,ValueError>;
@@ -468,6 +480,7 @@ impl<O: WindowConfigOwner> ErasedWindowConfigStoreOwner for TypedWindowConfigSto
     fn preview_leaf_ready(&self,window:&str,epoch:u64)->bool{self.partitions.get(window).is_some_and(|p|p.semantic_epoch==epoch&&p.semantic_preview.as_ref().is_some_and(WindowSemanticPreview::leaf_ready))}
     fn preview_input_held(&self,window:&str,epoch:u64)->bool{self.partitions.get(window).is_some_and(|p|p.semantic_epoch==epoch&&p.semantic_preview.as_ref().is_some_and(WindowSemanticPreview::input_held))}
     fn preview_partition_count(&self)->usize{self.partitions.len()}
+    fn preview_epoch_close_birth_ticket(&mut self,index:usize,epoch:u64,published:bool)->Option<&mut (dyn store::ErasedSnapshotRetirement+'static)>{self.partitions.get_index_mut(index)?.epoch_close_birth_ticket(epoch,published)}
     fn preview_epoch_close_demands(&self,index:usize,epoch:u64,published:bool,body:usize)->Result<RetirementDemand,ValueError>{self.partitions.get_index(index).map_or(Ok(Default::default()),|partition|partition.epoch_close_demands(epoch,published,body))}
     fn preview_epoch_close_step(&mut self,index:usize,epoch:u64,published:bool,body:usize,effect:&mut RetainedAllocationEffect<'_>,control:&mut dyn OriginalRetirementControl)->Result<(bool,RetainedCloneProgress),ValueError>{self.partitions.get_index_mut(index).map_or(Ok((true,Default::default())),|partition|partition.epoch_close_step(epoch,published,body,effect,control))}
     fn preview_partition_demands(&self,index:usize,epoch:u64,closing:bool,body:usize)->Result<RetirementDemand,ValueError>{let Some(p)=self.partitions.get_index(index)else{return Ok(Default::default());};if closing{p.preview_cancel_demand(body,false)}else{p.preview_finish_demands(epoch,body)}}

@@ -1,7 +1,7 @@
 import{fileURLToPath}from"node:url";
 import{parseBuildInvocationV1,buildInvocationRequestsHelpV1}from"../../🧭️invocation/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
-import {sealedCurrentReadV1} from "../../🕸️graph/🚦️current/🟦️.ts";
+import {pinnedGraphQueryV1,sealedCurrentReadV1} from "../../🕸️graph/🚦️current/🟦️.ts";
 import routing from "./🔣️.json" with {type:"json"};
 import catalogue from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
 
@@ -18,6 +18,7 @@ function selection(args: readonly string[], environment: Readonly<Record<string,
  let kind: Kernel = routes.get(verb) ?? "runtime";
  if (dashboard) kind = "runtime";
  else if (buildInvocationRequestsHelpV1(head)) kind = "preflight";
+ else if (pinnedGraphQueryV1(selected,environment)) kind = "graph-pinned";
  else if (sealedCurrentReadV1(selected, parsed.graphPolicy===undefined?environment:{...environment,SEMIO_BUILD_GRAPH_POLICY:parsed.graphPolicy})) kind = "graph-current";
  else if (verb === "cache" && ledger.has(subcommand) && !head.includes("--tasks")) kind = "cache-ledger";
  return {kind, verb};
@@ -53,7 +54,7 @@ export function defaultBuildRoutesV1() {
   const kernel = routes.get(operation)!;
   const graph = readsGraph({kind: kernel, verb: operation});
   const subcommands=(row.subcommands??[]).map((sub:{name:string;flags?:readonly string[]|undefined})=>({name:sub.name,flags:sub.flags??row.flags}));
-  return {operation, kernel, module: schema.properties.kernels.const[kernel], nativeHandlers, flags:row.flags,subcommands,dryRun:row.dryRun,progress:row.progress,cancellable:row.cancellable,readsGraph: graph, memoryCapped: graph || schema.properties.capped.const.kinds.includes(kernel)};
+  return {operation, kernel, module: schema.properties.kernels.const[kernel], nativeHandlers, nativeGraphRequests:row.nativeGraphRequests??[], flags:row.flags,subcommands,dryRun:row.dryRun,progress:row.progress,cancellable:row.cancellable,readsGraph: graph, memoryCapped: graph || schema.properties.capped.const.kinds.includes(kernel)};
  });
  const globalFlags=catalogue.flags.filter(flag=>!flag.operations).map(flag=>flag.name);
  return {version: 1, globalFlags, examples:routing.cases, operations};

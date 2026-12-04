@@ -1,0 +1,7 @@
+# Grid 3D Rendered Cell Roster Verification
+
+The rendered geometry oracle compares the complete sorted list of instance IDs with the 47 expected IDs produced by the SQLite axis cross product. This rejects missing, duplicate, and unknown IDs before checking geometry and adjacency.
+
+Run `repo tools exec --light bun -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/VERIFY-EVERY-FEATURE-END-TO-END/wfc-grid3d-roster-test.mjs` from the repository root. Before the roster assertion, the test failed because a same-count duplicate reached the geometry check instead. After the change, it passes: the original `wfc-grid3d-325625c0ad-authored-6255` evidence still reports exactly 10 illegal vertical adjacencies, and same-count duplicate and unknown ID substitutions each fail at the roster assertion. The test removes its generated input when finished.
+
+A live process inventory found the active Cargo wrapper without an acceptance watcher. The single watcher was then started against wfc-grid3d-axis-build.log and the exact previous component digest 325625c0ad71cf3bda7d7a35c497722a476d66571e66cc970f402c27399bf0a9. Before starting it, the pinned descriptor emitter matched 7dd7e90af4286ccfda6ef3b7897e9e50f2691eb4d1ff9d5f01ea363f62662714 and its three intended browser ports were free. The watcher is live and waiting for the current prototype link. It will consume the updated geometry oracle when the new component is available.

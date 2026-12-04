@@ -9,6 +9,14 @@ export function playgroundComponentPassesV1(host:string,missing:ReadonlySet<stri
  return passes;
 }
 
+/** 🔍️ Rechecks ordinary planned passes immediately before their build. */
+export async function runPlaygroundComponentPassesV1(passes:readonly Readonly<{selected:ReadonlySet<string>;freshLane:boolean}>[],pinned:boolean,missing:(selected:ReadonlySet<string>)=>ReadonlySet<string>,build:(selected:ReadonlySet<string>,freshLane:boolean)=>Promise<void>):Promise<void>{
+ for(const pass of passes){
+  const selected=pinned||pass.freshLane?pass.selected:missing(pass.selected);
+  if(selected.size)await build(selected,pass.freshLane);
+ }
+}
+
 /** 🎯️ Requires activation before serving a prepared playground whose receipt omits any component. */
 export function playgroundActivationRequiredV1(
   variant: string,

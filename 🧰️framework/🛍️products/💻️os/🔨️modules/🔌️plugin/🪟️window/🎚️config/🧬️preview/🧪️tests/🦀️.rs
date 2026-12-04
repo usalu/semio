@@ -5,9 +5,12 @@ use crate::camera_owner::{IdentityWindowOwner,RetainedLoadCameraConfig,RetainedL
 use semio_framework_value::{retained_clone::original_slot::RetainedOriginalSlot,retirement::controlled::ControlledRetirement};
 use crate::original_genesis_tests::{Owner,State,Mutation};
 use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,OriginalTurnFailure,StepContext,OperationId,Generation};
+#[track_caller]
 pub(crate) fn grant(d:RetirementDemand)->RetainedCloneGrant{assert!(d.copy_bytes<=4096&&d.capacity_bytes<=4096,"native Window preview quote exceeds declared body: {d:?}");RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth.max(1)}}
 pub(crate) fn wide()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:65536,maximum_release_bytes:262144,maximum_depth:128}}
+#[track_caller]
 pub(crate) fn turn<T>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,g:RetainedCloneGrant,run:impl FnOnce(&mut StepContext<'_>)->Result<T,OriginalTurnFailure>)->T{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.refreshed_turn_with_decoder(g,decoder,run));let receipt=caller.receipt();assert!(caller.business_receipt().fits(g));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));result.unwrap()}
+#[track_caller]
 pub(crate) fn effect_turn(
  caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,d:RetirementDemand,
  run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>,
@@ -50,7 +53,7 @@ pub(crate) fn typed_close<T:semio_framework_value::retirement::RetireOwned>(orig
  turn(caller,decoder,grant(d),|cx|{semio_framework_job::close_original_retained_step(cx,d,|_|{let result=ControlledRetirement::new(original.take().unwrap()).map_err(|(e,_)|e).map(|owner|{close=Some(owner);RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})});semio_framework_value::RetainedWorkOutcome{result,work:1}})?;Ok(())});
  let owner=close.as_mut().unwrap();for _ in 0..65536{if owner.terminal_is_empty(){return}let d=owner.next_demand(4096).unwrap();turn(caller,decoder,grant(d),|cx|{semio_framework_job::close_original_effect_step(cx,d,|effect|owner.step(4096,effect))?;Ok(())});}panic!("original typed window source remained live")
 }
-fn advance(preview:&mut WindowSemanticPreview<Owner>,store:&WindowConfigStore<Owner>,caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,g:RetainedCloneGrant)->RetainedCloneStep{let d=preview.demand(store,4096,caller.fuel_remaining()).unwrap();let outer=if semio_framework_value::retained_clone::retained_clone_grant_admits(g,d){crate::original_genesis_tests::grant()}else{g};turn(caller,decoder,outer,|cx|{if !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(),d){return Ok(RetainedCloneStep::Progress(Default::default()))}let mut step=RetainedCloneStep::Progress(Default::default());crate::retained::receive_progress(cx,d,|receiving,grant,work|{step=preview.advance(store,4096,g.restricted_by(grant),receiving,work)?;Ok(step.progress())})?;Ok(step)})}
+pub(crate) fn advance(preview:&mut WindowSemanticPreview<Owner>,store:&WindowConfigStore<Owner>,caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,g:RetainedCloneGrant)->RetainedCloneStep{let d=preview.demand(store,4096,caller.fuel_remaining()).unwrap();let outer=if semio_framework_value::retained_clone::retained_clone_grant_admits(g,d){crate::original_genesis_tests::grant()}else{g};turn(caller,decoder,outer,|cx|{if !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(),d){return Ok(RetainedCloneStep::Progress(Default::default()))}let mut step=RetainedCloneStep::Progress(Default::default());crate::retained::receive_progress(cx,d,|receiving,grant,work|{step=preview.advance(store,4096,g.restricted_by(grant),receiving,work)?;Ok(step.progress())})?;Ok(step)})}
 fn cancelled_leaf(store:&WindowConfigStore<Owner>,caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,cut:usize){
  let mutation=WindowConfigMutation::of::<Owner>("original-preview-window",Mutation::Zoom{zoom:17.0});let pointer=mutation.mutation.as_any().downcast_ref::<Mutation>().unwrap()as*const Mutation;let mut slot=RetainedOriginalSlot::new(mutation);let factory:Arc<dyn store::ArtifactOwnedValueRetirementFactory<WindowConfigMutation>>=Arc::new(semio_framework_value::factory::OwnedValueRetirementFactory::<WindowConfigMutation>::default());
  let d=WindowSemanticPreview::<Owner>::birth_demand();let mut preview=turn(caller,decoder,grant(d),|cx|{let(owner,p)=WindowSemanticPreview::<Owner>::begin(store,grant(d))?.unwrap();cx.consume_retained(p)?;cx.consume_fuel(1);Ok(owner)});
@@ -72,4 +75,23 @@ fn original_window_semantic_preview_matches_portable_outputs_and_retains_boxed_p
   for index in 0..65536{if typed.terminal_is_empty(){break;}{let d=typed.retirement_demands(4096).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth.max(1)};turn(&mut caller,&mut decoder,g,|cx|cx.with_original_retirement(|cx|typed.close_step_context(g,cx).map(|_|()).map_err(Into::into)))};assert!(index<65535,"original Window partition failed to close: {:?}",typed.retirement_demands(4096));}assert!(typed.terminal_is_empty());
   for index in 0..65536{if decoder.terminal_is_empty(){break;}let d=decoder.retirement_demands(4096).unwrap();caller.refreshed_turn(crate::original_genesis_tests::grant(),|cx|cx.with_original_retirement(|cx|{decoder.close_on_source(cx)?;Ok(())})).unwrap();assert!(index<65535,"original Window receiving owner failed to close");}assert!(decoder.terminal_is_empty());caller.retire(crate::original_genesis_tests::grant());
  }
+}
+
+#[test]
+fn native_preview_birth_layout_fits_original_grant(){
+ let demand=WindowSemanticPreview::<Owner>::birth_demand();
+ assert!(size_of::<ArtifactDerivedOperation<State,Mutation>>()<=4096,"operation backing exceeds the native capacity grant: {}",size_of::<ArtifactDerivedOperation<State,Mutation>>());
+ assert!(demand.copy_bytes<=4096,"preview birth {demand:?}; preview={}, operation={}, operation slot={}, mutation={}, prepared={}, factory authority={}, retained input={}",size_of::<WindowSemanticPreview<Owner>>(),size_of::<ArtifactDerivedOperation<State,Mutation>>(),size_of::<Option<ArtifactDerivedOperation<State,Mutation>>>(),size_of::<Mutation>(),size_of::<store::os_store::ArtifactReplayPrepared<State,Mutation>>(),size_of::<semio_framework_value::FactoryAuthority>(),size_of::<RetainedOwnedProjection<Mutation>>());
+}
+
+#[test]
+fn native_semantic_producer_layout_fits_original_grant(){
+ type Edit=<Owner as WindowConfigOwner>::Edit;
+ type Projection=store::os_store::replay_preparation::native::ClonedProjection<State>;
+ type SemanticEdit=store::os_store::replay_preparation::native::ClonedSemanticEdit<State,Mutation,Edit>;
+ type Producer=store::os_store::replay_preparation::native::NativeSemanticPreparation<State,Mutation,Projection,SemanticEdit>;
+ type Post=store::os_store::replay_preparation::native::post::PostCustody<State>;
+ type Request=store::os_store::ArtifactReplayPreparationRequest<State,Mutation>;
+ let capacity=size_of::<Producer>();let copy=size_of::<Request>()+capacity+size_of::<Arc<Edit>>();
+ assert!(capacity<=4096&&copy<=4096,"semantic producer birth copy={copy} capacity={capacity}; request={}, projection={}, edit={}, post={}, close={}, factory-pair={}",size_of::<Request>(),size_of::<Projection>(),size_of::<SemanticEdit>(),size_of::<Post>(),size_of::<semio_framework_value::retained_clone::RetainedCloneClose>(),size_of::<[Option<semio_framework_value::FactoryAuthority>;2]>());
 }

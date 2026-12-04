@@ -1,5 +1,5 @@
 """📥️ Independent Python oracle of the pinned Nx package acquisition (standard library only): it builds the gzip tar of a package with tarfile and gzip, derives its sha512 integrity, lists the entries a correct decoder must return and classifies a lock file row with regular expressions. Requests arrive as JSON on stdin."""
-import base64, gzip, hashlib, io, json, re, sys, tarfile
+import base64, gzip, hashlib, io, json, os, re, sys, tarfile
 
 LOCK_NAME = re.compile(r"nx@[0-9]+\.[0-9]+\.[0-9]+")
 INTEGRITY = re.compile(r"sha512-[A-Za-z0-9+/]{86}==")
@@ -32,5 +32,8 @@ def lock_valid(lock):
 request = json.load(sys.stdin)
 if request["op"] == "archive":
     print(json.dumps(archive(request["entries"], request.get("tamper", False))))
+elif request["op"] == "checkouts":
+    normalize = lambda path: os.path.normcase(os.path.abspath(path))
+    print(json.dumps([normalize(row["workspace"]) in {normalize(row["root"]), normalize(row["original"] or row["root"])} for row in request["rows"]]))
 else:
     print(json.dumps([lock_valid(lock) for lock in request["locks"]]))

@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:repo:dependency-source-owner-worker:v1",
+  "definitions": {
+    "SourceOwnerProtocol": {
+      "const": {
+        "version": 1,
+        "identityTag": "javascript-source-owner-v1",
+        "groupTag": "javascript-source-owner-group-v1",
+        "generationTag": "javascript-source-owner-generation-v2",
+        "maximumScopes": 64,
+        "maximumSources": 4096,
+        "maximumMemberships": 65536,
+        "maximumBytes": 4194304,
+        "sort": "utf8",
+        "owner": "deepest-declared-physical-scope-with-membership",
+        "rootOwner": "self",
+        "runtimeProfile": "declared-provider-identity",
+        "legacyReceipts": false,
+        "stringEncoding": "unicode-scalar-utf8"
+      }
+    },
+    "Port": {
+      "const": {
+        "argument": "--plan-repo-dependency-owners-v1",
+        "environment": "SEMIO_REPO_DEPENDENCY_OWNERS_WORKER",
+        "maximumInputBytes": 4194304,
+        "maximumOutputBytes": 8388608,
+        "frameBytes": 65536,
+        "maximumPathUnits": 256,
+        "maximumScopePackages": 4095
+      }
+    },
+    "Reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owners", "requirements"],
+      "properties": {
+        "owners": {"$ref": "../💾️storage/🧬️schema/📥️install.json#/$defs/SourceOwnerPlan"},
+        "requirements": {
+          "type": "array", "minItems": 1, "maxItems": 64,
+          "items": {"type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true,
+            "items": {"type": "string", "minLength": 1, "maxLength": 256}}
+        }
+      }
+    }
+  },
+  "$ref": "#/definitions/Reply"
+}

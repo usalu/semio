@@ -140,6 +140,32 @@ class CanonicalCadReferenceLaw(unittest.TestCase):
                     self.assertLessEqual(sum(count for _, count in reads), path.stat().st_size)
                     self.assertEqual(len(observed), case["httpCalls"])
 
+    def test_dev_readiness_follows_the_original_owners_past_the_probe_window(self):
+        spec = importlib.util.spec_from_file_location("dev_readiness", TICKET / "watch-dev-cad-http.py")
+        watcher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(watcher)
+        with tempfile.TemporaryDirectory(dir=SMOKE.GENERATED) as folder:
+            output = Path(folder)
+            path = output / "dev-cad-proof.log"
+            command = json.dumps(watcher.COMMAND)
+            path.write_text(f"Owner PID 50156; awaiting [38536]\nStarting {command} with a required digest snapshot.\n")
+            clock = [0]
+            def advance(_):
+                clock[0] += 15000
+                with path.open("a") as source:
+                    source.write("serving cad for agent\n")
+            with (patch.object(watcher, "OUT", output),
+                  patch.object(watcher, "confirmed_alive", side_effect=lambda pid: pid in (50156, 52362)),
+                  patch.object(watcher.runpy, "run_path", return_value={"wait_launcher": SMOKE.wait_launcher}),
+                  patch.object(SMOKE.time, "monotonic", side_effect=lambda: clock[0]),
+                  patch.object(SMOKE.time, "sleep", side_effect=advance),
+                  patch.object(SMOKE.urllib.request, "urlopen", return_value=contextlib.nullcontext(SimpleNamespace(status=200))) as read):
+                with self.assertRaises(ValueError):
+                    watcher.wait_owned_http(50157, 52362, "proof", io.StringIO())
+                self.assertEqual(watcher.wait_owned_http(50156, 52362, "proof", io.StringIO()), 0)
+                self.assertGreater(clock[0], 14400)
+                read.assert_called_once_with(watcher.URL, timeout=2)
+
     def test_runtime_evidence_distinguishes_native_and_devcontainer_runs(self):
         cases = json.loads((TICKET / "cad-runtime-vectors.json").read_text(encoding="utf-8"))
         for case in cases:

@@ -3,7 +3,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const protocol=schema.definitions.Protocol.const,messages=schema.definitions.Messages.const;
 /** 🧾️ Why a headroom request is refused: the host cannot give the space, the image maximum is reached, a measurement or receipt is missing, the platform cannot grow in place, or running commands held the image for the whole bounded wait. */
-export type ElasticHeadroomReasonV1=(typeof schema.definitions.Reason.enum)[number];
+export type ElasticHeadroomReasonV1=keyof typeof messages;
 /** 🔬️ What a gate knows when its required free bytes are not there: the free bytes of the mounted image, its filesystem size, and the host volume it is backed by. */
 export type ElasticHeadroomFactsV1=Readonly<{availableBytes:number;requiredBytes:number;imageBytes:number;hostFreeBytes:number|null|undefined;allocatedBytes:number}>;
 /** 🛗️ The one decision of every headroom gate: admit, or grow the image to a target (retiring optional groups has already happened before a gate asks), or refuse because the host cannot give the space or the image maximum is reached. Pure and language-agnostic.

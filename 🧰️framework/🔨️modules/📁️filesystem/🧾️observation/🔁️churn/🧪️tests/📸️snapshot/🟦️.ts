@@ -2,11 +2,12 @@
 import {afterAll,beforeAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,readFileSync,realpathSync,renameSync,rmSync,truncateSync,writeFileSync,appendFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {dirname,join,relative} from "node:path";
+import {basename,dirname,join,relative} from "node:path";
 import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
 import schema from "../../🧬️schema/📸️snapshot.json";
-import {ConcurrentEditErrorV1,churnProtocolV1} from "../../🟦️.ts";
+import batchCases from "./consumer-completion.json";
+import {concurrentEditV1,ConcurrentEditErrorV1,churnProtocolV1} from "../../🟦️.ts";
 import {observeStableTreeV1,stableTreeProtocolV1,type StableTreeEventV1} from "../../📸️snapshot/🟦️.ts";
 import {testPythonV1} from "../../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
@@ -17,7 +18,7 @@ afterAll(()=>{if(saved===undefined)delete process.env.SEMIO_WORKSPACE_ROOT;else 
 const made=(name:string,files:Record<string,string>):string=>{const root=join(sandbox,name);for(const[path,body]of Object.entries(files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),body);}return root;};
 const reader=async(path:string):Promise<string>=>readFileSync(path,"utf8");
 const options={sleep:async()=>{},sleepSync:()=>{},environment:{SEMIO_LANGUAGE:"en"},onRetry:()=>{},onSettle:()=>{}};
-const aged={...options,now:()=>Date.now()+60_000,settleMilliseconds:300};
+const aged={...options,modifiedAgeMs:()=>60_000,now:()=>Date.now()+60_000,settleMilliseconds:300};
 
 test("the protocol is closed under its schema, the settle texts exist in every language with the same placeholders",()=>{
  const ajv=new Ajv({strict:false}),text=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/Text"});
@@ -88,8 +89,28 @@ test("an edit that never stops fails after the attempts of the snapshot layer, n
  const root=made("busy",{"a.txt":"A"});let calls=0;
  const failure=await observeStableTreeV1([root],async path=>{calls++;appendFileSync(path,"x");return readFileSync(path,"utf8");},{...aged,environment:{SEMIO_LANGUAGE:""}}).then(()=>undefined,error=>error as ConcurrentEditErrorV1);
  expect(failure).toBeInstanceOf(ConcurrentEditErrorV1);expect(calls).toBe(churn.profiles.snapshot.maximumAttempts);
- expect(failure!.path).toBe(join(root,"a.txt"));expect(failure!.message).toContain("kept changing in all");expect(failure!.message).toContain("änderte sich in allen");
+ expect(failure!.path).toBe(join(root,"a.txt"));expect(failure!.message).toContain("reported a change in");expect(failure!.message).toContain("Versuchen eine Änderung");
  const controller=new AbortController(),pending=observeStableTreeV1([root],async path=>{appendFileSync(path,"y");return reader(path);},{...aged,signal:controller.signal,sleep:(_,signal)=>new Promise<void>((_accept,reject)=>signal!.addEventListener("abort",()=>reject(signal!.reason),{once:true}))});
  setTimeout(()=>controller.abort(new Error("stop")),50);
  await expect(pending).rejects.toThrow("stop");
+});
+
+test.each(batchCases)("snapshot drains outstanding consumers before $completion",async row=>{
+ const root=made("drain-"+row.failure,{"a":"A","b":"B"});
+ const entered=Promise.withResolvers<void>(),failed=Promise.withResolvers<void>(),release=Promise.withResolvers<void>();
+ const reason=row.failure==="concurrent-edit"?concurrentEditV1("bytes",join(root,"a"),undefined,"snapshot"):new Error("terminal read failure");
+ let first=true,outstanding=0,atCompletion:number|undefined;
+ const result=observeStableTreeV1([root],async path=>{
+  if(basename(path)==="b"&&first){outstanding++;entered.resolve();await release.promise;outstanding--;}
+  if(basename(path)==="a"&&first){await entered.promise;first=false;failed.resolve();throw reason;}
+  return reader(path);
+ },{...aged,onRetry:()=>{atCompletion=outstanding;}}).then(value=>{expect(row.completion).toBe("retry");return value;},error=>{
+  atCompletion=outstanding;expect(row.completion).toBe("reject");expect(error).toBe(reason);
+ });
+ try{
+  await failed.promise;
+  await new Promise<void>(resolve=>setImmediate(resolve));
+  expect(atCompletion).toBeUndefined();
+ }finally{release.resolve();await result;}
+ expect(atCompletion).toBe(row.outstanding);
 });

@@ -1,4 +1,5 @@
 """🧬️ Independent Python oracle of the Nx operation translation (standard library only): the portable changed-file rule of `affected` (tracked changes against HEAD plus untracked files unless a base, head, file list or one change class is chosen) and the cache and inputs operations. Requests arrive as JSON on stdin."""
+import base64
 import json, re, sys
 
 NAMES = ["all", "base", "head", "files", "uncommitted", "untracked"]
@@ -60,5 +61,11 @@ def operation(args):
     return {"error": "not an operation of this oracle"}
 
 
+def exec_packet(args):
+    payload = json.dumps(args, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+
+
 request = json.load(sys.stdin)
-print(json.dumps([(affected if request["op"] == "affected" else operation)(row) for row in request["rows"]]))
+oracle = {"affected": affected, "operation": operation, "exec-packet": exec_packet}[request["op"]]
+print(json.dumps([oracle(row) for row in request["rows"]]))

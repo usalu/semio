@@ -5,12 +5,15 @@ import json, sys
 def decide(policy, case):
     available = case["availableBytes"]
     granted = not case.get("strictPhysicalRoom", False) and case.get("granted", False) and case["runningUnits"] == 0
-    if not granted and case["wardenLevel"] in ("guard", "danger"):
+    own_overrun = case.get("alone", False) and case["runningUnits"] == 0 and case["wardenLevel"] == "guard" and case.get("wardenTrigger") == "grant"
+    if not granted and not own_overrun and case["wardenLevel"] in ("guard", "danger"):
         return {"admit": False, "reason": "warden"}
     if case.get("swapOutBytesPerSecond", 0) > policy["swapOutBytesPerSecond"]:
         return {"admit": False, "reason": "swap"}
     if granted:
         return {"admit": True, "reason": "granted"}
+    if case.get("alone", False) and case["runningUnits"] == 0 and (case["wardenLevel"] == "calm" or own_overrun):
+        return {"admit": True, "reason": "alone"}
     physical = case.get("requirePhysicalRoom", False) or case.get("strictPhysicalRoom", False)
     if available is None:
         return {"admit": False, "reason": "available"} if physical else {"admit": True, "reason": "unknown"}

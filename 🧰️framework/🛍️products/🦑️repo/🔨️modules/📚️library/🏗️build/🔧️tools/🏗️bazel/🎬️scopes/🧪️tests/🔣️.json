@@ -39,7 +39,7 @@
     },
     {
       "reason": "the caller issues the environment and arguments the command receives",
-      "fragment": "/🏗️build/📥️caller/🟦️.ts"
+      "fragment": "/🏗️build/📥️caller/🎫️task/🟦️.ts"
     },
     {
       "reason": "the execution environment is what the command sees",
@@ -50,8 +50,8 @@
       "fragment": "/⚙️runtime/🌐️glob/🟦️.ts"
     },
     {
-      "reason": "the source closure capture decides which code a child runs",
-      "fragment": "/🏗️build/📥️source/🔏️closure/🟦️.ts"
+      "reason": "the authenticated file loader decides which code a child runs",
+      "fragment": "/🏗️build/📥️source/🔏️closure/🍞️bun/📜️file/🟦️.ts"
     },
     {
       "reason": "tool resolution decides which pinned binary runs",

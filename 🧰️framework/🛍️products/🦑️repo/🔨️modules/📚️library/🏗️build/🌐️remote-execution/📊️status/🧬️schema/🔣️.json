@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "Bounded redacted transport observations for the native execution status command.",
+  "definitions": {
+    "Limits": {
+      "const": {
+        "timeoutMilliseconds": 5000,
+        "maximumTransportMilliseconds": 12000,
+        "maximumFrameBytes": 2097152,
+        "maximumServerBytes": 524288,
+        "maximumCapabilityBytes": 65536
+      }
+    },
+    "Endpoint": {"type":"string","minLength":1,"maxLength":512},
+    "Resolution": {
+      "type":"object","additionalProperties":false,
+      "required":["endpoint","endpointFrom","factsGeneration"],
+      "properties":{
+        "endpoint":{"$ref":"#/definitions/Endpoint"},
+        "endpointFrom":{"enum":["environment","fleet-facts"]},
+        "factsGeneration":{"type":["integer","null"],"minimum":0}
+      }
+    },
+    "Grpc": {
+      "type":"object","additionalProperties":false,
+      "required":["milliseconds","bytes","detail"],
+      "properties":{
+        "milliseconds":{"type":"integer","minimum":0},
+        "bytes":{"oneOf":[{"type":"string","pattern":"^[0-9a-f]*$","maxLength":131072},{"type":"null"}]},
+        "detail":{"type":"string","maxLength":300}
+      }
+    }
+  },
+  "type":"object","additionalProperties":false,
+  "required":["version","resolution","scheduler","grpc","server"],
+  "properties":{
+    "version":{"const":1},
+    "resolution":{"oneOf":[{"$ref":"#/definitions/Resolution"},{"type":"null"}]},
+    "scheduler":{"oneOf":[{"$ref":"#/definitions/Endpoint"},{"type":"null"}]},
+    "grpc":{"oneOf":[{"$ref":"#/definitions/Grpc"},{"type":"null"}]},
+    "server":{"type":["string","null"],"maxLength":524288}
+  }
+}

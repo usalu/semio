@@ -9,6 +9,7 @@ import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import argumentFixture from "./📨️task-arguments.json";
 import planPhases from "./🪜️verified-plan.json";
+import verifiedInputs from "./📥️verified-inputs.json";
 import {readyStagePhaseV1} from "../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts";
 import scopeSchema from "../../../🧭️selection/🎯️scope/🧬️schema/🔣️.json" with {type:"json"};
 import {createHostServiceV1} from "../../../🏡️resident/🏛️service/🌐️host/🟨️.mjs";
@@ -22,7 +23,7 @@ import {createHash} from "node:crypto";
 import {SCHEDULED_JOB_V1} from "../../../🗓️scheduler/🎟️ticket/🟦️.ts";
 import yargsParser from "yargs-parser";
 import {recordPlanSuccessV1,runRepoInvocationV1} from "../../🏃️run/🟦️.ts";
-import {planOnlyInvocationV1,semioTaskPlanOnlyV1} from "../../../🧭️selection/🟦️.ts";
+import {planOnlyInvocationV1,repositoryTaskPlanOnlyV1} from "../../../🧭️selection/🟦️.ts";
 import {createCasStoreV1} from "../../../🗄️cas/🗃️store/🟦️.ts";
 import {createTaskRecorderV1} from "../../../🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs";
 import {workspaceIdV1} from "../../../🏡️resident/📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
@@ -269,6 +270,19 @@ test("a task state with a lease runs the whole keying section inside it and one 
  }
 });
 
+test("the resident retains the original Semio input graph and skips the task-key runtime",async()=>{
+ const graph=graphOf(["app"]),target="app:build",planner=createGraphPlannerPortV1({
+  loadSlice:async()=>({graph,generationPin:"generation-1"}),
+  taskState:async()=>{throw Error("task-key execution reached");},
+ });
+ const index=await planner.load({root,workspace:"declarations"});
+ const request={index,targets:[target],workspace:"declarations",root,agent:"test",arguments:["inputs",target]};
+ const report=await planner.plan({...request,tool:"semio"});
+ expect(report.slice).toEqual({graph,generationPin:"generation-1"});
+ expect(report.tasks).toEqual([{id:target,dependsOn:[],cacheable:true,outputs:[],stale:true}]);
+ await expect(planner.plan({...request,tool:"nx"})).rejects.toThrow("task-key execution reached");
+});
+
 test("only repo cache options override the outer task fast path",async()=>{
  const tag="cache-options",directory=join(base,"plans-"+tag),graph=graphOf(["app"]),document=JSON.stringify({graph}),hash=createHash("sha256").update(document).digest("hex"),skip=Error("executor reached");
  mkdirSync(directory,{recursive:true});writeFileSync(join(directory,hash+".json"),document);
@@ -323,6 +337,41 @@ test("a foreground run asks the host for the interactive priority and a backgrou
  expect(planPriorityV1({SEMIO_GRAPH_BACKGROUND:"1"})).toBe(8);
 });
 
+test("Semio inputs projects the verified resident graph before any scheduler or task-store operation",async()=>{
+ const tag="verified-inputs",directory=join(base,"plans-"+tag),graph=graphOf(["app"]);
+ const document=JSON.stringify({graph}),hash=createHash("sha256").update(document).digest("hex");
+ const schema=JSON.parse(readFileSync(join(here,"../../../🕸️graph/🧬️schema/🔣️.json"),"utf8"));
+ const validate=new Ajv({strict:false,validateFormats:false}).compile(schema);
+ mkdirSync(directory,{recursive:true});
+ for(const row of verifiedInputs){
+  writeFileSync(join(directory,hash+".json"),row.transfer==="changed"?document+" ":document);
+  const calls:string[]=[],environment={SEMIO_BUILD_TOOL:"semio",...row.transfer==="ambient"?{[PLAN_HANDOFF_V1]:"{}"}:{}};
+  const ports={probeConsentV1:async()=>({state:"unprotected" as const,folder:""}),requestPlanV1:async()=>{
+   calls.push("resident");
+   return{reply:{revision:"a".repeat(64),slice:{hash,size:Buffer.byteLength(document)},cacheHits:0},runtime:{directory:base,tag},
+    plan:{tasks:[{id:"app:build",dependsOn:[],stale:true}]}};
+  }};
+  const untouched=new Proxy({},{get:()=>{throw Error("scheduler should not run");}}) as never;
+  const result=runRepoInvocationV1({root,args:["inputs","app:build","--lang=en"],environment,ports,store:untouched,write:()=>{},
+   execute:async()=>{calls.push("execution");},
+   verifiedInputs:async(received,request)=>{
+    assertOriginalInputGraph(received,request.arguments);
+    calls.push("projection");
+   },
+  });
+  if(row.transfer==="changed")await expect(result).rejects.toThrow("does not match its digest");
+  else await result;
+  expect(calls.includes("projection"),row.case).toBe(row.read);
+  expect(calls.includes("execution"),row.case).toBe(row.execute);
+  expect(calls.includes("resident"),row.case).toBe(row.transfer!=="ambient");
+ }
+ function assertOriginalInputGraph(received:unknown,args:readonly string[]){
+  expect(validate(received),JSON.stringify(validate.errors)).toBe(true);
+  expect(received).toEqual(graph);
+  expect(args.slice(0,2)).toEqual(["inputs","app:build"]);
+ }
+});
+
 test("a dry run plans but is never admitted by the scheduler, whichever side of the task the flag stands on, and yargs-parser agrees which rows ask for a plan",async()=>{
  const directory=join(base,"plans-plan-only"),graph=graphOf(["app"]),document=JSON.stringify({graph}),hash=createHash("sha256").update(document).digest("hex"),skip=Error("executor reached");
  mkdirSync(directory,{recursive:true});writeFileSync(join(directory,hash+".json"),document);
@@ -331,7 +380,7 @@ test("a dry run plans but is never admitted by the scheduler, whichever side of 
  for(const {args,planOnly} of argumentFixture.planOnly){
   const parsed=yargsParser(args.slice(0,Math.max(0,args.indexOf("--")<0?args.length:args.indexOf("--"))),{boolean:["dry-run"],string:["graph","lang"],configuration:{"boolean-negation":false}}),oracle=parsed["dry-run"]===true||parsed.graph!==undefined;
   expect(planOnlyInvocationV1(args),args.join(" ")).toBe(planOnly);expect(oracle,"yargs-parser "+args.join(" ")).toBe(planOnly);
-  for(const tool of ["semio","nx","bazel"]) for(const verb of ["run","run-many","affected","exec"]) expect(semioTaskPlanOnlyV1(tool,[verb,...args.slice(1)]),tool+" "+verb).toBe(oracle&&tool==="semio"&&verb!=="exec");
+  for(const tool of ["semio","nx","bazel"]) for(const verb of ["run","run-many","affected","exec"]) expect(repositoryTaskPlanOnlyV1(tool,[verb,...args.slice(1)]),tool+" "+verb).toBe(oracle&&(tool==="semio"||verb==="exec"));
   for(const tool of ["semio","nx"]){
    const touched:string[]=[],store=new Proxy({},{get:(_target,name)=>{touched.push(String(name));throw Error("scheduler admission");}}) as never,written:string[]=[];
    let size:number|undefined,verifiedExecution=false;

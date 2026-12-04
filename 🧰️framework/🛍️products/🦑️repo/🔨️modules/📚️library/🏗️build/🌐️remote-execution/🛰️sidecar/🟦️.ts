@@ -29,7 +29,7 @@ export function sidecarRestartPolicyForV1(role:string):typeof sidecarRestartPoli
  return role==="pool"?{...sidecarRestartPolicyV1,...sidecarRestartPolicyV1.pool}:role==="ready"?{...sidecarRestartPolicyV1,...sidecarRestartPolicyV1.ready}:role==="agent"?{...sidecarRestartPolicyV1,...sidecarRestartPolicyV1.agent}:role==="cache"?{...sidecarRestartPolicyV1,...sidecarRestartPolicyV1.cache}:sidecarRestartPolicyV1;
 }
 
-/** 🎯️ What counts as the code of a role and how long the rest of its closure may wait: the files whose path holds one of `own` follow the restart rule of the role, every other file of the closure (a library the role merely imports) follows `foreign`: the same rule as its own code for every role (the cache role too: its hand-over is cheap). @see ./🧬️schema/🔣️.json */
+/** 🎯️ The files matched by `own` follow the role's restart rule. Other dependencies follow `foreign`. The cache owns the volume recovery runtime and writer policy it invokes to restore write admission. @see ./🧬️schema/🔣️.json */
 export type SidecarRestartScopeV1=Readonly<{own:readonly string[];foreign:SidecarRestartPolicyV1&Readonly<{minimumIntervalMilliseconds:number}>}>;
 
 /** 🎯️ The scope of one role from the schema. */

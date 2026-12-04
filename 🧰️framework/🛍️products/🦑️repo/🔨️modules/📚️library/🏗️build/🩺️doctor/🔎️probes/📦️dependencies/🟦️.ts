@@ -1,7 +1,10 @@
 import {existsSync,readdirSync,statSync} from "node:fs";
 import {join} from "node:path";
 import budget from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
-import type {DependencyScopeFactsV1} from "../../🟦️.ts";
+import manager from "../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🧬️schema/🔣️.json" with {type:"json"};
+import {validateDoctorV1,type DependencyScopeFactsV1,type DoctorFactsV1} from "../../🟦️.ts";
+import {profilePhaseV1} from "../../../⏱️profile/🟨️.mjs";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {readJsonFileV1} from "../../🔌️ports/🟦️.ts";
 import {readUnderImageLeaseV1} from "../💾️storage/🔒️image-lease/🟦️.ts";
 import type {DoctorProbeResultV1,DoctorProbeV1} from "../📋️contract/🟦️.ts";
@@ -16,11 +19,25 @@ const mtime=(path:string):number|null=>{try{return statSync(path).mtimeMs;}catch
 export const dependenciesProbeV1:DoctorProbeV1=Object.freeze({
  area:"dependencies",phase:1,
  async read(ports){
-  const mount=join(ports.root,...budget.partitions.dependencies.directory.split("/"),"m");
+  const held=await readUnderImageLeaseV1(ports,budget.partitions.dependencies.directory,async(directory):Promise<DoctorProbeResultV1>=>{
+  const mount=join(directory,"m");
   if(!existsSync(mount))return {unavailable:"The dependency image is not attached or was never created"};
-  const held=await readUnderImageLeaseV1(ports,budget.partitions.dependencies.directory,async():Promise<DoctorProbeResultV1>=>{
+  const native=ports.environment.SEMIO_DOCTOR_DEPENDENCY_READER;
+  if(native){
+   const {argument,maximumRequestBytes,maximumResultBytes}=schema.definitions.Protocol.const;
+   const selector=manager.$defs.Protocol.const.selectionEnvironment.replace("{ECOSYSTEM}","JAVASCRIPT");
+   const input=JSON.stringify({version:1,checkout:ports.root,mount,manager:ports.environment[selector]||null,now:ports.now()});
+   if(Buffer.byteLength(input)>maximumRequestBytes)throw Error("Bounded dependency observation request required");
+   const output=await profilePhaseV1("tool.doctor.dependencies.native",()=>ports.command(native,[argument,input],{
+    signal:ports.signal,maximumBytes:maximumResultBytes+1,
+   }));
+   ports.signal.throwIfAborted();
+   const dependencies=JSON.parse(output) as NonNullable<DoctorFactsV1["dependencies"]>;
+   if(validateDoctorV1("DependenciesFacts",dependencies).length)throw Error("Closed native dependency facts required");
+   return {sections:{dependencies}};
+  }
   const pointerDirectory=join(mount,"pointer"),generations=join(mount,"j"),now=ports.now();
-  let names:string[]=[];try{names=readdirSync(pointerDirectory).filter(name=>name.endsWith(".pointer.json"));}catch{}
+  let names:string[]=[];try{names=readdirSync(pointerDirectory).filter(name=>name.endsWith(".pointer.json")).sort();}catch{}
   const INPUTS=names.length===0?[]:await dependencyInputsV1();
   const scopes:DependencyScopeFactsV1[]=[],referenced=new Set<string>(),sizes:number[]=[];
   for(const name of names){

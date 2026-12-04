@@ -1,14 +1,16 @@
 import {expect} from "bun:test";
 import {readFile,mkdtemp,realpath} from "node:fs/promises";
 import {delimiter,dirname,isAbsolute,join,relative,sep} from "node:path";
+import {pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
-import {releaseSandboxRootV1,writeSandboxOwnerV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts";
+
 
 type Publication={pin:{path:string;digest:string};request:string[];declared:Record<string,string>};
 
 /** 🪶 Publishes with the official private Original and waits for that process to exit before opening the same graph through either public consumer. */
 export async function runSplitFixture(script:string,mode:"prepare"|"plan"|"execute"){
- const source=process.cwd(),parent=await realpath(process.env.SEMIO_PRIVATE_REPOSITORY_PARENT!);
+ const source=process.env.SEMIO_QUALIFICATION_SOURCE_CUT??process.cwd(),parent=await realpath(process.env.SEMIO_PRIVATE_REPOSITORY_PARENT!);
+ const {releaseSandboxRootV1,writeSandboxOwnerV1}=await import(pathToFileURL(join(source,"🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts")).href);
  const root=await mkdtemp(join(parent,"r"));
  const env={...process.env,SEMIO_PRIVATE_REPOSITORY:root};
  try{
@@ -41,7 +43,7 @@ export async function runSplitFixture(script:string,mode:"prepare"|"plan"|"execu
     SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_ADMITTED_GRAPH_WORKER:undefined,SEMIO_TOOL_REPO:undefined,SEMIO_NATIVE_REPO_TASK_EXECUTABLE:undefined,
     SEMIO_REPO_PROFILE:"1",SEMIO_BUILD_SERVICE:"off",SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(request),SEMIO_NATIVE_TASK_PROOF_TRACE:trace,
     GIT_DIR:undefined,GIT_WORK_TREE:undefined,SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,
-    SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:join(source,".cache/b/t/m"),
+    SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:process.env.SEMIO_RUNTIME_CACHE??join(source,".cache/b/t/m"),
    },stdout:"pipe",stderr:"pipe"});
    const timer=setTimeout(()=>child.kill("SIGTERM"),60000);
    try{
@@ -54,7 +56,8 @@ export async function runSplitFixture(script:string,mode:"prepare"|"plan"|"execu
      console.log(JSON.stringify({phase:"plan-completed",implementation,exit}));
      continue;
     }
-    expect(stderr.includes("graph.native-run-many-selection.served"),stderr).toBe(implementation==="rust");
+    const combined=stderr.includes("graph.native-execution-plan.served"),split=stderr.includes("graph.native-run-many-selection.served");
+    expect(Number(combined)+Number(split),stderr).toBe(implementation==="rust"?1:0);
     expect(stderr.split("\n").filter(line=>line.includes('"command":"build:semio:native-task-plan"')).length,stderr).toBe(implementation==="rust"?1:0);
     expect(stderr.split("\n").filter(line=>line.includes("semio.task.launch")&&line.endsWith("\tnative")).length,stderr).toBe(implementation==="rust"?2:0);
     const events=(await readFile(trace,"utf8")).trim().split("\n").map(line=>JSON.parse(line));

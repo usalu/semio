@@ -1,0 +1,29 @@
+{
+  "schema": "os.workflow",
+  "graph": {
+    "schema": "workflow.graph",
+    "nodes": [
+      {
+        "id": "drawing",
+        "pluginId": "draw",
+        "appId": "s.draw.drawing@1/*#editor",
+        "label": "Drawing",
+        "yields": "",
+        "artifactRef": "artifacts/drawing",
+        "configRef": "config/drawing",
+        "x": 0,
+        "y": 0,
+        "width": 220,
+        "height": 100,
+        "inputs": [],
+        "outputs": []
+      }
+    ],
+    "edges": []
+  },
+  "parameters": [],
+  "parameter_bindings": [],
+  "inputs": [],
+  "input_bindings": [],
+  "output_bindings": []
+}

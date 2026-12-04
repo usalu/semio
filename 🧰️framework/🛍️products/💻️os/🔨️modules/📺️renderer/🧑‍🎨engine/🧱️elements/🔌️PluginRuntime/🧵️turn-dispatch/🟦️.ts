@@ -132,6 +132,10 @@ export function serializeCommandIngressForActor<T>(actorId: string, run: () => P
   }, lane, order);
 }
 
+export function serializeUiRefreshForActor<T>(actorId: string, run: () => Promise<T>): Promise<T> {
+  return serializeCommandIngressForActor(actorId, run, "UserVisible");
+}
+
 /** 🛑️ Calls that hold an actor's command-ingress lane right now. */
 const ingressHolds = new Map<string, number>();
 const ingressBoundaryRuns = new Map<string, (() => Promise<void>)[]>();

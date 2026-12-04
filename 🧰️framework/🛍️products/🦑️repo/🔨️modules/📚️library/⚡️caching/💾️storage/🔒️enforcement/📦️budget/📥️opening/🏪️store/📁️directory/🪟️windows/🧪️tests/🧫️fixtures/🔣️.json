@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "paths": [
+    {
+      "expected": "C:\\Cache\\Graph",
+      "physical": "\\\\?\\C:\\Cache\\Graph",
+      "matched": true
+    },
+    {
+      "expected": "\\\\server\\share\\Graph",
+      "physical": "\\\\?\\UNC\\server\\share\\Graph",
+      "matched": true
+    },
+    {
+      "expected": "C:\\Cache\\Graph",
+      "physical": "C:\\Cache\\Graph",
+      "matched": true
+    },
+    {
+      "expected": "\\\\server\\share\\Graph",
+      "physical": "\\\\server\\share\\Graph",
+      "matched": true
+    },
+    {
+      "expected": "C:\\Cache\\Graph",
+      "physical": "\\\\?\\D:\\Cache\\Graph",
+      "matched": false
+    },
+    {
+      "expected": "C:/Cache/Graph",
+      "physical": "\\\\?\\C:\\Cache\\Graph",
+      "matched": false
+    },
+    {
+      "expected": "c:\\Cache\\Graph",
+      "physical": "\\\\?\\C:\\Cache\\Graph",
+      "matched": false
+    },
+    {
+      "expected": "\\\\?\\C:\\Cache\\Graph",
+      "physical": "\\\\?\\C:\\Cache\\Graph",
+      "matched": false
+    },
+    {
+      "expected": "C:\\Cache\\Alias",
+      "physical": "\\\\?\\C:\\Cache\\Graph",
+      "matched": false
+    },
+    {
+      "expected": "\\\\server\\other\\Graph",
+      "physical": "\\\\?\\UNC\\server\\share\\Graph",
+      "matched": false
+    },
+    {
+      "expected": "\\\\server",
+      "physical": "\\\\?\\UNC\\server",
+      "matched": false
+    },
+    {
+      "expected": "\\\\.\\Pipe\\Graph",
+      "physical": "\\\\.\\Pipe\\Graph",
+      "matched": false
+    },
+    {
+      "expected": "\\\\.\\C:\\Cache\\Graph",
+      "physical": "\\\\?\\C:\\Cache\\Graph",
+      "matched": false
+    },
+    {
+      "expected": "\\\\?\\Volume{00}\\Graph",
+      "physical": "\\\\?\\Volume{00}\\Graph",
+      "matched": false
+    }
+  ]
+}

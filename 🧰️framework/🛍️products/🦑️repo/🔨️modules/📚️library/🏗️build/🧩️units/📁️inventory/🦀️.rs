@@ -6,7 +6,9 @@ use serde_json::{json, Value};
 use std::collections::{hash_map::Entry, HashMap};
 use std::ffi::OsString;
 use std::fs::{self, File, Metadata};
-use std::io::{self, Read, Write};
+use std::io::{self, Read};
+use std::time::Duration;
+use semio_framework_process_stdio::{read_stdin_prefix, WorkerOutput};
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -188,23 +190,36 @@ pub fn inventory_names(root:&Path,language:&str,check:&dyn Fn()->bool)->io::Resu
 /// 📤️ Serves a bounded names-only inventory rooted at the owned child process directory.
 pub fn try_run(arguments: &[OsString], check: &dyn Fn() -> bool) -> Option<i32> {
     if arguments.len() != 1 || arguments[0] != PORT["argument"].as_str().unwrap() { return None; }
-    let mut payload = String::new();
-    if io::stdin().lock().take(512).read_to_string(&mut payload).is_err() || VALIDATOR.validate_json(&payload).is_err() { return Some(2); }
-    let request = parse(&payload);
-    let language=request["language"].as_str().unwrap();
-    let maximum = PORT["maximumBytes"].as_u64().unwrap() as usize;
     let unavailable = PORT["unavailable"].as_i64().unwrap() as i32;
+    let limit = PORT["maximumRequestBytes"].as_u64().unwrap();
+    let deadline = Duration::from_millis(PORT["maximumInputMilliseconds"].as_u64().unwrap());
+    let bytes = match read_stdin_prefix(limit + 1, deadline, check) {
+        Err(_) if check() => return Some(130),
+        Err(error) if error.kind() == io::ErrorKind::TimedOut => return Some(unavailable),
+        Ok(bytes) if bytes.len() as u64 <= limit => bytes,
+        _ => return Some(2),
+    };
+    if check() { return Some(130); }
+    let Ok(payload) = std::str::from_utf8(&bytes) else { return Some(2); };
+    if VALIDATOR.validate_json(payload).is_err() { return Some(2); }
+    let request = parse(payload);
+    let language = request["language"].as_str().unwrap();
+    let maximum = PORT["maximumBytes"].as_u64().unwrap() as usize;
     let files = std::env::current_dir().and_then(|current| current.canonicalize()).and_then(|root| inventory_names(&root,language,check));
     Some(match files {
         Ok(files) => {
             let response = json!({"version":1,"files":files});
-            let encoded = serde_json::to_string(&response).unwrap();
-            if check() { 130 }
-            else if encoded.len() >= maximum { unavailable }
-            else if writeln!(io::stdout().lock(), "{encoded}").is_err() { 1 }
-            else { 0 }
+            let mut encoded = serde_json::to_vec(&response).unwrap();
+            if check() { return Some(130); }
+            if encoded.len() >= maximum { return Some(unavailable); }
+            encoded.push(b'\n');
+            match WorkerOutput::stdout(check).and_then(|output| output.send(encoded)) {
+                Ok(()) => 0,
+                Err(_) if check() => 130,
+                Err(_) => unavailable,
+            }
         }
-        Err(error) if error.kind() == io::ErrorKind::Interrupted => 130,
+        Err(_) if check() => 130,
         Err(_) => unavailable,
     })
 }

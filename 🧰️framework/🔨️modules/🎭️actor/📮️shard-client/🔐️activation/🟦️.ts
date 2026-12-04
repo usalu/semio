@@ -68,7 +68,7 @@ export function isRetryableLifecycleTurn(error: unknown): boolean {
  * in the browser the shard watchdog only sees a wedged worker, so the replay carries its own. */
 export const RETRYABLE_LIFECYCLE_TURN_ATTEMPTS = 16;
 
-export type PendingEntry = { readonly resolve: (value: unknown) => void; readonly reject: (error: unknown) => void; readonly slot: ShardSlot; readonly startedAtMs: number; readonly actorId: string; readonly kind: string; readonly firstTurn: boolean; readonly output: OwnedActorTurnOutput | null };
+export type PendingEntry = { readonly resolve: (value: unknown) => void; readonly reject: (error: unknown) => void; readonly slot: ShardSlot; readonly startedAtMs: number; readonly actorId: string; readonly activationGeneration: bigint | undefined; readonly kind: string; readonly firstTurn: boolean; readonly output: OwnedActorTurnOutput | null };
 
 export type ShardSlot = {
   index: number;

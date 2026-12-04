@@ -1,0 +1,8 @@
+{
+  "archives": [
+    {"key":"existing","start":"local"},
+    {"key":"restored","start":"fleet"},
+    {"key":"downloaded","start":"cargo"}
+  ],
+  "uploads": ["downloaded"]
+}

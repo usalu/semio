@@ -43,6 +43,18 @@ test("A grant rewrites the parallelism option and never touches what follows the
  for(const item of fixture.rewrites)expect(grantedBuildArgumentsV1(item.args,item.operation,item.jobs),item.args.join(" ")).toEqual(item.expect);
 });
 
+test("a detached cache collector keeps a batch grant even on an interactive host",async()=>{
+ const environment={LANG:"en_US.UTF-8",SEMIO_LEASE_PRIORITY:"interactive"},mock=spyOn(diskAdmission,"admitBuildDiskV1").mockResolvedValue(undefined);
+ using db=new Database(":memory:");
+ try{
+  for(const background of [false,true]){
+   const directory=fresh(),expected=db.query("select case when ? then 'batch' else 'interactive' end as priority").get(background) as {priority:string};
+   const actual=await withBuildCapacityV1(["cache","gc","--area=graph-inference"],environment,async()=>JSON.parse(readFileSync(join(directory,"grants",rowsV1(directory)[0]!),"utf8")).priority,{directory,policy:fast,strip,sample:async()=>({host:host(),swappedOutMegabytes:0}),background});
+   expect(actual).toBe(expected.priority);
+  }
+ }finally{mock.mockRestore();}
+});
+
 test("deferred disk relief runs after the owned grant ends on success and failure",async()=>{
  const rows=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/deferred-relief.json"),"utf8")) as {id:string;fail:boolean;expected:string}[],db=new Database(":memory:");
  for(const row of rows){

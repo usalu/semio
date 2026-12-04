@@ -1,9 +1,9 @@
 import {clearPinnedAuthorityV1} from "../../../📥️inputs/🔏️revision/🟨️.mjs";
-import {explainOwnerlessRoot,reconcileBuildOwnerRegistry} from "../../🧾️registry-consistency/🟦️.ts";
+import {explainOwnerlessRoot,OWNER_TREE_POLICY,publishSettledOwnerRows,readOwnerTree,reconcileBuildOwnerRegistry,settleOwnerRegistryRows} from "../../🧾️registry-consistency/🟦️.ts";
 import {buildRepairCommandV1} from "../../../⚙️operations/🔤️options/🟦️.ts";
 import {GRAPH_LIMITS_V1} from "../../🔐️authority/🟦️.ts";
 import {followBoundV1} from "../🔁️inventory-rounds/🟦️.ts";
-import {readBuildOwnerRegistryTextV1} from "../../🚪️admission/🟦️.ts";
+import {readBuildOwnerRegistryTextV1,readBuildOwnerRegistryV1} from "../../🚪️admission/🟦️.ts";
 import graphSchema from "../../🧬️schema/🔣️.json" with{type:"json"};
 import {createReadTakenMemoV1,emitGraphPassNoticeV1} from "../♻️pass-reuse/🟦️.ts";
 import type {TakenMemoV1} from "../../📥️inference/📦️project-nodes/♻️taken-memo/🟨️.mjs";
@@ -34,6 +34,28 @@ function adoptOwnerlessCratesV1(root:string):boolean{
 /** 🤝️ Reconciles missing or vanished owners named in the inference fault and reports whether a row changed. */
 export function adoptPendingBuildOwnersV1(root:string,message:string):boolean{
   return adoptOwnerRegistryRootsV1(root,[...pendingOwnerRootsV1(message),...vanishedOwnerRootsV1(message)]);
+}
+
+/** 🧲️ What a read of a held snapshot settled: the owners added and removed from the manifests of the snapshot, and whether the live registry took the same delta (a failed or lost publication never fails the read). */
+export type SnapshotRegistrySettleV1={added:string[];removed:string[];published:boolean;failure?:unknown};
+
+/** 🧾️ The progress line of a settled snapshot registry, in English and German, naming the added and removed owners; its text is declared by the graph schema.
+ * @see ../../🧬️schema/🔣️.json */
+export function ownerRegistrySettledLineV1(settled:Pick<SnapshotRegistrySettleV1,"added"|"removed"|"published">):string{
+  const text=graphSchema.definitions.OwnerRegistrySettled.const,names=(rows:readonly string[],language:"en"|"de")=>rows.length===0?text.none[language]:rows.join(", ");
+  const fill=(language:"en"|"de")=>text[language].replace("{added}",names(settled.added,language)).replace("{removed}",names(settled.removed,language)).replace("{published}",(settled.published?text.published:text.unpublished)[language]);
+  return fill("en")+" | "+fill("de");
+}
+
+/** 🧲️ Derives the pure owner additions and removals from the manifests of the held snapshot, answers them to every later registry read of the snapshot (the snapshot files stay untouched) and publishes the same delta to the live registry under compare-and-swap; undefined when the snapshot has nothing to add or remove, so a genuine inconsistency (a conflicting identity throws) still refuses.
+ * @see ../../🧾️registry-consistency/🟦️.ts */
+function settleSnapshotOwnerRegistryV1(root:string,sourceRoot:string,producer:{readBuildOwnerRegistrySourceV1:(root:string,policy?:"current")=>string;settleBuildOwnerRegistrySourceV1:(root:string,text:string|undefined)=>void}):SnapshotRegistrySettleV1|undefined{
+  const settle=settleOwnerRegistryRows(readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(sourceRoot,"current"))),readOwnerTree(sourceRoot),OWNER_TREE_POLICY);
+  if(settle.added.length===0&&settle.removed.length===0)return undefined;
+  producer.settleBuildOwnerRegistrySourceV1(sourceRoot,JSON.stringify(settle.registry,null,2)+"\n");
+  let published=false,failure:unknown;
+  try{published=publishSettledOwnerRows(root,settle).changed;}catch(problem){failure=problem;}
+  return {added:settle.added.map(row=>row.name),removed:settle.removed.map(row=>row.name),published,...(failure===undefined?{}:{failure})};
 }
 
 /** 🧱️ The typed refusal of a read whose dependency still names an owner root without a row at the final check, in English and German; its text is declared by the graph schema.
@@ -93,10 +115,14 @@ function registryRepairCauseV1(root:string,roots:readonly string[],fault:Error,f
   return Object.assign(new Error("["+reasons.join("; ")+repair+"] "+fault.message),{cause:fault});
 }
 
-/** 🧊️ A read bound to a held snapshot (`sourceRoot`) sees a frozen registry: it never follows or repairs (a repair would write the live registry and read it back as a move the cut cannot show), it refuses at once and names the live registry's view, so the next capture or the sync settles it. */
-/** 🧭️ Retries a refused native-owner lookup when the registry changed or reconciliation repaired the named roots, carrying the taken memo of the read from one attempt to the next. The first refusal of a read also adds every other ownerless crate of the tree (one sweep, additions only), and every restart spends the one round budget of the read, so peers adding crates by hand end it at the bound. */
+/** 🧭️ Retries a refused native-owner lookup when the registry changed or reconciliation repaired the named roots, carrying the taken memo of the read from one attempt to the next. The first refusal of a read also adds every other ownerless crate of the tree (one sweep, additions only), and every restart spends the one round budget of the read, so peers adding crates by hand end it at the bound. A read bound to a held snapshot (`sourceRoot`) never follows the live registry: it settles the registry from the snapshot itself (pure additions and removals derivable from the manifests of the cut, used for every registry read of that read and published to the live registry under compare-and-swap), and refuses at once when nothing derivable is missing. */
 export async function settleOwnerRegistryV1<T>(root:string,attempt:(carried:RegistryCarryV1)=>Promise<T>,options:{aborted?:()=>boolean;say?:(line:string)=>void;sourceRoot?:string}={}):Promise<T>{
-  const project=options.sourceRoot??root,{readBuildOwnerRegistrySourceV1}=await import("../../📥️inference/🟨️.mjs"),carried:RegistryCarryV1=Object.freeze({takenMemo:createReadTakenMemoV1(),budget:{used:0}});
+  try{return await followOwnerRegistryV1(root,attempt,options);}
+  finally{if(options.sourceRoot!==undefined)(await import("../../📥️inference/🟨️.mjs")).settleBuildOwnerRegistrySourceV1(options.sourceRoot,undefined);}
+}
+
+async function followOwnerRegistryV1<T>(root:string,attempt:(carried:RegistryCarryV1)=>Promise<T>,options:{aborted?:()=>boolean;say?:(line:string)=>void;sourceRoot?:string}={}):Promise<T>{
+  const project=options.sourceRoot??root,producer=await import("../../📥️inference/🟨️.mjs"),{readBuildOwnerRegistrySourceV1}=producer,carried:RegistryCarryV1=Object.freeze({takenMemo:createReadTakenMemoV1(),budget:{used:0}});
   let swept=false;
   for(let round=0;;round++){
     const before=readBuildOwnerRegistrySourceV1(project);
@@ -106,7 +132,16 @@ export async function settleOwnerRegistryV1<T>(root:string,attempt:(carried:Regi
       const fault=error.fault,message=registryFaultTextV1(fault)??fault.message,pending=pendingOwnerRootsV1(message),vanished=vanishedOwnerRootsV1(message);
       const roots=[...new Set([...pending,...vanished])];
       if(roots.length===0||options.aborted?.())throw fault;
-      if(options.sourceRoot!==undefined)throw ownerRegistryRefusalV1({roots,rounds:round,moved:false,cause:registryRepairCauseV1(root,roots,fault,undefined)});
+      if(options.sourceRoot!==undefined){
+        let settled:SnapshotRegistrySettleV1|undefined,failure:unknown;
+        try{settled=settleSnapshotOwnerRegistryV1(root,options.sourceRoot,producer);}catch(problem){failure=problem;}
+        const bound=followBoundV1({round:carried.budget.used++,limit:GRAPH_LIMITS_V1.repairRounds,sealable:false});
+        if(settled===undefined||bound==="fail")throw ownerRegistryRefusalV1({roots,rounds:round,moved:false,cause:registryRepairCauseV1(project,roots,fault,failure)});
+        clearPinnedAuthorityV1();
+        options.say?.(ownerRegistrySettledLineV1(settled)+"\n");
+        options.say?.("[graph-repair] "+JSON.stringify({round:round+1,registry:"settled-from-snapshot",roots,added:settled.added,removed:settled.removed,published:settled.published,...(settled.failure===undefined?{}:{failure:(settled.failure as Error)?.message??String(settled.failure)})})+"\n");
+        continue;
+      }
       const current=readBuildOwnerRegistrySourceV1(root,"current");
       let moved=current!==before,adopted=false,failure:unknown;
       let unresolved:readonly string[]=roots;

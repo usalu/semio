@@ -1,0 +1,5 @@
+# Course Proctor HTTP Runtime
+
+The current course client's production `proctorTransport` was exercised through real loopback HTTP using the ticket-local `course-proctor-http-runtime.test.ts`. A successful JSON response was read intact; a 429 with `Retry-After: 2` and a sign-up allowance became the expected typed throttling result; a response whose headers arrived but body stalled ended as `ProctorUnavailable` within its 150 ms deadline; a subsequent request succeeded; and a caller abort propagated the exact abort reason. The focused Bun test passed all eight assertions.
+
+The loopback server is a controlled HTTP fixture, not the native proctor or a browser, and this result does not establish quiz event replay, the managed PDF publication, or full course acceptance. No product defect was established in this check, so no product source was changed. No heavy build was run. Existing independently compiled PDF inputs had already been removed from the ticket's generated directory; the six-real-PDF static test was not rerun.

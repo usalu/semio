@@ -1,0 +1,38 @@
+{
+  "files": {
+    "main.mjs": "import {a} from \"./select\";\nimport(\"./held.json\");\n",
+    "select.ts": "export const a=1;\n",
+    "select.mjs": "export const a=2;\n",
+    "held.json": "{\"entry\":true}",
+    "fixture.json": "{}",
+    "policy.json": "{\"type\":\"object\"}",
+    "runner.mjs": "export const version=1;"
+  },
+  "ordered": [
+    "fixture.json",
+    "held.json",
+    "main.mjs",
+    "policy.json",
+    "runner.mjs",
+    "select.ts"
+  ],
+  "keys": [
+    "af7eab62d8e24b4ccd06ed3bf6f1d076e2b6f31fff4feb63e97cee6fbf64b766",
+    "acd9be4ffd6f2691355a88d2474bbbefe9a09558cce92e5be5f750c02aaaa21a"
+  ],
+  "receipt": {
+    "version": 1,
+    "id": "proof",
+    "key": "af7eab62d8e24b4ccd06ed3bf6f1d076e2b6f31fff4feb63e97cee6fbf64b766",
+    "stamp": "semio.graph-inferrer.proof/1+c76f360a43a43fe980650a1590857130",
+    "parts": {
+      "schema": "df0ad6e43880f09c90ebf95f19110178aba6890df0010ebda7485029e2b543b4",
+      "imports": "2fcef4b99cb2a5a83c4f2b5ec8fabde6e179be954c383702b7ef6496e0486310",
+      "cases": {
+        "one": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+      }
+    },
+    "covered": [],
+    "milliseconds": 0
+  }
+}

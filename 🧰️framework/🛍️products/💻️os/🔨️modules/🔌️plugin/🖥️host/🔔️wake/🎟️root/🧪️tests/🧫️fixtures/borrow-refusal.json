@@ -1,0 +1,5 @@
+{
+  "scope": {"items": 16, "copy": 4096, "capacity": 65536, "release": 262144, "depth": 64, "fuel": 100},
+  "spent": {"items": 2, "copy": 23, "capacity": 0, "release": 0, "work": 3},
+  "remaining": {"items": 14, "copy": 4073, "capacity": 65536, "release": 262144, "depth": 64, "fuel": 97}
+}

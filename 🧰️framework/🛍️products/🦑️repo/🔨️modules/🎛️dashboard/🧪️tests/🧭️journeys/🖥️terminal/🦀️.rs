@@ -8,7 +8,7 @@
 use portable_pty::{CommandBuilder, MasterPty, PtySize, native_pty_system};
 use std::io::{Read, Write};
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 /// ⌨️ The prefix key of the dashboard: Ctrl+B.
@@ -22,6 +22,7 @@ pub struct Terminal {
     writer: Arc<Mutex<Box<dyn Write + Send>>>,
     child: Box<dyn portable_pty::Child + Send + Sync>,
     screen: Arc<Mutex<vt100::Parser>>,
+    painted: Arc<Condvar>,
     raw: Arc<Mutex<Vec<u8>>>,
     inputs: Vec<Vec<u8>>,
 }
@@ -43,7 +44,8 @@ impl Terminal {
         let writer: Arc<Mutex<Box<dyn Write + Send>>> = Arc::new(Mutex::new(pair.master.take_writer().expect("write the pseudo-terminal")));
         let screen = Arc::new(Mutex::new(vt100::Parser::new(rows, cols, 2000)));
         let raw = Arc::new(Mutex::new(Vec::new()));
-        let (feed, record, answer) = (Arc::clone(&screen), Arc::clone(&raw), Arc::clone(&writer));
+        let painted = Arc::new(Condvar::new());
+        let (feed, record, answer, notify) = (Arc::clone(&screen), Arc::clone(&raw), Arc::clone(&writer), Arc::clone(&painted));
         std::thread::spawn(move || {
             let mut buffer = [0u8; 16 * 1024];
             while let Ok(count) = reader.read(&mut buffer) {
@@ -53,13 +55,14 @@ impl Terminal {
                 parser.process(&buffer[..count]);
                 let (row, column) = parser.screen().cursor_position();
                 drop(parser);
+                notify.notify_all();
                 if let Some(reply) = replies(&buffer[..count], row, column) {
                     let mut writer = answer.lock().unwrap();
                     let _ = writer.write_all(&reply).and_then(|()| writer.flush());
                 }
             }
         });
-        Self { master: pair.master, writer, child, screen, raw, inputs: Vec::new() }
+        Self { master: pair.master, writer, child, screen, painted, raw, inputs: Vec::new() }
     }
 
     /// 🎹 Types bytes exactly as a keyboard would.
@@ -130,6 +133,16 @@ impl Terminal {
         std::str::from_utf8(&output.stdout).ok()?.trim().parse().ok()
     }
 
+    /// ⏱️ The dashboard process's accumulated user and system CPU time.
+    #[cfg(unix)]
+    pub fn cpu_seconds(&self) -> Option<f64> {
+        let pid = self.child.process_id()?.to_string();
+        let output = std::process::Command::new("ps").args(["-p", &pid, "-o", "time="]).output().ok()?;
+        if !output.status.success() { return None; }
+        std::str::from_utf8(&output.stdout).ok()?.trim().split(':')
+            .try_fold(0.0, |time, part| Some(time * 60.0 + part.parse::<f64>().ok()?))
+    }
+
     /// 📼️ Records human input events and independent terminal output under the declared artifact directory.
     pub fn checkpoint(&self, name: &str) {
         let Some(directory) = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR") else { return };
@@ -165,6 +178,23 @@ impl Terminal {
                 return Err(format!("timed out after {limit:?} waiting for {what}; the screen shows:\n{text}"));
             }
             std::thread::sleep(Duration::from_millis(40));
+        }
+    }
+
+    /// ⏱️ Observes rendered PTY changes immediately rather than sampling at fixed polling intervals.
+    pub fn wait_frame(&self, what: &str, limit: Duration, accept: impl Fn(&str) -> bool) -> Result<String, String> {
+        let deadline = Instant::now() + limit;
+        let mut parser = self.screen.lock().unwrap();
+        loop {
+            let (rows, cols) = parser.screen().size();
+            let text = parser.screen().rows(0, cols).take(usize::from(rows)).map(|row| row.trim_end().to_owned()).collect::<Vec<_>>().join("\n");
+            if accept(&text) { return Ok(text); }
+            let Some(left) = deadline.checked_duration_since(Instant::now()) else {
+                drop(parser);
+                self.checkpoint(&format!("pty-{}-failure", std::process::id()));
+                return Err(format!("timed out after {limit:?} waiting for {what}; the screen shows:\n{text}"));
+            };
+            (parser, _) = self.painted.wait_timeout(parser, left).unwrap();
         }
     }
 

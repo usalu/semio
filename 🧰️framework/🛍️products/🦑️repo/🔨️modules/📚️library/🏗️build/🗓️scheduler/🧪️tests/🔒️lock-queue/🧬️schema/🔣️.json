@@ -64,10 +64,11 @@
      "holder": {
       "type": ["object", "null"],
       "additionalProperties": false,
-      "required": ["pid", "operation", "since", "heartbeat", "alive"],
+      "required": ["pid", "operation", "command", "since", "heartbeat", "alive"],
       "properties": {
        "pid": {"type": "integer"},
        "operation": {"type": "string"},
+       "command": {"type": "string"},
        "since": {"type": "integer"},
        "heartbeat": {"type": "integer"},
        "alive": {"type": "boolean"}

@@ -1,10 +1,7 @@
 [
-  "grouping",
-  "merging",
-  "operands",
+  "operand",
+  "unionBirth",
   "canonicalizing",
   "canonicalCleanup",
-  "canonicalContours",
-  "canonicalSourceCleanup",
-  "waveCleanup"
+  "canonicalContours"
 ]

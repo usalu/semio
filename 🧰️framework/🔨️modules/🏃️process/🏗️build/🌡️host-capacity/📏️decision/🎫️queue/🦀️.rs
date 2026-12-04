@@ -23,6 +23,9 @@ impl<'a> Waiter<'a>{
     fn need(self,jobs:i64)->Number{self.request.number("fixedMegabytes")+jobs as Number*self.request.number("perJobMegabytes")}
     fn cpu(self,jobs:i64)->Number{jobs as Number*self.request.number("cpuPerJob")}
     fn fresh(self)->bool{!self.row.yes("upgrade")&&!self.row.yes("grow")&&!self.request.yes("elastic")}
+    fn occupied_by_other(self,occupied:&HashMap<&str,&str>)->bool{
+        self.request.named("exclusiveKey").and_then(|key|occupied.get(key)).is_some_and(|id|*id!=self.id)
+    }
     fn headable(self)->bool{self.priority!="lent"&&!self.request.yes("quiet")&&self.fresh()&&!self.row.has("rebuild")&&!self.growth}
     fn interactive(self)->bool{self.priority=="interactive"&&!self.aged}
 }
@@ -87,7 +90,7 @@ struct State<'a>{
     active_rampers:i64,quiet_left:i64,soft_left:i64,
     admitted:usize, waits:bool, blocked:bool,reserved:bool,plan_barrier:bool,plan_growth_waits:bool,
     local_waits:bool,local_need:Number,lent_taken:Number,
-    decisions:Vec<Value>, heads:Vec<usize>,sessions:HashSet<&'a str>,
+    decisions:Vec<Value>, heads:Vec<usize>,sessions:HashSet<&'a str>, occupied:HashMap<&'a str,&'a str>,
     barrier:Option<Barrier>,
 }
 #[derive(Clone,Copy)]
@@ -119,6 +122,7 @@ impl Turn<'_>{
 
 fn admit<'a>(state:&mut State<'a>,turn:Turn<'a>,jobs:i64,reason:&str,megabytes:Number,max_bypasses:usize){
     let waiter=turn.waiter;
+    if let Some(key)=waiter.request.named("exclusiveKey"){state.occupied.insert(key,waiter.id); }
     if waiter.priority=="lent"{state.lent_taken+=megabytes;}
     if let Some(barrier)=&mut state.barrier{barrier.extra-=megabytes;}
     state.room_observed=turn.observed-(megabytes-turn.held).max(0.);
@@ -202,15 +206,17 @@ pub(super) fn decide(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],
     let relaxed=|waiter:Waiter<'_>|waiter.request.optional("floorMegabytes").zip(waiter.request.optional("minimumMegabytes")).is_some_and(|(floor,minimum)|floor<minimum
         &&(now-waiter.queued()>=head_after.unwrap_or(60_000.).max(waiter.request.number("expectedMilliseconds"))||b.drain<minimum));
     let minimum=|waiter:Waiter<'_>|if relaxed(waiter){waiter.request.optional("floorMegabytes")}else{waiter.request.optional("minimumMegabytes")};
-    let head=ordered.iter().copied().find(|row|row.priority=="top"&&row.headable()).or_else(||head_after.and_then(|threshold|
-        ordered.iter().copied().filter(|row|row.headable()&&now-row.queued()>=threshold).min_by(|a,b|a.queued().total_cmp(&b.queued()))));
+    let occupied:HashMap<_,_>=ledger.iter().filter_map(|grant|Some((grant.named("exclusiveKey")?,grant.text("id")))).collect();
+    let headable=|row:Waiter<'_>|row.headable()&&!row.occupied_by_other(&occupied);
+    let head=ordered.iter().copied().find(|row|row.priority=="top"&&headable(*row)).or_else(||head_after.and_then(|threshold|
+        ordered.iter().copied().filter(|row|headable(*row)&&now-row.queued()>=threshold).min_by(|a,b|a.queued().total_cmp(&b.queued()))));
     let head_need=head.map_or(0.,|head|minimum(head).unwrap_or_else(||head.need(head.min_jobs())).min(b.cap));
     let line=head.filter(|head|head.priority=="top"||head_need<=b.drain||now-head.queued()<aging);
     let quiet=active.iter().filter(|grant|grant.row.yes("quiet")).count() as i64;
     let cpu=active.iter().map(|grant|grant.row.number("cpu")).sum::<Number>();
     let ramping=|grant:&Value|charge::ramping(memory,grant,now);
     let charge=Charge{memory,share:(b.cap-b.unmanaged).max(0.),now};
-    let mut state=State{room_observed:b.observed,room_budget:b.budget,unmanaged:b.unmanaged,load:b.load,own:cpu,
+    let mut state=State{occupied,room_observed:b.observed,room_budget:b.budget,unmanaged:b.unmanaged,load:b.load,own:cpu,
         active_rampers:active.iter().filter(|grant|grant.row.yes("rampSlot")&&ramping(grant.row)&&!charge::idle_at_gate(memory,grant.row,now)).count() as i64,
         quiet_left:memory.number("maximumQuiet")as i64-quiet,soft_left:memory.number("quietSoftStopGrants")as i64-quiet,..State::default()};
     let backfill=backfill_bound(wait,ledger);
@@ -218,6 +224,10 @@ pub(super) fn decide(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],
     let session_cap=memory.optional("sessionCapBasisPoints").map(|basis|fraction(host.number("totalMegabytes"),basis).floor());
     for (at,waiter) in ordered.iter().copied().enumerate(){
         if cancelled(){return None;}
+        if waiter.occupied_by_other(&state.occupied){
+            state.decisions.push(json!({"id":waiter.id,"verdict":"wait","jobs":0,"reservedMegabytes":0,"reason":"occupied"}));
+            continue;
+        }
         let request=waiter.request;
         let plan=request.text("operation")=="graph-plan"&&request.has("minimumMegabytes");
         let waited=now-waiter.arrived;
@@ -265,7 +275,7 @@ pub(super) fn decide(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],
         if waiter.priority=="lent"&&state.local_waits&&need>b.drain-state.local_need-state.lent_taken{
             refuse(&mut state,turn,"queue-order",max_bypasses);continue;
         }
-        if line.is_some_and(|line|!std::ptr::eq(line.row,waiter.row)&&!waiter.growth&&(waiter.queued()>line.queued()||line.priority=="top")
+        if line.is_some_and(|line|!line.occupied_by_other(&state.occupied)&&!std::ptr::eq(line.row,waiter.row)&&!waiter.growth&&(waiter.queued()>line.queued()||line.priority=="top")
             &&waiter.priority!="lent"&&!(wait.yes("interactiveAhead")&&waiter.interactive()&&line.priority=="batch")&&!(plan&&line.request.text("operation")!="graph-plan")
             &&booked.is_none()&&!(line.priority!="top"&&turn.observed_cost(jobs)+head_need<=free_observed&&turn.budget_cost(jobs)+head_need<=free_budget)){
             refuse(&mut state,turn,"queue-order",max_bypasses);continue;

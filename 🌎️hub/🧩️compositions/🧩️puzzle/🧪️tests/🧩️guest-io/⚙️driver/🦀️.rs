@@ -1,7 +1,7 @@
 //! 🎟️ The real actor and each job crossing retain their original caller and measured receipts.
 use semio_framework_actor::{ActorId,OriginalGuestExecutionBudget,OriginalJobBudget,OriginalJobTurnLoan,OriginalJobSource,OriginalJobOutcome,OriginalJobOutputState,RetainedTurnInput};
 use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation,StepContext,OriginalTurnFailure,USER_VISIBLE_LANE_FUEL,USER_VISIBLE_LANE_WALL_US};
-use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress};
+use semio_framework_value_retained_clone::{RetainedCloneGrant, RetainedCloneProgress};
 use semio_plugin_host::{GuestRuntimes,GuestRuntime,GuestInstance,CompiledHandle,PackageRef,PackageHash};
 use semio_plugin_interpreter_runtime::{OwnedRuntime,OriginalGuestJobCall};
 use semio_plugin::MountedOwnerPolicyV1;
@@ -79,16 +79,16 @@ impl Actor{
     assert!(allow_done||outcome.state!=OriginalJobOutputState::Done,"cancelled conversion must not publish completion");let state=outcome.state;let bytes=self.output(outcome);
     if !allow_done&&state==OriginalJobOutputState::Failed{
      let value=semio_os_kernel::pack_rt::decode_wire_value(&bytes).expect("actual cancellation is a strict PACK fault");
-     let fault=<semio_framework::kernel::Fault as semio_framework_value::FromValue>::from_value(value).expect("actual typed cancellation fault");
-     let terminal=&law["cancellationTerminal"];let matched=fault.code.0==semio_framework_value::ValueRefusalKind::Canceled.as_str()&&fault.code.0==terminal["code"].as_str().unwrap()&&fault.origin==semio_framework::kernel::FaultOrigin::Framework&&fault.severity==semio_framework::kernel::Severity::Error&&!fault.retryable;
+     let fault=<semio_framework::kernel::Fault as semio_framework_value_intrinsic::FromValue>::from_value(value).expect("actual typed cancellation fault");
+     let terminal=&law["cancellationTerminal"];let matched=fault.code.0==semio_framework_value_control_contract::ValueRefusalKind::Canceled.as_str()&&fault.code.0==terminal["code"].as_str().unwrap()&&fault.origin==semio_framework::kernel::FaultOrigin::Framework&&fault.severity==semio_framework::kernel::Severity::Error&&!fault.retryable;
      self.retire(law,fault);assert!(matched,"ordinary semantic failure cannot satisfy actual cancellation");cancelled=true;
     }
    }
   }
   panic!("actual guest source did not close within authored turns")
  }
- pub fn retire<T:semio_framework_value::retirement::RetireOwned>(&mut self,law:&serde_json::Value,value:T){
-  let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::new(value).unwrap_or_else(|_|panic!("actual test source supports paid retirement"));
+ pub fn retire<T:semio_framework_value_retirement::retirement::RetireOwned>(&mut self,law:&serde_json::Value,value:T){
+  let mut owner=semio_framework_value_retirement::retirement::controlled::ControlledRetirement::new(value).unwrap_or_else(|_|panic!("actual test source supports paid retirement"));
   for _ in 0..law["execution"]["maximumTurns"].as_u64().unwrap(){
    if owner.terminal_is_empty(){return}
    self.turn(|_,_,cx|cx.with_original_retirement(|cx|{let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.selected_demand(body)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(body,effect))?;Ok(())}));

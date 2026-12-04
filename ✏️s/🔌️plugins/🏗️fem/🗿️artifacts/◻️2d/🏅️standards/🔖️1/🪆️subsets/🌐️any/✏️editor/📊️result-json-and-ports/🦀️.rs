@@ -4,8 +4,8 @@ use super::*;
 
 //#region 🔖️ExportImportHelpers
 /// 👁️ Project persisted configuration from the addressed results window for rendering.
-pub(super) fn config_result_display(cfg: &results_window::config::Fem2dResultsWindowConfig) -> ResultDisplay {
-    let mode = cfg.result_mode.display(cfg.result_mode_index);
+pub(super) fn config_result_display(cfg: &results_window::config::Fem2dResultsWindowConfig, doc: &Fem2dSnapshot) -> ResultDisplay {
+    let mode = cfg.result_mode.display(semio_s_fem_app_surface::supported_mode_index(cfg.result_mode, cfg.result_mode_index, doc.analysis.modal_count, doc.analysis.buckling_count));
     ResultDisplay { source_id: cfg.result_source_id.clone(), mode }
 }
 

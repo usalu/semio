@@ -11,3 +11,5 @@ The existing Cargo-adapter forwarding subset also passed: 3 tests and 27 asserti
 ## Canonical dev process observation
 
 The fresh canonical Process dev launch progressed to the descriptor-emitter Cargo planning process. Its actual child process held both capacity grant and plan environment entries. A separate live machine ledger observation matched the child's grant to the root dev process and its 768 MB reservation. This verifies the actual cross-process forwarding that the focused resident test could only exercise at a mocked boundary. The canonical dev listener and installed Process runtime are still pending compiler completion.
+
+The emitted compiler then requested 58 MB of supplementary admission. Its authenticated plan and grant identifiers still matched, but the live root reservation lacked both retainReservation and rebuildScope. The gateway refused this request before admitting supplementary memory. The compiler ran smaller units serially under its existing grant. The root reservation policy for the two build-bearing resident commands is being updated so their children can request growth through the existing authenticated gate.

@@ -99,6 +99,10 @@
         "sourceCut": {
           "const": true
         },
+        "sourceCutDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
         "sourceCutComponent": {
           "const": "gis"
         },
@@ -107,6 +111,10 @@
         }
       },
       "allOf": [
+        {
+          "if": {"required": ["sourceCutDigest"], "properties": {"sourceCutDigest": true}},
+          "then": {"required": ["sourceCut"], "properties": {"sourceCut": true, "variant": {"const": "generation3d"}}}
+        },
         {
           "if": {
             "type": "object",

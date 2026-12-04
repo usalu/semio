@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "files": {
+    "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"domain\", \"domain/companion\"]\n[workspace.package]\nedition = \"2021\"\n",
+    "domain/Cargo.toml": "[package]\nname = \"workspace-main\"\nversion = \"0.1.0\"\nedition.workspace = true\n[lib]\npath = \"library.rs\"\n[[test]]\nname = \"owned\"\npath = \"spec/runner.rs\"\n[features]\nopt_in = []\n[dependencies]\nworkspace-support = { path = \"implicit_support\" }\n",
+    "domain/library.rs": "#[cfg(test)] #[path = \"shared/lib_test.rs\"] mod own;\n#[cfg(feature = \"opt_in\")] #[path = \"shared/conditional.rs\"] mod conditional;\n#[cfg(all(test, not(target_arch = \"wasm32\")))] #[path = \"shared/ambiguous.rs\"] mod alternate;\n#[cfg_attr(feature = \"opt_in\", path = \"shared/optional.rs\")] mod fallback;",
+    "domain/shared/lib_test.rs": "#[test] fn selected_library_module() {}",
+    "domain/shared/conditional.rs": "#[test] fn selected_conditional_module() {}",
+    "domain/shared/ambiguous.rs": "#[test] fn selected_shared_module() {}",
+    "domain/shared/orphan.rs": "#[test] fn uncompiled_test() {}",
+    "domain/spec/runner.rs": "#[path = \"../shared/libtest_support.rs\"] mod selected;",
+    "domain/shared/libtest_support.rs": "#[test] fn selected_integration_module() {}",
+    "domain/tests/implicit.rs": "#[test] fn implicit_case() {}",
+    "domain/companion/Cargo.toml": "[package]\nname = \"workspace-companion\"\nversion = \"0.1.0\"\nedition.workspace = true\n[lib]\npath = \"library.rs\"\n",
+    "domain/companion/library.rs": "#[cfg(test)] #[path = \"../shared/ambiguous.rs\"] mod alternate;\n#[cfg(target_arch = \"wasm32\")] #[path = \"../shared/lib_test.rs\"] mod decoy;",
+    "domain/fallback.rs": "#[test] fn default_feature_branch() {}",
+    "domain/shared/optional.rs": "#[test] fn optional_feature_branch() {}",
+    "domain/implicit_support/Cargo.toml": "[package]\nname = \"workspace-support\"\nversion = \"0.1.0\"\nedition.workspace = true\n",
+    "domain/implicit_support/src/lib.rs": "#[test] fn implicit_workspace_member() {}"
+  },
+  "cases": [
+    {"file":"domain/library.rs","crate":"workspace-main","kind":"lib","target":null},
+    {"file":"domain/shared/lib_test.rs","crate":"workspace-main","kind":"lib","target":null},
+    {"file":"domain/shared/libtest_support.rs","crate":"workspace-main","kind":"test","target":"owned"},
+    {"file":"domain/tests/implicit.rs","crate":"workspace-main","kind":"test","target":"implicit"},
+    {"file":"domain/shared/conditional.rs","refusal":"runner.cargo-conditional","targets":"workspace-main:null"},
+    {"file":"domain/shared/ambiguous.rs","refusal":"runner.cargo-ambiguous","targets":"workspace-main:null, workspace-companion:null"},
+    {"file":"domain/implicit_support/src/lib.rs","crate":"workspace-support","kind":"lib","target":null},
+    {"file":"domain/fallback.rs","refusal":"runner.cargo-conditional","targets":"workspace-main:null"},
+    {"file":"domain/shared/optional.rs","refusal":"runner.cargo-conditional","targets":"workspace-main:null"},
+    {"file":"domain/shared/orphan.rs","refusal":"runner.cargo-target"}
+  ]
+}

@@ -5,7 +5,7 @@ import { Database } from "bun:sqlite";
 import Ajv from "ajv";
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
-import actor from "../../../📤️receipt/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
+import actor from "../../../../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 
 /** 💼️ All six owned job headers retain the actual actor receipt and bounded body metadata. */
 test("original owned job headers preserve the six current reply shapes without dynamic storage", () => {
@@ -30,7 +30,8 @@ test("original owned job headers preserve the six current reply shapes without d
     for(const row of fixture.loanHandbacks)expect(Boolean((db.query("select (?1='original' and ?2=184) as accepted").get(row.pointer,row.extent)as{accepted:number}).accepted)).toBe(row.accepted);
     const source = resolve(import.meta.dir, "../🦀️.rs");
     expect(existsSync(source)).toBe(true);
-    const text = readFileSync(source, "utf8");
+    expect(readFileSync(source, "utf8")).toContain("semio_framework_actor_receipt");
+    const text = readFileSync(resolve(import.meta.dir, "../../../../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/💼️job/🦀️.rs"), "utf8");
     expect(text).toContain("pub struct OriginalOwnedJobFixedReceipt");
     expect(text).toContain("[u8; 184]");
     expect(text).toContain("OriginalActorFixedReceipt::read");

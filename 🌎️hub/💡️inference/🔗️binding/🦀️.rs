@@ -15,7 +15,8 @@ use semio_os_kernel::os_store::one_item_publication::ArtifactStoreOneItemPrepara
 use semio_os_kernel::os_store::serialization::{ArtifactCanonicalJsonTree, ArtifactStoreSnapshot};
 use semio_os_kernel::os_store::ArtifactStore;
 use semio_plugin::{ArtifactInferenceExecutionError, ArtifactInferenceService, WireArtifactInferenceBudget};
-use semio_framework_value::{FromValue, RetireOwned, ToValue};
+use semio_framework_value_intrinsic::{FromValue, ToValue};
+use semio_framework_value_retirement::retirement::RetireOwned;
 
 /// 🚫️ Why a binding refused; the hub maps each refusal onto its own stable route or commit taxonomy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

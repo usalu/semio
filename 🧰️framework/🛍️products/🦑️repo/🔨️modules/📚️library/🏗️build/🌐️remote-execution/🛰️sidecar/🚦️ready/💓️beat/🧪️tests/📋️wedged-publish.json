@@ -1,0 +1,9 @@
+[
+  {"silentMs":300000,"heartbeat":4000,"loop":500,"age":86400000,"ready":false,"action":"busy","notice":"busy"},
+  {"silentMs":899999,"heartbeat":4000,"loop":500,"age":86400000,"ready":false,"action":"busy","notice":"busy"},
+  {"silentMs":900000,"heartbeat":4000,"loop":500,"age":86400000,"ready":false,"action":"restart","notice":"wedged"},
+  {"silentMs":6300000,"heartbeat":4000,"loop":500,"age":86400000,"ready":false,"action":"restart","notice":"wedged"},
+  {"silentMs":900000,"heartbeat":4000,"loop":500,"age":100000,"ready":false,"action":"wait","notice":null},
+  {"silentMs":900000,"heartbeat":300000,"loop":0,"age":86400000,"ready":false,"action":"restart","notice":"hung"},
+  {"silentMs":6300000,"heartbeat":4000,"loop":500,"age":86400000,"ready":true,"action":"wait","notice":null}
+]

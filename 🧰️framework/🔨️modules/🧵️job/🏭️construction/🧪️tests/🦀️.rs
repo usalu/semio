@@ -4,6 +4,18 @@ use semio_framework_test_fixtures::fixture_text;
 use super::*;
 use crate::OriginalSourceBinding;
 use crate::{OriginalJobFixtureCaller,OriginalJobDecodeOwner};
+#[test]
+fn vacant_admission_fields_fit_one_turn_and_remain_safe_at_each_partial_cut(){
+ for cut in 0..=OriginalConstructionAdmission::EMPTY_FIELD_COUNT{
+  let mut storage=Box::<OriginalConstructionAdmission>::new_uninit();
+  for index in 0..cut{
+   let demand=OriginalConstructionAdmission::empty_field_demand(index).unwrap();
+   assert!(demand.copy_bytes+std::mem::size_of::<(usize,usize)>()<=32768,"admission field {index}: {demand:?}");
+   unsafe{OriginalConstructionAdmission::initialize_empty_field(storage.as_mut_ptr(),index,demand.copy_bytes).unwrap()};
+  }
+  if cut==OriginalConstructionAdmission::EMPTY_FIELD_COUNT{let admission=unsafe{storage.assume_init()};assert!(admission.terminal_is_empty());drop(admission)}else{drop(storage)}
+ }
+}
 fn stock()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:100_000,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:128}}
 fn clock()->Option<u64>{Some(1)}
 fn finish(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner){for _ in 0..10000{if decoder.terminal_is_empty(){return}caller.turn(stock(),|cx|cx.with_original_retirement(|cx|{let demand=decoder.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;decoder.close_on_source(cx)?;Ok(())})).unwrap();}panic!("original construction decoder close must terminate")}

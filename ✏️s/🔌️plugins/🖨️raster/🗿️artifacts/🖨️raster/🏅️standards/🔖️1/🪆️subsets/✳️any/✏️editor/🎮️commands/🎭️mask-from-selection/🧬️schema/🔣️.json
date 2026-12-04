@@ -5,7 +5,7 @@
   "description": "Creates an undoable image-backed mask from the completed authoritative pixel selection. The retained operation binds the source image, intrinsic extent, selection, and existing mask before bounded raw image creation.",
   "type": "object",
   "additionalProperties": false,
-  "x-semio-execution": {"shape":"resumable","maximumRawBytes":139264,"maximumOutputBytes":268541952,"publicationLane":"artifact"},
+  "x-semio-execution": {"shape":"resumable","maximumRawBytes":139264,"maximumWorkUnitsPerStep":3,"maximumOutputBytes":268541952,"publicationLane":"artifact"},
   "required": [
     "layerId",
     "expectedImageKey"

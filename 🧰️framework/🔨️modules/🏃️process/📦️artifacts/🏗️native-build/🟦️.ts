@@ -41,7 +41,7 @@ import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from 
 import {captureCargoCompilationGraphV1,actualCargoCompilerPlanningPortV1,type CargoCompilerPlanningPortV1} from "./🕸️units/📥️capture/🟦️.ts";
 import {admitCargoSourceBoundariesV1,actualCargoSourceAdmissionPortV1,type CargoSourceBoundaryPolicyV1,type CargoSourceAdmissionPortV1,type CargoSourceAdmissionMemoV1,type DeferredCargoSourcesV1} from "./📥️source/🎟️admission/🟦️.ts";
 import {verifyCargoGeneratedSourcesV1} from "./📥️source/🏭️generated-owner/🦀️compiler/🟦️.ts";
-import {announcedLiveCargoSourceV1,failedLiveCargoSourceV1,recordFailedCargoPackageV1,liveCargoOriginDriftV1,publishCargoSourceDriftV1,watchCargoSourceDriftV1,type CargoAdmittedSourceV1,type CargoSourceDriftV1} from "./📥️source/👁️drift/🟦️.ts";
+import {announcedLiveCargoSourceV1,failedLiveCargoSourceV1,recordFailedCargoPackageV1,liveCargoOriginDriftV1,liveCargoOriginMismatchV1,publishCargoSourceDriftV1,watchCargoSourceDriftV1,type CargoAdmittedSourceV1,type CargoSourceDriftV1} from "./📥️source/👁️drift/🟦️.ts";
 import {requireNativeStoragePathV1} from "./💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import { checkoutSnapshotProtocolV1,checkoutSnapshotProvesV1,requireCheckoutSnapshotRootV1 } from "../../🏗️build/📸️checkout-snapshot/🟦️.ts";
 import { chmodSync, closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readlinkSync, rmSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
@@ -63,6 +63,7 @@ import {
   cargoDepInfoSourcesV1,
   cargoLiveRecordSourcesV1,
   cargoProvenancePhysicalControlV1,
+  continueCargoProvenancePhysicalControlV1,
   cargoProvenanceProgressSinkV1,
   decodeCargoProvenanceV1,
   type CargoArtifactObservationV1,
@@ -599,8 +600,9 @@ export type CargoProvenanceStagedV1 = Readonly<{ receiptPath: string; units: rea
 export type CargoProvenanceCustodyV1 = Readonly<{ invocation: () => Readonly<{ port: CurrentPhysicalPortV1; settle: () => Promise<void> }>; recheck: () => Promise<void> }>;
 
 /** 🚪️ The custody of exactly one port: every invocation observes through it and the port's own complete recheck closes the session. */
-export function portProvenanceCustodyV1(port: CurrentPhysicalPortV1): CargoProvenanceCustodyV1 {
-  return Object.freeze({ invocation: () => Object.freeze({ port, settle: async () => undefined }), recheck: () => port.recheck() });
+export function portProvenanceCustodyV1(port: CurrentPhysicalPortV1, continuation?:()=>FileObservationControlV1): CargoProvenanceCustodyV1 {
+  if(continuation&&!(port instanceof CurrentPhysicalOwnerV1))throw Error("Original current physical owner required");
+  return Object.freeze({ invocation: () => Object.freeze({ port, settle: async () => undefined }), recheck: () => continuation?(port as CurrentPhysicalOwnerV1).recheckContinuedV1(continuation()):port.recheck() });
 }
 
 /** 🤝️ The custody of one build session: every invocation observes through its own owner, all owners share one file custody, so a file is hashed once however
@@ -608,8 +610,8 @@ export function portProvenanceCustodyV1(port: CurrentPhysicalPortV1): CargoProve
 const sharedProvenanceFilesV1=new WeakMap<CargoProvenanceCustodyV1,Readonly<{files:CurrentPhysicalFilesV1;control:()=>FileObservationControlV1;structures:(keep?:(path:string)=>boolean)=>Promise<void>}>>();
 
 export function sharedProvenanceCustodyV1(root: string, control: () => FileObservationControlV1, memoDirectory?: string): CargoProvenanceCustodyV1 & Readonly<{ files: CurrentPhysicalFilesV1 }> {
-  const files = memoDirectory===undefined?new CurrentPhysicalFilesV1():memoizedPhysicalFilesV1(memoDirectory),owners=new Set<CurrentPhysicalOwnerV1>(),structures=(keep?:(path:string)=>boolean)=>mapBoundedV1([...owners],CURRENT_PHYSICAL_CONCURRENCY_V1,owner=>owner.recheckStructure(keep)).then(()=>undefined);
-  const custody=Object.freeze({ files, invocation: () => { if(owners.size>=captureSourceSchema.properties.maximumEntries.const)throw Error("Finite retained provenance invocation owners required");const owner = new CurrentPhysicalOwnerV1(root, control(), files);owners.add(owner);return Object.freeze({ port: owner, settle: () => owner.recheckStructure() }); }, recheck: async() => {await files.recheck(control);await structures();} });sharedProvenanceFilesV1.set(custody,Object.freeze({files,control,structures}));return custody;
+  const files = memoDirectory===undefined?new CurrentPhysicalFilesV1():memoizedPhysicalFilesV1(memoDirectory),owners=new Set<CurrentPhysicalOwnerV1>(),structures=(keep?:(path:string)=>boolean)=>mapBoundedV1([...owners],CURRENT_PHYSICAL_CONCURRENCY_V1,owner=>owner.recheckStructureContinuedV1(control(),keep)).then(()=>undefined);
+  const custody=Object.freeze({ files, invocation: () => { if(owners.size>=captureSourceSchema.properties.maximumEntries.const)throw Error("Finite retained provenance invocation owners required");const owner = new CurrentPhysicalOwnerV1(root, control(), files);owners.add(owner);return Object.freeze({ port: owner, settle: () => owner.recheckStructureContinuedV1(control()) }); }, recheck: async() => {await files.recheck(control);await structures();} });sharedProvenanceFilesV1.set(custody,Object.freeze({files,control,structures}));return custody;
 }
 
 /** 🔭️ One invocation's view of the physical world: structural facts (kinds, rosters, directory digests, input rows) are its own, file facts are the session's. */
@@ -1365,7 +1367,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
   });
   if(options.liveSourceOrigin)stopLiveSourceWatch=watchCargoSourceDriftV1([],sourceAdmissionStartedMs,mismatch=>{
     if(cancelled||options.control.signal.aborted||child.exitCode!==null||child.signalCode!==null)return false;
-    sourceDrift=liveCargoOriginDriftV1(mismatch.path,"Live compiler source differs from retained snapshot: "+JSON.stringify(mismatch));
+    sourceDrift=liveCargoOriginMismatchV1(mismatch);
     driftDiagnostic=publishCargoSourceDriftV1(options.control,mismatch);
     cancel();
   });
@@ -1497,7 +1499,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
       if(!options.control.signal.aborted&&options.liveSourceOrigin&&snapshotRows){
         const physical=cargoProvenancePhysicalControlV1({cancelled:()=>options.control.signal.aborted,remainingMs:()=>checkResourceLeaseControl(options.control),onProgress:()=>checkResourceLeaseControl(options.control)});
         const mismatch=await failedLiveCargoSourceV1(policy.cwd,options.liveSourceOrigin.workspace,admittedDigests,snapshotRows,admittedUnits,failedPackages,()=>options.control.signal.aborted,path=>observePhysicalFileV1(path,{...physical,maxBytes:options.sourceBoundary.maxSourceBytes}));
-        if(mismatch&&!options.control.signal.aborted){failedPlanEdit=liveCargoOriginDriftV1(mismatch.path,"Live compiler source differs from retained snapshot: "+JSON.stringify(mismatch));await publishCargoSourceDriftV1(options.control,mismatch);}
+        if(mismatch&&!options.control.signal.aborted){failedPlanEdit=liveCargoOriginMismatchV1(mismatch);await publishCargoSourceDriftV1(options.control,mismatch);}
       }
       if(!failedPlanEdit&&!options.control.signal.aborted)try{await recheck();}catch(error){failedPlanEdit=concurrentEditErrorOfV1(error);}
       if(failedPlanEdit)writeCargoArtifactDiagnosticV1(options,"[cargo-build-failure] "+JSON.stringify({manifest:path,compiler:compilerFailure.message,drift:failedPlanEdit.message}));
@@ -1540,7 +1542,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
       const liveSource=options.liveSourceOrigin?{origin:{version:1 as const,workspace:policy.cwd,mode:policy.mode,manifest:path,cwd:policy.cwd,buildDirectory:policy.buildDirectory,targetDirectory,cargoHome},workspace:resolve(options.liveSourceOrigin.workspace),control:options.liveSourceOrigin.control}:undefined;
       if(liveSource)issuedLiveCargoSourcesV1.add(liveSource);
       const session=retainedBytes===undefined
-        ?new CargoProvenanceSessionV1(portProvenanceCustodyV1(physical),undefined,undefined,resolverLock,liveSource,selectedWorkspace)
+        ?new CargoProvenanceSessionV1(portProvenanceCustodyV1(physical,()=>continueCargoProvenancePhysicalControlV1(physical.control)),undefined,undefined,resolverLock,liveSource,selectedWorkspace)
         :new CargoProvenanceSessionV1(sharedProvenanceCustodyV1(policy.cwd,()=>physical.control,policy.buildDirectory),{workspace:policy.cwd,mode:policy.mode,buildDirectory:policy.buildDirectory,targetDirectory,cargoHome,directory,maximumBytes:retainedBytes-(sourceWitness?.retainedBytes??0),storage:options.storage,control:options.control},sourceWitness,resolverLock,liveSource,selectedWorkspace);
       try{
         const staged=await measureV1("provenance:observe",()=>session.write(receipt,invocation,stagedPaths,cargoHome,options.control));

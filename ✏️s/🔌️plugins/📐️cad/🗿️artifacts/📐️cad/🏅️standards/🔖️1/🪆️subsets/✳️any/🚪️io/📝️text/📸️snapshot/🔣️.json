@@ -3,5 +3,15 @@
   "$id": "https://json.schemas.assets.semio-tech.com/s/cad/cad/snapshot/text.json",
   "title": "CadSnapshotText",
   "type": "string",
-  "description": "🚚️ The text representation of CadSnapshot: the instance is the serialized document this facet's grammar and codec speak."
+  "description": "🚚️ The text representation of CadSnapshot: the instance is the serialized document this facet's grammar and codec speak.",
+  "x-semio-ui": {
+    "label": {
+      "en": "CAD snapshot text",
+      "de": "CAD-Snapshot-Text"
+    },
+    "description": {
+      "en": "The text representation of CadSnapshot: the instance is the serialized document this facet's grammar and codec speak.",
+      "de": "Die Textdarstellung von CadSnapshot: Die Instanz ist das serialisierte Dokument, das Grammatik und Codec dieser Facette sprechen."
+    }
+  }
 }

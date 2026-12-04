@@ -1,0 +1,3 @@
+# g1-m05 Cargo Health Record
+
+The 11:50:04.828 UTC g1-m05 record reports TS2305 at `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🟦️.ts:8`: the referenced component-pass contract has no exported member; the recorded message is truncated before the member name. Current source imports `NativeBuildPrimaryGroupV1`, which the referenced local facade does not export. This is a current textual discrepancy, not a fresh typecheck. The same record retains TS2352 for the previously replaced fetch cast, while current source contains the repaired Object.assign mock. No typecheck or production edit was made.

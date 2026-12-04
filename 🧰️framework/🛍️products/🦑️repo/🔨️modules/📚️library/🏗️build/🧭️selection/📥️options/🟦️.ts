@@ -1,5 +1,21 @@
 import admissionSchema from "../../🧬️schema/🚪️admission.json" with {type:"json"};
 
+/** 🔎️ Reads portable options without crossing the task argument boundary. */
+export function buildOptionV1(args:readonly string[],name:string,short?:string):string|undefined {
+ return buildOptionsV1(args,short?[name,short]:[name]).at(-1);
+}
+
+/** 🛑️ Reads the last explicit boolean value without consuming literal callback arguments. */
+export function buildBooleanOptionV1(args:readonly string[],name:string|readonly string[]):boolean|undefined {
+  const names=typeof name==="string"?[name]:name;let selected:boolean|undefined;
+  for(let index=0;index<args.length&&args[index]!=="--";index++){
+    const argument=args[index]!;
+    if(names.some(name=>argument===`--${name}`)){const next=args[index+1];selected=next!=="false";if(next==="true"||next==="false")index++;}
+    else if(names.some(name=>argument.startsWith(`--${name}=`))){const value=argument.slice(argument.indexOf("=")+1);if(value!=="true"&&value!=="false")throw Error(`Build option requires a boolean: ${argument}`);selected=value==="true";}
+  }
+  return selected;
+}
+
 /** 🧺️ Retains repeatable option occurrences in order without reading literal task arguments. */
 export function buildOptionsV1(args:readonly string[],names:readonly string[]):string[] {
   const selected:string[]=[];

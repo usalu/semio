@@ -1,5 +1,9 @@
 {
   "version": 1,
+  "observationBounds": [
+    { "transportBytes": 1073741824, "expectedBytes": 134217728 },
+    { "transportBytes": 67108864, "expectedBytes": 67108864 }
+  ],
   "cases": [
     {
       "mode": "prototype",

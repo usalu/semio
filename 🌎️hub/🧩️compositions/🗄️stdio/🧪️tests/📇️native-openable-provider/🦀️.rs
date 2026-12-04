@@ -14,7 +14,7 @@ fn native_catalog_dependency_is_exactly_its_compiled_owner() {
         let accepted = parsed.as_ref().is_ok_and(|dependencies| semio_hub_stdio_catalog::validate_native_artifact_catalog_dependency(dependencies).is_ok());
         assert_eq!(accepted, expected, "{}", row["id"]);
         let bytes = semio_os_kernel::pack_rt::encode_wire_value(&row["dependencies"].clone().into());
-        let decoded = <Vec<semio_framework::PluginDependency> as semio_framework_value::FromValue>::from_value(semio_os_kernel::pack_rt::decode_wire_value(&bytes).unwrap());
+        let decoded = <Vec<semio_framework::PluginDependency> as semio_framework_value_intrinsic::FromValue>::from_value(semio_os_kernel::pack_rt::decode_wire_value(&bytes).unwrap());
         assert_eq!(decoded.is_ok(), parsed.is_ok(), "{}: the wire decoder and the JSON reader refuse the same dependency pins", row["id"]);
         assert_eq!(decoded.is_ok_and(|dependencies| semio_hub_stdio_catalog::validate_native_artifact_catalog_dependency(&dependencies).is_ok()), expected, "{}", row["id"]);
     }
@@ -32,9 +32,9 @@ fn generic_plugin_builder_preserves_domain_owned_topic_contributions() {
         }
         let plugin = builder.try_library().unwrap();
         assert_eq!(serde_json::to_value(&plugin.manifest.topic_contributions).unwrap(), row["contributions"]);
-        let value = semio_framework_value::ToValue::to_value(&plugin.manifest.topic_contributions);
+        let value = semio_framework_value_intrinsic::ToValue::to_value(&plugin.manifest.topic_contributions);
         let bytes = semio_os_kernel::pack_rt::encode_wire_value(&value);
-        let roundtrip: Vec<semio_framework::TopicContribution> = semio_framework_value::FromValue::from_value(semio_os_kernel::pack_rt::decode_wire_value(&bytes).unwrap()).unwrap();
+        let roundtrip: Vec<semio_framework::TopicContribution> = semio_framework_value_intrinsic::FromValue::from_value(semio_os_kernel::pack_rt::decode_wire_value(&bytes).unwrap()).unwrap();
         assert_eq!(serde_json::to_value(&roundtrip).unwrap(), row["contributions"]);
     }
 }
@@ -210,13 +210,13 @@ fn native_catalog_commitment_covers_all_definition_semantics_and_codec_authoriti
         assert_eq!(actual.len() == 1 && changed == original, accepted, "independent JSON equality {}", case["id"]);
         assert_eq!(validate_native_artifact_catalog_contributions(&actual).is_ok(), accepted, "{}", case["id"]);
         progress("validated");
-        let value = semio_framework_value::ToValue::to_value(&actual);
+        let value = semio_framework_value_intrinsic::ToValue::to_value(&actual);
         let packed = semio_os_kernel::pack_rt::encode_wire_value(&value);
         progress("encoded");
         let decoded = semio_os_kernel::pack_rt::decode_wire_value(&packed).unwrap();
         progress("decoded");
         assert_eq!(semio_os_kernel::pack_rt::encode_wire_value(&decoded), packed);
-        let roundtrip: Vec<semio_framework::TopicContribution> = semio_framework_value::FromValue::from_value(decoded).unwrap();
+        let roundtrip: Vec<semio_framework::TopicContribution> = semio_framework_value_intrinsic::FromValue::from_value(decoded).unwrap();
         assert_eq!(serde_json::to_value(&roundtrip).unwrap(), serde_json::to_value(&actual).unwrap());
         assert_eq!(validate_native_artifact_catalog_contributions(&roundtrip).is_ok(), accepted, "Pack {}", case["id"]);
         progress("complete");
@@ -315,7 +315,7 @@ fn las_native_receipt_binds_canonical_graph_and_independent_blake3() {
 /// and `html.parser`) derive from each source.
 #[semio_framework_async_macros::async_test]
 async fn text_document_codecs_compile_their_neutral_fixture_through_the_linked_receipts() {
-    fn neutral<T: semio_framework_value::ToValue>(snapshot: T) -> serde_json::Value {
+    fn neutral<T: semio_framework_value_intrinsic::ToValue>(snapshot: T) -> serde_json::Value {
         serde_json::from_str(&semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(&snapshot.to_value()))).unwrap()
     }
     let fixture: serde_json::Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../📇️catalog/🧪️tests/🧫️fixtures/📇️native-text-codecs/🔣️.json"))).unwrap();

@@ -59,6 +59,14 @@ export async function replayCachedUnitV1(environment:Environment,facts:AdmitFact
  return row?.admitted===true;
 }
 
+export type BrokerHeadroomV1=Readonly<{wait:boolean;fleetOnly?:true;predictedBytes?:number}>;
+
+/** 🔎️ Reads the same bounded prediction contract for each broker preview consumer. */
+export function readBrokerHeadroomV1(row:Record<string,unknown>|undefined):BrokerHeadroomV1|undefined{
+ if(row===undefined||Object.keys(row).some(key=>!["v","op","wait","fleetOnly","predictedBytes"].includes(key))||row.v!==1||row.op!=="headroom"||typeof row.wait!=="boolean"||(row.fleetOnly!==undefined&&row.fleetOnly!==true)||(row.predictedBytes!==undefined&&(typeof row.predictedBytes!=="number"||!Number.isSafeInteger(row.predictedBytes)||row.predictedBytes<=0)))return undefined;
+ return {wait:row.wait,...row.fleetOnly===true?{fleetOnly:true}:{},...row.predictedBytes===undefined?{}:{predictedBytes:row.predictedBytes as number}};
+}
+
 /** ⏳️ Waits for the broker's headroom BEFORE the compile slot is taken: a wrapper that held the single slot while its scheduler waited for admission froze every other unit behind it (one stuck admission, 28 queued units). Polls the broker's `probe` (never joins its queue) every `headroomPauseMilliseconds` until it would admit the unit or `headroomMaximumWaitMilliseconds` passed; `"none"` when no broker answers, `"timeout"` when the bound passed (the caller then goes on, and the broker's own bounds end the wait).
  * @see ./../🧪️tests/⌛️headroom-first/🟦️.ts */
 export async function awaitBrokerHeadroomV1(environment:Environment,facts:AdmitFactsV1,options:Readonly<{maximumWaitMilliseconds?:number;pauseMilliseconds?:number}>={}):Promise<"admit"|"timeout"|"none">{
@@ -66,8 +74,8 @@ export async function awaitBrokerHeadroomV1(environment:Environment,facts:AdmitF
  const started=Date.now(),limit=options.maximumWaitMilliseconds??policy.headroomMaximumWaitMilliseconds,pause=options.pauseMilliseconds??policy.headroomPauseMilliseconds;
  for(;;){
   const row=await exchange(broker.endpoint,{v:1,op:"probe",pass:broker.pass,pid:process.pid,...facts},"headroom");
-  if(typeof row?.wait!=="boolean"||row.fleetOnly===true)return"none";
-  if(!row.wait)return"admit";
+  const preview=readBrokerHeadroomV1(row);if(preview===undefined||preview.fleetOnly===true)return"none";
+  if(!preview.wait)return"admit";
   const waited=Date.now()-started;if(waited>=limit)return"timeout";
   await new Promise(done=>setTimeout(done,Math.min(pause,limit-waited)));
  }
@@ -83,8 +91,11 @@ export async function awaitsAdmissionV1(environment:Environment,pids:readonly nu
 }
 
 /** 🔭️ Asks the build's admission broker whether a unit with these facts would queue behind its memory budget right now, without joining the queue: `true` for wait, `false` for admit, `undefined` when no broker answers in time. */
-export async function brokerWouldWaitV1(environment:Environment,facts:AdmitFactsV1,localInputKey?:string):Promise<boolean|undefined>{
+export async function brokerHeadroomV1(environment:Environment,facts:AdmitFactsV1,localInputKey?:string):Promise<BrokerHeadroomV1|undefined>{
  const broker=localInputKey?compilerBrokerOfV1(environment):brokerOfV1(environment);if(!broker)return undefined;
- const row=await exchange(broker.endpoint,{v:1,op:"probe",pass:broker.pass,pid:process.pid,...facts,...localInputKey?{localInputKey}:{}},"headroom");
- return typeof row?.wait==="boolean"?row.wait:undefined;
+ return readBrokerHeadroomV1(await exchange(broker.endpoint,{v:1,op:"probe",pass:broker.pass,pid:process.pid,...facts,...localInputKey?{localInputKey}:{}},"headroom"));
+}
+
+export async function brokerWouldWaitV1(environment:Environment,facts:AdmitFactsV1,localInputKey?:string):Promise<boolean|undefined>{
+ return (await brokerHeadroomV1(environment,facts,localInputKey))?.wait;
 }

@@ -1,5 +1,7 @@
 """⏳️ Explicit bounded watcher owners and conservative cross-platform liveness."""
 import argparse
+import hashlib
+import json
 import os
 import re
 
@@ -68,3 +70,24 @@ def confirmed_alive(pid):
 def owners(args):
     """🧾️ Makes all explicitly supplied owners visible in watcher evidence."""
     return {f"pid-{pid}":pid for pid in args.wait_pid}
+
+def claim_expired_histories(paths, histories, pending, output, prefix):
+    """🔒️ Claim each pending platform once, whether selected alone or in a batch."""
+    if any(path.read_text(encoding="utf-8") != histories[worker] for worker, path in paths.items()):
+        raise ValueError("Platform history changed before expiry renewal")
+    held = []
+    try:
+        for worker in sorted(pending):
+            digest = hashlib.sha256(json.dumps({worker: histories[worker]}, sort_keys=True).encode()).hexdigest()
+            claim_path = output / f"{prefix}-{digest[:32]}.owner"
+            with claim_path.open("x", encoding="utf-8") as claim:
+                held.append(claim_path)
+                json.dump({"pid":os.getpid(),"worker":worker,"historySha256":digest},claim)
+                claim.flush()
+                os.fsync(claim.fileno())
+        if any(path.read_text(encoding="utf-8") != histories[worker] for worker, path in paths.items()):
+            raise ValueError("Platform history changed after expiry renewal")
+    except (OSError,ValueError):
+        for path in held:
+            path.unlink()
+        raise

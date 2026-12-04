@@ -30,7 +30,7 @@ impl ArtifactEditor for EnergyModelEditor {
     const DOCUMENT_SCHEMA: &'static str = ENERGY_MODEL_DOCUMENT_SCHEMA;
 
     fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
-        snapshot::reference::energy_child_restore_projection(snapshot)
+        semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| Fault::from(format!("energy model child projection failed: {error}")))
     }
 
     fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> {
@@ -233,3 +233,11 @@ fn render_body(
     Ok(semio_plugin::built_to_component_tree(node))
 }
 //#endregion 🔖️Editor
+
+#[cfg(test)]
+#[test]
+fn native_child_restore_projection_is_empty() {
+    let snapshot = EnergyModelSnapshot::empty().expect("native energy snapshot");
+    let projection = <EnergyModelEditor as ArtifactEditor>::child_restore_projection(&snapshot).expect("native child projection");
+    assert!(projection.is_empty());
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.solid.boolean-union",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Boolean Union", "de": "Boolesche Vereinigung" },
+    "reuse": { "en": "Boolean Union", "de": "Boolesche Vereinigung" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by solid.booleanUnion.", "de": "Typologie, die von solid.booleanUnion erzeugt wird." },
+    "reuse": { "en": "Typology produced by solid.booleanUnion.", "de": "Typologie, die von solid.booleanUnion erzeugt wird." }
+  },
+  "actions": ["command.addSelection"],
+  "interactions": ["solid.booleanUnion"],
+  "primitiveKinds": ["solid"]
+}

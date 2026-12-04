@@ -19,7 +19,7 @@ fn execute_progress(bytes:&[u8],law:&serde_json::Value)->bool{
 #[test]
 fn real_puzzle_actor_exports_material_and_cancels_execute_before_real_editor_dispatch(){
  let law=fixture();let bytes=actual_model(&law);let material=material::prepare(&law);let mut actor=driver::Actor::open(&bytes,&law);
- let mut observed=|_:semio_framework_value::native_encoding::NativeEncodeProgress|true;let mut recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut identity=semio_plugin_host_operation::test_native_authority::original(&mut observed,&mut recipient);
+ let mut observed=|_:semio_framework_value_native_encoding::native_encoding::NativeEncodeProgress|true;let mut recipient=semio_framework_value_native_encoding::native_encoding::NativeEncodeRetirementRecipient::new();let mut identity=semio_plugin_host_operation::test_native_authority::original(&mut observed,&mut recipient);
  let session=interaction::setup(&mut actor,&law,&mut identity);
  actor.start(material.source(1));let mut complete=false;
  for _ in 0..law["execution"]["maximumTurns"].as_u64().unwrap(){if let Some(outcome)=actor.step(1){let state=outcome.state;let output=actor.output(outcome);match state{OriginalJobOutputState::Running=>{},OriginalJobOutputState::Done=>{material.verify(&output);complete=true;break},OriginalJobOutputState::Failed=>panic!("actual completed export failed: {}",String::from_utf8_lossy(&output))}}}

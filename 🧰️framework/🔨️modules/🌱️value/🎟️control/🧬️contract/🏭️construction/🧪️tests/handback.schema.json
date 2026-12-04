@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 2,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "name": { "type": "string" },
+      "demandCopyBytes": { "type": "integer", "minimum": 1 },
+      "grantCopyBytes": { "type": "integer", "minimum": 0 },
+      "workAvailable": { "type": "integer", "minimum": 0 },
+      "original": { "type": "string" },
+      "moved": { "type": "boolean" },
+      "completionRefusal": { "type": ["string", "null"] },
+      "outputRefusal": { "type": ["string", "null"] },
+      "copiedItems": { "type": "integer", "minimum": 0 },
+      "copiedBytes": { "type": "integer", "minimum": 0 },
+      "releasedBytes": { "type": "integer", "minimum": 0 },
+      "workSpent": { "type": "integer", "minimum": 0 }
+    },
+    "required": ["name", "demandCopyBytes", "grantCopyBytes", "workAvailable", "original", "moved", "completionRefusal", "outputRefusal", "copiedItems", "copiedBytes", "releasedBytes", "workSpent"]
+  }
+}

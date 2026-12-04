@@ -6,5 +6,11 @@
   "x-semio-formats": [
     "🔣️jsonschema",
     "🟦️typescript"
-  ]
+  ],
+  "x-semio-ui": {
+    "label": {
+      "en": "CAD mutations text",
+      "de": "CAD-Mutationen-Text"
+    }
+  }
 }

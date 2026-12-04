@@ -1,0 +1,5 @@
+# Native Envelope and Media Recheck
+
+The live envelope test driver repeatedly pumped maintenance and poll up to 100,000 times without renewing the finite original caller turn, and supplied the generic interactive policy. The test-only driver now renews each turn from the actual original ceiling using the existing fixture helper and supplies Raster’s actual mounted maintenance policy. It continues to require a terminal Ready, generation increment, exact acknowledgement and duplicate acknowledgement no-op. No native rerun was started, so the change is not yet a passing verdict.
+
+The incoming-media test now reaches its reserved operation but fails after 4,638 turns and roughly 512 MB of caller copy stock, while `import-media` remains a worker with no output. The source PNG is 25,039 bytes compressed and decodes to 512 × 512 pixels. The sampled `maintenance.store-replacement.quote` is an outer context stage and does not locate the importer’s inner stall. There is not yet enough evidence to replace the fixture, increase source stock, or alter production. A focused rerun with the actual inner worker stage/cursor or per-step progress is needed.

@@ -4,6 +4,7 @@ import Ajv from"ajv";
 import{resolve}from"node:path";
 import{spawn,spawnSync}from"node:child_process";
 import schema from"../🧬️schema/🔣️.json";
+import completion from "./child-completion.json";
 import fixture from"./🔣️.json";
 import{enterScriptProcessServiceV1,scriptProcessServiceCountV1,scriptProcessStallActionV1,createScriptTerminationGuardV1,liveChildCountV1,treeCpuMillisecondsV1,waitingDelayV1,enterScriptProcessWaitV1,activeScriptProcessWaitsV1,noteScriptProcessProgressV1,observeScriptProcessOutputV1,scriptProcessWaitEpisodeV1,scriptProcessStallDecisionV1,scriptProcessWatchdogNoticeV1,startScriptProcessWatchdogV1}from"../🟦️.ts";
 test("the stall decision agrees with the closed schema and an independent SQLite table",()=>{
@@ -100,4 +101,17 @@ test("a stalled worker is refused with the typed stalled code, retry later, in b
  const error=refuseProcessV1("stalled","routing.stalled-worker",{minutes:10,retry:"later"});
  expect(isRepoErrorV1(error)).toBe(true);expect(error.code).toBe("stalled");expect(error.values.retry).toBe("later");expect(repoErrorExitCodeV1(error.code)).toBe(1);
  expect(renderRepoErrorV1(error,"en")).toContain("10 minutes");expect(renderRepoErrorV1(error,"de")).toContain("10 Minuten");
+});
+
+test("a completed child gives its parent a full interval to finish",async()=>{
+ let clock=0,children:number[]=[],stalls=0;
+ const stop=startScriptProcessWatchdogV1({now:()=>clock,children:()=>children,cpu:()=>clock,
+  stallMilliseconds:completion.stall,checkMilliseconds:2,onStall:()=>{stalls++;}});
+ try{
+  for(const sample of completion.samples){
+   clock=sample.at;children=sample.children;
+   await new Promise(resolve=>setTimeout(resolve,12));
+   expect(stalls).toBe(sample.stalls);
+  }
+ }finally{stop();}
 });

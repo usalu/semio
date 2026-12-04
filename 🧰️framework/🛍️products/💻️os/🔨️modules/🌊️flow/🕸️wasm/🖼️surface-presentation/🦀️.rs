@@ -24,6 +24,7 @@ pub(super) mod surface_canvas {
 
     thread_local! {
         static SURFACE_CANVASES: RefCell<BTreeMap<u32, CanvasGpuSession>> = const { RefCell::new(BTreeMap::new()) };
+        static SCENE_REVISION: Cell<u64> = const { Cell::new(0) };
     }
 
     fn physical(logical: u32, dpr: f64) -> u32 {
@@ -101,11 +102,12 @@ pub(super) mod surface_canvas {
             if !session.gpu_ready() {
                 return false;
             }
+            let revision = SCENE_REVISION.with(|value| { let next = value.get().wrapping_add(1); value.set(next); next });
             if (dpr.max(1.0) - 1.0).abs() < f64::EPSILON {
-                return session.render_frame(scene, clear).is_ok();
+                return session.render_frame(revision, scene, clear).unwrap_or(false);
             }
             let scaled = canvas::render::scale_scene_for_device_pixel_ratio(scene.clone(), dpr);
-            session.render_frame(&scaled, clear).is_ok()
+            session.render_frame(revision, &scaled, clear).unwrap_or(false)
         })
     }
 }

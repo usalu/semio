@@ -3,6 +3,8 @@ import { repoPlaywrightBrowsersPath } from "../../../../../../../🧰️framewor
 process.env.PLAYWRIGHT_BROWSERS_PATH = repoPlaywrightBrowsersPath(resolve(import.meta.dir, "../../../../../../.."));
 const { chromium } = await import("playwright");
 import { preloadReceipt } from "./chromium-preload.mjs";
+import { loadRendererProof } from "./browser-renderer-receipt.mjs";
+const rendererProof = loadRendererProof(resolve(import.meta.dir, "../../../../../../.."), process.env.PROCESS_RENDERER_PROOF_MANIFEST);
 const preload = preloadReceipt(process.env.PROCESS_PRELOAD_BASE64, process.env.PROCESS_PRELOAD_SHA256);
 const browser = await chromium.launch({ headless: true, args: ["--disable-dev-shm-usage"] });
 try {
@@ -10,6 +12,7 @@ try {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(String(error)));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  if (rendererProof) await page.addInitScript(() => performance.setResourceTimingBufferSize(50000));
   await page.addInitScript({ content: `(${preload.content})()` });
   await page.goto(process.env.PROCESS_URL ?? "http://127.0.0.1:6022/", { waitUntil: "domcontentloaded", timeout: 120000 });
   await page.waitForFunction(() => (window as any).__h?.ready(), null, { timeout: 180000 });
@@ -30,7 +33,9 @@ try {
   await page.waitForFunction((initial) => { const rows = [...document.querySelectorAll('[data-slot="tree-item-row"][data-drag-mime="application/x-semio-tree-row-reorder"] [data-slot="tree-label"]')].map(e => e.textContent?.trim()); return JSON.stringify(rows) !== JSON.stringify(initial); }, before.map(s => s.trim()), { timeout: 20000 }).catch(() => {});
   const after = await rows.locator('[data-slot="tree-label"]').allTextContents();
   const events = await page.evaluate(() => (window as any).__dragEvents);
-  const result = { before, after, events, errors, preloadSha256: preload.sha256 };
+  const resourceUrls = rendererProof ? await page.evaluate(() => performance.getEntriesByType("resource").map(entry => entry.name)) : [];
+  const proof = rendererProof ? await rendererProof.capture(process.env.PROCESS_URL ?? "http://127.0.0.1:6022/", resourceUrls) : undefined;
+  const result = { before, after, events, errors, preloadSha256: preload.sha256, ...(proof ? { rendererProof: proof } : {}) };
   console.log(JSON.stringify(result));
   if (JSON.stringify(after.map(s => s.trim())) !== JSON.stringify([before[1], before[2], before[0], before[3]].map(s => s.trim())) || errors.length > 0 || !events.some((e: any) => e.type === "drop" && e.trusted)) throw new Error("native reorder did not complete");
 } finally { await browser.close(); }

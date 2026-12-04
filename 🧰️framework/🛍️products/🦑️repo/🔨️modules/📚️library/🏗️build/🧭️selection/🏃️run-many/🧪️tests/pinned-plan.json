@@ -1,0 +1,104 @@
+{
+  "accepted": [
+    {
+      "argv":["affected","--target=build","--dry-run"],
+      "scope":{"kind":"all"},
+      "mode":"prototype",
+      "forwarded":[],
+      "git":[["-c","core.fsmonitor=false","diff","--no-renames","--name-only","-z","HEAD"],["-c","core.fsmonitor=false","ls-files","--others","--exclude-standard","-z"]]
+    },
+    {
+      "argv":["affected","--target=build","--base=HEAD~1","--head=topic/name","--dry-run"],
+      "scope":{"kind":"all"},
+      "mode":"prototype",
+      "forwarded":[],
+      "git":[["-c","core.fsmonitor=false","diff","--no-renames","--name-only","-z","HEAD~1","topic/name"]]
+    },
+    {
+      "argv":["affected","--target=build","--untracked","--dry-run"],
+      "scope":{"kind":"all"},
+      "mode":"prototype",
+      "forwarded":[],
+      "git":[["-c","core.fsmonitor=false","ls-files","--others","--exclude-standard","-z"]]
+    },
+    {
+      "argv":["run","app:build:release","--exclude-dependencies","--dry-run"],
+      "scope":{"kind":"tasks","tasks":[{"project":"app","target":"build","configuration":"release"}],"excludeDependencies":true},
+      "mode":"release",
+      "forwarded":[]
+    },
+    {
+      "argv":["run","app:build","--graph=stdout","--","a b",""],
+      "scope":{"kind":"tasks","tasks":[{"project":"app","target":"build"}]},
+      "mode":"prototype",
+      "forwarded":["a b",""]
+    },
+    {
+      "argv":["affected","-t","build","--files=src/lib/ä.ts,config/shared.json","--dry-run"],
+      "scope":{"kind":"all"},
+      "mode":"prototype",
+      "forwarded":[],
+      "files":["src/lib/ä.ts","config/shared.json"],
+      "all":false
+    },
+    {
+      "argv":["affected","--target=build","--exclude=leaf","--all","--graph=stdout"],
+      "scope":{"kind":"all"},
+      "mode":"prototype",
+      "forwarded":[],
+      "files":[],
+      "all":true
+    },
+    {
+      "argv": ["run-many", "-t", "test,build", "-p", "lib,app", "--exclude", "spare", "--dry-run", "--", "a b", "ä's", ""],
+      "scope": {"kind":"owners", "projects":["app","lib"], "exclude":["spare"], "targets":["build","test"]},
+      "mode":"prototype",
+      "forwarded":["a b","ä's",""]
+    },
+    {
+      "argv":["run-many","--dry-run","--projects=app,lib,app","--targets=build","--configuration=release"],
+      "scope":{"kind":"owners","projects":["app","lib"],"exclude":[],"targets":["build"]},
+      "mode":"release",
+      "forwarded":[]
+    },
+    {
+      "argv":["run-many","--targets=check","--projects=app,!app","--graph=stdout"],
+      "scope":{"kind":"owners","projects":["app","!app"],"exclude":[],"targets":["check"]},
+      "mode":"prototype",
+      "forwarded":[]
+    },
+    {
+      "argv":["run-many","--targets=check","--projects=tag:internal","--dry-run"],
+      "scope":{"kind":"all"},
+      "mode":"prototype",
+      "forwarded":[]
+    },
+    {
+      "argv":["run-many","--target=build","--projects=app","--graph=report.json","--graph"],
+      "scope":{"kind":"owners","projects":["app"],"exclude":[],"targets":["build"]},
+      "mode":"prototype",
+      "forwarded":[],
+      "report":"report.json"
+    },
+    {
+      "argv":["run-many","--target=build","--projects=app","--all=false","--graph=true"],
+      "scope":{"kind":"all"},
+      "mode":"prototype",
+      "forwarded":[]
+    }
+  ],
+  "retained": [
+    {"argv":["run","workspace:test","--dry-run"]},
+    {"argv":["run","@semio-tech/mit-bestand-bericht:build","--dry-run"]},
+    {"argv":["run","app:build:release","-c=prototype","--dry-run"]},
+    {"argv":["affected","--target=build","--base=--output=outside","--dry-run"]},
+    {"argv":["affected","--target=build","--projects=app","--files=src/lib/ä.ts","--dry-run"]},
+    {"argv":["run-many","-t","build","-p","app"]},
+    {"argv":["run-many","-t","build","-p","app","--","--dry-run"]},
+    {"argv":["run-many","-t","build","-p","app","--dry-run=false"]},
+    {"argv":["run-many","-t","build","-p","app","--dry-run","-c=release","--configuration=prototype"]},
+    {"argv":["run-many","-t","build-release","-p","app","--dry-run"]},
+    {"argv":["run-many","-t","build","-p","app","--dry-run","--","--release"]},
+    {"argv":["run-many","-t","build","-p","app","--dry-run","--parallel=0"]}
+  ]
+}

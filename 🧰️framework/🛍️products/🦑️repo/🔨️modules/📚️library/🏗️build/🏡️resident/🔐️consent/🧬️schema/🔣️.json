@@ -18,6 +18,21 @@
     "unprotected"
    ]
   },
+  "LauncherFiles": {
+   "description": "Machine-local files beside the access receipts. The launcher probe owns the proof file and the launchd supervisor owns the status receipt.",
+   "const": {"proof": "launcher.json", "receipt": "launcher.status.json"}
+  },
+  "LauncherProof": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "sha256", "root", "at"],
+   "properties": {
+    "version": {"const": 1},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "root": {"type": "string", "minLength": 1},
+    "at": {"type": "integer", "minimum": 0}
+   }
+  },
   "Receipt": {
    "type": "object",
    "additionalProperties": false,

@@ -86,8 +86,8 @@ pub fn decode_package_descriptor(bytes: &[u8]) -> Result<PackageDescriptor, Auth
     if canonical != bytes {
         return Err(catalog("package descriptor is not its exact canonical schema projection"));
     }
-    let descriptor: PackageDescriptor = semio_framework_value::FromValue::from_value(value).map_err(catalog_error)?;
-    let projection = semio_framework_value::ToValue::to_value(&descriptor);
+    let descriptor: PackageDescriptor = semio_framework_value_intrinsic::FromValue::from_value(value).map_err(catalog_error)?;
+    let projection = semio_framework_value_intrinsic::ToValue::to_value(&descriptor);
     if directory::os_pack::pack_rt::encode_wire_value(&projection) != bytes { return Err(catalog("package descriptor is not its exact canonical schema projection")); }
     Ok(descriptor)
 }

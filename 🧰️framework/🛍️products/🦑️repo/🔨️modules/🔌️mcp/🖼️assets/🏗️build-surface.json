@@ -169,7 +169,7 @@
     "maximumWords": 64,
     "maximumPaths": 512,
     "wordPattern": "^[A-Za-z0-9][A-Za-z0-9._:@/+-]{0,199}$",
-    "pathPattern": "^(?!--|/|[A-Za-z]:)(?!(?:.*/)?\\.{1,2}(?:/|$))[^/\\\\\\x00-\\x1f\\x7f]+(?:/[^/\\\\\\x00-\\x1f\\x7f]+)*$",
+    "pathPattern": "^(?!/|[A-Za-z]:)(?!(?:.*/)?\\.{1,2}(?:/|$))[^/\\\\\\x00-\\x1f\\x7f]+(?:/[^/\\\\\\x00-\\x1f\\x7f]+)*$",
     "namePattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
     "listDescription": {
       "paths": {
@@ -390,6 +390,20 @@
             "de": "Quelldateien oder Ordner als Array von Pfaden, relativ zum Checkout oder absolut; sie und die Dateien, die sie importieren, werden inkrementell in Sekunden ohne den Projektgraphen auf Typen geprüft, und jede berührte .d.mts wird mit ihrer .mjs verglichen (das Ergebnis führt die Fehler, die Deklarationsabweichungen und die Summen auf)."
           }
         }
+      ]
+    },
+    {
+      "operation": "stage", "subcommand": "test", "kind": "execute", "bind": { "--json": true },
+      "positional": [
+        { "name": "stage", "description": { "en": "Directory of the existing staged changeset.", "de": "Verzeichnis des vorhandenen vorbereiteten Änderungssatzes." } },
+        { "name": "files", "argv": true, "optional": true, "description": { "en": "Test file paths in the staged overlay. Leave unset to run the declared and affected tests selected by the stage gate.", "de": "Testdateipfade im Stage-Overlay. Ohne Angabe wählt das Stage-Gate die deklarierten und betroffenen Tests." } }
+      ]
+    },
+    {
+      "operation": "stage", "subcommand": "typecheck", "kind": "execute", "bind": { "--json": true },
+      "positional": [
+        { "name": "stage", "description": { "en": "Directory of the existing staged changeset.", "de": "Verzeichnis des vorhandenen vorbereiteten Änderungssatzes." } },
+        { "name": "files", "argv": true, "optional": true, "description": { "en": "Source file paths in the staged overlay. Leave unset to check staged scripts and importers of deleted files.", "de": "Quelldateipfade im Stage-Overlay. Ohne Angabe werden vorbereitete Skripte und Importierer gelöschter Dateien geprüft." } }
       ]
     },
     { "operation": "preflight", "kind": "query" },

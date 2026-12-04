@@ -1,0 +1,128 @@
+{
+  "cases": [
+    {
+      "id": "cheap-wait-fits",
+      "finals": true,
+      "wait": true,
+      "bytes": 4294967296,
+      "fits": true,
+      "worth": "cheap",
+      "expected": "final"
+    },
+    {
+      "id": "unmeasured-wait-fits",
+      "finals": true,
+      "wait": true,
+      "bytes": 4294967296,
+      "fits": true,
+      "worth": "unmeasured",
+      "expected": "final"
+    },
+    {
+      "id": "no-worker",
+      "finals": true,
+      "wait": true,
+      "bytes": 4294967296,
+      "fits": false,
+      "worth": "cheap",
+      "expected": "final-wait"
+    },
+    {
+      "id": "admitted",
+      "finals": true,
+      "wait": false,
+      "bytes": 4294967296,
+      "fits": true,
+      "worth": "cheap",
+      "expected": "local-slot"
+    },
+    {
+      "id": "missing-estimate",
+      "finals": true,
+      "wait": true,
+      "bytes": null,
+      "fits": true,
+      "worth": "cheap",
+      "expected": "local-slot"
+    },
+    {
+      "id": "distribute",
+      "finals": false,
+      "wait": true,
+      "bytes": 4294967296,
+      "fits": true,
+      "worth": "cheap",
+      "expected": "local-slot"
+    },
+    {
+      "id": "zero",
+      "finals": true,
+      "wait": true,
+      "bytes": 0,
+      "fits": true,
+      "worth": "cheap",
+      "expected": "local-slot"
+    },
+    {
+      "id": "fraction",
+      "finals": true,
+      "wait": true,
+      "bytes": 1.5,
+      "fits": true,
+      "worth": "cheap",
+      "expected": "local-slot"
+    },
+    {
+      "id": "over-limit",
+      "finals": true,
+      "wait": true,
+      "bytes": 17179869185,
+      "fits": true,
+      "worth": "cheap",
+      "expected": "local-slot"
+    },
+    {
+      "id": "rounded",
+      "finals": true,
+      "wait": true,
+      "bytes": 4294967297,
+      "fits": true,
+      "worth": "cheap",
+      "expected": "final"
+    }
+  ],
+  "headroom": [
+    {
+      "value": 1,
+      "valid": true
+    },
+    {
+      "value": 9007199254740991,
+      "valid": true
+    },
+    {
+      "value": 0,
+      "valid": false
+    },
+    {
+      "value": -1,
+      "valid": false
+    },
+    {
+      "value": 1.5,
+      "valid": false
+    },
+    {
+      "value": 9007199254740992,
+      "valid": false
+    },
+    {
+      "value": "1",
+      "valid": false
+    },
+    {
+      "value": null,
+      "valid": false
+    }
+  ]
+}

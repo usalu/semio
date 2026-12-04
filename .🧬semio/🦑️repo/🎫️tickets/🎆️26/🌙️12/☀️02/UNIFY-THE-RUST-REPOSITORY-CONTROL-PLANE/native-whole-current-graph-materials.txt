@@ -1,0 +1,12 @@
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🚪️command/🟦️.ts
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🔎️graph-query/🚪️current/🌱️live/🟦️.ts
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🔎️graph-query/🟦️.ts
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🧪️tests/🔒️current-never-builds/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🏗️build/📤️output/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧵️tee/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧵️tee/🧪️tests/🟦️.ts
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/verify-public-catalogue.ts
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/verify-physical-graph-suites.py
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/verify-public-current-graph-pipe.py
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/verify-owned-machine-output-pipe.py

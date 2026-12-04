@@ -680,7 +680,7 @@ impl Fem2dPlayApp {
                 let active_utility = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canvas_gesture::fem2d_active_utility(view_state);
                 results_window::render(
                     canvas,
-                    &config_result_display(&window),
+                    &config_result_display(&window, canvas),
                     &window.camera,
                     &window,
                     &interaction,

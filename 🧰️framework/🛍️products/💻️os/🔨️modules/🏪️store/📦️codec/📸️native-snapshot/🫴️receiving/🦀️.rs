@@ -163,4 +163,4 @@ mod tests;
 
 #[path="📜️pair/🦀️.rs"]
 mod pair;
-pub use pair::{OriginalArtifactHistoryReadLimits,OriginalArtifactPairReceiving,OriginalArtifactPairFailure,OriginalArtifactPairCause};
+pub use pair::{OriginalArtifactHistoryReadLimits,OriginalArtifactPairBirth,OriginalArtifactPairReceiving,OriginalArtifactPairFailure,OriginalArtifactPairCause};

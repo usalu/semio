@@ -299,7 +299,8 @@ fn failed(doc: &Fem3dSnapshot, window: &Fem3dResultsWindowConfig, interaction: &
 /// 📊️ Results window dispatcher — picks the static/modal/buckling render based on the window's
 /// display selection, at the playback phase the window sits at.
 pub fn render(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, operation: Option<semio_plugin::AppRenderOperationContext>, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, live: &dyn Fem3dLiveSession, labels: &Fem3dLabels, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let display = config_result_display(cfg);
+    let mut display = config_result_display(cfg);
+    display.mode = cfg.result_mode.display(semio_s_fem_app_surface::supported_mode_index(cfg.result_mode, cfg.result_mode_index, doc.analysis.modal_count, doc.analysis.buckling_count));
     if operation.is_some() {
         let mode = match display.mode { DisplayMode::Modal(index) => Some(index), _ => None };
         let mut request = result_request(doc, display.source_id.as_deref(), mode).map_err(|message| semio_plugin::PluginAssemblyError::new("fem3d.results-source", message))?;
@@ -360,7 +361,7 @@ pub fn render(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: 
 
 /// ⏳️ Gestures and pending generations retain the last admitted visualization without solving.
 pub fn render_pending(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, operation: Option<semio_plugin::AppRenderOperationContext>, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, live: &dyn Fem3dLiveSession, labels: &Fem3dLabels, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let mode = cfg.result_mode.display(cfg.result_mode_index);
+    let mode = cfg.result_mode.display(semio_s_fem_app_surface::supported_mode_index(cfg.result_mode, cfg.result_mode_index, doc.analysis.modal_count, doc.analysis.buckling_count));
     let stage = result_request(doc, cfg.result_source_id.as_deref(), match mode { DisplayMode::Modal(index) => Some(index), _ => None }).ok().and_then(|mut request| { request.buckling = match mode { DisplayMode::Buckling(index) => Some(index), _ => None }; live.result_stage(operation, doc, authority, request) });
     live.with_live_visual(operation, &mut |visual| {
         with_caption(results_scene_with_visual(doc, cfg, interaction, None, doc.analysis.deformation_scale, None, visual, locale)?, progress_caption(stage, labels).to_owned())

@@ -254,12 +254,12 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
     if(!rewriteJobV1(path,{...rest,claimed:false,notBeforeMs:at,...deferredBy===undefined?{}:{deferredBy}}))return;
     dueAt.set(name,at);result.deferred=(result.deferred??0)+1;event("remote-skip",reason);
    };
-   if(started-job.queuedMs>policy.maximumJobAgeMilliseconds){finish();result.dropped++;countSkipV1(workspace,client.usable()?"upload-expired":"upload-expired-"+client.state());event("remote-skip","upload-expired");await release();return false;}
+   if(started-job.queuedMs>policy.maximumJobAgeMilliseconds){finish();result.dropped++;markOfferedV1(root,job.key);countSkipV1(workspace,client.usable()?"upload-expired":"upload-expired-"+client.state());event("remote-skip","upload-expired");await release();return false;}
    if(!client.usable()){wait(started+Math.round(policy.retryBackoffMilliseconds*(0.5+Math.random())),"upload-deferred: "+client.state(),settings.identity);await release();return false;}
    if(job.hint!==undefined){
     const named=await publishRootHintByKeyV1(client,job.hint.neutralKey,job.hint.kinds);
     if(named===undefined){wait(started+policy.retryBackoffMilliseconds,"root-hint-deferred");return false;}
-    if(!job.hint.kinds.every(kind=>(named as readonly string[]).includes(kind))||named.length!==job.hint.kinds.length){finish();result.dropped++;countSkipV1(workspace,"root-key-conflict");event("remote-skip","root-key-conflict: the fleet names other directories for this unit");return false;}
+    if(!job.hint.kinds.every(kind=>(named as readonly string[]).includes(kind))||named.length!==job.hint.kinds.length){finish();result.dropped++;markOfferedV1(root,job.key);countSkipV1(workspace,"root-key-conflict");event("remote-skip","root-key-conflict: the fleet names other directories for this unit");return false;}
    }
    if(job.offer===true&&await client.hasResult(job.key)===true){markOfferedV1(root,job.key);finish();result.dropped++;event("remote-skip","already-stored");return true;}
    const outcome=await withDeadline(policy.jobMilliseconds,options.signal,signal=>uploadUnitV1(client,root,job,environment,signal));

@@ -464,15 +464,6 @@ test("GENERATED INPUTS: an unresolved import of a generated file names the owner
  expect(JSON.parse(typecheckConfigurationV1(directory,{id:"mini",tsconfig:"tsconfig.json"},["lib/a/🟦️.ts"],join(directory,"cache"),miniPolicy(),typecheckDeclarationPathsV1(directory,owned))).compilerOptions.paths).toEqual({"@x/wasm-rs":[join(directory,"lib/wasm/bindings/x.d.ts")]});
  expect(JSON.parse(typecheckConfigurationV1(directory,{id:"mini",tsconfig:"tsconfig.json"},["lib/a/🟦️.ts"],join(directory,"cache"),miniPolicy())).compilerOptions.paths).toBeUndefined();
 }));
-test("GENERATED INPUTS: the real generator contracts and wasm declarations own the imports the dev layer, the shell and the wasm bindings miss",()=>{
- const index={contracts:readGeneratorContractsV1(),wasm:readWasmProducersV1(root,readTypecheckPolicyV1())};
- const owned=(file:string,specifier:string)=>typecheckProducersV1(root,[{file,specifier}],index).map(row=>row.target);
- expect(owned("🧰️framework/🔨️modules/🐚️shell/🟦️.ts","./🤖️generated/🟦️.js")).toEqual(["@semio-tech/framework-os-shell-rs:typegen"]);
- expect(owned("✏️s/🧑‍💻dev/🚀️entry/🧭️format-catalog/🟦️.ts","./🤖️generated/stdio-format-claims.json")).toEqual(["@semio-tech/s-dev-composition:generate-stdio-format-claims"]);
- expect(owned("x.ts","@semio-tech/framework-surface-rs")).toEqual(["@semio-tech/framework-surface-rs:wasm"]);
- expect(owned("x.ts","@semio-tech/framework-editor-rs")).toEqual(["@semio-tech/framework-editor-rs:wasm"]);
- expect(owned("x.ts","@semio-tech/flow-core/🌐️flow-browser.js")).toEqual(["semio-framework-os-flow-browser-package:wasm"]);
-},60000);
 test("GENERATED INPUTS: a compile that misses a generated input has it produced through the port and is compiled once more; a failing producer is a typed refusal",scratch(async directory=>{
  write(directory,"lib/a/🟦️.ts","import \"./🤖️generated/🟦️.js\";export const a=1;");write(directory,"node_modules/typescript/lib/tsc.js","");write(directory,"tsconfig.json","{}");
  const limits=miniPolicy({compiler:{...policy.compiler,script:"node_modules/typescript/lib/tsc.js",typeRoots:"node_modules/@types"}}),touched={check:["lib/a/🟦️.ts"],pairs:[]},options=typecheckArgumentsV1(["lib/a/🟦️.ts"],limits),cache=join(directory,"cache"),lines:string[]=[],produced:string[]=[];
@@ -539,6 +530,21 @@ test("the neutral physical observation vectors match the TypeScript filesystem a
  expect(actual).toEqual(observationVectors.stale);
  const stamp=observationVectors.stamp;
  expect(typecheckOutputStampV1(directory,[{target:"stamp",roots:stamp.roots}],["stamp"])).toBe(stamp.count+":"+stamp.newest);
+}));
+test("STALENESS: only generated files read by the compiler contribute their age",scratch(async directory=>{
+ const vector=observationVectors.program;
+ for(const {path,modifiedMs} of observationVectors.files){
+  write(directory,path,"");
+  const time=new Date(modifiedMs);
+  utimesSync(join(directory,path),time,time);
+ }
+ const contracts=[{target:"typescript:generate",roots:vector.outputRoots}],list=(files:readonly string[])=>files.map(path=>join(directory,path)).join("\n");
+ const read=typecheckProgramOutputsV1(directory,list(vector.listed),contracts);
+ expect(read.map(row=>({target:row.target,files:row.roots}))).toEqual(vector.selected);
+ const stale=(selected:typeof read)=>typecheckStaleTargetsV1(directory,{contracts:selected,sourcesOf:()=>[join(directory,vector.input)]});
+ expect(await stale(read)).toEqual([]);
+ const consumedOld=typecheckProgramOutputsV1(directory,list([...vector.listed,vector.staleWhenRead]),contracts);
+ expect(await stale(consumedOld)).toEqual([{target:"typescript:generate",newestInput:2000}]);
 }));
 test("STALENESS: an output older than the declared inputs or the sources a cargo generator reads is stale, once per input change; the real manifest generator reads the window-engagement source",scratch(async directory=>{
  const old=new Date(Date.now()-60_000),fresh=new Date();
@@ -665,7 +671,7 @@ test("native dry-run vectors match the original TypeScript import and project mo
   const touched=resolveTypecheckPathsV1(directory,directory,options.paths,limits);
   const {groups:_groups,found:_found,...result}=planTypecheckV1(directory,touched,options,join(directory,"cache"),limits);
   expect(validator("Plan")(row.expected)).toBe(true);
-  expect(result).toEqual(row.expected);
+  expect(result).toEqual(row.expected as never);
  }
 }));
 

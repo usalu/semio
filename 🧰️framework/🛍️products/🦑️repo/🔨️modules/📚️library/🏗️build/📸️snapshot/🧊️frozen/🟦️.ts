@@ -157,7 +157,7 @@ export async function snapshotJudgeV1(request:Readonly<{liveRoot:string;snapshot
 }
 
 /** 👁️ Judges a command that keeps running in this process (`run`, `run-many`): the admitted fingerprints are retained and the returned function, called when the process exits, compares the live tree with it over the whole closure and appends the ledger row. A command shorter than the declared seconds costs nothing at exit. */
-export function snapshotWatchV1(request:Readonly<{liveRoot:string;base:string;files:number;manifest:string;command:string;digest:string;heavyMembers:readonly string[];notice:(key:"verdict.valid"|"verdict.void",values:Readonly<Record<string,string|number>>)=>void;now?:()=>number}>,limits:SnapshotPolicyV1=rules):Readonly<{exit():void;finish(signal?:AbortSignal):Promise<void>}>{
+export function snapshotWatchV1(request:Readonly<{liveRoot:string;base:string;files:number;manifest:string;command:string;digest:string;heavyMembers:readonly string[];notice:(key:"verdict.valid"|"verdict.void",values:Readonly<Record<string,string|number>>)=>void;now?:()=>number}>,limits:SnapshotPolicyV1=rules):Readonly<{exit():void;discard():void;finish(signal?:AbortSignal):Promise<void>}>{
  const now=request.now??Date.now,startedMs=now();
  const reference=snapshotHoldCutV1(request.manifest);
  const selection=()=>({liveRoot:request.liveRoot,cut:reference.read(),heavyMembers:request.heavyMembers,adopted:new Map<string,string>()});
@@ -167,10 +167,12 @@ export function snapshotWatchV1(request:Readonly<{liveRoot:string;base:string;fi
  const publish=(verdict:FrozenVerdictV1)=>{
   if(settled)return;
   settled=true;
-  request.notice(verdict.kind==="valid"?"verdict.valid":"verdict.void",{used:verdict.used,changed:verdict.changed.length,first:verdict.changed[0]??"-"});
+  if(verdict.kind==="valid")request.notice("verdict.valid",{used:verdict.used});
+  else request.notice("verdict.void",{used:verdict.used,changed:verdict.changed.length,first:verdict.changed[0]??"-"});
   snapshotLedgerAppendV1(join(request.base,limits.ledger.file),{version:1,atMs:now(),command:request.command,digest:request.digest,verdict:verdict.kind as "valid"|"void",used:verdict.used,changed:verdict.changed.length,...verdict.changed.length?{first:verdict.changed.slice(0,limits.ledger.firstExamples)}:{},adopted:0,conflicts:0,seconds:Math.round((now()-startedMs)/10)/100},limits);
  };
  return {
+  discard:close,
   exit(){try{if(due())publish(snapshotWholeVerdictV1(selection(),limits));}finally{close();}},
   async finish(signal){
    try{

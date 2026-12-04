@@ -115,6 +115,28 @@ registerBuildTestLawV1("neutral consumed Cargo workspace selection retries a cha
  }
 });
 
+/** 🪢️ A peer edit of the workspace manifest that leaves the selection, profiles and metadata unchanged never kills a running build; one that changes them still retries on a new snapshot. */
+registerBuildTestLawV1("neutral consumed Cargo workspace selection keeps the captured snapshot across an unrelated live edit","sdk-fence",async original=>{
+ const {withCargoWorkspaceSelectionV1}=await import("../../../../../🗂️workspaces/🦀️cargo/🟦️.ts"),sink=realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir());
+ for(const row of corpus.workspaceSelectionTolerance.cases){
+  const root=mkdtempSync(join(sink,"cpt-")),manifest=join(root,"Cargo.toml"),control=createIssuedResourceControlV1(original,"profile:workspace-selection-tolerance",0),projection=(text:string)=>JSON.stringify([(TOML.parse(text)as{profile?:unknown}).profile??null,(TOML.parse(text)as{workspace:{metadata?:unknown}}).workspace.metadata??null]);
+  let calls=0;
+  try{
+   writeFileSync(manifest,row.before);
+   const written=await withCargoWorkspaceSelectionV1(root,"Cargo.toml",control,async view=>{
+    calls++;
+    if(calls===1)writeFileSync(manifest,row.after);
+    expect(view.workspaceManifestText()).toBe(calls===1?row.before:row.after);
+    await view.recheck();
+    expect(view.workspaceManifestText()).toBe(calls===1?row.before:row.after);
+    return calls;
+   });
+   expect(written).toBe(projection(row.before)===projection(row.after)?1:2);
+   expect(row.expected).toBe(written===1?"continue":"retry");
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
+});
+
 /** 🔍️ Effective profile observations match every exact selector and refuse hidden package or host changes. */
 test("neutral consumed Cargo profile verifies the complete effective selector table",async()=>{
  const api=await import("../../🟦️.ts"),verify=Reflect.get(api,"verifyCargoProfileConfigurationV1");expect(typeof verify).toBe("function");if(typeof verify!=="function")throw Error("Actual effective consumed profile verifier required");

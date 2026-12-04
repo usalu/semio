@@ -3,7 +3,7 @@
 use super::{process::Process, BuildInvocation, BuildPolicy, BuildSurface, BuildTool, CallToolParams, CallToolResult, Content, Context, Error, HandlerError, Progress, Server};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex};
 use std::time::Duration;
 
@@ -15,7 +15,26 @@ struct Agent {
     address: String,
 }
 
+/// 👁️ A task lifecycle that a repository frontend can display without taking ownership.
+#[derive(Clone, Debug)]
+pub struct BuildActivity {
+    pub id: String,
+    pub tool: String,
+    pub agent: String,
+    pub sequence: u64,
+    pub updates: u64,
+    pub outcome: BuildActivityOutcome,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BuildActivityOutcome { Running, Finished(i32), Cancelled, FailedToStart, OutcomeUnavailable }
+
+pub type BuildObserver = std::sync::Arc<dyn Fn(&Path, BuildActivity) + Send + Sync>;
+
+static NEXT_ACTIVITY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
 struct Runtime {
+    observer: Option<BuildObserver>,
     binary: PathBuf,
     root: Box<dyn Fn(&Context) -> Result<PathBuf, HandlerError> + Send + Sync>,
     sessions: Mutex<BTreeMap<Vec<String>, Agent>>,
@@ -87,19 +106,58 @@ impl Runtime {
             hint = format!("agent session not opened ({e}); the command attaches to its own session");
             Agent { name: "unattached".into(), session: String::new(), lane: String::new(), address: String::new() }
         });
-        if !agent.address.is_empty() { plan.environment.insert(policy.identity.environment.session.clone(), agent.address); }
+        if !agent.address.is_empty() { plan.environment.insert(policy.identity.environment.session.clone(), agent.address.clone()); }
         let mut command = vec!["repo".to_owned()];
         command.extend_from_slice(&plan.argv);
-        let mut events = 0;
-        let mut report = |message: &str| { events += 1; let _ = progress.report(context, events as f64, None, message); };
-        report(&format!("started: {}", command.join(" ")));
-        let result = process.run(&plan.argv, &plan.environment, context, None, &mut report);
+        let observer = self.observer.as_ref().filter(|_| tool.kind == "execute" || tool.remote.is_some());
+        let mut activity = observer.map(|_| {
+            let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
+            let serial = NEXT_ACTIVITY.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            BuildActivity {
+                id: format!("a-{:x}-{time:x}-{serial:x}", std::process::id()), tool: tool.schema.name.clone(), agent: agent.name.clone(),
+                sequence: 0, updates: 0, outcome: BuildActivityOutcome::Running,
+            }
+        });
+        let mut publish = |outcome, updates| {
+            if let Some((observe, activity)) = observer.zip(activity.as_mut()) {
+                activity.sequence += 1;
+                activity.outcome = outcome;
+                activity.updates = updates;
+                observe(&root, activity.clone());
+            }
+        };
+        let mut events = 0u64;
+        let mut started = false;
+        let mut last = std::time::Instant::now();
+        let _ = progress.report(context, 0.0, None, &format!("starting: {}", command.join(" ")));
+        let result = process.run(&plan.argv, &plan.environment, context, None, |message| {
+            match message {
+                None => { started = true; publish(BuildActivityOutcome::Running, events); }
+                Some(message) => {
+                    events += 1;
+                    let _ = progress.report(context, events as f64, None, message);
+                    if last.elapsed() >= Duration::from_millis(policy.limits.progress_interval_ms) {
+                        publish(BuildActivityOutcome::Running, events);
+                        last = std::time::Instant::now();
+                    }
+                }
+            }
+        });
+        let stopped = context.is_cancelled();
+        let observed = match &result {
+            Ok(outcome) if outcome.cancelled || stopped => BuildActivityOutcome::Cancelled,
+            Ok(outcome) if outcome.code >= 0 => BuildActivityOutcome::Finished(outcome.code),
+            Err(_) if stopped => BuildActivityOutcome::Cancelled,
+            _ if started => BuildActivityOutcome::OutcomeUnavailable,
+            _ => BuildActivityOutcome::FailedToStart,
+        };
+        publish(observed, events);
         if context.is_cancelled() { return Err(HandlerError::tool("request cancelled")); }
         let outcome = result.unwrap_or_else(|e| {
             hint = format!("The repo executable could not be run: {e}");
             super::process::Outcome { code: -1, ..Default::default() }
         });
-        report(&format!("finished: exit {}", outcome.code));
+        let _ = progress.report(context, (events + 1) as f64, None, &format!("finished: exit {}", outcome.code));
         let ok = outcome.code == 0 && !outcome.cancelled;
         let mut value = json!({
             "version":1,"tool":tool.schema.name,"operation":tool.operation,"ok":ok,"exitCode":outcome.code,
@@ -136,10 +194,10 @@ impl Runtime {
 
 /// 🚪 Mounts native build tools on a repository server using the caller's resolved scope.
 pub fn register_build_tools(server: &mut Server, binary: PathBuf, root: PathBuf) -> Result<(), Error> {
-    register_build_tools_root(server, binary, move |_| Ok(root.clone()))
+    register_build_tools_root(server, binary, move |_| Ok(root.clone()), None)
 }
 
-pub(super) fn register_build_tools_root(server: &mut Server, binary: PathBuf, root: impl Fn(&Context) -> Result<PathBuf, HandlerError> + Send + Sync + 'static) -> Result<(), Error> {
-    let runtime = Runtime { binary, root: Box::new(root), sessions: Mutex::new(BTreeMap::new()), running: Mutex::new(0), available: Condvar::new() };
+pub(super) fn register_build_tools_root(server: &mut Server, binary: PathBuf, root: impl Fn(&Context) -> Result<PathBuf, HandlerError> + Send + Sync + 'static, observer: Option<BuildObserver>) -> Result<(), Error> {
+    let runtime = Runtime { observer, binary, root: Box::new(root), sessions: Mutex::new(BTreeMap::new()), running: Mutex::new(0), available: Condvar::new() };
     BuildSurface::embedded()?.register(server, move |tool, policy, context, params, progress| runtime.call(tool, policy, context, params, progress))
 }

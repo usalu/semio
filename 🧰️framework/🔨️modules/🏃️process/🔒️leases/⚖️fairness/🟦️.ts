@@ -1,3 +1,6 @@
+/** 🔤 Orders canonical ASCII queue names by arrival and then bytewise name. */
+export function compareQueueTicketNamesV1(left:string,right:string):number{return left<right?-1:left>right?1:0;}
+
 /** 🎟️ One request that arrived earlier in a resource queue, as its ticket file states it. */
 export type QueueTicketV1=Readonly<{pid:number;mode:"shared"|"exclusive";sharedCohort:boolean;yielding:boolean;arrivedAtMs:number}>;
 /** 🙋️ The request whose turn is decided; `holdsShared` says its process already holds the resource shared. */

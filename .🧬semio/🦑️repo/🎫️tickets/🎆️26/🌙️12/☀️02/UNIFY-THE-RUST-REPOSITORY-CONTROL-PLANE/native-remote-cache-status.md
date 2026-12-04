@@ -1,0 +1,19 @@
+# Native Remote-Cache Status
+
+The Rust public build catalogue owns `repo remote-cache status`. The command parses status arguments, walks the selected local store with the first-party physical reader, composes and validates the public Status document, and renders the retention diagnostics in English or German. Rust derives reachability, authentication, counters, effective upload, and divergence presentation from a closed redacted observation. The report retains the endpoint/credential/instance provenance and all server fields. Local and remote failures are distinguishable. Expensive scan and observation stages publish progress on stderr and have cancellable checkpoints.
+
+The narrow credentialed observation uses the existing first-party TypeScript transport. It keeps endpoint precedence, fleet facts refresh and identity enrollment, authenticated refresh retry, backend probe paths, standard TLS, and the authenticated fleet sealed exchange. The process is scoped to the selected checkout, has a fixed deadline and bounded output, and sends no token value in its result. The public controller consumes one closed observation and never returns raw diagnostic text from that subprocess. Both the HTTP report reader and the sealed transport stop reading on their byte bounds, including chunked replies without a length. Other remote-cache operations use their existing owners.
+
+## Direct Native Proof
+
+The first integrated debug executable was frozen at `🗑️generated/remote-cache-native/repo`, SHA-256 `9ce8fc7504548f32f09695b67c19ff4d9714910f155177c4e8a075e2fcd4545f`. The public controller and retained production presenter agreed over a private checkout and an independently hosted Python HTTP endpoint in 11.932 seconds for the suite. Cases included absent endpoint, physical inventory and invalid leaf filtering, both language variants, exact aggregate counters and divergence hour, all three backend probes, correct/wrong bearer credentials, denied/unsupported/failed/malformed responses, an oversized response, invalid arguments, and process signal cancellation.
+
+The Rust leaf consumed neutral byte/date/report vectors and checked refusal of extra and duplicate observation fields. The retained suite exercised independent Ajv and Python validation, real local Bazel client HTTP cache hits, and real sealed crypto and witness behavior. The final corpus and public CLI invocation are in the [public process verifier](verify-public-remote-cache-status.py) and [retained presenter verifier](verify-remote-cache-reference.ts). The combined retained run skipped the optional real Nx 23 path. The current host’s system LibreSSL lacks X25519 command-line key generation. That optional comparison is capability-gated, while the independent Python derivation and encrypted exchange assertions still run.
+
+The executable proof is macOS ARM64. The signed fleet transport remains in its existing TypeScript owner. Native Windows/Linux execution of this particular public route and public activation are tracked separately.
+
+## Final Candidate
+
+The final gated build froze `🗑️generated/remote-cache-native/repo-final`, SHA-256 `e4189e3fe7cd94942eefeba29e18a5cd72a3874ef553c5ec0d42319084a9427f`. The expanded public process suite passed in 31.922 seconds. It adds bilingual output with no language choice, prefixed build/backend/worker/graph selectors, a closed network endpoint, cancellation after a real localized progress line, and full native profile attribution. The focused sealed, bilingual and fleet-signing suites finished with 32 passes, two optional skips and no failures.
+
+An independent Windows x86_64 source-envelope check over the retained unit roster and actual generated inputs measured 187 files, 3,128,005 bytes and 17,899 active lines for the CLI. All three are inside the existing limits of 192 files, 3,145,728 bytes and 18,500 lines. The audit verifies the source closure, and the executable proof above ran only on macOS.

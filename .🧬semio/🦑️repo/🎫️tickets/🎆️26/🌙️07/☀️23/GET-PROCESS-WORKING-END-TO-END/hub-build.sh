@@ -2,7 +2,11 @@
 # Builds the Process hub component for the browser prototype with plain cargo (the `repo run` graph phase does not finish here). The wasm profile and the published artifact path (publish-hub.ts reads $N/target) are outside `repo cargo`, so the build is admitted into the machine-wide ledger through `repo capacity run`; its jobs follow the grant.
 T=${0:A:h}
 N="$T/🗑️generated/native"
-export CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= CARGO_TARGET_DIR=$N/target CARGO_BUILD_BUILD_DIR=$N/build
+if [[ ${PROCESS_ACCEPTANCE_ISOLATED_TARGET:-0} == 1 ]]; then
+  [[ ${PROCESS_ACCEPTANCE_SOURCE_TAG:-} =~ '^[a-z0-9][a-z0-9-]{0,40}$' ]] || exit 2
+  N="$T/🗑️generated/native-$PROCESS_ACCEPTANCE_SOURCE_TAG"
+fi
+export CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= CARGO_TARGET_DIR=$N/target CARGO_BUILD_BUILD_DIR="$T/🗑️generated/native/build"
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_SPLIT_DEBUGINFO=off
 mkdir -p $N
 R=${T:h:h:h:h:h:h:h}
@@ -61,9 +65,20 @@ build_options=(--locked --target wasm32-wasip2 --profile wasm-prototype
   --config profile.wasm-prototype.codegen-units=16 --config 'profile.wasm-prototype.lto="off"'
   --config profile.wasm-prototype.incremental=false)
 export HUB_CARGO_WORKSPACE="$W" HUB_CARGO_SOURCE_DIGEST="$source_digest"
-if [[ "$2" == --preflight ]]; then
+if [[ "${2:-}" == --preflight ]]; then
   repo capacity run --memory=1024 --cpu=1 -- "$T/hub-cargo.sh" preflight "${build_options[@]}"
   exit $?
+fi
+if [[ "${2:-}" == --preflight-inherited ]]; then
+  B=${BUN_BINARY:-$(SEMIO_LANGUAGE=en repo tools exec --light bun -- -p process.execPath)} || exit $?
+  "$B" "$T/verify-preflight-grant.ts" || exit $?
+  "$T/hub-cargo.sh" preflight "${build_options[@]}"
+  exit $?
+fi
+if [[ "${2:-}" == --build-inherited ]]; then
+  case ${1:-} in process-extension-(robotic|wood|concrete|metal)) ;; *) exit 2 ;; esac
+  [[ ${PROCESS_ACCEPTANCE_ALL_COMPONENTS:-0} == 1 && ${PROCESS_ACCEPTANCE_ISOLATED_TARGET:-0} == 1 &&
+     -n ${PROCESS_ACCEPTANCE_SOURCE_TAG:-} && "$PROCESS_ACCEPTANCE_SOURCE_TAG" == "${V:-}" ]] || exit 2
 fi
 cd "$R" || exit 1
 rc=1
@@ -72,7 +87,12 @@ i=0
 scheduler_retry=0
 while (( i < attempts )); do
   (( ++i ))
-  repo capacity run --memory=${HUB_MEMORY:-3072} --cpu=${HUB_CPU:-3} -- "$T/hub-cargo.sh" build "${build_options[@]}" > "$S.txt" 2>&1; rc=$?
+  if [[ "${2:-}" == --build-inherited ]]; then
+    B=${BUN_BINARY:-$(SEMIO_LANGUAGE=en repo tools exec --light bun -- -p process.execPath)} || exit $?
+    { "$B" "$T/verify-preflight-grant.ts" --extension-build && "$T/hub-cargo.sh" build "${build_options[@]}"; } > "$S.txt" 2>&1; rc=$?
+  else
+    repo capacity run --memory=${HUB_MEMORY:-3072} --cpu=${HUB_CPU:-3} -- "$T/hub-cargo.sh" build "${build_options[@]}" > "$S.txt" 2>&1; rc=$?
+  fi
   echo "attempt $i rc=$rc $(date +%T)" >> "$S-attempts.txt"
   cp "$S.txt" "$S-attempt-$i.txt"
   [ $rc -eq 0 ] && grep -q '^    Finished `wasm-prototype`' "$S.txt" && break

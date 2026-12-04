@@ -126,6 +126,72 @@ impl StoreCellSource {
         RetainedWorkOutcome { result, work: effect.performed_work() - before }
     }
 
+    /// 📏 Quotes the two original source projections needed by a shared revision turn.
+    pub fn shared_revision_sources_quote() -> Result<(RetirementDemand, u64), ValueError> {
+        let root = Self::root_demand();
+        let node = Self::node_demand();
+        let copy_bytes = root.copy_bytes.checked_add(node.copy_bytes).ok_or_else(|| ValueError::invariant("Store shared source quote overflow"))?;
+        let work = Self::root_work()?.checked_add(Self::node_work()?).ok_or_else(|| ValueError::invariant("Store shared source Work overflow"))?;
+        Ok((RetirementDemand { copy_bytes, depth: root.depth.max(node.depth), ..Default::default() }, work))
+    }
+
+    /// 📤 Pays the exact worksheet and original cell projections for a shared revision turn.
+    pub fn project_shared_revision_sources<'a>(&self, snapshot: RetainedCloneRef<'a, XlsxSnapshot>, address: RetainedCloneRef<'_, XlsxCellAddress>, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<Option<(super::ReplacementCellSources<'a, 'a, 'a>, RetainedCloneProgress)>> {
+        let start = effect.performed_work();
+        let result = (|| {
+            self.check(snapshot, address)?;
+            if self.phase != Phase::SharedString { return Err(ValueError::invariant("Store shared cell is not provisional")); }
+            let (demand, work) = Self::shared_revision_sources_quote()?;
+            if !retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < work { return Ok(None); }
+            let index = self.index.ok_or_else(|| ValueError::invariant("Store worksheet part absent"))?;
+            let path = self.position.ok_or_else(|| ValueError::invariant("Store cell position absent"))?.path;
+            let root_work = Self::root_work()?;
+            if !effect.performed(root_work)? { return Err(ValueError::invariant("Store shared root projection exceeded Work")); }
+            let root = snapshot.project_paid(index, 1, root_work, effect.grant(), move |snapshot| RetainedWorkOutcome { result: snapshot.xml_parts.get(index).and_then(|part| part.document.root.as_ref()).ok_or_else(|| ValueError::invariant("Store worksheet root disappeared")), work: 1 });
+            if root.work != u128::from(root_work) { return Err(root.result.err().unwrap_or_else(|| ValueError::invariant("Store shared root projection changed Work"))); }
+            let (worksheet, mut mark) = root.result?.ok_or_else(|| ValueError::invariant("Store shared root projection unavailable"))?;
+            let node_work = Self::node_work()?;
+            if !effect.performed(node_work)? { return Err(ValueError::invariant("Store shared cell projection exceeded Work").with_retained_progress(mark)); }
+            let node = snapshot.project_paid(index, 4, node_work, effect.grant(), move |snapshot| RetainedWorkOutcome { result: snapshot.xml_parts.get(index).and_then(|part| part.document.root.as_ref()).and_then(|root| ancestors(root, &path).ok()).map(|nodes| nodes[3]).ok_or_else(|| ValueError::invariant("Store cell source disappeared")), work: 4 });
+            if node.work != u128::from(node_work) { return Err(node.result.err().unwrap_or_else(|| ValueError::invariant("Store shared cell projection changed Work")).with_retained_progress(mark)); }
+            let (before, projected) = node.result.map_err(|error| error.with_retained_progress(mark))?.ok_or_else(|| ValueError::invariant("Store shared cell projection unavailable").with_retained_progress(mark))?;
+            mark = mark.checked_add(projected)?;
+            Ok(Some((super::ReplacementCellSources { worksheet, before, after: before, path }, mark)))
+        })();
+        RetainedWorkOutcome { result, work: effect.performed_work() - start }
+    }
+
+    /// 📏 Quotes authenticated revision-token inspection and the fixed comparison.
+    pub fn shared_promotion_quote() -> Result<(RetirementDemand, u64), ValueError> {
+        let (source, work) = Self::shared_revision_sources_quote()?;
+        let token = super::ReplacementCellRevision::token_quote();
+        let copy_bytes = source.copy_bytes.checked_add(token.copy_bytes).and_then(|n| n.checked_add(size_of::<Phase>())).ok_or_else(|| ValueError::invariant("Store shared proof quote overflow"))?;
+        Ok((RetirementDemand { copy_bytes, depth: source.depth.max(token.depth), ..Default::default() }, work.checked_add(21).ok_or_else(|| ValueError::invariant("Store shared proof Work overflow"))?))
+    }
+
+    /// 🔐 Promotes only a completed revision over the same original cell and shared-string table.
+    pub fn promote_shared(&mut self, snapshot: RetainedCloneRef<'_, XlsxSnapshot>, address: RetainedCloneRef<'_, XlsxCellAddress>, proof: &super::ReplacementCellRevision, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<Option<RetainedCloneProgress>> {
+        let start = effect.performed_work();
+        let result = (|| {
+            let (demand, work) = Self::shared_promotion_quote()?;
+            if !retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < work { return Ok(None); }
+            let (sources, issued) = self.project_shared_revision_sources(snapshot, address, effect).result?.ok_or_else(|| ValueError::invariant("Store shared source projections unavailable"))?;
+            let (token, paid) = proof.token(snapshot, sources, effect).result.map_err(|error| error.with_retained_progress(issued))?.ok_or_else(|| ValueError::invariant("Store shared revision unavailable").with_retained_progress(issued))?;
+            let mut mark = issued.checked_add(paid)?;
+            if !effect.performed(17)? { return Err(ValueError::invariant("Store shared comparison exceeded Work").with_retained_progress(mark)); }
+            let bytes = address.get().revision.as_bytes();
+            let matches = bytes.len() == 16 && bytes.iter().enumerate().all(|(index, byte)| {
+                let nibble = ((token >> ((15 - index) * 4)) & 15) as u8;
+                *byte == if nibble < 10 { b'0' + nibble } else { b'a' + nibble - 10 }
+            });
+            self.phase = if matches { Phase::Accepted } else { Phase::Stale };
+            mark.copied_items += 1;
+            mark.copied_bytes += size_of::<Phase>();
+            Ok(Some(mark))
+        })();
+        RetainedWorkOutcome { result, work: effect.performed_work() - start }
+    }
+
     /// 📍️ Borrows the accepted cell coordinates only for the exact originally issued address.
     pub fn position_for(&self, address: RetainedCloneRef<'_, XlsxCellAddress>) -> Option<WorksheetCellPosition> {
         (self.phase == Phase::Accepted && self.address == address.reference_identity()).then_some(self.position).flatten()

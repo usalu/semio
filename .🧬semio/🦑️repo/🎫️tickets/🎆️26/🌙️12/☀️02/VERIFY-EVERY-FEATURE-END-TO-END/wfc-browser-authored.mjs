@@ -115,8 +115,20 @@ try {
       observations.restart = await runningAgain.innerText({ timeout: 90000 });
       const runKey = await runningAgain.getAttribute("data-ui-node-key");
       const restarted = page.locator("[data-ui-node-key=" + JSON.stringify(runKey) + "]");
-      await abort.click({ timeout: 30000 });
-      observations.restartAborted = await restarted.filter({ hasText: /^(Aborted|Cancelled|Canceled)/u }).innerText({ timeout: 90000 });
+      if (process.env.WFC_AUTHORED_COMPLETE_RESTART === "1") {
+        observations.restartFinal = await restarted.filter({ hasText: /^Finalized/u }).innerText({ timeout: 180000 });
+        const deadline = performance.now() + 30000;
+        while (performance.now() < deadline) {
+          observations.restartPixelChanges = pixelDifference(before, PNG.sync.read(await surface.screenshot({ timeout: 8000 })), true);
+          if (observations.restartPixelChanges >= 64) break;
+          await new Promise(resolve => setTimeout(resolve, 300));
+        }
+        assert.ok(observations.restartPixelChanges >= 64, "restarted solve must update the output canvas");
+        assert.doesNotMatch(observations.console.join("\n"), /native-return-refused|does not own action/iu);
+      } else {
+        await abort.click({ timeout: 30000 });
+        observations.restartAborted = await restarted.filter({ hasText: /^(Aborted|Cancelled|Canceled)/u }).innerText({ timeout: 90000 });
+      }
       assert.equal(observations.navigation.length, 1);
       assert.deepEqual(observations.errors, []);
     }

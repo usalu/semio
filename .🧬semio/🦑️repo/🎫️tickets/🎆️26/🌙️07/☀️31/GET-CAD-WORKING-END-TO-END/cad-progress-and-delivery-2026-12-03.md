@@ -2119,3 +2119,238 @@ A live Repo capacity census showed six grants, five waiters and no idle grants o
 The managed browser source receipt is consistent at full root `sha256:a1f627bb8c29bc2d61138802577e5c96abf9df05779a24ed5f927124e9366871`. All 18 files in the direct managed-browser suite directory are byte-identical between that held root and the live checkout, including the process, publication and history fixtures. This scope check establishes the suite inputs and does not establish a browser verdict or whole dependency-closure identity.
 
 The full native History route now has a standard file-test owner behind paid CAD. Its dry-run selected package `semio-s-artifact-cad-cad-editor` and target `cad_editor_history_convergence`. It requires one successful local source-bound row plus exactly one passing verdict each for immediate reload, child History, ordinary History and conflict History. Missing and duplicate verdict fixtures fail acceptance. All 17 verifier tests passed. The full route supplements the earlier scoped child-History proof.
+
+The latest local backing sample was 28.28 GiB free with the disk warden at `ok` and its collector idle. The active memory warden remained in guard. Dev and the component admission owners stayed live through the bounded observation, with no listener or completed browser verdict at that time. The pane run continued native Rust compilation.
+
+The component recovery owner then exited 1. Its enclosed Repo preflight never cleared capacity, and the 600-second wrapper timeout cancelled that wait with SIGTERM. Preflight now receives the recovery owner’s remaining deadline. The source cut and admission recheck still run before producer launch. The updated deadline and existing source-drift/admission checks passed, including 11 neutral admission vectors. The successor is armed after the live pane and Stdio owners.
+
+The active pane cargo trace had emitted 689 compiler-artifact records and zero Rust compiler error diagnostics at the sample. The latest SQLite snapshot provider diagnostics were warnings. The component successor and the Stdio predecessor remained live, and the standalone Dev port was still closed. No pane assertion verdict has been counted.
+
+The Dev graph restarted at cut 2 of 6 after worker 93517 exceeded its measured plan limit by 5 MB, 2824 MB against 2819 MB. The resident exit record binds that child and the Dev graph log confirms the smaller retry. The restarted graph read remains pinned to source `sha256:6b12fb86425f`, with no evidence of a source-drift restart. Dev stayed live through the bounded check, and port 6020 had no listener.
+
+The Dev worker resumed its smaller slice after another bounded growth wait and progressed to 20 owner checks. Puzzle’s generator command is still live but its own trace waits for resident generation 76766, so its running reservation does not establish a generator verdict. The Terra agent slots remain unavailable due to their usage limit. Existing native and fleet owners continue without duplicate launches.
+
+The managed browser attempt on `sha256:a1f627bb8c29` reached its exact structured `not-run` capacity terminal after 900.007 seconds waiting, with 0 test seconds. The owner exited 3 and the canonical follower correctly refused to count any browser coverage. Fresh managed watcher 63052 is armed behind component recovery owner 34892 and the retired browser owner. Its new canonical follower waits for that exact managed result. No test or runtime was counted from the failed admission.
+
+The active pane trace advanced to 709 compiler-artifact records with no Rust errors at the later sample. Of those records, 392 were marked non-fresh. The managed and canonical browser successors remain bound to their component and managed predecessors. Dev CAD remained live through the bounded wait and its HTTP probe still refused connections.
+
+The active authenticated Hub command moved from the single-slot wait into opening its graph store and state lease. The standalone Dev request remained live and returned to the free-slice wait. No authenticated scenario has run yet, and port 6020 remains closed. The pane Cargo owner continues to run, so Stdio, component, managed browser, and canonical browser remain in their recorded dependency order.
+
+Linux g1-m04 finished a fresh signed collection dry run and found no eligible unit-cache, overlay or leaked-image reclaim. Protected material remained in place and no deletion was submitted. Locally, authenticated Hub advanced into owner inventory with 11 completed owner checks and 3 restored checkpoints. Dev remained queued, and port 6020 refused the probe.
+
+## Current native mounted import proof queued
+
+The full authored `cad_editor_import_media` suite now has a fresh managed run queued behind the live standard History and component owners. The real CLI dry-run selects that Cargo test and all 17 receipt-verifier cases pass with the SQLite oracle. The run requires all eight named assertions and its own immutable local source result. The historical six-case mounted run and separate archive cancellation remain scoped evidence. Dev CAD and authenticated Hub still own live requests and port 6020 refused the probe. [Native mounted import](cad-native-mounted-import-current-gate-2026-12-04.md)
+
+The other current native import suite now has a uniquely owned verification request behind mounted import. It requires the complete 22-test count and exact passes for the two historical failures: localized per-window progress and cancellation, and mounted OBJ/STEP publication. The real managed plan and all 17 SQLite-checked verifier tests passed. No import-progress assertions have executed in this attempt. [Native import gates](cad-native-mounted-import-current-gate-2026-12-04.md)
+
+The active authenticated Hub graph recovered from two measured grant transitions. The next grant reached 5,365 MiB, inventory advanced to 47 completed owner checks with 100,200 verified memo rows, and fleet status sampled the resident at 79 of 83 inference units. Those are progress counters. Dev still waits for the slot and the listener remains unavailable. [Graph grant recovery](cad-hub-graph-grant-recovery-2026-12-04.md)
+
+The full native commands-engagement suite has one fresh managed verification queued after native import progress. Its old compile error named an original-typing dependency that the current manifest now resolves. The dry run selected the correct Cargo target and all verifier tests passed. The new run requires all twelve named assertions. [Commands engagement](cad-native-engagement-current-gate-2026-12-04.md)
+
+Linux published a current tools-stage owner running its built-in inode collectors. Windows still has a stale readiness owner despite publishing fresh replica attestation and convergence. The Linux and Windows CAD waiters remain live and neither native browser was submitted. [Platform dependency and recovery evidence](cad-platform-dependency-recheck-2026-12-04.md)
+
+Native pane Cargo advanced to 850 artifact rows, with 501 non-fresh and no compiler errors or test assertions yet. The recorded scheduler writer is the CAD typecheck’s real actor generator. Its prior exit 75 invoked the built-in current-implementation retry and retained its 2,384 MiB grant. An exact warden alarm explains the current writer pause. [Pane and typegen ownership](cad-pane-typegen-owner-progress-2026-12-04.md)
+
+Graph admission now reuses the expired decision instead of opening identical capacity waits between cuts that never start a worker. Changed requests still wait normally and the existing run-alone fallback remains capacity-owned. The regression observed six identical waits before and one after. Grant-floor passed 10 tests, adjacent grant growth and slice scope passed 18. The live Dev and Hub requests predate this edit and remain active. [Capacity retry fix](cad-graph-identical-capacity-window-2026-12-04.md)
+
+The nested pane Cargo death left its frozen orchestrator with only its private reaper and no new compiler or test activity. A fresh pane watcher was armed, then the exact stalled orchestrator was sent SIGTERM. The original owner wrote a source-bound unverified result, exit 143. Stdio and component retain their planned order. Dev resumed graph work and has yet to open port 6020. [Pane and typegen ownership](cad-pane-typegen-owner-progress-2026-12-04.md)
+
+The strict Stdio retry took its own immutable source snapshot, 59085c63d2a5. Separately, the compiler broker now closes idle and partially requesting clients when it shuts down. Its clean before-change control failed at the shutdown assertion, while eight listener and 17 adjacent tests passed with the fix. The pane sample does not identify this defect as the exact original wait. [Compiler broker shutdown](cad-compiler-broker-shutdown-2026-12-04.md)
+
+The active standalone Dev launcher now has a passive readiness witness bound to its exact owner log and both live PIDs. It uses the actual serving marker and HTTP 200. No second server was started. Stdio remains live and capacity-held. [Dev readiness](cad-dev-http-readiness-current-owner-2026-12-04.md)
+
+The current production Vite input selector resolves four prototype React renderer prerequisites. All four managed manifests are absent in the actual products partition. Their declared producers already belong to the normal Dev prepare route. The passive Dev readiness checker is still waiting for the owned marker and HTTP. [Physical Dev readiness](cad-dev-http-readiness-current-owner-2026-12-04.md)
+
+The full CAD typecheck exited before TypeScript ran. Actor typegen failed in hdiutil seeded-image creation, while an isolated same-size and same-format invocation passed. The old owners are gone, and one normal actor typegen retry is live. Stdio admitted native Cargo orchestration. [Typecheck recovery](cad-typecheck-native-image-recovery-2026-12-04.md)
+
+Linux became available on its existing ready generation and attempted the original signed native preflight. The shared cache refused action-input upload with HTTP 507 before the worker ran. The cache host signed preview found zero eligible CAS reclaim and exposes none of the other checked collector classes. The Linux browser did not submit. [Linux fleet CAS admission](cad-linux-fleet-cas-admission-2026-12-04.md)
+
+The fleet upload failure now preserves partition free space and the hard reserve in its bounded 507 diagnostic. A real HTTP-port and remote-client regression failed before the localized message change. All eight adjacent upload and admission tests passed. The cache-host capacity policy and Linux result remain unchanged. [Linux fleet CAS admission](cad-linux-fleet-cas-admission-2026-12-04.md)
+
+The fleet cache signed status at 10:37 UTC reported zero accepted CAS writes in the current server session and 32,460 rejected CAS requests. A single Linux recovery watcher is armed against this baseline and the exact prior unsubmitted browser. It will require a new accepted write before preflight, then two executed passing files before native browser acceptance. Windows ownership remains with the existing watchers. [Linux fleet CAS recovery](cad-linux-fleet-cas-admission-2026-12-04.md)
+
+Authenticated Hub now has its first verified graph plan on the current release owner and entered scheduled source admission. Stdio reached a real native Cargo compiler under its exact watcher, with no registration assertions yet. The Puzzle generator entered its declared Nx task and dependency work. Dev and the Linux recovery watcher are still live without a serving or dispatch verdict. [Hub and native execution](cad-hub-graph-grant-recovery-2026-12-04.md)
+
+The strict Stdio Cargo run reached 117 compiler-artifact records on its own frozen cut without a compiler-error record or named assertion at the sampled point. Hub still owns its scheduled release command. A scope-specific whitespace check of the recent broker, slice and CAS changes passed when the Git read bypassed its failing per-invocation fsmonitor IPC. The host sample recorded 10 cores, 16 GiB RAM, 3.2 GiB available, about 20.3 GiB swap and seven grants. The observed defunct child belongs to a separately owned cache collector and has no live footprint. Dev port 6020 reported ECONNREFUSED.
+
+At 10:53 UTC the confirmed authenticated Hub owner was waiting in the scheduler writer queue behind native Stdio orchestration PID 68018. Stdio resumed after a 300-second warden cooldown and advanced to 219 Cargo artifacts, with its named registration assertions still pending. The prior Actor generator retry exhausted graph startup after a worker kill, and its single successor PID 73203 now waits for those live owners. Dev CAD is still under host guard and the port 6020 watcher has no readiness result. Concurrent source changes converged Cargo capacity and compiler forwarding onto one subcommand parser. The parser policy had a duplicate key, which was removed, and the forwarding oracle now covers a compiler write attempt after global options. Both capacity laws passed. The wider forwarding suite is active and Bun was observed suspended by the guard. Scoped diff validation passed. Current memory guard observed 2.7 GiB available with about 20.3 GiB in swap, so more in-process build concurrency would contend with these runs. No reliable end-to-end time estimate is available while admission and fleet recovery remain active. See [Cargo and CAD admission details](cad-cargo-global-options-2026-12-04.md).
+
+At 10:59 UTC the Stdio native command had produced 321 Cargo artifacts. The current lockfile and held lockfile both drifted from its recorded input. The source verifier still requires freshness and now authenticates a narrowly scoped recovery from a completed stale attempt. Successor PID 14029 is armed and waits for exact terminal evidence before it submits. The two paired Cargo forwarding fixtures independently passed through the real compiler-argument policy. See [Stdio scoped lock drift](cad-stdio-scoped-lock-drift-2026-12-04.md).
+
+At 11:14 UTC authenticated Hub had reached the actual release task graph. Framework generate failed when rustc received SIGTERM compiling an unrelated kernel integration test. The framework exporter now targets the exact library law across generate, check and preview. The independent selector check passed, and the new normal release watcher is armed as PID 17154. Stdio advanced to 583 compiler artifacts with its named laws still pending. Frozen Cargo lock probes now request 512 MiB through normal tool-query admission instead of the observed 3,584 MiB compiler ask. The real lock check is waiting for host admission and the focused registry plus forwarding regressions passed. Dev CAD still has no HTTP listener. See [framework exporter and lock-probe details](cad-hub-exact-framework-typegen-2026-12-04.md).
+
+At 11:19 UTC the requested Dev process remained live. Its preceding graph service authenticated one running plan and its real worker was using CPU. Port 6020 still refused TCP. Hub retry PID 17154 waits for the original Hub and Stdio owners, both confirmed present. The full tool and dependency test attempts were ended by the memory warden, and PID 35915 is armed for a stable memory window. The independent small focused tests already passed.
+
+At 11:23 UTC Dev CAD still awaited the preceding live graph reader. The source change now prevents the service from calling that predecessor wait a quiet worker. The SQLite timer and bilingual wire regressions passed. Stdio reached 765 artifact records, 283 distinct package and target profile keys across retries, with no registration verdict. The authenticated release retry remains parked behind its original release and Stdio owners. Port 6020 continues to refuse TCP. See [graph handover progress evidence](cad-dev-graph-predecessor-progress-2026-12-04.md).
+
+At 11:27 UTC the exact live lock probe exposed a 4,096 MiB automatic edit-health checker queued as interactive. Automatic edit-health checks now request batch capacity and retain their existing resource bounds. Both focused admission tests passed with 26 assertions. The currently queued old checker does not prove adoption. Dev CAD still has no HTTP response and all four managed renderer and font manifests remain absent. Stdio reached 800 artifact records and no named registration verdict. See [background edit-health admission](cad-background-edit-health-admission-2026-12-04.md).
+
+At 11:30 UTC Stdio had exhausted its managed warden retries without running registration. The final 446-unit tally included 300 offloaded unit compiles. The 19-test verifier and the archived receipt now authenticate that terminal, and one fresh successor is armed. Dev CAD cleared the older graph generation, received 3,545 MiB of graph admission, and recorded 105,397 source observations, with port 6020 still closed. See [the Stdio terminal and Dev graph evidence](cad-stdio-managed-warden-terminal-2026-12-04.md).
+
+At 11:36 UTC a product fix made CAD pane commands enforce exact open window instance ownership, including two open Building windows. The SQLite verifier passed seven vectors and the authored native view-model gate owns the same cases. The new native pane owner PID 26109 replaced the idle older waiter while keeping its Component dependency. Dev has reported more than 135,000 source inventory observations, with port 6020 still refusing TCP. See [exact CAD pane ownership](cad-pane-exact-window-instance-2026-12-04.md).
+
+At 11:43 UTC source tracing showed the real renderer passed a window: instance ID into CAD engagement routing, which formerly mapped to Shape. Selection, submit, repeat and pointer-down now resolve the host window explicitly. The SQLite verifier passed all seven address cases and the first Place Wall transition from its authored statechart. The native pane owner PID 47533 is armed. Dev reached 137,524 source observations while port 6020 still refused TCP. See [CAD engagement host-window routing](cad-engagement-host-window-routing-2026-12-04.md).
+
+At 11:47 UTC the fresh Component producer had started and Dev CAD reported 156,259 graph source observations. CAD reference selection and Dislocate config now share exact host-window addressing. The unchanged native Pane owner will run the expanded law. The SQLite fixture passed; native and browser results are pending. See [reference and Dislocate window routing](cad-reference-and-dislocate-window-routing-2026-12-04.md).
+
+At 11:53 UTC the original authenticated Hub task report proved release Actor typegen finished successfully in 62 minutes and 13 seconds. Framework generation remained the failed prerequisite and authenticated CAD was skipped on that Nx attempt. The redundant idle Actor retry was retired after the normal typecheck owner PID 64494 was armed. It retains live Hub and Component dependencies and will still verify generated inputs through the normal typecheck entry. See [Actor release generator and typecheck ownership](cad-typecheck-after-verified-release-actor-export-2026-12-04.md).
+
+- [December 4 Dev CAD, Component recovery, and retry planning](cad-dev-and-scheduler-retry-progress-2026-12-04.md)
+
+- [December 4 Dev graph recovery and pane custody](cad-dev-graph-recovery-and-pane-custody-2026-12-04.md)
+
+- [December 4 paid runner loss and pane recovery](cad-paid-runner-loss-and-pane-recovery-2026-12-04.md)
+
+- [December 4 Hub retry route and History heartbeat](cad-hub-retry-route-and-history-heartbeat-2026-12-04.md)
+
+- [December 4 native source fingerprint and scheduler heartbeat](cad-native-cargo-fingerprint-heartbeat-2026-12-04.md)
+
+- [December 4 Linux cache probe and native Import custody](cad-linux-cache-probe-and-import-progress-custody-2026-12-04.md)
+
+- [December 4 cache preview verdict and native Import worker](cad-cache-preview-verdict-and-import-worker-2026-12-04.md)
+
+## December 4 browser and native admission
+
+The managed browser and native Import Progress attempts ended before test assertions. Dedicated retries are armed and standalone Dev is still preparing its graph. See [browser and native admission](cad-browser-fleet-refusal-and-import-native-admission-2026-12-04.md).
+
+## December 4 oversized fleet output
+
+The fleet now classifies oversized result objects as an infrastructure failure and skips the busy-worker retry path. The standard Dev and Engagement processes remain active. See [fleet oversized result classification](cad-fleet-oversized-result-classification-2026-12-04.md).
+
+## December 4 checkout verdict custody
+
+The fleet checkout protocol can carry a test verdict when its optional final diagnostic upload is refused. Verification is queued through host capacity. See [checkout verdict and diagnostic log custody](cad-checkout-verdict-log-custody-2026-12-04.md).
+
+## December 4 cross-platform placement
+
+Fixed the scheduler inheritance rule for native checkout tests. The live Linux retry still lacks compatible placement, and Dev and native Engagement are active. See [cross-platform checkout placement](cad-cross-platform-checkout-placement-2026-12-04.md).
+
+## December 4 live executor readiness
+
+The fleet scheduler adopted the placement fix. Linux registration and compatibility are visible, and the next signed attempt is gated on current headroom. See [live executor readiness](cad-live-executor-readiness-2026-12-04.md).
+
+## December 4 Linux replica and Cargo owner scan
+
+The Linux preflight reached the worker and progressed past the prior replica-cut refusal. The next retry waits for stable pressure. Cargo identities now share a one-pass mount index. See [Linux replica and Cargo owner scan](cad-linux-replica-and-cargo-owner-scan-2026-12-04.md).
+
+## December 4 physical cache admission
+
+The scheduler transport regression passed end to end. Native Linux now waits for authenticated physical cache capacity. See [physical cache admission and verification](cad-physical-cas-admission-and-transport-verdict-2026-12-04.md).
+
+## December 4 Windows preflight renewal
+
+Windows renewal now has independent, deduplicated custody and checks the executed preflight census. The signed cleanup preview has a worker owner. See [Windows independent preflight](cad-windows-independent-preflight-2026-12-04.md).
+
+## December 4 graph checkpoint sizing
+
+Graph retries preserve the size of invalidated owner checkpoints for rediscovery. The component preflight retry is armed behind Hub and Engagement. See [graph checkpoint sizing and component recovery](cad-graph-checkpoint-sizing-and-component-recovery-2026-12-04.md).
+
+## Dev resource retry and platform handover
+
+[CAD Dev resource retry and Windows preflight handover](cad-dev-resource-retry-and-windows-handover-2026-12-04.md) records the current Dev, Hub and native verification states, the new bilingual retry notice and the active platform admission gates.
+
+## Linux physical capacity and scheduler handover
+
+[CAD Linux admission during scheduler handover](cad-linux-live-cache-and-scheduler-handover-2026-12-04.md) records the verified live cache sample, signed maintenance verdicts and recovery watcher results.
+
+## Linux preflight acceptance and graph tests
+
+[CAD Linux acceptance and graph suite repair](cad-linux-preflight-acceptance-and-graph-suite-2026-12-04.md) records the first accepted request after the corrected gate, the 54 passing graph tests, and current native Stdio custody.
+
+## Dev HTTP observer through launch exit
+
+[CAD Dev readiness through the original launch](cad-dev-lifetime-readiness-2026-12-04.md) records the replacement HTTP observer, the current artifact inventory and the still-live Linux preflight.
+
+## Windows readiness writer and Linux executor departure
+
+[CAD platform readiness writer and worker departure](cad-platform-readiness-writer-and-worker-departure-2026-12-04.md) records the verified store-writer fix, the Windows supervisor's handover, and the Linux retry after an accepted worker departed.
+
+## Platform readiness regression
+
+[CAD platform readiness regression and live admission](cad-platform-readiness-regression-2026-12-04.md) records 42 passing readiness tests and the current Windows, Linux, TypeScript and Dev evidence.
+
+## TypeScript plan and Paid source custody
+
+[CAD TypeScript plan and Paid source custody](cad-typecheck-plan-and-paid-source-custody-2026-12-04.md) records the verified TypeScript graph plan, the native test source check and the resident booking verdict.
+
+## Cache collector custody and first TypeScript generator
+
+[CAD cache collector custody and first TypeScript generator](cad-cache-collector-custody-and-typecheck-generator-2026-12-04.md) records the busy signed preview, the tested follow-up diagnostics and the corrected generator scope.
+
+## Native Paid compilation and Jack recovery
+
+[CAD native compilation and Jack recovery](cad-native-paid-compilation-and-jack-recovery-2026-12-04.md) records the Paid Cargo process custody, the Jack timeout and successor, and the current cache and Dev gates.
+
+## Paid terminal and browser admission
+
+[CAD Paid terminal and browser admission checks](cad-paid-terminal-and-browser-admission-2026-12-04.md) records the verified native failure, its successor, the 27 passing contract checks and the current Dev capacity admission.
+
+## Pane source capture and shared collector reconciliation
+
+[CAD Pane source capture and shared collector reconciliation](cad-pane-source-capture-and-collector-reconciliation-2026-12-04.md) records the current native route, merged collector behavior and focused verification.
+
+## Pane frozen source and signed preview rejection
+
+[CAD Pane source custody and signed preview rejection](cad-pane-frozen-source-and-signed-preview-2026-12-04.md) records the current held lane, the signed preview regression and the remaining runtime gates.
+
+## Cache status under transfer saturation
+
+[CAD Linux cache observation under transfer saturation](cad-cache-status-under-transfer-saturation-2026-12-04.md) records the reproduced 503, the tested reserved status capacity and the active Pane and Dev gates.
+
+## Windows sidecar code mirror
+
+[CAD Windows sidecar code mirror publication](cad-windows-sidecar-code-publication-2026-12-04.md) records the mirror failure mode, the shared writer fix and current runtime gates.
+
+## Cache maintenance rollout scope
+
+[CAD fleet cache maintenance rollout scope](cad-cache-maintenance-rollout-scope-2026-12-04.md) records the ownership fix and the current cache, Pane and Dev observations.
+
+- [CAD cache rollout and signed maintenance preview](cad-cache-live-rollout-and-signed-preview-2026-12-04.md)
+
+- [CAS collector role in signed CAD preflight evidence](cad-cache-collector-role-evidence-2026-12-04.md)
+
+- [Pane native retry after competing capacity grants](cad-pane-retry-after-capacity-grants-2026-12-04.md)
+
+- [Detached graph collection uses batch capacity](cad-background-graph-collector-capacity-2026-12-04.md)
+
+- [CAD media retry and cache backing volume evidence](cad-media-retry-and-cache-backing-volume-2026-12-04.md)
+
+- [Current menu descriptor audit and Flow retry](cad-menu-descriptor-audit-and-flow-retry-2026-12-04.md)
+
+- [Signed collection cancellation on fleet handover](cad-cache-collection-shutdown-evidence-2026-12-04.md)
+
+- [Pane recovery through the macOS fleet](cad-pane-macos-fleet-recovery-2026-12-04.md)
+- [CAD typecheck after Actor generator cancellation](cad-typecheck-actor-warden-retry-2026-12-04.md)
+
+- [Cache rollout scope for backing-volume recovery](cad-cache-disk-recovery-rollout-scope-2026-12-04.md)
+
+- [Fleet cache host backing-volume preview](cad-cache-backing-derivable-preview-2026-12-04.md)
+
+- [Full CAD History receipt verification](cad-history-full-receipt-verification-2026-12-04.md)
+
+- [Import Progress retry and cache source publication](cad-import-progress-warden-and-replica-publication-2026-12-04.md)
+
+- [Dev CAD graph admission budget](cad-dev-target-owner-budget-2026-12-04.md)
+
+- [TypeScript edit-health fixtures affecting CAD runs](cad-edit-health-fixtures-2026-12-04.md)
+
+- [macOS fleet Pane worker expansion](cad-pane-macos-fleet-worker-expansion-2026-12-04.md)
+
+- [Pane broker memory admission after cache recovery](cad-pane-fleet-memory-admission-2026-12-04.md)
+
+- [Linux fleet preflight upload diagnosis](cad-fleet-upload-cap-diagnostic-2026-12-04.md)
+
+
+
+## December 4 live cache fix and native re-admission
+
+- The refused-upload recovery protects the hard reserve and considers the denied object's size when recalculating the cache pin limit. The serving build and authenticated writes are verified. Sustained headroom and the platform test verdicts are pending. [Fleet cache recovery and evidence](cad-fleet-refused-upload-demand-2026-12-04.md)
+- Linux uploaded the inputs and received worker acceptance, then lost the worker. The existing browser gate is intact, and the retry now requires a fresh replacement generation. [Linux worker departure and replay coverage](cad-linux-worker-generation-retry-2026-12-04.md)
+- Dev's scoped graph budget suite passed all ten tests. The live graph passed 574 owner checks in the latest observed pass and port 6020 still refused the probe. No reliable finish time is available while graph closure and managed artifact staging remain open. [Dev graph and startup evidence](cad-dev-target-owner-budget-2026-12-04.md)
+- History and Engagement both lost their controller under host memory pressure. A serial successor is live behind the previously queued import lanes. [Native History and Engagement receipts](cad-history-full-receipt-verification-2026-12-04.md)
+
+
+## Consumed typecheck outputs and Import Media fleet recovery
+
+Both typecheck routes now check freshness of the compiler-listed generated files. The local Import Media timeout and the latest Linux capacity refusal have distinct authenticated successors. [Typecheck and fleet evidence](cad-typecheck-consumed-generated-files-2026-12-04.md)

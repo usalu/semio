@@ -1,0 +1,11 @@
+# CAD cache collector custody and first TypeScript generator
+
+The cache-host maintenance preview a1f39a6d1d8f ended with its content-store class failed. Its request and terminal result signatures verified against the fleet registry. The busy collector error came without a reclaim estimate. The current Linux retry is still alive and still awaiting capacity and a qualifying executor. Its status requests continue to alternate between authenticated replies and observation faults.
+
+Cache-host maintenance now returns a bilingual typed refusal when the content-store lock is held, with the recorded holder PID and the age of its last progress when readable. A partial dry scan also returns a refusal rather than a successful estimate. Valid completed zero-byte and nonzero previews retain their reported counts. Actual reclamation continues to report its recorded freed bytes. The focused cache suite passed three tests and 26 assertions. SQLite independently checked the outcome matrix. The real signed pickup and actual lock-wait tests passed, and the scoped diff check is clean. The full fleet-collect suite is still live.
+
+One local preview watcher, PID 90788 with nested owner 91018, is waiting for the cache-host role to load a closure newer than the change. It has not submitted a preview. The latest running cache role is still older. Existing requests were checked before arming to avoid launching another pending cache-host preview.
+
+The verified TypeScript graph plan belongs to Actor typegen, the first of ten stale generated-input owners. The underlying typecheck has not yet finished generation or run the compiler. Actor is waiting to grow its existing reservation from 512 to 2,384 MB. The existing report was corrected to identify this child explicitly.
+
+The broader resident run passed every cut and restart-cause test, then failed four tests on the pre-fix booking fixture while it was tied to live memory pressure. The corrected booking suite separately passed all seven tests with 109 assertions. CAD Dev and its HTTP watcher remain live and port 6020 still refuses connections. The latest Dev inventory reached 206,427 observations and 142 restored checkpoints. Paid, Hub and Windows are still running their current gates.

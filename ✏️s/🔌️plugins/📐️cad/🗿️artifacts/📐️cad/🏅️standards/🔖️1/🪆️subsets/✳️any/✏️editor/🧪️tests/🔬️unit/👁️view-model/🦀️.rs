@@ -184,6 +184,88 @@ async fn pane_addressed_by_open_window_instance_id_resolves() {
     assert_eq!(browser.window_config_mutations[0].window_id(), "cad-play-building");
     let closed = drive_in_window(&app, &scene, "toggleSun", Some(json!({ "surfaceId": "window:cad-play-nowhere" })), &config, "building-right", building::WINDOW_KIND_ID).err().expect("a window that is not open");
     assert!(closed.message.contains("cad.window.pane-unknown"), "{closed:?}");
+
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("🔣️pane-address.json")).expect("pane address fixtures");
+    let invoking = corpus["invokingWindow"].as_str().expect("invoking window");
+    let view = || ViewModel {
+        window_id: Some(invoking.into()),
+        active_window_kind_id: Some(building::WINDOW_KIND_ID.into()),
+        window_instances: corpus["windows"].as_array().expect("open windows").iter().map(|window| {
+            let kind = match window["pane"].as_str().expect("pane kind") {
+                "building" => building::WINDOW_KIND_ID,
+                "energy" => energy::WINDOW_KIND_ID,
+                pane => panic!("unexpected fixture pane {pane}"),
+            };
+            semio_plugin::ViewWindowInstance { id: window["id"].as_str().expect("window id").into(), window_kind_id: kind.into() }
+        }).collect(),
+        ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+    };
+    for row in corpus["cases"].as_array().expect("address cases") {
+        let surface = row["surface"].as_str().expect("surface address");
+        let outcome = row["outcome"].as_str().expect("expected outcome");
+        for (command, args) in [
+            ("toggleSun", json!({ "surfaceId": surface })),
+            ("setDislocateOption", json!({ "pane": surface, "option": "rotate", "pressed": false })),
+        ] {
+            let result = drive_in_view(&scene, command, Some(args), &config, view());
+            if outcome == invoking {
+                let emit = result.unwrap_or_else(|fault| panic!("{command} {surface}: {fault:?}"));
+                assert_eq!(emit.window_config_mutations.len(), 1, "{command} {surface}");
+                assert_eq!(emit.window_config_mutations[0].window_id(), invoking, "{command} {surface}");
+            } else {
+                let fault = result.err().unwrap_or_else(|| panic!("{command} {surface}: expected {outcome}"));
+                assert!(fault.message.starts_with(&format!("cad.window.{outcome}:")), "{command} {surface}: {fault:?}");
+            }
+        }
+
+        let reference = drive_in_view(&scene, "setReferenceSelection", Some(json!({ "pane": surface, "referenceId": "ref-building" })), &config, view());
+        if outcome == invoking {
+            let emit = reference.unwrap_or_else(|fault| panic!("{surface}: {fault:?}"));
+            let runtime = runtime_after(&emit, &config);
+            assert_eq!(runtime.selected_reference_model_definition_id.as_deref(), Some(CadPaneId::Building.model_definition_id()), "{surface}");
+            assert_eq!(runtime.selected_reference_id.as_deref(), Some("ref-building"), "{surface}");
+        } else {
+            let fault = reference.err().unwrap_or_else(|| panic!("{surface}: expected {outcome}"));
+            assert!(fault.message.starts_with(&format!("cad.window.{outcome}:")), "reference {surface}: {fault:?}");
+        }
+    }
+
+    let panel_reference = drive_in_view(
+        &scene, "setReferenceSelection", Some(json!({
+            "modelDefinitionId": CadPaneId::Energy.model_definition_id(),
+            "referenceId": "ref-energy",
+        })), &config, view(),
+    ).expect("the Artifact pane can explicitly select a reference owned by another CAD model");
+    let runtime = runtime_after(&panel_reference, &config);
+    assert_eq!(runtime.selected_reference_model_definition_id.as_deref(), Some(CadPaneId::Energy.model_definition_id()));
+
+    let placement = &corpus["placement"];
+    let interaction = placement["interaction"].as_str().expect("interaction id");
+    let address = format!("window:{invoking}");
+    let (_, mut transient) = drive_engagement_in_view(
+        &scene, "engagementPossibleSelect", Some(json!({ "pane": address, "possibleId": interaction })),
+        &config, &CadWorldWindowTransient::default(), Some(view()),
+    ).expect("the Building window starts its wall interaction");
+    let session = cad_runtime_from(&config, &transient).engagement_session.expect("started wall interaction");
+    assert_eq!(session.pane, CadPaneId::Building);
+    assert_eq!(session.interaction_id, interaction);
+
+    let (pick, next) = drive_engagement_in_view(
+        &scene, "worldPointerDown", Some(json!({ "pane": address, "position": placement["point"] })),
+        &config, &transient, Some(view()),
+    ).expect("the first pointer event belongs to the Building interaction");
+    assert!(pick.transaction.is_none(), "the first point does not commit a wall");
+    transient = next;
+    let session = cad_runtime_from(&config, &transient).engagement_session.expect("wall interaction waits for its second point");
+    assert_eq!(session.pane, CadPaneId::Building);
+    assert_eq!(session.state, placement["afterFirstPoint"].as_str().expect("first pointer transition"));
+
+    let foreign = placement["foreignWindow"].as_str().expect("foreign window");
+    let fault = drive_engagement_in_view(
+        &scene, "worldPointerDown", Some(json!({ "pane": format!("window:{foreign}"), "position": [3.0, 0.0, 2.0] })),
+        &config, &transient, Some(view()),
+    ).err().expect("another Building window cannot commit this window's wall");
+    assert!(fault.message.starts_with("cad.window.pane-mismatch:"), "{fault:?}");
 }
 
 /// 🖼️ The four panes' reference overlays share one reference id; only the pane whose model

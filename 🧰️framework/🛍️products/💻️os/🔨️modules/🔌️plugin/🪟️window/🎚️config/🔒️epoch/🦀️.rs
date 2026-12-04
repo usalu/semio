@@ -59,6 +59,10 @@ impl OriginalWindowPreviewEpoch{
   if self.partition_ready||self.partition>=owner.preview_partition_count(){close_paid(cx,d,|_|{if self.partition_ready{self.partition+=1;self.partition_ready=false}else{self.owner+=1;self.partition=0}Ok(progress(d))})?;return Ok(false)}
   if cx.retirement_should_yield()||!registry::fits(cx.retained_grant(),d){return Ok(false)}
   let grant=RetainedCloneGrant{maximum_items:1,..cx.retained_grant()};let(partition,epoch,published,body)=(self.partition,self.epoch,self.published,self.body);let owner=registry.owners.get_index_mut(self.owner).unwrap();let mut ready=false;
+  if let Some(ticket)=owner.preview_epoch_close_birth_ticket(partition,epoch,published){
+   let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-size_of::<bool>(),..grant};
+   if close_selected_birth(cx,ticket,body,child)?{return Ok(false)}
+  }
   let Some((polled,performed))=cx.with_original_effect(grant,|cx,effect|cx.with_native_retirement(|native|{
    let child=RetainedCloneGrant{maximum_copy_bytes:effect.grant().maximum_copy_bytes-size_of::<bool>(),..effect.grant()};
    let result=Ok::<_,ValueError>(effect.nested(child)).and_then(|mut child|owner.preview_epoch_close_step(partition,epoch,published,body,&mut child,native)).map(|(done,mut p)|{if done{ready=true;p.copied_items=p.copied_items.max(1);p.copied_bytes+=size_of::<bool>()}RetainedCloneStep::Progress(p)});
@@ -71,6 +75,16 @@ impl OriginalWindowPreviewEpoch{
  }
  /// 🧺️ The original registry reservation and every retained private source have closed.
  pub fn terminal_is_empty(&self)->bool{self.binding.is_none()}
+}
+fn close_selected_birth(cx:&mut StepContext<'_>,ticket:&mut dyn store::ErasedSnapshotRetirement,body:usize,grant:RetainedCloneGrant)->Result<bool,OriginalTurnFailure>{
+ cx.with_original_retirement(|cx|{
+  let step=cx.with_native_retirement(|native|native.with_original_close(|original|{
+   if semio_framework_value::retirement_birth(Some(&*ticket),body,original)?.is_none(){return Ok::<_,ValueError>(None)}
+   let poll=semio_framework_value::close_retirement_birth(Some(ticket),body,original,grant);
+   match poll{RetainedWorkPoll::Pending{..}=>Ok(Some(RetainedCloneStep::Progress(Default::default()))),RetainedWorkPoll::Complete(turn)=>turn.result.map(Some).map_err(|failure|failure.into_value_error())}
+  }))?;
+  match step{Some(step)=>{cx.consume_retained(step.progress())?;Ok(true)},None=>Ok(false)}
+ })
 }
 fn close_paid(cx:&mut StepContext<'_>,d:RetirementDemand,run:impl FnOnce(RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>)->Result<(),OriginalTurnFailure>{semio_framework_job::close_original_effect_step(cx,d,|effect|{let result=run(effect.grant()).map(RetainedCloneStep::Progress).map_err(semio_framework_value::RetirementPollExit::from);semio_framework_value::RetirementPollExit::settle(effect,result)}).map(|_|())}
 impl Drop for OriginalWindowPreviewEpoch{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original Window preview epoch requires paid source closure")}}

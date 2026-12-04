@@ -1,11 +1,11 @@
 /** 🔁️ Contract: a graph service that ended while it started (no exit record: its sources moved under a landing) is started again by the request, bounded and with a bilingual notice; only a service lost every time ends the request as `lost`, and a restart that succeeds answers the request.
  * @see ../../🚪️client/🛰️plan/🟨️.mjs */
 import {afterAll,expect,test} from "bun:test";
-import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {appendFileSync,mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {createHostServiceV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 import {createGraphPlannerPortV1} from "../../🔌️ports/🧭️plan/🟨️.mjs";
-import {requestPlanV1,HostUnavailableErrorV1,HOST_LOST_START_RESTARTS_V1} from "../../🚪️client/🛰️plan/🟨️.mjs";
+import {requestPlanV1,HostUnavailableErrorV1,HOST_LOST_START_RESTARTS_V1,lostCauseV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
 import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 
 const base=mkdtempSync(join(process.platform==="win32"?process.env.TEMP??"C:\\Temp":"/tmp","ls-"));
@@ -34,3 +34,13 @@ test("a service that is lost once and starts the second time answers the request
    expect(spawns).toBe(2);expect(error?.name).not.toBe("HostUnavailableErrorV1");expect(error?.code).toBe("internal");
   }finally{await service?.stop("test");}
 },20000);
+
+test("the notice of a lost start keeps the error the service log ends with, however long the explanation is",async()=>{
+  const env=environment("cause"),implementation=digest("impl-cause"),runtime=hostEndpointsV1(implementation,env),root=workspace("cause-w"),notices:Record<string,string>[]=[];
+  const error=await requestPlanV1({root,implementation,targets:["core:build"],agent:"a",language:"en",environment:env,lostStarts:{maximum:1,milliseconds:1},spawnService:()=>{mkdirSync(runtime.directory,{recursive:true});appendFileSync(runtime.log,"[script] build:implementation-source · Reading the sources of the build implementation\nInternal error: schema.definitions.ReusePolicy is missing\n");return{alive:()=>false};},onProgress:frame=>{if(frame.message)notices.push(frame.message);}}).then(()=>undefined,reason=>reason as any);
+  expect(error.reason).toBe("lost");
+  const restart=notices.find(notice=>notice.en.includes("starting it again"))!;
+  expect(restart.en).toContain("Internal error: schema.definitions.ReusePolicy is missing");expect(restart.de).toContain("Internal error: schema.definitions.ReusePolicy is missing");
+  const long="x".repeat(2000);
+  expect(lostCauseV1("Host graph service unavailable (lost): "+long+" [log: Internal error: boom]")).toEndWith("[log: Internal error: boom]");
+});

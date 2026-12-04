@@ -45,7 +45,7 @@ test("a slice uses its actual grant for the worker budget whether or not the boo
    if(row.configured===null)delete process.env[variable];else process.env[variable]=String(row.configured);
    if("capacityOff" in row&&row.capacityOff)process.env.SEMIO_HOST_CAPACITY="off";else delete process.env.SEMIO_HOST_CAPACITY;
    const listeners:Record<string,(value:unknown)=>void>={};
-   const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,learned:{read:()=>row.learned,write:()=>undefined},
+   const pool=createSlicePoolV1({wardenHold:()=>undefined,awaitCalm:async()=>0,claims:{claim:()=>undefined,release:()=>undefined},workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,learned:{read:()=>row.learned,write:()=>undefined},
     reserve:row.grant===null?undefined:async({megabytes,minimumMegabytes}:{megabytes:number;minimumMegabytes:number})=>{
      expect({megabytes,minimumMegabytes}).toEqual(row.learned===0?{megabytes:6553,minimumMegabytes:2048}:{megabytes:6553,minimumMegabytes:Math.ceil(6553*elasticity.leanBasisPoints/10000)});return{megabytes:row.grant!,attach:()=>undefined,release:()=>undefined};
     },createWorker:(_url:unknown,_data:unknown,env:Record<string,string|undefined>)=>{started.push(env[variable]===undefined?null:Number(env[variable]));queueMicrotask(()=>listeners.message?.({type:"done",graph:{}}));return{pid:4242,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},terminate:async()=>0};}});
@@ -61,7 +61,7 @@ test("a slice uses its actual grant for the worker budget whether or not the boo
 for(const row of fixture.cases)test("reservation reports "+row.id,async()=>{
  const progress:any[]=[],controller=new AbortController(),db=new Database(":memory:");
  let probes=0,started=0,awaiting=false;
- const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,heartbeatMilliseconds:20,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
+ const pool=createSlicePoolV1({wardenHold:()=>undefined,awaitCalm:async()=>0,claims:{claim:()=>undefined,release:()=>undefined},workerUrl:new URL("file:///unused.mjs"),maximum:1,heartbeatMilliseconds:20,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
   learned:{read:()=>6627,write:()=>undefined},headroom:()=>{probes++;return{limitBytes:Infinity,currentBytes:0,availableBytes:7830*1048576};},
   reserve:({signal,onWait})=>new Promise((_resolve,reject)=>{
    if(row.wait!==null)onWait(row.wait);

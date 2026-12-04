@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 import time
+from wfc_runner_command import wfc_runner_command
 
 root = Path(__file__).resolve().parent
 generated = root / "🗑️generated"
@@ -44,7 +45,7 @@ assert fem_log.is_file() and fem_log.stat().st_size > 0
 assert not (generated / build_log).exists()
 assert not accept_log.exists()
 runner = root / "wfc-work-grant-build.ps1"
-build = subprocess.run(["powershell", "-NoProfile", "-File", str(runner), "-Resume", "-Package", "semio-hub-wfc-component", "-LogLeaf", build_log])
+build = subprocess.run(wfc_runner_command(runner, build_log))
 print(f"WFC build exit {build.returncode}", flush=True)
 if build.returncode:
     sys.exit(build.returncode)

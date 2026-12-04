@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "stdin": "stdio 0 remains independent",
+  "owner": "loader-transport-proof",
+  "arguments": [
+    "",
+    "C:\\literal space\\",
+    "a\"b",
+    "é🐙",
+    "--flag"
+  ],
+  "longArgument": {
+    "unit": "a\"",
+    "repeat": 1500
+  }
+}

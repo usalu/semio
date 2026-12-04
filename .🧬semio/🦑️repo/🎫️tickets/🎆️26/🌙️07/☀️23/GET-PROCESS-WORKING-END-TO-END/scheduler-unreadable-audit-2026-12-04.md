@@ -1,0 +1,7 @@
+# Scheduler Unreadable Evidence Audit — 2026-12-04
+
+The scheduler checkpoint retains the original unsuffixed jobs as cancelled at 1796378368030 with reason `warden-pause:unreadable`. The replacement `~1` jobs are distinct tickets. The scheduler journal now starts after the checkpoint and contains no original `unreadable` loss events, so the original ticket process identities, last heartbeats, and exact failing reads cannot be reconstructed from this store. The retained terminal record alone does not establish a pause, a live original runner, or a transient authority read.
+
+`inspectWardenPauseV1` catches exceptions from directory, receipt, and authority reads under the same `unreadable` diagnosis. The existing deployed scheduler probe in `deployed-scheduler-pause-probe-2026-12-04.md` explicitly reproduced that reason with an absent receipt. A completed receipt must bind to the original process; an open receipt additionally requires current Warden identity and a stopped subject. A failed read yields no pause credit, and the heartbeat expiry still applies. These checks do not prove which read failed for the historical jobs.
+
+The existing handover test exercises receipt completion during the stopped check and successor authority. No evidence proves that a transient authority-read retry would have saved the historical jobs, or identifies a reproducible defect in this incident. No code change, scheduler job, process action, or policy change was made.

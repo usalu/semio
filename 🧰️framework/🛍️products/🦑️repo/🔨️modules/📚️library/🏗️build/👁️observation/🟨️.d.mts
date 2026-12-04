@@ -70,6 +70,7 @@ export function captureObservedSourceInputsV1<T>(compute:()=>T|PromiseLike<T>,on
 export function captureObservedSourceInputsV1<T,List extends Iterable<unknown>&{readonly length:number}>(compute:()=>T|PromiseLike<T>,onFailure:((observations:SourceObservationV1[],authorityObservations:SourceObservationV1[])=>void)|undefined,includeAuthority:boolean|undefined,spill:{builder():{add(rows:Iterable<SourceObservationV1>):void;finish():List}}):Promise<Readonly<{value:Awaited<T>;observations:List;authorityObservations:readonly SourceObservationV1[]}>>;
 /** ✍️ Records actual bounded bytes without accepting a caller-provided digest or file observation. */
 export function observedExactSourceFileV1(batch:ExactSourceReadBatchV1,root:string,name:string):Promise<ExactSourceFileV1|null>;
+export function observedBoundedSourceTextV1(path:fs.PathLike,maximumBytes:number):string|null;
 /** 📍️ Records the actual system module resolver result or failure. */
 export function observedRequireResolve(from:string|URL,request:string):string;
 /** 🧭️ The spelling in which a module resolution is recorded: the dependency generation id is a placeholder. */

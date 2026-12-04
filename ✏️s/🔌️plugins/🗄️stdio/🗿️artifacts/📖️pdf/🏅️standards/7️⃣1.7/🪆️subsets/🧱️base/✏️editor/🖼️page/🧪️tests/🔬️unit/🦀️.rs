@@ -2344,7 +2344,7 @@ fn omitted_arguments_are_refused_instead_of_clearing() {
     assert!(edit_from_action("set-viewer-preferences", Some(&args(vec![("object", text("direction"))]))).is_err());
     assert!(edit_from_action("set-viewer-preferences", Some(&args(vec![("object", text("direction")), ("text", text(""))]))).is_ok());
     assert!(edit_from_action("set-viewer-preferences", Some(&args(vec![("object", text("fitWindow"))]))).is_err());
-    let numeric = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({"object": "fitWindow", "x": 1}));
+    let numeric = args(vec![("object", text("fitWindow")), ("x", semio_framework_value::DslValue::int(1))]);
     let fitted = edit_from_action("set-viewer-preferences", Some(&numeric)).expect("numeric key without text");
     let mutations = apply_payload(&snapshot, &fitted.action, &fitted.payload).unwrap();
     assert!(matches!(mutations.as_slice(), [PdfMutation::SetViewerPreferences(SetViewerPreferences { preferences: Some(value) })] if value.fit_window));

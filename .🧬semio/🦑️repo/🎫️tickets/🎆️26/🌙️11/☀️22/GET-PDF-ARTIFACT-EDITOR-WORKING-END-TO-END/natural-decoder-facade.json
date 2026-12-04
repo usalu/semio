@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "facade": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs",
+  "consumer": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/✏️editor/📥️natural/🦀️.rs",
+  "symbols": [
+    "NaturalFileDecodeCursor",
+    "NaturalFileDecodeFailure",
+    "NaturalFileDecodeOwner",
+    "NaturalFileDecodeProgress",
+    "NaturalFileDecodeStep"
+  ]
+}

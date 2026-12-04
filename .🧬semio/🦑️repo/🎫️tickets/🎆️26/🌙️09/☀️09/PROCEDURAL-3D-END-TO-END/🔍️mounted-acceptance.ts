@@ -5,14 +5,13 @@ import { closeSync, mkdirSync, openSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { currentAgentSessionV1, agentSessionEnvironmentV1, systemAncestryV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🟦️.ts";
 import { processIdentityOfV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts";
-import { playgroundCatalog } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🏗️build/📋️plan/🟦️.ts";
+import { loadFrameworkOsPlaygroundCatalog } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎮️playground/📚️catalog/🟦️.ts";
 import { listenerPids } from "./🔍️wgpu-listener.mjs";
-import { launchEnvironment, ownedListener } from "./🔍️mounted-launch-policy.mjs";
+import { launchEnvironment, ownedListener, mountedOptions, holdMountedServer } from "./🔍️mounted-launch-policy.mjs";
 import { monitorMountedServer, stopMountedChild, waitMountedCheck } from "./🔍️mounted-cleanup.ts";
 
 const workspace = resolve(process.cwd());
-const seconds = Number(process.argv[2] ?? "10800");
-if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 21600 || process.argv.length > 3) throw Error("Usage: mounted-acceptance.ts [deadline-seconds, 1..21600 per renderer]");
+const {seconds,wgpuOnly,keepServing} = mountedOptions(process.argv.slice(2));
 const session = currentAgentSessionV1();
 const base = { ...launchEnvironment(process.env), ...agentSessionEnvironmentV1(session), SEMIO_WORKSPACE_ROOT: workspace, SEMIO_BUILD_MODE: "prototype", S_LOCAL_ONLY: "1" };
 const generated = join(import.meta.dir, "🗑️generated");
@@ -20,7 +19,7 @@ mkdirSync(generated, { recursive: true });
 const id = "mounted-" + randomUUID();
 const run = join(generated, id);
 mkdirSync(run);
-const port = playgroundCatalog().find(row => row.variant === "generation3d")?.ports.wgpu;
+const port = loadFrameworkOsPlaygroundCatalog(join(workspace,"✏️s/🧑‍💻dev/🧩️catalog/🤖️generated")).find(row => row.variant === "generation3d")?.ports.wgpu;
 if (!Number.isSafeInteger(port) || !port || port < 1 || port > 65535) throw Error("Declared WGPU port unavailable");
 let active: ChildProcess | undefined, server: ChildProcess | undefined, interrupted = false;
 let cancel: () => void = () => {};
@@ -75,13 +74,17 @@ async function phase(renderer: "react" | "wgpu") {
         if (!pid) await Bun.sleep(Math.min(1000, Math.max(1, deadline - Date.now())));
       }
       if (!pid) throw Error("Owned WGPU listener unavailable: " + String(last));
-      const env = { ...common, SEMIO_PROBE_PID: String(pid), SEMIO_PROBE_PORT: String(port) };
+      const env = { ...common, SEMIO_PROBE_PID: String(pid), SEMIO_PROBE_PORT: String(port), SEMIO_PROBE_LAUNCH_PID: String(root.pid), SEMIO_PROBE_LAUNCH_START: String(root.startMs) };
       await check([...bun("native-launch.ts"), ".", "repo", ...bun("wgpu-current-witness.ts")], env, deadline, owned);
       if (select() !== pid) throw Error("WGPU listener changed after source witness");
       await check(bun("🔍️canonical-wgpu-watch.ts"), env, deadline, owned);
       if (select() !== pid) throw Error("WGPU listener changed during acceptance");
     }
     console.log(renderer + " mounted acceptance passed");
+    if (renderer === "wgpu" && keepServing) {
+      console.log(`WGPU remains available at http://127.0.0.1:${port}/?plugin=generation3d; stop this launcher to clean up`);
+      await holdMountedServer(cancelled, owned);
+    }
   } finally {
     await stopMountedChild(child);
     server = undefined;
@@ -89,7 +92,7 @@ async function phase(renderer: "react" | "wgpu") {
 }
 try {
   console.log("Mounted acceptance run " + id + " logs: " + run);
-  await phase("react");
+  if (!wgpuOnly) await phase("react");
   await phase("wgpu");
 } finally {
   stop();

@@ -40,7 +40,7 @@ for row in json.loads((HERE/"cad-component-source-cut-vectors.json").read_text()
     module.sources,module.owned=sources,owned
     try:
         try:
-            actual=module.preflight_sources(None)
+            actual=module.preflight_sources(None,600)
         except (RuntimeError,ValueError):
             actual=None
         oracle=bool(db.execute("select ?=0 and ?=?", (row["status"],row["ready"],row["after"])).fetchone()[0])
@@ -52,7 +52,8 @@ for row in json.loads((HERE/"cad-component-source-cut-vectors.json").read_text()
 for row in json.loads((HERE/"cad-component-dispatch-retry-vectors.json").read_text()):
     signals, cuts, observed = map(iter, (row["ready"], row["cuts"], row["observed"]))
     preflights, sleeps = [], []
-    def preflight(log):
+    def preflight(log, timeout):
+        assert 899 <= timeout <= 900
         cut = next(cuts)
         preflights.append(cut)
         return {"source": cut}
@@ -61,7 +62,7 @@ for row in json.loads((HERE/"cad-component-dispatch-retry-vectors.json").read_te
     module.sources = lambda: {"source": next(observed)}
     module.time.sleep = sleeps.append
     try:
-        result = module.dispatch_sources(None, lambda: next(signals), module.time.monotonic() + 10)
+        result = module.dispatch_sources(None, lambda: next(signals), module.time.monotonic() + 900)
         oracle = db.execute("select value from json_each(?) order by key desc limit 1", (json.dumps(row["observed"]),)).fetchone()[0]
         assert result == {"source": oracle} == {"source": row["result"]}, row["name"]
         assert len(preflights) == row["preflights"] and len(sleeps) == row["sleeps"], row["name"]

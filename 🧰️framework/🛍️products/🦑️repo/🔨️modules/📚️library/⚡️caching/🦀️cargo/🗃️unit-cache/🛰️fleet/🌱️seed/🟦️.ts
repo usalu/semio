@@ -79,20 +79,47 @@ export async function publishSeedRecordV1(client:FleetClientV1,closureId:string,
  }catch{return "unshared";}
 }
 
+/** 🗄️ Where the local closure record of a request lives: one small file per closure id under the cache root, outside every lane, so a request that the fleet cannot answer (no cache, unreachable, nothing published yet) still knows its units the next time, on this machine, in any overlay or checkout (the id carries no path). */
+export const localSeedRecordPathV1=(cacheRoot:string,closureId:string):string=>join(cacheRoot,seed.localDirectory,closureId+".json");
+
+/** 📖️ The slots of the local closure record of a request, newest first; empty when there is none or it is not of the closed shape. Never throws. */
+export function readLocalSeedRecordV1(cacheRoot:string,closureId:string):readonly string[]{
+ try{
+  if(!HEX.test(closureId))return[];
+  const value=JSON.parse(readFileSync(localSeedRecordPathV1(cacheRoot,closureId),"utf8")) as {version?:unknown;slots?:unknown};
+  if(value.version!==1||!Array.isArray(value.slots)||value.slots.length>seed.maximumSlots||!value.slots.every(slot=>typeof slot==="string"&&HEX.test(slot)))return[];
+  return Object.freeze([...new Set(value.slots as string[])]);
+ }catch{return[];}
+}
+
+/** 💾️ Writes the local closure record of a request atomically (bounded by `seed.maximumSlots`); `false` when nothing could be written. Never throws. */
+export function writeLocalSeedRecordV1(cacheRoot:string,closureId:string,slots:readonly string[]):boolean{
+ try{
+  if(!HEX.test(closureId)||slots.length===0||slots.length>seed.maximumSlots)return false;
+  atomic(localSeedRecordPathV1(cacheRoot,closureId),Buffer.from(JSON.stringify({version:1,slots})));
+  return true;
+ }catch{return false;}
+}
+
 /** 📊️ What a seed did. `fetched` units have their action result and blobs in the lane (or already local), `absent` have no entry the fleet can serve, `blobs`/`bytes` count what was downloaded. */
-export type SeedStatsV1={state:"seeded"|"no-record"|"off"|"cancelled"|"timeout";slots:number;done:number;fetched:number;absent:number;blobs:number;bytes:number;manifests:number;stopped:boolean;milliseconds:number};
+export type SeedStatsV1={state:"seeded"|"local"|"no-record"|"off"|"cancelled"|"timeout";slots:number;done:number;fetched:number;absent:number;blobs:number;bytes:number;manifests:number;stopped:boolean;milliseconds:number};
 
 const atomic=(file:string,bytes:Uint8Array):void=>{mkdirSync(join(file,".."),{recursive:true});const temporary=file+"."+randomBytes(3).toString("hex");writeFileSync(temporary,bytes);renameSync(temporary,file);};
 const present=(directory:string,name:string):boolean=>existsSync(join(directory,name));
 
-/** 🌱️ Seeds a lane before Cargo starts: reads the closure record of the request, then, `seed.concurrency` slots at a time, takes the unit manifest of each slot into the local store and, for the newest entry of the slot, its action result and the blobs this machine does not hold into the lane's seed directory, bounded by `seed.maximumBytes` and `seed.deadlineMilliseconds`. The wrappers then answer their fleet lookups from these files (see {@link seededClientV1}). Entries that turn out to be another key than the one a unit computes are never used and cost only their download; correctness never depends on the seed. With `prefetch:false` (a lane that already holds its units) only the record is read. Reports progress, ends at once when `signal` aborts, and never throws. */
+/** 🌱️ Seeds a lane before Cargo starts: reads the closure record of the request (the fleet's, else the local one, which is only counted: there is nothing to fetch from a fleet that does not know the request), then, `seed.concurrency` slots at a time, takes the unit manifest of each slot into the local store and, for the newest entry of the slot, its action result and the blobs this machine does not hold into the lane's seed directory, bounded by `seed.maximumBytes` and `seed.deadlineMilliseconds`. The wrappers then answer their fleet lookups from these files (see {@link seededClientV1}). Entries that turn out to be another key than the one a unit computes are never used and cost only their download; correctness never depends on the seed. With `prefetch:false` (a lane that already holds its units) only the record is read. Reports progress, ends at once when `signal` aborts, and never throws. */
 export async function seedLaneV1(input:Readonly<{client:FleetClientV1|undefined;cacheRoot:string;laneRoot:string;closureId:string;signal?:AbortSignal;prefetch?:boolean;progress?:(stats:Readonly<SeedStatsV1>)=>void;casRoot?:string;nowMs?:()=>number}>):Promise<Readonly<{stats:SeedStatsV1;record:readonly string[]}>>{
  const now=input.nowMs??Date.now,began=now(),stats:SeedStatsV1={state:"off",slots:0,done:0,fetched:0,absent:0,blobs:0,bytes:0,manifests:0,stopped:false,milliseconds:0};
  const finish=(record:readonly string[]=[])=>{stats.milliseconds=now()-began;return{stats:{...stats},record};};
- const client=input.client;if(client===undefined)return finish();
+ const client=input.client;
  try{
-  const found=await obtainSeedRecordV1(client,input.closureId);
-  if(found.state!=="found"){stats.state="no-record";return finish();}
+  const found=client===undefined?{state:"unknown" as const}:await obtainSeedRecordV1(client,input.closureId);
+  if(found.state!=="found"){
+   const local=readLocalSeedRecordV1(input.cacheRoot,input.closureId);
+   if(local.length>0){stats.state="local";stats.slots=local.length;return finish(local);}
+   stats.state=client===undefined?"off":"no-record";return finish();
+  }
+  if(client===undefined)return finish();
   stats.state="seeded";stats.slots=found.slots.length;if(input.prefetch===false)return finish(found.slots);
   const root=seedDirectoryV1(input.laneRoot),ac=join(root,seed.acDirectory),cas=join(root,seed.casDirectory),local=input.casRoot??casRootV1(),deadline=began+seed.deadlineMilliseconds;
   mkdirSync(ac,{recursive:true});mkdirSync(cas,{recursive:true});
@@ -154,15 +181,18 @@ export function seededClientV1(client:FleetClientV1,laneRoot:string,casRoot:stri
  });
 }
 
-/** 🏁️ After the run: publishes the closure record when the run succeeded, this machine may write and the lane noted a slot the record lacks (the record only grows, newest slots first, bounded by `seed.maximumSlots`). `added` is how many slots were new. Never throws. */
-export async function finishSeedV1(input:Readonly<{client:FleetClientV1|undefined;laneRoot:string;closureId:string;record:readonly string[];toolchain:string;succeeded:boolean}>):Promise<Readonly<{published:boolean;slots:number;added:number}>>{
+/** 🏁️ After the run: when the run succeeded and the lane noted a slot the record lacks, the local closure record grows (always, so a request the fleet cannot answer is known next time) and the fleet's is published when this machine may write (the record only grows, newest slots first, bounded by `seed.maximumSlots`). `added` is how many slots were new in the fleet's record, `local` how many the local record holds now (0 when nothing was written). Never throws. */
+export async function finishSeedV1(input:Readonly<{client:FleetClientV1|undefined;cacheRoot:string;laneRoot:string;closureId:string;record:readonly string[];toolchain:string;succeeded:boolean}>):Promise<Readonly<{published:boolean;slots:number;added:number;local:number}>>{
+ const none={published:false,slots:input.record.length,added:0,local:0};
  try{
-  if(!input.succeeded||input.client===undefined)return{published:false,slots:input.record.length,added:0};
+  if(!input.succeeded)return none;
   const known=new Set(input.record),observed=observedSeedSlotsV1(input.laneRoot),fresh=observed.filter(slot=>!known.has(slot));
-  if(fresh.length===0)return{published:false,slots:input.record.length,added:0};
-  const merged=[...fresh,...input.record].slice(0,seed.maximumSlots),stored=await publishSeedRecordV1(input.client,input.closureId,merged,declareV1({kind:"input-manifest",toolchain:input.toolchain,sources:[],externs:[]}));
-  return{published:stored==="stored",slots:merged.length,added:stored==="stored"?fresh.length:0};
- }catch{return{published:false,slots:input.record.length,added:0};}
+  if(fresh.length===0)return none;
+  const merged=[...fresh,...input.record].slice(0,seed.maximumSlots),local=writeLocalSeedRecordV1(input.cacheRoot,input.closureId,merged)?merged.length:0;
+  if(input.client===undefined)return{...none,slots:merged.length,local};
+  const stored=await publishSeedRecordV1(input.client,input.closureId,merged,declareV1({kind:"input-manifest",toolchain:input.toolchain,sources:[],externs:[]}));
+  return{published:stored==="stored",slots:merged.length,added:stored==="stored"?fresh.length:0,local};
+ }catch{return none;}
 }
 
 /** 🧹️ Removes what a seed left in the lane. */

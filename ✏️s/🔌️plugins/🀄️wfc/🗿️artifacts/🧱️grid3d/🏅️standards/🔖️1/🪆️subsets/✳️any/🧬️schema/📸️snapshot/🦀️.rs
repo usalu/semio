@@ -107,7 +107,7 @@ pub struct Grid3dTile {
 
 //#region 🔖️Rule
 /// 🧭️ Which of the six face neighbours a rule speaks about: `B lies in <direction> of A`.
-/// `LEFT`/`RIGHT` is −x/+x, `FRONT`/`BACK` is −y/+y, `BOTTOM`/`TOP` is −z/+z.
+/// `LEFT`/`RIGHT` is −x/+x, `BOTTOM`/`TOP` is −y/+y, `FRONT`/`BACK` is −z/+z.
 ///
 /// 🔤️ The tokens are spelled PER VARIANT, not through `rename_all`: `semio_framework_value_derive`
 /// accepts only `camelCase`/`kebab-case`/`lowercase`/`snake_case` there and silently ignores any
@@ -133,17 +133,17 @@ pub enum Grid3dDirection {
 
 impl Grid3dDirection {
     /// 🧭️ The six directions in the order the stencil relations are declared in.
-    pub const ALL: [Grid3dDirection; 6] = [Grid3dDirection::Right, Grid3dDirection::Left, Grid3dDirection::Back, Grid3dDirection::Front, Grid3dDirection::Top, Grid3dDirection::Bottom];
+    pub const ALL: [Grid3dDirection; 6] = [Grid3dDirection::Right, Grid3dDirection::Left, Grid3dDirection::Top, Grid3dDirection::Bottom, Grid3dDirection::Back, Grid3dDirection::Front];
 
     /// 🧭️ Index into `Stencil3d::Face6`'s own offset order `[+x, −x, +y, −y, +z, −z]`.
     pub fn stencil_index(self) -> usize {
         match self {
             Grid3dDirection::Right => 0,
             Grid3dDirection::Left => 1,
-            Grid3dDirection::Back => 2,
-            Grid3dDirection::Front => 3,
-            Grid3dDirection::Top => 4,
-            Grid3dDirection::Bottom => 5,
+            Grid3dDirection::Top => 2,
+            Grid3dDirection::Bottom => 3,
+            Grid3dDirection::Back => 4,
+            Grid3dDirection::Front => 5,
         }
     }
 

@@ -43,6 +43,25 @@ fn cold_diff_replaces_a_populated_snapshot_without_implicit_map_drop() {
     retire_raster_value_cold(initial);
 }
 
+#[test]
+fn pixel_dimension_inverse_preserves_optional_extents_and_image_reference() {
+    use protocol::{ColdDiffAlgebra, MutationDiff};
+    use semio_s_artifact_raster_raster_model::{RasterLayerNode, RasterLayerPatch, RasterPixelContent, RasterTransform};
+    for (width, height) in [(None, None), (Some(512), Some(512)), (None, Some(9))] {
+        let mut base = RasterSnapshot::default();
+        base.layers.push(RasterLayerNode::Pixel { id: "pixel".into(), name: "Pixel".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, width, height, image_key: Some("asset".into()) });
+        let forward = diff_patch_layer("pixel", RasterLayerPatch { width: Some(256), height: Some(128), ..Default::default() });
+        let inverse = forward.inverse(&base);
+        let expected = diff_patch_layer("pixel", RasterLayerPatch { pixel_content: Some(RasterPixelContent { image_key: Some("asset".into()), width, height }), ..Default::default() });
+        assert_eq!(inverse, expected);
+        let changed = protocol::apply_diff_cold(&forward, &base).unwrap();
+        let restored = protocol::apply_diff_cold(&inverse, &changed).unwrap();
+        assert_eq!(restored, base);
+        for value in [forward, inverse, expected] { value.retire_cold(); }
+        for value in [base, changed, restored] { retire_raster_value_cold(value).unwrap(); }
+    }
+}
+
 fn runtime_fixture_text(relative: &str) -> &'static str {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);
     Box::leak(std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("fixture {}: {error}", path.display())).into_boxed_str())

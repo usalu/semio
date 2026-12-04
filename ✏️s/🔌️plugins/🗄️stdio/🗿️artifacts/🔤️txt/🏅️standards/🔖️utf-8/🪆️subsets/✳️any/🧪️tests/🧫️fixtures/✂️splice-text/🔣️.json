@@ -157,7 +157,7 @@
       "after": "a\r\nBB\r\n"
     },
     {
-      "id": "a-bare-cr-before-lf-is-refused",
+      "id": "inserting-cr-before-lf-selects-crlf",
       "before": "a\nb\n",
       "splices": [
         {
@@ -166,7 +166,7 @@
           "insert": "\r"
         }
       ],
-      "after": null
+      "after": "a\r\nb\n"
     },
     {
       "id": "a-range-beyond-the-text-is-refused",
@@ -196,6 +196,71 @@
         }
       ],
       "after": null
+    },
+    {
+      "id": "deleting-last-crlf-joins-lines",
+      "before": "a\r\nb",
+      "splices": [
+        {
+          "offset": 1,
+          "delete": 2,
+          "insert": ""
+        }
+      ],
+      "after": "ab"
+    },
+    {
+      "id": "adding-first-crlf-splits-lines",
+      "before": "ab",
+      "splices": [
+        {
+          "offset": 1,
+          "delete": 0,
+          "insert": "\r\n"
+        }
+      ],
+      "after": "a\r\nb"
+    },
+    {
+      "id": "deleting-only-crlf-preserves-lone-lf",
+      "before": "a\nb\r\nc",
+      "splices": [
+        {
+          "offset": 3,
+          "delete": 2,
+          "insert": ""
+        }
+      ],
+      "after": "a\nbc"
+    },
+    {
+      "id": "deleting-all-crlf-in-two-ranges",
+      "before": "a\r\nb\r\nc",
+      "splices": [
+        {
+          "offset": 1,
+          "delete": 2,
+          "insert": ""
+        },
+        {
+          "offset": 4,
+          "delete": 2,
+          "insert": ""
+        }
+      ],
+      "after": "abc"
+    },
+    {
+      "id": "form-crlf-across-edit-boundary",
+      "before": "a\rb",
+      "splices": [
+        {
+          "offset": 2,
+          "delete": 0,
+          "insert": "\n"
+        }
+      ],
+      "after": "a\r\nb"
     }
   ]
 }

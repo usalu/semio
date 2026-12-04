@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 11,
+      "maxItems": 11,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "mutation",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mutation": {
+            "enum": [
+              "corrupt-global",
+              "corrupt-manifest",
+              "corrupt-unavailable",
+              "identity",
+              "implementation",
+              "invalidate-pointer",
+              "missing-global",
+              "missing-manifest",
+              "missing-pointer",
+              "missing-unavailable",
+              "none"
+            ]
+          },
+          "expected": {
+            "enum": [
+              "GENERATION_CORRUPT",
+              "GENERATION_INCOMPLETE",
+              "GENERATION_NONE_SEALED",
+              "served-current",
+              "served-stale"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

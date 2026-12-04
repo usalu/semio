@@ -1,0 +1,8 @@
+[
+ {"path":"Cargo.toml","live":"[workspace]","cut":"[workspace]","matches":true},
+ {"path":"Cargo.toml","live":"[workspace]","cut":"[package]","matches":false},
+ {"path":".cargo/config.toml","live":"[net]","cut":"[net]","matches":true},
+ {"path":".cargo/config.toml","live":"[net]","cut":"[build]","matches":false},
+ {"path":"rust-toolchain.toml","live":null,"cut":null,"matches":true},
+ {"path":"rust-toolchain.toml","live":null,"cut":"[toolchain]","matches":false}
+]

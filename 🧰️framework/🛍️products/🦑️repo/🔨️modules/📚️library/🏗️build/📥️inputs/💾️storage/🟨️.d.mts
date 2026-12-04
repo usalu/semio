@@ -30,6 +30,8 @@ export interface BuildGraphOptionalQuotaV1{readonly usedBytes:number;readonly pe
 /** 📊️ Observes finite private optional accounting without exposing reservation operations. */
 export interface BuildGraphWriterOptionalQuotaFactsV1{readonly version:1;readonly usedBytes:number;readonly pendingBytes:number}
 export function buildGraphWriterOptionalQuotaFactsV1(workspace:string):BuildGraphWriterOptionalQuotaFactsV1;
+/** 🪫️ Brings the optional cache of the running writer back to its low-water mark while the writer goes on. */
+export function relieveBuildGraphOptionalQuotaV1(workspace:string):Promise<boolean>;
 export function createBuildGraphOptionalQuotaV1(state:BuildGraphOptionalQuotaStateV1,check?:()=>void):BuildGraphOptionalQuotaV1;
 /** 🏷️ Refuses mandatory files and foreign optional cache names. */
 export function isBuildGraphOptionalCachePathV1(path:unknown):boolean;

@@ -24,7 +24,9 @@ semio-hub-flow-editor-app = { workspace = true }
 semio-hub-flow-viewer-app = { workspace = true }
 semio-framework-pack = { path = "../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
-semio-framework-value = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value.workspace = true
+semio-framework-value-control-contract = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-intrinsic = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust" }
 semio-framework-graph-manifest.workspace = true
 semio-framework-artifact-playbook-playbook = { workspace = true }
 semio-s-artifact-flow-flow = { workspace = true }

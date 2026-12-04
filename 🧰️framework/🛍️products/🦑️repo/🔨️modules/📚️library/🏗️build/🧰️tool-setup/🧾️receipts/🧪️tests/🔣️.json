@@ -1,0 +1,15 @@
+{
+  "maximumAgeMilliseconds": 86400000,
+  "receipt": {"version": 1, "id": "tectonic", "pin": "0.16.9", "found": "0.16.9", "location": "print/script.ts", "fingerprint": "4096:1796290000000", "verifiedAtMs": 1796290000000},
+  "rows": [
+    {"name": "same identity, just verified", "receipt": {}, "probe": {"nowMs": 1796290001000}, "current": true},
+    {"name": "same identity, at the maximum age", "receipt": {}, "probe": {"nowMs": 1796376400000}, "current": true},
+    {"name": "same identity, one millisecond past the maximum age", "receipt": {}, "probe": {"nowMs": 1796376400001}, "current": false},
+    {"name": "no receipt", "receipt": null, "probe": {"nowMs": 1796290001000}, "current": false},
+    {"name": "another pin", "receipt": {}, "probe": {"nowMs": 1796290001000, "pin": "0.17.0"}, "current": false},
+    {"name": "another tool", "receipt": {}, "probe": {"nowMs": 1796290001000, "id": "tectonic2"}, "current": false},
+    {"name": "the copy changed (another fingerprint)", "receipt": {}, "probe": {"nowMs": 1796290001000, "fingerprint": "4096:1796290099000"}, "current": false},
+    {"name": "the copy cannot be read", "receipt": {}, "probe": {"nowMs": 1796290001000, "fingerprint": null}, "current": false},
+    {"name": "a clock that moved back never vouches", "receipt": {}, "probe": {"nowMs": 1796289999999}, "current": false}
+  ]
+}

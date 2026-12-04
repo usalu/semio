@@ -1,0 +1,17 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-ecma-syntax"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "ECMAScript module specifiers and source keys"
+
+[package.metadata.semio]
+role = "framework"
+id = "ecma-syntax"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"

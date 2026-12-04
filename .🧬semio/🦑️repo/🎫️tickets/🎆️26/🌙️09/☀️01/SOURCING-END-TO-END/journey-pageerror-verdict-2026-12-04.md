@@ -1,0 +1,5 @@
+# Sourcing Journey Page Error Verdict
+
+Each shared session retains its observed faults through browser close. A step now fails for any `pageerror`, including one received while taking its screenshot; the final runner also fails for page errors outside step boundaries or in peer sessions. Existing console collection and `BAD` filtering remain unchanged, and the runner still records an original journey failure and closes the browser before writing its verdict artifact.
+
+The language-neutral `journey-fault-cases.json` specifies ordinary page errors and the existing console cases. `journey-fault-test.ts` exercises the shared runner against a real Playwright Chromium page; Playwright's own `pageerror` and `console` events independently validate the fixture messages. It also checks a gap-only error, original failure, cleanup, exit status, and serialized verdicts. The initial run failed because the ordinary page error passed; after the fix the focused test passed. No Sourcing or Hub service was contacted.

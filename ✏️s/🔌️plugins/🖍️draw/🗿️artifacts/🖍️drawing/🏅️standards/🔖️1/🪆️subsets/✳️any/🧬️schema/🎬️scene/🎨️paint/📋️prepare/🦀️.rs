@@ -1,6 +1,6 @@
 //! 🎬️ Owned vector plans and indexed painted caches publish as one completed scene.
 use super::{PaintedPathPrepareJob,PaintedPathPreparation,PaintedPathRegions,PaintedRegionLimits,PaintedPreparationRetirement};
-use semio_s_artifact_draw_drawing_scene::preparation::{advance_original_scene,DocumentScenePlan,DocumentSceneNode,DocumentSceneContent,DocumentSceneError};
+use semio_s_artifact_draw_drawing_scene::preparation::{advance_original_scene,SceneUnit,DocumentScenePlan,DocumentSceneNode,DocumentSceneContent,DocumentSceneError};
 use crate::picking::PaintedPathStroke;
 use semio_framework_value_persistent::work::RetainedWorkLedger;
 use semio_framework_value::{RetainedAllocationEffect, RetirementDemand};
@@ -136,10 +136,11 @@ impl ScenePaintJob{
   self.last_turn_work = 0;
   self.last_turn_semantic_work = 0;
   let idle = ScenePaintProgress { phase: self.phase, work: self.work, nodes: self.counts.nodes, segments: self.counts.segments, points: self.counts.points, contours: self.counts.contours, done: self.phase == "complete" };
-  advance_original_scene(cx, idle, |work, effect| {
+  let turn=advance_original_scene(cx, idle, |work, effect| {
    let result = self.advance_reusing(source, 1, work, effect);
-   (result, self.last_turn_work)
-  })
+   SceneUnit::new(result, self.last_turn_work, self.last_turn_semantic_work, |progress| progress.done)
+  });
+  turn.settle(&mut self.last_turn_work,&mut self.last_turn_semantic_work)
  }
  /// 🔢️ Number of nodes whose geometry still has to be moved in from the source scene.
  pub fn reused_count(&self)->usize{self.reused.0.iter().map(|word|word.count_ones() as usize).sum()}

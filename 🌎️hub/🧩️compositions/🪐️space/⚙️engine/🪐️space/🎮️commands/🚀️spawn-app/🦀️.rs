@@ -4,7 +4,7 @@ use semio_hub_space_foundation::config::{SpaceConfig, SpaceConfigMutation, Activ
 use semio_os::{WorkflowMutation, WorkflowSnapshot};
 use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
 
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value_derive_root::RetireOwned)]
 #[dsl(keyword = "spawn-app")]
 pub struct SpawnApp {
     pub plugin_id: String,
@@ -51,7 +51,7 @@ pub mod finish_spawn_app {
     use semio_os::{WorkflowPosition, workflow_node_for_app};
     use semio_plugin::kernel::PluginDocumentTarget;
 
-    #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value_derive_root::RetireOwned)]
     #[dsl(keyword = "finish-spawn-app")]
     pub struct FinishSpawnApp {
         pub plugin_id: String,

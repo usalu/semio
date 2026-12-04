@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pinned build graph record manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "graph", "projects", "dependencies"],
+  "properties": {
+    "version": { "const": 2 },
+    "graph": { "type": "object" },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": [{ "type": "string" }, { "$ref": "#/definitions/Digest" }]
+      }
+    },
+    "dependencies": { "$ref": "#/definitions/Records" },
+    "externalNodes": { "$ref": "#/definitions/Records" }
+  },
+  "definitions": {
+    "Digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "Records": { "type": "array", "items": { "$ref": "#/definitions/Digest" } }
+  }
+}

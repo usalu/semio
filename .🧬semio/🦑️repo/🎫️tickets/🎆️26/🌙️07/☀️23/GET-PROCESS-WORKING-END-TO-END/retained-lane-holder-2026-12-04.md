@@ -1,0 +1,5 @@
+# Retained lane holder
+
+`retain-acceptance-lane.ts` uses the ordinary snapshot lane lease under its own PID, refuses fallback lanes, and checks the tagged candidate receipt, closed physical manifest and independently recomputed manifest digest after acquisition. It holds until every specified companion has a terminal receipt, including failed receipts. Termination signals release the lease. It does not capture or change source, receipts or manifests. The original source holder does not write a separate lane receipt, so the tagged candidate source receipt is mandatory.
+
+The focused test first failed with the helper absent, then passed using an independent SHA-256 digest oracle. It covers altered and missing receipts, changed and open manifests, exact and fallback leases, a real lease with a different PID, and holding until three terminal companion receipts. It does not hash every source file or prove the companions succeeded. No holder was launched during this task; same-lane independent acquisitions conflict with the holder.

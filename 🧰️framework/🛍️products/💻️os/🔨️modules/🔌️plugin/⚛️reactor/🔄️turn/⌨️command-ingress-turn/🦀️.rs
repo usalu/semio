@@ -330,12 +330,12 @@ mod liveness_tests {
         let mut pending=Some(CommandIngressOwner::Presence{cursor:cursor.clone(),publication_generation:1,pending_page:Some((cursor.clone(),page)),exchange:None,exchange_close:None,construction:Default::default(),construction_failure:None,construction_failure_close:None,closing:false,terminal:false,terminal_fault:Some(fault)});
         let mut presence=Some(CommandIngressOwner::Presence{cursor,publication_generation:1,pending_page:None,exchange:None,exchange_close:None,construction:Default::default(),construction_failure:None,construction_failure_close:None,closing:false,terminal:true,terminal_fault:Some(vec![1,2,3])});
         caller.cancel().cancel_now();
-        caller.refreshed_turn(RetainedCloneGrant{maximum_release_bytes:0,..stock},|cx|{cx.bind_original_source_epoch(2)?;cx.acknowledge_return_rows_locally();cx.with_original_retirement(|cx|{retire_command_ingress(&mut pending,cx)?;retire_command_ingress(&mut presence,cx)})}).unwrap();
+        caller.refreshed_turn(RetainedCloneGrant{maximum_release_bytes:0,..stock},|cx|{cx.bind_original_source_epoch(2)?;cx.acknowledge_return_rows_locally()?;cx.with_original_retirement(|cx|{retire_command_ingress(&mut pending,cx)?;retire_command_ingress(&mut presence,cx)})}).unwrap();
         assert!(pending.is_some()&&presence.is_some());
         for epoch in 3..80{
             if pending.is_none()&&presence.is_none(){break}
             if let Some(CommandIngressOwner::ClosingPresencePage{fault:Some(fault),..})=pending.as_ref(){assert_eq!(fault.as_ptr(),fault_address)}
-            caller.refreshed_turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally();cx.with_original_retirement(|cx|{retire_command_ingress(&mut pending,cx)?;retire_command_ingress(&mut presence,cx)})}).unwrap();
+            caller.refreshed_turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally()?;cx.with_original_retirement(|cx|{retire_command_ingress(&mut pending,cx)?;retire_command_ingress(&mut presence,cx)})}).unwrap();
         }
         let closed=pending.is_none()&&presence.is_none();drop(pending);drop(presence);caller.retire(stock);
         assert!(closed,"presence page and terminal fault require paid retirement");
@@ -349,11 +349,11 @@ mod liveness_tests {
         let mut born=false;
         for _ in 0..32{caller.turn(OriginalJobFixtureCaller::table_birth(),|cx|{cx.bind_original_source_epoch(1)?;born=cx.admit_original_return_origin()?;Ok(())}).unwrap();if born{break}}
         assert!(born);
-        caller.refreshed_turn(RetainedCloneGrant{maximum_items:2,..stock},|cx|{cx.bind_original_source_epoch(2)?;cx.acknowledge_return_rows_locally();let mut loan=state.as_ref().checkout(COMMAND_INGRESS_LIVE_SLOT)?;assert!(!loan.lend(cx)?);Ok(())}).unwrap();
+        caller.refreshed_turn(RetainedCloneGrant{maximum_items:2,..stock},|cx|{cx.bind_original_source_epoch(2)?;cx.acknowledge_return_rows_locally()?;let mut loan=state.as_ref().checkout(COMMAND_INGRESS_LIVE_SLOT)?;assert!(!loan.lend(cx)?);Ok(())}).unwrap();
         assert!(!state.as_ref().terminal_is_empty());caller.cancel().cancel_now();
         let mut closed=false;
         for epoch in 3..80{
-            caller.refreshed_turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally();closed=cx.with_original_retirement(|cx|close_all_command_ingress_step(state.as_ref(),cx))?;Ok(())}).unwrap();
+            caller.refreshed_turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally()?;closed=cx.with_original_retirement(|cx|close_all_command_ingress_step(state.as_ref(),cx))?;Ok(())}).unwrap();
             if closed{break}
         }
         assert!(closed&&state.as_ref().terminal_is_empty());caller.retire(stock);
@@ -368,11 +368,11 @@ mod liveness_tests {
         let mut born=false;
         for _ in 0..32{caller.turn(OriginalJobFixtureCaller::table_birth(),|cx|{cx.bind_original_source_epoch(1)?;born=cx.admit_original_return_origin()?;Ok(())}).unwrap();if born{break}}
         assert!(born);
-        caller.refreshed_turn(small,|cx|{cx.bind_original_source_epoch(2)?;cx.acknowledge_return_rows_locally();let mut loan=state.as_ref().checkout(COMMAND_INGRESS_LIVE_SLOT)?;assert!(!resume_lane(state.as_ref(),&mut loan,true,cx,|_,_|panic!("empty lane"))?);Ok(())}).unwrap();
+        caller.refreshed_turn(small,|cx|{cx.bind_original_source_epoch(2)?;cx.acknowledge_return_rows_locally()?;let mut loan=state.as_ref().checkout(COMMAND_INGRESS_LIVE_SLOT)?;assert!(!resume_lane(state.as_ref(),&mut loan,true,cx,|_,_|panic!("empty lane"))?);Ok(())}).unwrap();
         assert!(!state.as_ref().terminal_is_empty());
         for epoch in 3..80{
             if state.as_ref().terminal_is_empty(){break}
-            caller.refreshed_turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally();let mut loan=state.as_ref().checkout(COMMAND_INGRESS_LIVE_SLOT)?;assert!(!resume_lane(state.as_ref(),&mut loan,false,cx,|_,_|panic!("empty lane"))?);Ok(())}).unwrap();
+            caller.refreshed_turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally()?;let mut loan=state.as_ref().checkout(COMMAND_INGRESS_LIVE_SLOT)?;assert!(!resume_lane(state.as_ref(),&mut loan,false,cx,|_,_|panic!("empty lane"))?);Ok(())}).unwrap();
         }
         assert!(state.as_ref().terminal_is_empty());caller.cancel().cancel_now();caller.retire(stock);
     }
@@ -389,7 +389,7 @@ mod liveness_tests {
         let mut acquired=false;
         for epoch in 2..80 {
             caller.refreshed_turn(small,|cx|{
-                cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally();
+                cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally()?;
                 let mut loan=state.as_ref().checkout(COMMAND_INGRESS_LIVE_SLOT)?;
                 acquired=loan.lend(cx)?;Ok(())
             }).unwrap();
@@ -398,7 +398,7 @@ mod liveness_tests {
         caller.cancel().cancel_now();
         for epoch in 80..160 {
             if state.as_ref().terminal_is_empty(){break}
-            caller.refreshed_turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally();cx.with_original_retirement(|cx|state.as_ref().settle(COMMAND_INGRESS_LIVE_SLOT,cx)).map(|_|())}).unwrap();
+            caller.refreshed_turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally()?;cx.with_original_retirement(|cx|state.as_ref().settle(COMMAND_INGRESS_LIVE_SLOT,cx)).map(|_|())}).unwrap();
         }
         assert!(state.as_ref().terminal_is_empty());caller.retire(stock);
         assert!(acquired,"the same pinned donor must finish lending across Source turns");
@@ -421,7 +421,7 @@ mod liveness_tests {
         for epoch in 2..80 {
             caller.refreshed_turn(small,|cx|{
                 cx.bind_original_source_epoch(epoch)?;
-                cx.acknowledge_return_rows_locally();
+                cx.acknowledge_return_rows_locally()?;
                 let mut loan=state.as_ref().checkout(COMMAND_INGRESS_LIVE_SLOT)?;
                 acquired=resume_lane(state.as_ref(),&mut loan,true,cx,|_,_|panic!("empty lane has no Source owner"))?;
                 Ok(())
@@ -433,7 +433,7 @@ mod liveness_tests {
             if state.as_ref().terminal_is_empty(){break}
             caller.refreshed_turn(stock,|cx|{
                 cx.bind_original_source_epoch(epoch)?;
-                cx.acknowledge_return_rows_locally();
+                cx.acknowledge_return_rows_locally()?;
                 cx.with_original_retirement(|cx|state.as_ref().settle(COMMAND_INGRESS_LIVE_SLOT,cx)).map(|_|())
             }).unwrap();
         }

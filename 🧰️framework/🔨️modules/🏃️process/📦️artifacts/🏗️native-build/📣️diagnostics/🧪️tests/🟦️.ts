@@ -2,6 +2,7 @@ import { expect, test, spyOn } from "bun:test";
 import { Database } from "bun:sqlite";
 import diagnostics from "../../🧬️schema/📣️diagnostics.json";
 import { cargoProvenanceConsoleSinkV1, nativeBuildDiagnosticLinesV1 } from "../🟦️.ts";
+import { cargoProvenanceProgressSinkV1 } from "../../🧾️receipt/🟦️.ts";
 
 test("every native build diagnostic exists in English and German with the same placeholders and renders as the SQLite oracle says, in the chosen language or in both", () => {
   const database = new Database(":memory:"), labels = diagnostics.const.labels, holes = (text: string) => [...text.matchAll(/\{([A-Za-z]+)\}/gu)].map(match => match[1]).sort().join(",");
@@ -16,7 +17,7 @@ test("every native build diagnostic exists in English and German with the same p
         expect(lines, key).toHaveLength(languages.length);
         languages.forEach((language, index) => {
           const oracle = database.query("select replace(replace(replace(replace(replace(replace(replace(json_extract(?1,'$.'||?2||'.'||?3),'{count}',?4),'{path}',?5),'{directory}',?6),'{tokens}',?7),'{cores}',?8),'{budget}',?9),'{reason}',?10) line").get(JSON.stringify(labels), language, key, values.count ?? "", values.path ?? "", values.directory ?? "", values.tokens ?? "", values.cores ?? "", values.budget ?? "", values.reason ?? "") as { line: string };
-          const expected = oracle.line.replaceAll("{work}", "vwork").replaceAll("{bytes}", "vbytes").replaceAll("{totalBytes}", "vtotalBytes");
+          const expected = oracle.line.replaceAll("{work}", "vwork").replaceAll("{totalWork}", "vtotalWork").replaceAll("{bytes}", "vbytes").replaceAll("{totalBytes}", "vtotalBytes");
           expect(lines[index], `${key} ${language}`).toBe(expected);
         });
       }
@@ -27,4 +28,11 @@ test("every native build diagnostic exists in English and German with the same p
     expect(printed).toEqual(["[cargo-provenance] Build-Dateien werden gelesen: 3 Dateivorgang/-vorgänge, 5 von 10 Bytes", "[cargo-target-recipe] reading the target recipe inputs: 1 file operation(s), 0 of 0 bytes"]);
     expect(printed.join("\n")).not.toContain("{");
   } finally { database.close(); }
+});
+
+test("the progress sink always admits recheck starts and completions", () => {
+  const rows: number[] = [], sink = cargoProvenanceProgressSinkV1(row => rows.push(row.work), 1000, () => 0);
+  const row = (work: number) => ({phase: "recheck" as const, work, totalWork: 2, bytes: work, totalBytes: 2});
+  sink({phase:"read",work:9,bytes:0,totalBytes:0});sink(row(0));sink(row(1));sink(row(2));sink(row(0));sink(row(2));
+  expect(rows).toEqual([9,0,2,0,2]);
 });

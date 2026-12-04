@@ -8,12 +8,18 @@ import fixture from "./🔣️.json" with {type:"json"};
 /** 🧩 Verifies homogeneous Cargo passes and preservation of each selected manifest. */
 test("selects homogeneous component profiles without losing or duplicating packages", () => {
  const root = import.meta.dir, selected = new Set(fixture.selected);
- const workspaces = fixture.workspaces.map(({root: owner, packages}) => ({
-  manifest:join(root,owner,"Cargo.toml"),
-  packages:Object.keys(packages),
-  manifests:Object.fromEntries(Object.keys(packages).map(name=>[name,join(root,owner,name,"Cargo.toml")])),
-  pluginIds:packages as Readonly<Record<string,string>>,
- }));
+ const workspaces = fixture.workspaces.map(({root: owner, packages}) => {
+  const entries = Object.entries(packages).map(([name,plugin]) => {
+   if (typeof plugin !== "string") throw Error(`Invalid fixture plugin for ${name}`);
+   return [name,plugin] as const;
+  });
+  return {
+   manifest:join(root,owner,"Cargo.toml"),
+   packages:entries.map(([name])=>name),
+   manifests:Object.fromEntries(entries.map(([name])=>[name,join(root,owner,name,"Cargo.toml")])),
+   pluginIds:Object.fromEntries(entries),
+  };
+ });
  const database = new Database(":memory:");
  try {
   database.exec("create table selected(name text primary key, manifest text not null)");
@@ -26,14 +32,15 @@ test("selects homogeneous component profiles without losing or duplicating packa
   for (const mode of ["release","prototype"] as const) {
    const {passes} = componentPassPlanV1(root,selected,mode,workspaces);
    const fromPlan = passes.flatMap(pass=>pass.packages).sort((a,b)=>a.name.localeCompare(b.name));
-   expect(fromPlan).toEqual(database.query("select name, manifest from selected order by name").all());
-   expect(passes.map(pass=>{
+   expect(fromPlan).toEqual(database.query<{name:string;manifest:string}, []>("select name, manifest from selected order by name").all());
+   const actual: {id:string;lto:string|false;packages:string[]}[] = passes.map(pass=>{
     const packages = pass.packages.map(row=>row.name);
     const policy = planCargoProfilePolicyV1({
      version:1,mode,target:pass.target,producer:"wasm-component",operation:"build",compositions:packages,
     },{owner:"🌎️hub/Cargo.toml",kind:"repository"});
     return {id:pass.id,lto:policy.target.lto,packages};
-   })).toEqual(fixture.modes[mode]);
+   });
+   expect(actual).toEqual(fixture.modes[mode]);
   }
  } finally { database.close(); }
 });

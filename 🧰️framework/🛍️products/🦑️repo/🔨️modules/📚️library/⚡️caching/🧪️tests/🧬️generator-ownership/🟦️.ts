@@ -8,6 +8,13 @@ import {testMethodV1,testRecordV1,testStringsV1,testInputsV1} from "../📋️va
 
 /** 🧬️ Verifies one physical producer per semantic generator output in the native Nx task graph. */
 export async function testGeneratorOwnership(workspace: string, output: string): Promise<void> {
+  const actorContract = JSON.parse(readFileSync(join(workspace, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json"), "utf8")).generatorContracts["actor-typegen"];
+  const actorManifest = Bun.TOML.parse(readFileSync(join(workspace, actorContract.ownerPath, "Cargo.toml"), "utf8")) as { test: { name: string; path: string }[] };
+  const actorExporter = actorManifest.test.find(row => row.name === "typegen")!;
+  assert.ok(actorContract.inputPatterns.includes(join(actorContract.ownerPath, actorExporter.path).replaceAll("\\", "/")));
+  const { actorTypegenPlan } = await import(join(workspace, "🧰️framework/🔨️modules/🎭️actor/🧬️typegen/📋️plan/🟦️.ts"));
+  assert.deepEqual(actorContract.outputRoots.map((row: { path: string }) => row.path), [actorTypegenPlan(workspace, Buffer.alloc(0)).nodes[0]!.path]);
+
   const require = createRequire(import.meta.url), fixture = JSON.parse(readFileSync(join(import.meta.dir, "../🧫️fixtures/🧬️generator-ownership/🔣️.json"), "utf8"));
   const root = mkdtempSync(join(output, "generator-ownership-"));
   const put = (path: string, value: string) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), value); };

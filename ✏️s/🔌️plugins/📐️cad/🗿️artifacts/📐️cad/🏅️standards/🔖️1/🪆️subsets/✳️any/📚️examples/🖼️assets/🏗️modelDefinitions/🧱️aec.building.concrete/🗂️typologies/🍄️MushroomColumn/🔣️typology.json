@@ -1,0 +1,16 @@
+{
+  "schema": "spatial.typology",
+  "id": "building.mushroomcolumn",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Mushroom Column", "de": "Pilzstütze" },
+    "reuse": { "en": "Mushroom Column", "de": "Pilzstütze" }
+  },
+  "description": {
+    "native": { "en": "Concrete column with a widened head that carries the slab: extruded, quadratic or rectangular.", "de": "Betonstütze mit verbreitertem Kopf, der die Decke trägt: extrudiert, quadratisch oder rechteckig." },
+    "reuse": { "en": "Concrete column with a widened head that carries the slab: extruded, quadratic or rectangular.", "de": "Betonstütze mit verbreitertem Kopf, der die Decke trägt: extrudiert, quadratisch oder rechteckig." }
+  },
+  "actions": ["building.mushroomcolumn.constructExtrudedMushroomColumn", "building.mushroomcolumn.constructFullyQuadraticMushroomColumn", "building.mushroomcolumn.constructMushroomColumn", "building.mushroomcolumn.constructRectangularMushroomColumnWithQuadraticSlab"],
+  "interactions": [],
+  "primitiveKinds": ["solid"]
+}

@@ -1,0 +1,7 @@
+# History Companion Test
+
+The staged History birth test is owned by the existing `semio-os-history-file-decode-tests` companion, registered in the root Cargo workspace. Its source closure census is retained in `history-companion-census.ts`: 9 files, 65,567 bytes and 173 active lines, including the staged test. The main History library suite does not mount this companion.
+
+The first governed focused invocation reached the test and failed because its cancellation cleanup demanded a close receipt while an original partial was receivable. The decoder intentionally blocks that close until the partial is transferred. The test now follows the adjacent existing custody test: take the partial with a paid turn, verify its receipt, retire the original through the paid close, and continue; a blocked ordinary close is explicitly rejected.
+
+The focused managed rerun uses `repo cargo --store=shared --configuration=prototype --parallelism=1 -- test --manifest-path Cargo.toml -p semio-os-history-file-decode-tests --lib staged_history_birth_retains_original_source_and_pays_each_partial_close -- --nocapture`, with live source and offload disabled. The first rerun reached retirement and exposed an unlimited test grant exceeding the finite Source stock. Retirement now uses the finite grant from the existing language-neutral History fixture, as the adjacent custody test does. The final focused rerun passed: 1 test passed, 5 filtered out. Managed Cargo compiled the companion and published its fleet closure record. Logs are in the ticket generated directory.

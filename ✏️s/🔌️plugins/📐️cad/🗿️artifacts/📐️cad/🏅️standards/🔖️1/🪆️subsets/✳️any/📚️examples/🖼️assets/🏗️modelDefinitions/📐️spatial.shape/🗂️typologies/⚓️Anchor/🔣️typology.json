@@ -1,0 +1,16 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.entity.anchor",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Anchor", "de": "Anker" },
+    "reuse": { "en": "Anchor", "de": "Anker" }
+  },
+  "description": {
+    "native": { "en": "Reference point anchored to a host geometry, produced by entity.createAnchor.", "de": "Referenzpunkt, der an einer Hostgeometrie verankert ist, erzeugt von entity.createAnchor." },
+    "reuse": { "en": "Reference point anchored to a host geometry, produced by entity.createAnchor.", "de": "Referenzpunkt, der an einer Hostgeometrie verankert ist, erzeugt von entity.createAnchor." }
+  },
+  "actions": ["entity.createAnchor"],
+  "interactions": ["entity.createAnchor"],
+  "primitiveKinds": ["anchor"]
+}

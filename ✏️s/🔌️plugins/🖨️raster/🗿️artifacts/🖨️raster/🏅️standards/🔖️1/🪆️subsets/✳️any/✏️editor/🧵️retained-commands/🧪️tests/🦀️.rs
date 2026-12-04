@@ -15,3 +15,11 @@ fn pixel_semantic_routes_have_a_dedicated_schema_derived_resumable_contract(){
  let output=law["maximumPixels"].as_u64().unwrap()*(law["maximumSpanJsonBytes"].as_u64().unwrap()+1)+2+points*(law["maximumPointJsonBytes"].as_u64().unwrap()+1)+2+law["outputIdentifierFields"].as_u64().unwrap()*field*escape+law["outputStateFields"].as_u64().unwrap()*law["maximumStateUtf8Bytes"].as_u64().unwrap()*escape+law["outputHeaderBytes"].as_u64().unwrap();assert_eq!(output,contract.max_output_bytes as u64);
  for id in law["tools"].as_array().unwrap(){let id=id.as_str().unwrap();assert!(RASTER_PIXEL_EDIT_TOOL_IDS.contains(&id));assert!(!RASTER_RETAINED_TOOL_IDS.contains(&id));assert!(raster_retained_accepts(id));assert!(RasterPixelEditJobFactory::PUBLICATION_CONTRACTS.iter().any(|route|route.tool_id==id));}assert_eq!(RASTER_PIXEL_EDIT_TOOL_IDS.len(),5);
 }
+
+#[test]
+fn mask_contract_admits_its_image_publication_turn(){
+    let schema:serde_json::Value=serde_json::from_str(include_str!("../../🎮️commands/🎭️mask-from-selection/🧬️schema/🔣️.json")).unwrap();
+    let work=raster_mask_selection_contract().max_work_units_per_step;
+    assert_eq!(schema["x-semio-execution"]["maximumWorkUnitsPerStep"].as_u64(),Some(work));
+    assert_eq!(work,1+semio_s_artifact_raster_raster_model::RasterImagePayload::owned_birth_work());
+}

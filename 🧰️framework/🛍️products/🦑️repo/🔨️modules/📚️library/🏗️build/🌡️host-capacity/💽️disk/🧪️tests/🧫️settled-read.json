@@ -1,0 +1,9 @@
+[
+  {"id":"local read above cushion","pressure":"reserve","effect":"read","success":true,"order":["guard","body"]},
+  {"id":"file or restore above cushion","pressure":"reserve","effect":"write","success":true,"order":["guard","body","collector"]},
+  {"id":"ordinary command above cushion","pressure":"reserve","effect":"undeclared","success":true,"order":["guard","body","collector"]},
+  {"id":"unsettled read above cushion","pressure":"reserve","effect":"read","success":false,"order":["guard","body","collector"]},
+  {"id":"declared growth above cushion","pressure":"reserve","effect":"read","growth":1,"success":true,"order":["guard","body","collector"]},
+  {"id":"local read below cushion","pressure":"critical","effect":"read","success":true,"order":["collector","guard","body"]},
+  {"id":"file or restore below cushion","pressure":"critical","effect":"write","success":true,"order":["collector","guard","body"]}
+]

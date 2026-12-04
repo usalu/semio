@@ -1,6 +1,16 @@
 {
   "version": 1,
   "dependencies": [["descriptor", "used"]],
+  "admittedUnits": [
+    {"packageName":"semio-framework-repo-cli","name":"semio_framework_repo_cli","kind":"library"},
+    {"packageName":"semio-framework-repo-cli","name":"repo","kind":"binary"},
+    {"packageName":"serde","name":"serde","kind":"library"}
+  ],
+  "releaseGrant": {
+    "cores": 10, "availableMegabytes": 7017, "pressure": "normal",
+    "grantedJobs": 8, "grantedMegabytes": 3587, "reservedJobMegabytes": 3280, "unitMegabytes": 256
+  },
+  "releaseUnitPeaks": [1536,1450,1088],
   "capacity": {
     "cores": 10,
     "preferred": 4,

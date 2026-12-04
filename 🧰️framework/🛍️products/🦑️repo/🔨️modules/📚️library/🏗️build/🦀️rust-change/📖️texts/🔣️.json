@@ -98,6 +98,14 @@
       "en": "Rust gate: group {id} not run, no capacity grant within {bound} s; waiting: {holder}",
       "de": "Rust-Prüfung: Gruppe {id} nicht gelaufen, keine Kapazitätszusage innerhalb von {bound} s; wartet auf: {holder}"
     },
+    "group.door": {
+      "en": "Rust gate: group {id} runs `repo cargo` from the {kind} door {root} (implementation {identity}) over the sources of {overlay}",
+      "de": "Rust-Prüfung: Gruppe {id} führt `repo cargo` aus der {kind} Tür {root} aus (Implementierung {identity}) über die Quellen von {overlay}"
+    },
+    "group.cores-wait": {
+      "en": "Rust gate: group {id} was admitted with {jobs} of {planned} cores, about {expected} s for its {units} units, over the bound of {bound} s; it queues again for more cores ({seconds} s of {limit} s)",
+      "de": "Rust-Prüfung: Gruppe {id} wurde mit {jobs} von {planned} Kernen zugelassen, etwa {expected} s für ihre {units} Units, über der Grenze von {bound} s; sie stellt sich für mehr Kerne erneut an ({seconds} s von {limit} s)"
+    },
     "group.done": {
       "en": "Rust gate: group {id} done on {worker} in {seconds} s, {failed} failing crates",
       "de": "Rust-Prüfung: Gruppe {id} auf {worker} in {seconds} s fertig, {failed} kaputte Crates"

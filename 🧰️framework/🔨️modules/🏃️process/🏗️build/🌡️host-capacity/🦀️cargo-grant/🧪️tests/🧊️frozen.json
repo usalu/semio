@@ -1,0 +1,12 @@
+[
+  {"args":["metadata","--locked","--offline"],"frozen":true,"lock":false},
+  {"args":["+stable","metadata","--frozen","--format-version","1"],"frozen":true,"lock":false},
+  {"args":["metadata","--locked"],"frozen":false,"lock":false},
+  {"args":["metadata","--offline"],"frozen":false,"lock":false},
+  {"args":["metadata","--locked","--","--offline"],"frozen":false,"lock":false},
+  {"args":["metadata","--manifest-path","--frozen"],"frozen":false,"lock":false},
+  {"args":["test","--frozen"],"frozen":false,"lock":false},
+  {"args":["--config","net.offline=true","update"],"frozen":false,"lock":true},
+  {"args":["generate-lockfile"],"frozen":false,"lock":true},
+  {"args":["test","-p","update"],"frozen":false,"lock":false}
+]

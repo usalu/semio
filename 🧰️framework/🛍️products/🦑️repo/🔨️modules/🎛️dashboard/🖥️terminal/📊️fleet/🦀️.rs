@@ -11,7 +11,7 @@ use super::panes::{Filter, RowAction};
 use super::windows::{Body, Dashboard, LinkState};
 use dashboard_fleet::{metric_label, Freshness, HostName, Point, Policy, Range, Request, Row, SeriesKind, Snapshot, StoreState};
 use dashboard_labels::DashboardLabels;
-use dashboard_wire::ipc::{self, ClientMsg};
+use dashboard_wire::ipc::{self, ClientMsg, SessionInfo};
 use semio_ui_tui_charts::chart_scale::{blank_grid, chart_labels, grid_text, position_column, put_text, Aggregate, Bucket, ChartLabels, Polarity, Range as ChartRange, Stats, XAxis};
 use semio_ui_tui_charts::gauge::{gauge_grid, GaugeSpec};
 use semio_ui_tui_charts::sparkline::{sparkline_grid, SparklineSpec};
@@ -367,8 +367,7 @@ fn overview_lines(snapshot: Option<&Snapshot>, view: &FleetView, filter: &Filter
             let ready = row.ready.as_ref();
             if !filter.matches(&[&row.origin, &state_text(row, text, glyphs), ready.map_or("", |value| value.state.as_str()), ready.and_then(|value| value.platform.as_deref()).unwrap_or_default()]) { continue; }
         }
-        let cells: Vec<String> = columns.iter().map(|column| cell(*column, row, snapshot, text, labels, glyphs)).collect();
-        lines.push(Line { text: join(&cells), origin: Some(row.origin.clone()), status: Some(status_of(row)), dim: row.freshness != Freshness::Live });
+        lines.push(Line { text: String::new(), origin: Some(row.origin.clone()), status: Some(status_of(row)), dim: row.freshness != Freshness::Live });
     }
     if lines.len() == before { lines.push(Line::plain(text.filter_no_matches.as_str().into())); }
     lines
@@ -496,7 +495,39 @@ pub fn detail_lines(snapshot: Option<&Snapshot>, view: &FleetView, text: &Dashbo
     lines
 }
 
+const NAMED_TEST_TOOL: &str = "fleet-test-worker";
+
+pub(super) fn requested_test(session: &SessionInfo) -> Option<(&str, &str)> {
+    let (_, tool) = session.command.command_id.strip_prefix("tool:")?.rsplit_once('/')?;
+    if tool != NAMED_TEST_TOOL { return None; }
+    let parameter = |key| session.command.label.parameters.iter().find_map(|(name, value)| (name == key).then_some(value.as_str()));
+    Some((parameter("worker")?, parameter("file")?))
+}
+
 impl Dashboard {
+    pub(super) fn selected_worker(&self, index: usize) -> Option<&str> {
+        let view = self.fleet_view(index)?;
+        let origin = view.drill.as_deref().or_else(|| match self.windows[index].pane.current() {
+            Some(RowAction::FleetOrigin(origin)) => Some(origin.as_str()),
+            _ => None,
+        })?;
+        (origin != "any").then_some(origin)
+    }
+
+    pub(super) fn test_on_worker(&mut self, tui: &mut Tui, index: usize) {
+        use super::windows::{Kind, Place};
+        let Some(origin) = self.selected_worker(index).map(str::to_owned) else { return };
+        let Some(command) = self.registry.as_ref().and_then(|registry| registry.entries().iter().find(|entry| {
+            entry.kind == dashboard_registry::Kind::Tool && entry.source == "📋️project.json" && entry.subject == NAMED_TEST_TOOL
+        })).map(|entry| entry.id.clone()) else {
+            self.notice = Some(self.text().fleet_test_unavailable.as_str().into());
+            return;
+        };
+        let launcher = self.create_window(tui, Kind::Launcher, Place::Preference);
+        if let Body::Launcher(view) = &mut self.windows[launcher].body { view.open_with(&command, "worker", origin); }
+        self.focus_window(tui, launcher);
+    }
+
     fn fleet_view(&self, index: usize) -> Option<&FleetView> { match &self.windows.get(index)?.body { Body::Fleet(view) => Some(view), _ => None } }
 
     pub(super) fn fleet_projection(&self, index: usize, query: &str, width: u16) -> Option<FleetProjection> {
@@ -524,10 +555,18 @@ impl Dashboard {
         lines.into_iter().map(|line| { let action = line.origin.filter(|_| view.drill.is_none()).map_or(RowAction::None, RowAction::FleetOrigin); (line.text, action) }).collect()
     }
 
-    /// 🚦️ The status symbol and the dimming of the line behind a row action.
-    pub fn fleet_marks(&self, action: &RowAction) -> (Option<Status>, bool) {
-        let RowAction::FleetOrigin(origin) = action else { return (None, false) };
-        self.fleet.snapshot.as_ref().and_then(|snapshot| snapshot.row(origin)).map_or((None, false), |row| (Some(status_of(row)), row.freshness != Freshness::Live))
+    pub(super) fn fleet_worker_row(&self, index: usize, origin: &str, cached: &str) -> (String, Option<Status>, bool) {
+        let Some(view) = self.fleet_view(index) else { return (String::new(), None, false) };
+        let Some(snapshot) = self.fleet.snapshot.as_ref() else { return (String::new(), None, false) };
+        let Some(row) = snapshot.row(origin) else { return (String::new(), None, false) };
+        let rendered = if cached.is_empty() {
+            let text = self.text();
+            let labels = chart_labels(self.locale);
+            join(&view.preset.columns().iter().map(|column| cell(*column, row, snapshot, text, labels, self.glyphs)).collect::<Vec<_>>())
+        } else {
+            cached.to_owned()
+        };
+        (rendered, Some(status_of(row)), row.freshness != Freshness::Live)
     }
 
     /// 🙋️ What the daemon should serve: the range and drill-down of the focused Fleet window, else of the first one.

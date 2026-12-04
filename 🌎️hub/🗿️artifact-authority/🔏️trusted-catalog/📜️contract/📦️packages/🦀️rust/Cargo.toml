@@ -35,7 +35,7 @@ semio-framework-hash = { path = "../../../../../../🧰️framework/🔨️modul
 semio-framework-schema-registry = { workspace = true }
 semio-framework = { path = "../../../../../../🧰️framework/📦️packages/🦀️rust" }
 directory = { path = "../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", package = "semio-os-kernel" }
-semio-framework-value = { path = "../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-intrinsic = { path = "../../../../../../🧰️framework/🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-hub-artifact-authority = { workspace = true, features = ["testkit"] }

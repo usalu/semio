@@ -1,0 +1,5 @@
+# Remote-Only Receipt Accounting
+
+The fleet snapshot returned a valid remote worker result with a skipped, unverified Rust row. The route runner previously copied those rows and calculated the aggregate using the ordinary optional-skip rule, allowing a remote-only invocation to exit successfully with zero passes.
+
+For remote-only calls, skipped, not-run, and explicitly unverified worker rows now become failed remote-required rows; each requested file/mode/table/suite must also have a matching worker receipt. Existing failed rows, remote origins, genuinely passed receipts and non-remote-only optional skips are preserved. The neutral receipt fixture is checked through SQLite and covers verified, skipped, not-run, missing, unverified, and ordinary optional-skip outcomes. A CLI regression verifies exit 1 and failed structured output for the original unverified Rust condition. The full remote test file passed 23/23 before the CLI case was added; the updated remote-only subset passed 8/8 with 60 assertions. No Cargo was run.

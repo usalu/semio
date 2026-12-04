@@ -1,5 +1,5 @@
 import {test,expect,spyOn} from "bun:test";
-import {mkdtempSync,mkdirSync,readdirSync,rmSync} from "node:fs";
+import {mkdtempSync,mkdirSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -7,7 +7,9 @@ import Ajv from "ajv";
 import {acquireResourceLease,acquireQueuedResourceLease,onLeaseQueueNoticeV1,upgradeQueuedResourceLease,type LeaseQueueNoticeV1,type ResourceLease,type ResourceLeaseControl} from "../../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
 import schema from "../🧬️schema/🔣️.json";
-import {queueMayProceedV1,queueTicketDefersV1,writerPreferenceForResourceV1} from "../🟦️.ts";
+import {compareQueueTicketNamesV1,queueMayProceedV1,queueTicketDefersV1,writerPreferenceForResourceV1} from "../🟦️.ts";
+import orderFixture from "./🧫️fixtures/📜️ticket-order.json";
+import {readLeaseQueuesV1} from "../../📋️status/🟦️.ts";
 import policySchema from "../../⏳️wait/🧬️schema/📜️policy.json";
 import progressSchema from "../../../🧭️routing/📥️invocation/🏃️process/🧬️schema/📈️progress.json";
 import {createIssuedResourceControlV1,createRequestedIssuedResourceControlV1} from "../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -56,6 +58,21 @@ test("fairness fixtures and wait policy are closed schema-first data",()=>{
   expect(policy.pollInitialMilliseconds).toBeLessThanOrEqual(policy.pollMaximumMilliseconds);
   expect(policy.pollGrowthNumerator).toBeGreaterThanOrEqual(policy.pollGrowthDenominator);
   expect(progressSchema.const.queueWait.resourcePrefix).toBe("lease-queue:");
+});
+
+test("canonical ticket order matches byte oracle and status queue",()=>{
+  const expected=orderFixture.expected;
+  expect([...orderFixture.input].sort(compareQueueTicketNamesV1)).toEqual(expected);
+  expect([...orderFixture.input].sort((a,b)=>Buffer.compare(Buffer.from(a,"ascii"),Buffer.from(b,"ascii")))).toEqual(expected);
+  const directory=root(),queue=join(directory,"a".repeat(64)+".queue");
+  try{
+    mkdirSync(queue);
+    const names=orderFixture.input.filter(name=>name!=="0000000001-0000001-a"&&name!=="0000000001-0000001-Z"),ordered=expected.filter(name=>names.includes(name));
+    names.forEach((name,index)=>writeFileSync(join(queue,name),JSON.stringify({pid:index+1,mode:"exclusive"})));
+    const rows=readLeaseQueuesV1(directory,()=>"present");
+    expect(rows.map(row=>row.pid)).toEqual(ordered.map(name=>names.indexOf(name)+1));
+    expect(rows.map(row=>row.position)).toEqual(ordered.map((_,index)=>index+1));
+  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
 for(const row of fixture.starvation)test(`writer ${row.outcome} against ${row.readers} ${row.readerRuntime} readers: ${row.id}`,async()=>{
@@ -306,6 +323,36 @@ test("a longer writer preference of a resource prefix keeps a draining image wri
  expect(queueTicketDefersV1(reader,writer,at,image)).toBe(false);expect(queueMayProceedV1(reader,[writer],at,image)).toBe(false);
  expect(queueTicketDefersV1(reader,writer,at,general)).toBe(true);expect(queueMayProceedV1(reader,[writer],at,general)).toBe(true);
  expect(queueMayProceedV1(reader,[writer],1000*3600000,image),"a draining image writer is never aged out by steady shared load").toBe(false);
+});
+
+test("the portable lease preference law follows the authored prefixes and signed cycle",async()=>{
+ const policyPath=fileURLToPath(new URL("../../🧭️order/🔣️policy.json",import.meta.url));
+ const fixturePath=fileURLToPath(new URL("./🧫️fixtures/🔣️.json",import.meta.url));
+ const fairness=(await import("../../🧭️order/🔣️policy.json")).default.fairness;
+ const reader={pid:2,mode:"shared" as const,sharedCohort:true,yielding:false,holdsShared:false};
+ const decided=fixture.turns.preferenceCases.map(({id,resource,arrivalMs,nowMs})=>[id,queueMayProceedV1(reader,
+  [{pid:1,mode:"exclusive",sharedCohort:false,yielding:false,arrivedAtMs:arrivalMs}],nowMs,writerPreferenceForResourceV1(fairness,resource))]);
+ const expected=fixture.turns.preferenceCases.map(({id,proceeds})=>[id,proceeds]);
+ expect(decided).toEqual(expected);
+ const independent=`import json,sys
+with open(sys.argv[1]) as file:
+    policy=json.load(file)["fairness"]
+with open(sys.argv[2]) as file:
+    cases=json.load(file)["turns"]["preferenceCases"]
+def decide(case):
+    rows=[row for row in policy.get("writerPreferenceByPrefix",[]) if case["resource"].startswith(row["prefix"])]
+    rule=max(rows,key=lambda row:len(row["prefix"]),default={"milliseconds":policy.get("writerPreferenceMilliseconds",float("inf"))})
+    elapsed=case["nowMs"]-case["arrivalMs"]
+    if "cycle" not in rule:
+        return elapsed>=rule.get("milliseconds",float("inf"))
+    aside=rule["cycle"]["standAsideMilliseconds"]
+    period=aside+rule["cycle"]["blockMilliseconds"]
+    offset=abs(elapsed)%period
+    return (-offset if elapsed<0 else offset)<aside
+print(json.dumps([[case["id"],decide(case)] for case in cases]))`;
+ const python=Bun.spawnSync([process.env.SEMIO_TOOL_PYTHON??"python3","-I","-c",independent,policyPath,fixturePath]);
+ expect(python.exitCode,python.stderr.toString()).toBe(0);
+ expect(JSON.parse(python.stdout.toString())).toEqual(expected);
 });
 
 

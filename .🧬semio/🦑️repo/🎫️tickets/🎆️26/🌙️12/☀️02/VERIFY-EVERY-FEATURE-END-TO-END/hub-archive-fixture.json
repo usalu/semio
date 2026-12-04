@@ -1,0 +1,14 @@
+[
+  {
+    "id": "empty",
+    "hex": ""
+  },
+  {
+    "id": "opaque",
+    "hex": "00FF80C328"
+  },
+  {
+    "id": "unicode",
+    "hex": "C3A4F09FA7AC"
+  }
+]

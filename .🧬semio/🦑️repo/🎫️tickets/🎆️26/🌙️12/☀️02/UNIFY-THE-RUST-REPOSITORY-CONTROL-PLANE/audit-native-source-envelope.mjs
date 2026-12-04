@@ -42,6 +42,9 @@ const readPhysical=async path=>{
   return bytes;
  }finally{await file.close();}
 };
+const selectedPackages=new Set((process.env.SEMIO_NATIVE_SOURCE_AUDIT_PACKAGES??"").split(",").filter(Boolean));
+const strict=process.env.SEMIO_NATIVE_SOURCE_AUDIT_STRICT==="1";
+if(strict&&(!cfg||!generatedRecord||prepare!=="--project-ui"||selectedPackages.size))throw Error("Complete compiler configuration and generated source inventory required for admission");
 for(const [index,unit] of wire.units.entries()){
  if(!unit.pkg_id.startsWith("path+file:"))continue;
  const entry=resolve(unit.target.src_path),distance=relative(root,entry);
@@ -54,6 +57,7 @@ for(const [index,unit] of wire.units.entries()){
   const unitCfg=mergeCargoCfgFeaturesV1(cfg?cfg[index]:[...inferredCfg,...(unit.profile.debug_assertions?["debug_assertions"]:[]),...(unit.mode==="test"?["test"]:[])],unit.features);
   const manifest=resolve(manifestDirectory,"Cargo.toml"),packageFacts=Bun.TOML.parse(await readFile(manifest,"utf8")).package;
   const packageName=packageFacts.name;
+  if(selectedPackages.size&&!selectedPackages.has(packageName))continue;
   const limits=effectiveCargoSourceBoundaryV1(policy,packageFacts.metadata?.semio?.["rust-source-boundary"]??null,{manifest:relative(root,manifest),packageName,target:unit.target.name,kind});
   const rows=await readRustSourceClosureV1([entry],root,unitCfg,
    path=>Promise.resolve(rendered.get(path)??readPhysical(path)).catch(error=>{if(error.code==="ENOENT"||error.code==="ENOTDIR")return null;throw error;}),
@@ -76,3 +80,8 @@ for(const [index,unit] of wire.units.entries()){
  }catch(error){results.push({index,name:unit.target.name,entry:distance,error:error.message});}
 }
 console.log(JSON.stringify(results));
+if(strict){
+ const failures=results.filter(row=>row.error||row.excess.length||row.missingGenerated.length);
+ for(const row of failures)console.error(row.packageName??row.name,row.kind??"",row.error??JSON.stringify({excess:row.excess,missingGenerated:row.missingGenerated}));
+ if(!results.length||failures.length)process.exitCode=1;
+}

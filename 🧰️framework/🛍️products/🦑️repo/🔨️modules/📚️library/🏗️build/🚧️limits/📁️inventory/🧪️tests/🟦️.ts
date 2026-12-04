@@ -8,6 +8,8 @@ import Ajv from "ajv";
 import transport from "../🔣️.json";
 import policy from "../../🔣️.json";
 import fixture from "./🔣️.json";
+import inputCases from "./input-transport.json";
+import {verifyFiniteInputV1} from "../../../../../../../../🔨️modules/🏃️process/🔌️stdio/🧪️tests/input.ts";
 
 test("physical limits inventory has one deterministic budget for overlapping inputs", async () => {
   const box = mkdtempSync(join(realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir()), "limits-inventory-")), root = join(box, "root");
@@ -56,3 +58,5 @@ test("physical limits inventory has one deterministic budget for overlapping inp
     expect(output).toHaveLength(1);
   } finally {rmSync(box, {recursive:true,force:true});}
 });
+
+verifyFiniteInputV1(process.env.SEMIO_LIMITS_TEST_REPO,transport.definitions.Worker.const,inputCases);

@@ -52,6 +52,10 @@
  ],
  "exempt": [
   {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🧪️tests/🟦️.ts",
+   "reason": "reads only the private Git index it writes for the WIT inventory fixture"
+  },
+  {
    "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🧪️tests/🟦️.ts",
    "reason": "mentions git only in a pattern, runs none"
   },

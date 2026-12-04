@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "cases": [
+    { "kind": "absent", "partitionAfter": null, "mountAfter": null },
+    { "kind": "placeholder", "partitionAfter": ["m"], "mountAfter": [] },
+    { "kind": "unpublished", "partitionAfter": ["image.json", "m"], "mountAfter": [] }
+  ]
+}

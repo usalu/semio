@@ -2,14 +2,15 @@
  * @see ../../🟦️.ts */
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
-import{mkdirSync,mkdtempSync,readFileSync,rmSync}from"node:fs";
+import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join,resolve}from"node:path";
 import{fileURLToPath}from"node:url";
 import{requireTestToolV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{UNIT_CACHE_POLICY_V1}from"../../../../🔏️key/🟦️.ts";
-import{holdLaneOfBuildDirectoryV1,holdLaneV1,laneRetainedV1,listLanesV1,readLaneV1,recordLaneSizeV1}from"../../../🟦️.ts";
+import{holdLaneOfBuildDirectoryV1,holdLaneV1,laneRetainedV1,listLanesV1,readLaneV1,recordLaneSizeV1,removeLaneV1}from"../../../🟦️.ts";
 import{acquirePooledLaneV1,boundedPoolV1,planPoolAcquireV1,planPoolTrimV1,poolBoundsV1,readPoolV1,type PoolLaneV1}from"../../🟦️.ts";
+import{planGcV1}from"../../../../🧹️gc/🟦️.ts";
 import corpus from"./🔣️.json";
 
 const base=resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir());mkdirSync(base,{recursive:true});
@@ -26,6 +27,7 @@ test("the production rules and the Python oracle reach the verdict of every corp
  const verdicts=JSON.parse(run.stdout);
  for(const[index,row]of corpus.retained.entries()){expect(laneRetainedV1(row.id,row.lastUsedMs,row.nowMs,(row as {holdUntilMs?:number}).holdUntilMs),row.id+" production").toBe(row.expect);expect(verdicts.retained[index],row.id+" oracle").toBe(row.expect);}
  for(const[index,row]of corpus.trim.entries()){expect(planPoolTrimV1(boundedPoolV1(lanesOf(row.lanes)),row.bounds),row.id+" production").toEqual(row.expect);expect(verdicts.trim[index],row.id+" oracle").toEqual(row.expect);}
+ for(const[index,{expect:expected,...row}]of corpus.collection.entries()){expect(planGcV1(row)).toEqual(expected);expect(verdicts.collection[index]).toEqual(expected);}
  for(const[index,row]of corpus.acquire.entries()){expect<unknown>(planPoolAcquireV1(lanesOf(row.lanes),row.request,row.bounds),row.id+" production").toEqual(row.expect);expect(verdicts.acquire[index],row.id+" oracle").toEqual(row.expect);}
 });
 
@@ -76,4 +78,20 @@ test("every restart of a failed pass holds its lane: the unit kill, the concurre
  for(const guarded of["if (failureEdit) { if (options.environment.SEMIO_UNIT_CACHE_ROOT) holdLaneOfBuildDirectoryV1(","if (failureEdit) { holdLaneForRestart(); throw failureEdit; }","if (stageEdit) { holdLaneForRestart(); throw stageEdit; }","    holdLaneForRestart();\n    throw new UnitKilledErrorV1("])expect(text,guarded).toContain(guarded);
  expect(text).not.toContain("  if (failureEdit) throw failureEdit;\n");
  expect(text).not.toContain("  if (stageEdit) throw stageEdit;\n");
+});
+
+test("a collector plan cannot remove a lane held after it was measured",async()=>{
+ const root=scratch();
+ try{
+  const lane=await acquirePooledLaneV1(root,{crates:["hub"],quotaBytes:Number.MAX_SAFE_INTEGER});
+  const {id,build}=lane.paths,incremental=join(build,"prototype","incremental"),now=Date.now();mkdirSync(incremental,{recursive:true});
+  expect(holdLaneV1(root,id,now)).toBe(true);
+  lane.release();
+  expect(readLaneV1(root,id)?.holdUntilMs).toBe(now+UNIT_CACHE_POLICY_V1.pool.restartHoldMilliseconds);
+  expect(holdLaneV1(root,id,now)).toBe(true);
+  expect(removeLaneV1(root,id,"incremental",now)).toBe(false);
+  expect(removeLaneV1(root,id,"lane",now)).toBe(false);
+  expect(existsSync(incremental)).toBe(true);
+  expect(removeLaneV1(root,id,"lane",now+UNIT_CACHE_POLICY_V1.pool.restartHoldMilliseconds)).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

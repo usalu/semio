@@ -4,7 +4,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {acquireResourceLease} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {tryLockSessionV1,type IncrementalLockPortV1} from "../🌱️incremental/🟦️.ts";
 import {buildHolderLiveV1} from "../🫀️holder/🟦️.ts";
-import {laneLiveV1,lanePathsV1} from "../../🧵️lane/🟦️.ts";
+import {claimLaneCollectionV1,laneLiveV1,lanePathsV1,laneRestartHeldV1} from "../../🧵️lane/🟦️.ts";
 import {allocatedCargoBytesV1,removeCargoGcTreeV1,type CargoGcControlV1} from "../📏️tree/🟦️.ts";
 
 const policy=schema.definitions.Policy.const,messages=schema.definitions.Messages.const;
@@ -98,13 +98,17 @@ export function unitProfilesV1(store:string):UnitProfileV1[]{
 /** 🫀️ Whether a profile's lane has a live holder: a build that entered the lane, however long a unit has been idle: a running cargo creates the directories of every planned unit up front and writes into them when the unit's job starts, possibly hours later. Probed anew at every use, never cached. */
 export type ProfileLivePortV1=(profile:UnitProfileV1)=>boolean;
 
+function profileLaneIdV1(root:string,profile:UnitProfileV1):string|undefined{
+ const [directory,id]=relative(root,profile.profileDirectory).replaceAll("\\","/").split("/");
+ return directory===policy.laneBase.split("/")[1]&&id&&/^[a-z0-9]{1,12}$/u.test(id)?id:undefined;
+}
+
 /** 🫀️ The real port: the lane of a profile is the `u/l/<id>` directory above it; a profile outside a lane is never live. */
 export function profileLivePortV1(store:string,nowMs:number=Date.now()):ProfileLivePortV1{
  const root=join(store,"u");
  return profile=>{
-  const parts=relative(root,profile.profileDirectory).replaceAll("\\","/").split("/");
-  if(parts[0]!==policy.laneBase.split("/")[1]||parts.length<2||parts[1]===".."||!/^[a-z0-9]{1,12}$/u.test(parts[1]!))return false;
-  return laneLiveV1(lanePathsV1(root,parts[1]!),nowMs);
+  const id=profileLaneIdV1(root,profile);
+  return id!==undefined&&laneLiveV1(lanePathsV1(root,id),nowMs);
  };
 }
 
@@ -162,10 +166,15 @@ const size=(bytes:number)=>bytes>=1073741824?(bytes/1073741824).toFixed(1)+" GiB
 /** 🧹️ Measures, plans and (unless `dryRun`) removes stale build units. A unit with a live holder is never touched, whatever its age or the budget: not a unit of a lane with a live holder, not a unit of a profile compilers hold (their build lease or Cargo's own build-directory lock, `holdProfileCompilersV1`: Cargo reuses a unit without locking it and writes its fingerprint when its job starts, possibly hours after the build planned it, so neither a unit lock nor its recency covers a unit a running build is yet to use), not a unit whose compiler lock is held. The check is the exclusion: a profile is taken exclusively (its build lease, then the build-directory lock, neither waiting) before any of its units goes and both are held until the last one is gone, so a compiler that starts meanwhile queues and a profile that became busy since the plan loses nothing; every removal re-takes the unit's own lock and holds it while the unit goes, and a unit a build touched since it was measured stays. Pressure removals stop once `satisfied()` says the image reached its free-space target. */
 export async function collectUnitsV1(store:string,options:CargoGcControlV1&Readonly<{dryRun:boolean;needBytes:()=>number;budgetBytes?:number;satisfied?:()=>boolean;images?:UnitImagesV1;nowMs?:number;lock?:IncrementalLockPortV1;leases?:ProfileLeasePortV1;live?:ProfileLivePortV1;report?:Readonly<{language:"en"|"de";write:(line:string)=>void}>}>):Promise<UnitResultV1>{
  const nowMs=options.nowMs??Date.now(),lock=options.lock??tryLockSessionV1,leases=options.leases??profileLeasePortV1(store,options.signal),live=options.live??profileLivePortV1(store,nowMs),report=options.report,say=(key:keyof typeof messages,variables:Readonly<Record<string,string|number>>={}):void=>{if(report)report.write(unitTextV1(key,report.language,variables));};
+ const laneRoot=join(store,"u"),protectedProfile=(profile:UnitProfileV1):boolean=>{
+  if(live(profile))return true;
+  const id=profileLaneIdV1(laneRoot,profile);
+  return id!==undefined&&laneRestartHeldV1(laneRoot,id,nowMs);
+ };
  say("scan",{root:store});
  const profiles=unitProfilesV1(store),busy=new Set<string>();
  for(const profile of profiles){const probe=await leases(profile);if(probe==="busy"){busy.add(profile.profileDirectory);say("busyProfile",{profile:profile.profile,directory:profile.buildDirectory});}else probe.release();}
- const units=await measureUnitsV1(profiles,{nowMs,busy:profile=>busy.has(profile.profileDirectory),lock,live,signal:options.signal,progress:options.progress}),usedBefore=new Map(units.map(unit=>[unit.path,unit.lastUsedMs])),images=options.images,imageOf=(path:string)=>images?.of(path)??"",plan=images?planUnitsByImageV1({nowMs,units,images}):planUnitsV1({needBytes:options.needBytes(),budgetBytes:options.budgetBytes,nowMs,units}),excessOf=(id:string)=>{const budget=images?images.budgetBytes?.(id):options.budgetBytes;return budget===undefined?0:Math.max(0,units.filter(unit=>imageOf(unit.path)===id).reduce((sum,unit)=>sum+unit.bytes,0)-budget);},removed:UnitRemovalV1[]=[],crates=new Set<string>(),profileByDirectory=new Map(profiles.map(profile=>[profile.profileDirectory,profile])),profileOf=(path:string):UnitProfileV1=>profileByDirectory.get(dirname(dirname(dirname(path))))??{buildDirectory:dirname(dirname(dirname(path))),profileDirectory:dirname(dirname(dirname(path))),profile:basename(dirname(dirname(dirname(path))))};
+ const units=await measureUnitsV1(profiles,{nowMs,busy:profile=>busy.has(profile.profileDirectory),lock,live:protectedProfile,signal:options.signal,progress:options.progress}),usedBefore=new Map(units.map(unit=>[unit.path,unit.lastUsedMs])),images=options.images,imageOf=(path:string)=>images?.of(path)??"",plan=images?planUnitsByImageV1({nowMs,units,images}):planUnitsV1({needBytes:options.needBytes(),budgetBytes:options.budgetBytes,nowMs,units}),excessOf=(id:string)=>{const budget=images?images.budgetBytes?.(id):options.budgetBytes;return budget===undefined?0:Math.max(0,units.filter(unit=>imageOf(unit.path)===id).reduce((sum,unit)=>sum+unit.bytes,0)-budget);},removed:UnitRemovalV1[]=[],crates=new Set<string>(),profileByDirectory=new Map(profiles.map(profile=>[profile.profileDirectory,profile])),profileOf=(path:string):UnitProfileV1=>profileByDirectory.get(dirname(dirname(dirname(path))))??{buildDirectory:dirname(dirname(dirname(path))),profileDirectory:dirname(dirname(dirname(path))),profile:basename(dirname(dirname(dirname(path))))};
  const reason=(row:UnitRemovalV1)=>report?unitTextV1(`reason.${row.reason}` as keyof typeof messages,report.language,{hours:Math.round(policy.idleMilliseconds/3600000)}):"";
  let held=units.filter(unit=>unit.held).length;
  if(options.dryRun){
@@ -174,11 +183,14 @@ export async function collectUnitsV1(store:string,options:CargoGcControlV1&Reado
   const groups=new Map<string,UnitRemovalV1[]>();for(const row of plan){const key=profileOf(row.path).profileDirectory;groups.set(key,[...(groups.get(key)??[]),row]);}
   let done=0;
   for(const[directory,rows]of groups){
-   const profile=profileOf(join(directory,policy.directory,"_","_"));if(live(profile))continue;
+   const profile=profileOf(join(directory,policy.directory,"_","_"));
+   if(protectedProfile(profile)){held+=rows.length;continue;}
    const taken=await leases(profile);
    if(taken==="busy"){held+=rows.length;say("busyProfile",{profile:profile.profile,directory:profile.buildDirectory});continue;}
+   const id=profileLaneIdV1(laneRoot,profile),lane=id===undefined?undefined:claimLaneCollectionV1(laneRoot,id,nowMs);
+   if(id!==undefined&&!lane){taken.release();held+=rows.length;continue;}
    const compilers=holdProfileCompilersV1(profile,lock);
-   if(compilers==="held"){taken.release();held+=rows.length;say("busyProfile",{profile:profile.profile,directory:profile.buildDirectory});continue;}
+   if(compilers==="held"){lane?.release();taken.release();held+=rows.length;say("busyProfile",{profile:profile.profile,directory:profile.buildDirectory});continue;}
    try{
     for(const row of rows){
      options.signal?.throwIfAborted();
@@ -191,7 +203,7 @@ export async function collectUnitsV1(store:string,options:CargoGcControlV1&Reado
      finally{if(typeof unitLock==="object")unitLock.release();}
      await options.progress?.(++done,plan.length,"remove",row.path);if(done%policy.yieldEvery===0)await turn();
     }
-   }finally{compilers.release();taken.release();}
+   }finally{compilers.release();lane?.release();taken.release();}
   }
   for(const crate of crates)try{if(!readdirSync(crate).length)rmdirSync(crate);}catch{}
  }

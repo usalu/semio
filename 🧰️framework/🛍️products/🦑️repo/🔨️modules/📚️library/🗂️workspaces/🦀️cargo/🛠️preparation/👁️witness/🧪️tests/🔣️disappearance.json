@@ -1,0 +1,10 @@
+[
+ {"evidence":"state","code":"ENOENT","samePath":true,"retry":true},
+ {"evidence":"presence","code":"ENOENT","samePath":true,"retry":true},
+ {"evidence":"list","code":"ENOENT","samePath":true,"retry":true},
+ {"evidence":"parent-list","code":"ENOENT","samePath":true,"retry":true},
+ {"evidence":"absent","code":"ENOENT","samePath":true,"retry":false},
+ {"evidence":"none","code":"ENOENT","samePath":true,"retry":false},
+ {"evidence":"state","code":"EACCES","samePath":true,"retry":false},
+ {"evidence":"state","code":"ENOENT","samePath":false,"retry":false}
+]

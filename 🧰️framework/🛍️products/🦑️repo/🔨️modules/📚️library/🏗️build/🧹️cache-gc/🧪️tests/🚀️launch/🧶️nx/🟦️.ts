@@ -4,7 +4,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {cacheLedgerV1,cacheTextV1} from "../../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {nxToolingStoreBoundPolicyV1} from "../../../../../⚡️caching/🚀️bootstrap/🛠️tools/🧹️retention/🎚️store-bound/🟦️.ts";
-import {graphCollectorDecisionV1,launchNxToolingCollectorIfPressedV1,launchNxToolingCollectorV1,type GraphCollectorPortsV1} from "../../../🚀️launch/🟦️.ts";
+import {graphCollectorDecisionV1,type GraphCollectorPortsV1} from "../../../🚀️launch/🟦️.ts";
+import {launchNxToolingCollectorIfPressedV1,launchNxToolingCollectorV1} from "../../../🚀️launch/🧹️auxiliary/🟦️.ts";
 
 const GIB=1024**3,ledger=cacheLedgerV1(),reclaim=ledger.areas.find(area=>area.id==="nx-tooling")!.reclaim!,policy=nxToolingStoreBoundPolicyV1();
 let workspace="";

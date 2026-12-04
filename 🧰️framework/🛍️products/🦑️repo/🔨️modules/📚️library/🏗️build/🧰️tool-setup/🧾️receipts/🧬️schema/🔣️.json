@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Policy": {
+      "description": "The receipt rule of the tool setup: a tool that matched its pin leaves a receipt below the tools partition (`directory`), keyed by the identity of what was verified (tool id, pin and a fingerprint of the located copy, for a hook tool of its script). A later run of the stage skips the verification of a tool whose receipt is current: same id, same pin, same fingerprint and not older than `maximumAgeMilliseconds`. So a stage that was stopped (a hold of the memory guard, a bound, a landing) resumes at the tool that did not finish instead of starting at zero. The queue marker of a hook that waits for host capacity keeps the first moment of its wait across attempts.",
+      "const": {"version": 1, "directory": "receipts", "maximumAgeMilliseconds": 86400000}
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "id", "pin", "found", "location", "fingerprint", "verifiedAtMs"],
+      "properties": {
+        "version": {"const": 1},
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+        "pin": {"type": "string", "minLength": 1},
+        "found": {"type": "string", "minLength": 1},
+        "location": {"type": ["string", "null"]},
+        "fingerprint": {"type": "string", "minLength": 1},
+        "verifiedAtMs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Queued": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "id", "sinceMs"],
+      "properties": {
+        "version": {"const": 1},
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+        "sinceMs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Texts": {
+      "const": {
+        "kept": {
+          "en": "{tool} {found} was verified {minutes} min ago and its receipt is current; not verified again.",
+          "de": "{tool} {found} wurde vor {minutes} min geprüft und sein Beleg ist aktuell; wird nicht erneut geprüft."
+        }
+      }
+    }
+  }
+}

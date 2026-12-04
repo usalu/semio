@@ -1,6 +1,8 @@
 import type {RemoteExecutionDigestV1} from "../🟦️.ts";
+import {GRPC_CODES_V1} from "../📡️wire/🚪️grpc/🟦️.ts";
 import {CAS_LEASE_HEADER_V1} from "../../🗄️cas/📌️pins/🟦️.ts";
 import { runtimeSleepV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
+import { sleepUnlessAborted } from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 📥️ Why a blob is asked for or sent: `input` marks a blob that only feeds one action, which the store leases for the time of the action instead of keeping it like a published output; `input:<action>` names the action that holds the lease, so the lease of one action can end (`release`) while another action still uses the blob. */
 export type RemoteExecutionContentIntentV1="input"|`input:${string}`;
@@ -33,7 +35,23 @@ export class RemoteExecutionContentErrorV1 extends Error{
 /** ⚙️ How to reach the shared store over its HTTP protocol (`/<instance>/cas/<sha256>`, `/<instance>/ac/<sha256>`, bearer token). */
 export type RemoteExecutionHttpContentOptionsV1=Readonly<{endpoint:string;token?:string|undefined;fetch?:typeof fetch;concurrency?:number;timeoutSeconds?:number;retries?:number;retryAfterCapMilliseconds?:number}>;
 
+const CONTENT_REFUSAL_CODES=new Map<number,number>([
+ [400,GRPC_CODES_V1.INVALID_ARGUMENT],[401,GRPC_CODES_V1.UNAUTHENTICATED],[403,GRPC_CODES_V1.PERMISSION_DENIED],
+ [413,GRPC_CODES_V1.OUT_OF_RANGE],[507,GRPC_CODES_V1.RESOURCE_EXHAUSTED],
+]);
 const EMPTY="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",INSTANCE=/^[a-z0-9][a-z0-9._-]{0,63}$/u,TRANSIENT=new Set([408,429,500,502,503,504]);
+
+async function pauseV1(milliseconds:number,signal:AbortSignal|undefined,sleep:(milliseconds:number)=>Promise<void>=runtimeSleepV1):Promise<void>{
+ if(!signal)await sleep(milliseconds);
+ else if(sleep===runtimeSleepV1)await sleepUnlessAborted(milliseconds,signal);
+ else await new Promise<void>((resolve,reject)=>{
+  const abort=()=>{signal.removeEventListener("abort",abort);reject(signal.reason);};
+  if(signal.aborted){abort();return;}
+  signal.addEventListener("abort",abort,{once:true});
+  void sleep(milliseconds).then(()=>{signal.removeEventListener("abort",abort);resolve();},error=>{signal.removeEventListener("abort",abort);reject(error);});
+ });
+ signal?.throwIfAborted();
+}
 
 async function* chunksOf(body:ReadableStream<Uint8Array>):AsyncGenerator<Uint8Array>{
  const reader=body.getReader();
@@ -52,19 +70,19 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
   for(let attempt=0;attempt<=(retry?retries:0);attempt++){
    try{
     const response=await(options.fetch??fetch)(target,{method,...init,headers:{...headers(),...(init.headers as Record<string,string>|undefined)},signal:signal?AbortSignal.any([signal,AbortSignal.timeout(timeout)]):AbortSignal.timeout(timeout)});
-    if(TRANSIENT.has(response.status)&&attempt<retries){const hint=Number(response.headers.get("retry-after"));await response.body?.cancel();await runtimeSleepV1(Math.max(50*2**attempt,Number.isFinite(hint)&&hint>0?Math.min(hint*1000,retryAfterCap):0));continue;}
+    if(TRANSIENT.has(response.status)&&attempt<retries){const hint=Number(response.headers.get("retry-after"));await response.body?.cancel();await pauseV1(Math.max(50*2**attempt,Number.isFinite(hint)&&hint>0?Math.min(hint*1000,retryAfterCap):0),signal);continue;}
     return response;
    }catch(error){
     if(signal?.aborted)throw error;
-    last=error;if(attempt<retries)await runtimeSleepV1(50*2**attempt);
+    last=error;if(attempt<retries)await pauseV1(50*2**attempt,signal);
    }
   }
   throw new RemoteExecutionContentErrorV1(14,`Content store unreachable: ${base}: ${last instanceof Error?last.message:String(last)}`);
  };
- const reasonOf=async(response:Response):Promise<string>=>{try{return (await response.text()).replace(/\s+/gu," ").trim().slice(0,200);}catch{return "";}};
+ const reasonOf=async(response:Response):Promise<string>=>{try{return (await response.text()).replace(/\s+/gu," ").trim().slice(0,response.status===507?512:200);}catch{return "";}};
  const settle=async(response:Response,what:string):Promise<void>=>{if(response.status===200){await response.body?.cancel();return;}refuse(response,what,await reasonOf(response));};
  const refuse=(response:Response,what:string,reason=""):never=>{
-  const code=response.status===401?16:response.status===403?7:response.status===507?8:response.status===413?8:response.status===400?3:14;
+  const code=CONTENT_REFUSAL_CODES.get(response.status)??GRPC_CODES_V1.UNAVAILABLE;
   const missingOutput=response.status===400&&what.startsWith("ac/")?/^Invalid action result: (?:blob|tree) ([0-9a-f]{64})(?: of tree [0-9a-f]{64})? is not in the content store$/u.exec(reason)?.[1]:undefined;
   throw new RemoteExecutionContentErrorV1(code,`Content store answered ${response.status} for ${what}${reason===""?"":": "+reason}`,missingOutput,response.status);
  };
@@ -77,9 +95,23 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
    return refuse(response,`cas/${hash}`);
   },
   async missing(instance,digests,signal,intent){
-   const out:RemoteExecutionDigestV1[]=new Array(digests.length),found:boolean[]=new Array(digests.length);let next=0;
-   const results=await Promise.allSettled(Array.from({length:Math.min(limit,digests.length)},async()=>{for(;;){signal?.throwIfAborted();const index=next++;if(index>=digests.length)return;found[index]=await content.has(instance,digests[index]!.hash,signal,intent);}}));
-   const failed=results.find(row=>row.status==="rejected");if(failed?.status==="rejected")throw failed.reason;
+   const out:RemoteExecutionDigestV1[]=new Array(digests.length),found:boolean[]=new Array(digests.length);
+   const siblings=new AbortController(),shared=signal?AbortSignal.any([signal,siblings.signal]):siblings.signal;
+   let next=0,failed=false,firstError:unknown;
+   await Promise.allSettled(Array.from({length:Math.min(limit,digests.length)},async()=>{
+    try{
+     for(;;){
+      shared.throwIfAborted();
+      const index=next++;
+      if(index>=digests.length)return;
+      found[index]=await content.has(instance,digests[index]!.hash,shared,intent);
+     }
+    }catch(error){
+     if(!failed){failed=true;firstError=error;siblings.abort();}
+     throw error;
+    }
+   }));
+   if(failed)throw firstError;
    let count=0;
    digests.forEach((digest,index)=>{if(!found[index])out[count++]=digest;});
    return out.slice(0,count);
@@ -122,8 +154,8 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
  return Object.freeze(content);
 }
 
-/** ⏳️ How long and how patiently a transfer waits for an unreachable store (the policy's `worker.outage`). */
-export type RemoteExecutionContentOutageV1=Readonly<{seconds:number;initialMilliseconds:number;maximumMilliseconds:number}>;
+/** ⏳️ How long a transfer waits for a store outage; fresh optional uploads can decline a full store while durable transfers retain the default retry. */
+export type RemoteExecutionContentOutageV1=Readonly<{seconds:number;initialMilliseconds:number;maximumMilliseconds:number;retryStoreFull?:boolean}>;
 
 const retryableStatusV1=(error:RemoteExecutionContentErrorV1):boolean=>error.status===507||(error.code===14&&(error.status===undefined||error.status>=500||error.status===408||error.status===429));
 
@@ -134,11 +166,11 @@ export async function retryRemoteExecutionContentOutageV1<T>(operation:()=>Promi
  for(;;){
   try{return await operation();}
   catch(error){
-   if(!(error instanceof RemoteExecutionContentErrorV1)||!retryableStatusV1(error)||signal?.aborted===true)throw error;
+   if(!(error instanceof RemoteExecutionContentErrorV1)||!retryableStatusV1(error)||(outage.retryStoreFull===false&&error.status===507)||signal?.aborted===true)throw error;
    began??=now();
    const left=outage.seconds*1000-(now()-began);
    if(left<=0)throw error;
-   await sleep(Math.min(pause,left));pause=Math.min(pause*2,outage.maximumMilliseconds);
+   await pauseV1(Math.min(pause,left),signal,sleep);pause=Math.min(pause*2,outage.maximumMilliseconds);
   }
  }
 }

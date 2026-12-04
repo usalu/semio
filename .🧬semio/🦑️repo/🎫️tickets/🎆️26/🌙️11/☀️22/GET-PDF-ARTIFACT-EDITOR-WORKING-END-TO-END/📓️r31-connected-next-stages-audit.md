@@ -1,0 +1,7 @@
+# R31 Connected Next Stages Audit
+
+`connected-pdf-owner.ts:25–45` requires original release authority, component proof and activation fingerprint equality, then builds the retained source MCP publication. The owner proceeds at lines 51–69 through owned local Hub build, materialization of Stdio/PDF/GIS/Space catalog, candidate validation/publication and retained Hub task; it verifies the acquired MCP executable receipt matches the snapshot compiler binding before invoking the runner.
+
+`run-connected-pdf-native.ts:13–24` requires the owned published MCP, verified activation, Hub executable and trusted catalog. Lines 25–90 create private credentials and SQLite data, start the Hub, require ready artifact authority and open-plan capability, and authenticate distinct users. Lines 91–123 start the connected browser host and its managed 3072 MiB capacity probe; child cleanup is in lines 125–128.
+
+The requested `🗑️generated/transpile-export-command-gBLwbW/verified-components.json` exists and contains 16 file entries; `🗑️generated/connected-activation-root` exists and its referenced path exists. Existence does not independently establish fingerprint equality; the owner checks it before starting MCP. The retained activation/source settings are described in `📓️connected-pdf-owner.md`, and the running owner is already past its initial proof check. This bounded source and file preflight found no further deterministic missing-file blocker; build, admission, signing and browser success remain unproven. No build, browser or production source edit was performed.

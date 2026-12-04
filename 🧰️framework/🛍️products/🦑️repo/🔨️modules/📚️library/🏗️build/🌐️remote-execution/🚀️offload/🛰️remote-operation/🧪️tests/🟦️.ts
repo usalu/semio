@@ -138,6 +138,7 @@ test("progress takes the last count, derives rate and eta from the injected cloc
  expect(remoteRunArgumentsV1(["run","--on","g1-m04","tools","setup","all"])).toMatchObject({id:"tools setup",target:{kind:"worker",name:"g1-m04"},arguments:{targets:["all"]}});
  expect(remoteRunArgumentsV1(["run","--on=any","graph","--graph-policy=fresh","--json","--seconds","60"])).toMatchObject({id:"graph",target:{kind:"any",capability:"graph",headroomMegabytes:12288},arguments:{policy:"fresh",json:true},seconds:60});
  expect(remoteRunArgumentsV1(["run","--on","m1","typecheck","a/b.ts","--no-importers"]).arguments).toEqual({paths:["a/b.ts"],noImporters:true});
+ expect(remoteRunArgumentsV1(["run","--on=worker-a","test-file","--","--on=worker-b test/ß feature.rs"])).toMatchObject({id:"test-file",target:{kind:"worker",name:"worker-a"},arguments:{paths:["--on=worker-b test/ß feature.rs"]}});
  for(const bad of [["run","tools","setup"],["run","--on","m1","run"],["run","--on","m1","graph","--bogus"],["run","--on","m1","graph","x"]])expect(()=>remoteRunArgumentsV1(bad),bad.join(" ")).toThrow();
 });
 
@@ -288,6 +289,28 @@ test("the public build door retains the graph policy of a remote operation",()=>
  if(route.kind!=="light")return;
  expect(route.args).toEqual(args);
  expect(remoteRunArgumentsV1(route.args.slice(1)).arguments).toEqual({policy:"fresh"});
+});
+
+test("the named dashboard worker refuses an unavailable target without offering to the filename's worker",async()=>{
+ const vector=JSON.parse(readFileSync(new URL("../../../../../../🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🔣️.json",import.meta.url),"utf8")).workerTest;
+ const root=temporary(),output:string[]=[],progress:string[]=[];let opened=0;
+ const {route}=planBuildDoorV1(["repo",...vector.argv],{SEMIO_LANGUAGE:"en"});
+ expect(route.kind).toBe("light");
+ if(route.kind!=="light")return;
+ for(const language of ["en","de"]){
+  const registry=join(root,language);
+  const code=await runFleetRunCliV1(root,route.args.slice(1),{SEMIO_LANGUAGE:language,SEMIO_FLEET_RUN_WIRE:"1"},line=>output.push(line),{
+   registry,scratch:root,progress:line=>progress.push(line),
+   ports:{replica:replica({origin:"requester",peers:async()=>[vector.decoy]}),
+    openSession:async()=>{opened++;throw Error("the selected worker is absent");},
+    execute:async()=>{throw Error("an unavailable named operation must never start elsewhere");}}
+  });
+  expect(code).toBe(2);
+  expect(JSON.parse(output.pop()!)).toMatchObject({operation:"test-file",kind:"fault",fault:{code:"unavailable"}});
+  expect(readdirSync(registry)).toEqual([]);
+ }
+ expect(opened).toBe(0);
+ expect(progress).toEqual([]);
 });
 
 test("the MCP wire reports a bilingual fault and propagates an already stopped call",async()=>{

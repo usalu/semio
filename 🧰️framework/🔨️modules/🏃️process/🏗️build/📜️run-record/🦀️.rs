@@ -55,8 +55,14 @@ pub(crate) struct Run {
 
 impl Run {
     pub(crate) fn start(root: &Path, args: &[String], env: Environment<'_>) -> Option<Self> {
+        if args.first().is_none_or(|value| value.starts_with('-')) { return None; }
+        Self::start_build(root, args, env)
+    }
+
+    /// 🏁️ Records a build command already selected by the native entrypoint, preserving leading options.
+    pub(crate) fn start_build(root: &Path, args: &[String], env: Environment<'_>) -> Option<Self> {
         let policy = policy();
-        if args.first().is_none_or(|value| value.starts_with('-'))
+        if args.is_empty()
             || env(text(&policy["environmentDirectory"])).is_some_and(|value| !value.is_empty())
             || args.iter().take_while(|value| *value != "--").any(|value| matches!(value.as_str(), "--help" | "-h" | "--version")) {
             return None;
@@ -152,5 +158,11 @@ mod tests {
         assert_eq!(reference["id"], finished["id"]);
         assert_eq!(reference["path"], directory.to_string_lossy().as_ref());
         assert!(Run::start(&root, &args, &|name| (name == "SEMIO_RUN_DIRECTORY").then(|| "parent".into())).is_none());
+        let build = ["--tool=semio".into(), "run-many".into(), "--dry-run".into()];
+        assert!(Run::start(&root, &build, &env).is_none());
+        let build = Run::start_build(&root, &build, &env).unwrap();
+        assert_eq!(build.record["command"], "repo --tool=semio run-many --dry-run");
+        build.finish(0);
+
     }
 }

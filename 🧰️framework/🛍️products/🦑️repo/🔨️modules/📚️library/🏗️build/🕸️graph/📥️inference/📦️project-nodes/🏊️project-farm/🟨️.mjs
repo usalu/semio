@@ -4,7 +4,7 @@ import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { serialize } from "node:v8";
 import { fileURLToPath } from "node:url";
-import { adoptStagedGraphLeavesV1 } from "../../../../../🏗️build/📥️inputs/🟨️.mjs";
+import { adoptStagedGraphLeavesV1, relieveBuildGraphOptionalQuotaV1 } from "../../../../../🏗️build/📥️inputs/🟨️.mjs";
 import { physicalSourceOriginV1 } from "../../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
 import { inferenceAuthorityRowsV1, inferenceRecordIdentityV1 } from "../../../../../🏗️build/👁️observation/🟨️.mjs";
 import { adoptedCapturedBuildLaunchV1 } from "../../../../../🏗️build/📥️source/🔏️closure/🚪️command/🟦️.ts";
@@ -136,7 +136,7 @@ export function farmAccountingV1(stats, cpuMilliseconds, projects) {
  * The session hands every worker what the parent keyed its projects with (the registry, the command inputs and the generator contracts it read once), so a peer edit between the parent's read and a worker's start can never put content of other contracts under the parent's key.
  * In a process that runs from a captured snapshot (`launch`, by default the snapshot this process adopted; `null` starts workers from the files) every worker is started from that same snapshot, written once to a private file its environment names, and serves only when it reports the captured implementation and the record identity of this process, under the sealed load authority this process sends it (a worker never repeats what this command read before its first project); a worker loaded from the files on disk, which peers may have changed since the capture, is refused.
  */
-export function openProjectFarmV1({ workspaceRoot, context, contracts, closureStore, projects, commandInputs, lateClosures = false, projectsByRoot, componentRoots, environment = process.env, signal = undefined, onOwnerRegistryFailure, processed = () => 0, launch = adoptedCapturedBuildLaunchV1(), command = undefined, commandArguments = undefined, spawnProcess = undefined, request = requestBuildFarmCapacityV1, adopt = adoptStagedGraphLeavesV1, cores = availableParallelism(), maximumWorkers = Infinity, availableMegabytes = undefined, liveMegabytes = undefined, fundedNow = true, engage = false, immediate = false, releaseCaches = undefined, policy: declaredPolicy = GRAPH_FARM_POLICY_V1, write = line => { process.stderr.write(line + "\n"); } }) {
+export function openProjectFarmV1({ workspaceRoot, context, contracts, closureStore, projects, commandInputs, lateClosures = false, projectsByRoot, componentRoots, environment = process.env, signal = undefined, onOwnerRegistryFailure, processed = () => 0, launch = adoptedCapturedBuildLaunchV1(), command = undefined, commandArguments = undefined, spawnProcess = undefined, request = requestBuildFarmCapacityV1, adopt = adoptStagedGraphLeavesV1, relieve = relieveBuildGraphOptionalQuotaV1, cores = availableParallelism(), maximumWorkers = Infinity, availableMegabytes = undefined, liveMegabytes = undefined, fundedNow = true, engage = false, immediate = false, releaseCaches = undefined, policy: declaredPolicy = GRAPH_FARM_POLICY_V1, write = line => { process.stderr.write(line + "\n"); } }) {
   const lean = leanSliceV1({ environment, cores, residentMegabytes: process.memoryUsage().rss / 1048576 }), policy = leanFarmPolicyV1(declaredPolicy, lean);
   if (lean.lean) engage = true;
   const say = (key, fields) => { for (const line of renderGraphFarmMessagesV1(key, fields, environment)) write(line); };
@@ -250,7 +250,9 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
     if (outcome.failure) { forwardOwnerRegistryFailure(outcome.failure); if (++counts.failed <= REPORTED_FAILURES) say("failed", { project: job.name, reason: outcome.failure.message.slice(0, 200) }); note.reason = outcome.failure.message.slice(0, 200); return AGAIN; }
     if (outcome.overrun !== undefined) { counts.overruns++; throw new GraphFarmOverrunErrorV1({ ...outcome.overrun, project: job.name }, environment); }
     if (outcome.lost !== undefined) { counts.lostJobs++; (counts.lostReasons ??= {})[outcome.lost] = (counts.lostReasons[outcome.lost] ?? 0) + 1; note.reason = "lost: " + outcome.lost; return AGAIN; }
-    const adopting = performance.now(), adoption = adopt(workspaceRoot, join(pool.base, "w" + outcome.slot + "-g" + outcome.generation), outcome.reply.names);
+    const adopting = performance.now(), staged = join(pool.base, "w" + outcome.slot + "-g" + outcome.generation);
+    let adoption = adopt(workspaceRoot, staged, outcome.reply.names);
+    if (adoption.declined && adoption.reason === "retained-quota" && await relieve(workspaceRoot).catch(() => false)) { counts.relieved = (counts.relieved ?? 0) + 1; adoption = adopt(workspaceRoot, staged, outcome.reply.names); }
     counts.adoptMilliseconds += performance.now() - adopting;
     counts.leaves += outcome.reply.names.length; counts.workerCpuMilliseconds += outcome.reply.cpuMilliseconds; if (typeof outcome.reply.peakMegabytes === "number") peaks.set(job.name, outcome.reply.peakMegabytes * 1048576); if (typeof outcome.reply.residentMegabytes === "number") rememberResidentMegabytesV1(job.name, outcome.reply.residentMegabytes);
     if (adoption.declined) { counts.declined++; say("declined", { project: job.name, reason: adoption.reason }); if (hub.state !== "off") { stop("degraded", { reason: "the graph cache declined the leaves of " + job.name + ", reason=" + adoption.reason }); for (const each of pools) { each.ready = false; void closePoolV1(each).catch(() => {}); } } return false; }

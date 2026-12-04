@@ -1,0 +1,9 @@
+# CAD reference and Dislocate window routing
+
+The World3d renderer sends the complete window-instance address on the reference selection path when it dispatches setReferenceSelection. The previous fallback converted unknown pane suffixes to Shape. The Dislocate option handler parsed the address but discarded it before writing window configuration.
+
+Reference selection now resolves a supplied pane through the same authenticated CAD window resolver as engagement commands. An explicit modelDefinitionId from the Artifact tree remains a valid way to select a reference owned by another CAD model. The Dislocate option handler now uses the same addressed config writer as camera and sun commands. The old suffix helpers that could silently return Shape have no remaining consumers and were removed.
+
+The existing native pane scope now exercises the seven shared address cases through sun, Dislocate and reference actions, checking the actual window config identity and reference model. It also checks the explicit model route from the Artifact tree. The independent SQLite oracle continues to pass seven address cases and the authored first Place Wall transition. The Rust suite has not executed. The exact existing waiter remains in place behind Component, so it can exercise the expanded law without launching a duplicate. The ticket scope now lists the additional three source files for future capture. The existing waiter loaded its prior scope at startup, so the final native receipt should be paired with a byte check of those three files in the held source root.
+
+Component completed its preflight and started the fresh producer. Dev CAD advanced to 156,259 source observations and port 6020 still refused connections. The original authenticated Hub had yet to retire and its replacement remained queued.

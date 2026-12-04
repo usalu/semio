@@ -13,7 +13,26 @@ use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:128}}
 fn effect_turn_with<R>(caller:&mut OriginalWorkFixture,turn_grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->Option<R>{let mut run=Some(run);let mut out=None;caller.turn(turn_grant,|cx|{let g=cx.retained_grant();let settled=cx.with_original_effect(g,|_,effect|(run.take().expect("one effect per turn"))(effect))?;out=settled.map(|(value,_)|value);Ok(())}).unwrap();out}
 fn effect_turn<R>(caller:&mut OriginalWorkFixture,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{effect_turn_with(caller,grant(),run).expect("effect admitted")}
-fn advance(caller:&mut OriginalWorkFixture,builder:&mut RasterSelectionSpansBuilder){effect_turn(caller,|effect|builder.advance(effect)).unwrap();}
+fn advance(caller: &mut OriginalWorkFixture, builder: &mut RasterSelectionSpansBuilder) {
+    let demand = builder.demands().unwrap();
+    let grant = RetainedCloneGrant {
+        maximum_items: 1,
+        maximum_copy_bytes: demand.copy_bytes,
+        maximum_capacity_bytes: demand.capacity_bytes,
+        maximum_release_bytes: demand.release_bytes,
+        maximum_depth: demand.depth,
+    };
+    if demand.copy_bytes > 0 {
+        let short = RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes - 1, ..grant };
+        if let Some(denied) = effect_turn_with(caller, short, |effect| builder.advance(effect)) {
+            assert_eq!(denied.unwrap().unwrap().unwrap(), RetainedCloneStep::Progress(Default::default()));
+        }
+        assert_eq!(builder.demands().unwrap(), demand);
+    }
+    let step = effect_turn_with(caller, grant, |effect| builder.advance(effect))
+        .expect("exact grant admitted").unwrap().unwrap().unwrap();
+    assert_ne!(step.progress(), Default::default());
+}
 fn close(caller:&mut OriginalWorkFixture,builder:&mut RasterSelectionSpansBuilder){
     for _ in 0..1_048_576{
         if builder.terminal_is_empty(){return;}

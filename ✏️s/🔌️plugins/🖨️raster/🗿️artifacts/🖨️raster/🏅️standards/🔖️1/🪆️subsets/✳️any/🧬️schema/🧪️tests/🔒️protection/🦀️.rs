@@ -58,7 +58,7 @@ fn lock_mutation_matches_the_committed_snapshot_and_canonical_diff() {
     let (diff,messages)=operation.diff(&before).into_parts();assert!(messages.is_empty());
     let encoded=semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&diff));let committed=semio_framework_pack_json::parse(diff_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();assert!(semio_framework_pack_json::value_eq_ignoring_object_order(&encoded,&committed));
     let after=protocol::apply_diff_cold(&diff, &before).unwrap();assert_eq!(after,expected);
-    diff.retire_cold();operation.retire_cold();for document in [before,after,expected] {snapshot::retire_raster_snapshot(document);}
+    protocol::MutationDiff::retire_cold(diff);operation.retire_cold();for document in [before,after,expected] {snapshot::retire_raster_snapshot(document);}
 }
 
 fn runtime_fixture_text(relative: &str) -> &'static str {

@@ -1,6 +1,12 @@
 {
   "$comment": "💽️ Authored failures and whether they say that the disk is full. Read by the TypeScript classification test and by the independent Python oracle.",
   "cases": [
+    {"name":"Windows handle-disk-full diagnostic","message":"The disk is full. (os error 39)","full":true},
+    {"name":"Windows Rust archive failure on the scratch volume","message":"failed to build archive: There is not enough space on the disk. (os error 112)","full":true},
+    {"name":"Windows named disk-full code","code":"ERROR_DISK_FULL","message":"write failed","full":true},
+    {"name":"Windows named handle disk-full code","code":"ERROR_HANDLE_DISK_FULL","message":"write failed","full":true},
+    {"name":"Windows German disk-full text","message":"Es steht nicht genügend Speicherplatz auf dem Datenträger zur Verfügung. (os error 112)","full":true},
+    {"name":"numeric 112 without a Windows disk error description","message":"Host is down (os error 112)","full":false},
     {"name": "errno ENOSPC", "code": "ENOSPC", "message": "write failed", "full": true},
     {"name": "errno EDQUOT", "code": "EDQUOT", "message": "write failed", "full": true},
     {"name": "bun sqlite text without a code", "message": "database or disk is full", "full": true},

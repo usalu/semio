@@ -1,0 +1,50 @@
+[
+  {
+    "variant": "generation3d",
+    "renderer": "react",
+    "profile": "prototype",
+    "digest": true,
+    "cut": true,
+    "valid": true
+  },
+  {
+    "variant": "generation3d",
+    "renderer": "react",
+    "profile": "prototype",
+    "digest": true,
+    "cut": false,
+    "valid": false
+  },
+  {
+    "variant": "s",
+    "renderer": "react",
+    "profile": "prototype",
+    "digest": true,
+    "cut": true,
+    "valid": false
+  },
+  {
+    "variant": "generation3d",
+    "renderer": "wgpu",
+    "profile": "prototype",
+    "digest": true,
+    "cut": true,
+    "valid": false
+  },
+  {
+    "variant": "generation3d",
+    "renderer": "react",
+    "profile": "release",
+    "digest": true,
+    "cut": true,
+    "valid": false
+  },
+  {
+    "variant": "generation3d",
+    "renderer": "react",
+    "profile": "prototype",
+    "digest": false,
+    "cut": false,
+    "valid": true
+  }
+]

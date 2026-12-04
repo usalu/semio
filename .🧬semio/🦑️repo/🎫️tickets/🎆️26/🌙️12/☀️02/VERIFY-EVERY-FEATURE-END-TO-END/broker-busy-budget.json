@@ -1,0 +1,12 @@
+{
+  "innerAttempts": 600,
+  "innerDelayMs": 50,
+  "outerAttempts": 5,
+  "outerDelayMs": [
+    2000,
+    4000,
+    8000,
+    15000
+  ],
+  "maximumSleepMs": 178750
+}

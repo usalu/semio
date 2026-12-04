@@ -10,6 +10,7 @@ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
  * @see ./🧬️schema/🔣️.json */
 const parent = Number(process.argv[2]);
 const pinned = new Map<number, number>();
+const stopping = new Set<Promise<void>>();
 let buffer = "", reaping = false, floor = 0;
 
 const log = ownedKillLedgerWriterV1(join(tmpdir(), REAPER_POLICY_V1.directoryName, `${parent}.log`));
@@ -26,26 +27,36 @@ const register = (pid: number, spawnedMs: number): void => {
   if (process.platform === "win32" && jobs?.add(pid) !== true) say("job-unavailable", pid, jobs === undefined ? "bun:ffi" : "assign");
 };
 
-const terminateOne = (pid: number, startMs: number | undefined): Promise<void> => {
+const terminateOne = (pid: number, startMs: number): Promise<void> => {
   const sender = ownProcessIdentityV1();
   if (jobs?.stop(pid) === true) say("job-stopped", pid);
   return terminateOwnedProcessTreeGracefullyV1(pid, {
-    ...startMs === undefined ? {} : { rootStartMs: startMs },
+    rootStartMs: startMs,
     graceMilliseconds: REAPER_POLICY_V1.graceMilliseconds,
     record: (row, signal) => log(ownedKillRecordLineV1({ pid: row.pid, signal, killer: sender.pid, label: "reaper", reason: ["en", "de"].map((language) => schema.definitions.Texts.const[language as "en" | "de"].reason.replace("{parent}", String(parent)).replace("{pid}", String(pid))).join(" / "), startMs: row.startMs, killerStartMs: sender.startMs })),
   }).catch(() => undefined);
+};
+
+const stop = (pid: number): void => {
+  const startMs = pinned.get(pid);
+  if (startMs === undefined) return;
+  pinned.delete(pid);
+  const pending = terminateOne(pid, startMs);
+  stopping.add(pending);
+  void pending.finally(() => stopping.delete(pending));
 };
 
 const reap = async (): Promise<void> => {
   if (reaping) return;
   reaping = true;
   jobs?.stopAll();
-  await Promise.all([...pinned].map(([pid, startMs]) => terminateOne(pid, startMs)));
+  await Promise.all([...stopping, ...[...pinned].map(([pid, startMs]) => terminateOne(pid, startMs))]);
   process.exit(0);
 };
 
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk: string) => {
+  if (reaping) return;
   buffer += chunk;
   if (buffer.indexOf("\n") < 0 && buffer.length > REAPER_POLICY_V1.lineBytesMaximum) buffer = "";
   for (let end = buffer.indexOf("\n"); end >= 0; end = buffer.indexOf("\n")) {
@@ -53,7 +64,7 @@ process.stdin.on("data", (chunk: string) => {
     buffer = buffer.slice(end + 1);
     if (line?.kind === "add") register(line.pid, line.spawnedMs);
     else if (line?.kind === "remove") { pinned.delete(line.pid); jobs?.release(line.pid); }
-    else if (line?.kind === "stop") { const startMs = pinned.get(line.pid); pinned.delete(line.pid); void terminateOne(line.pid, startMs); }
+    else if (line?.kind === "stop") stop(line.pid);
   }
 });
 process.stdin.on("end", () => { void reap(); });

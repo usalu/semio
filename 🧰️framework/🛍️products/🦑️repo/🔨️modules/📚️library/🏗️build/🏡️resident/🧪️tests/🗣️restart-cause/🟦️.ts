@@ -12,11 +12,13 @@ import corpus from"./🔣️.json" with {type:"json"};
 import bootstrapCorpus from"./🚀️bootstrap.json" with {type:"json"};
 
 const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;hostCapBasisPoints:number;minimumMegabytes:number};
+const REPEATED="error: Unexpected token '}' at /w/🏗️ifc/📁️generate.ts:3";
 const MISSING="error: Cannot find module '/w/🏗️ifc/🦀️render.ts' from '/w/🏗️ifc/📁️generate.ts'";
 type Step=Readonly<{exit:number|"done";tail?:string}>;
 const harness=(steps:readonly Step[],restartPolicy:{backoffMilliseconds:number[];settleMilliseconds:number;progressMilliseconds:number;totalMaximum:number;sameCauseMaximum?:number}={backoffMilliseconds:[1],settleMilliseconds:60000,progressMilliseconds:60,totalMaximum:100,sameCauseMaximum:3})=>{
  const started:number[]=[],progress:any[]=[];let index=0;
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,restartPolicy,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
+  wardenHold:()=>undefined,awaitCalm:async()=>0,
   reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),
   createWorker:()=>{const step=steps[index++]!,listeners:Record<string,(value:unknown)=>void>={};started.push(index);const end=()=>step.exit==="done"?listeners.message?.({type:"done",graph:{}}):listeners.exit?.(step.exit);queueMicrotask(end);return{pid:undefined,stderrTail:()=>step.tail??"",on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},terminate:async()=>0};}});
  return{pool,started,progress,run:(root:string)=>pool.run({root},{onProgress:(_ms:number,detail:any)=>progress.push(detail)})};
@@ -62,10 +64,10 @@ test("a restart carries the worker's own text and the English and German announc
 });
 
 test("a worker that dies early again with the same text stops the plan with that text; different texts keep restarting",async()=>{
- const same=harness([{exit:75,tail:MISSING},{exit:75,tail:MISSING},{exit:75,tail:MISSING},{exit:"done"}]);
+ const same=harness([{exit:75,tail:REPEATED},{exit:75,tail:REPEATED},{exit:75,tail:REPEATED},{exit:"done"}]);
  const failure:any=await same.run("/tmp/same").then(()=>undefined,reason=>reason);await same.pool.close();
- expect(failure.code).toBe("slice-worker-failing");expect(failure.cause).toBe(MISSING);expect(failure.count).toBe(3);expect(failure.exit).toBe(75);
- expect(same.started.length).toBe(3);expect(failure.message).toContain(MISSING);expect(failure.message).toContain("Ausschnitt-Worker");
+ expect(failure.code).toBe("slice-worker-failing");expect(failure.cause).toBe(REPEATED);expect(failure.count).toBe(3);expect(failure.exit).toBe(75);
+ expect(same.started.length).toBe(3);expect(failure.message).toContain(REPEATED);expect(failure.message).toContain("Ausschnitt-Worker");
  const varied=harness([{exit:75,tail:"error: a"},{exit:75,tail:"error: b"},{exit:75,tail:"error: a"},{exit:75,tail:"error: b"},{exit:"done"}]);
  await varied.run("/tmp/varied");await varied.pool.close();expect(varied.started.length).toBe(5);
  const silent=harness([{exit:75},{exit:75},{exit:75},{exit:75},{exit:"done"}]);
@@ -73,9 +75,9 @@ test("a worker that dies early again with the same text stops the plan with that
 });
 
 test("a worker that ran long before it died on the same missing module again and again stops the plan too, because the churn clock restarts with every long run",async()=>{
- const long=harness([{exit:75,tail:MISSING},{exit:75,tail:MISSING},{exit:75,tail:MISSING},{exit:"done"}],{backoffMilliseconds:[1],settleMilliseconds:60000,progressMilliseconds:0,totalMaximum:100,sameCauseMaximum:3});
+ const long=harness([{exit:75,tail:REPEATED},{exit:75,tail:REPEATED},{exit:75,tail:REPEATED},{exit:"done"}],{backoffMilliseconds:[1],settleMilliseconds:60000,progressMilliseconds:0,totalMaximum:100,sameCauseMaximum:3});
  const failure:any=await long.run("/tmp/long").then(()=>undefined,reason=>reason);await long.pool.close();
- expect(failure.code).toBe("slice-worker-failing");expect(failure.cause).toBe(MISSING);expect(failure.count).toBe(3);expect(long.started.length).toBe(3);
+ expect(failure.code).toBe("slice-worker-failing");expect(failure.cause).toBe(REPEATED);expect(failure.count).toBe(3);expect(long.started.length).toBe(3);
 });
 
 test("a worker that ends on stale source facts the declared number of times in a row is started once more before the plan stops",async()=>{

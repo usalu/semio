@@ -57,97 +57,125 @@ impl GuestColdRelayJob {
 }
 
 impl GuestColdRelayJob {
+    /// 🧮️ The spendable retained grant and fuel of this turn: an action that leaves both untouched made no progress.
+    fn turn_balance(context: &semio_framework_job::StepContext<'_>) -> (semio_framework_value::RetainedCloneGrant, u64) {
+        (context.retained_grant(), context.fuel_remaining())
+    }
+
+    /// 🔁️ Runs every action that can continue within this scheduler turn: submit, take the completion, advance publication phases and retire. It yields only when the slot is not ready, the turn budget is spent, no phase made progress, or an outcome must be handed back to the scheduler.
     fn step_callback<'a>(&'a mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         use semio_framework_job::JobOutcomeBorrow;
-        if self.publication.as_ref().is_some_and(|publication| publication.delivered) {
-            if self.publication.as_ref().is_some_and(GuestRelayPublication::is_terminal) {
-                return JobOutcomeBorrow::admit_yield(context).map_err(semio_framework_job::OriginalTurnFailure::from);
-            }
-            let retired = self.publication.as_mut().expect("delivered guest relay publication").retire(context)?;
-            if retired {
-                let bytes = size_of::<Option<GuestRelayPublication>>();
-                let grant = context.retained_grant();
-                if grant.maximum_items == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_depth < 1 {
+        loop {
+            if self.publication.as_ref().is_some_and(|publication| publication.delivered) {
+                if self.publication.as_ref().is_some_and(GuestRelayPublication::is_terminal) {
+                    return JobOutcomeBorrow::admit_yield(context).map_err(semio_framework_job::OriginalTurnFailure::from);
+                }
+                let before = Self::turn_balance(context);
+                let retired = self.publication.as_mut().expect("delivered guest relay publication").retire(context)?;
+                if retired {
+                    let bytes = size_of::<Option<GuestRelayPublication>>();
+                    let grant = context.retained_grant();
+                    if grant.maximum_items == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_depth < 1 {
+                        return Ok(None);
+                    }
+                    context.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
+                    self.publication = None;
+                }
+                if context.should_yield() || Self::turn_balance(context) == before {
                     return Ok(None);
                 }
-                context.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
-                self.publication = None;
+                continue;
             }
-            return Ok(None);
-        }
-        if self.publication.is_some() {
-            let terminal = self.publication.as_ref().is_some_and(GuestRelayPublication::is_terminal);
-            let outcome = self.publication.as_mut().expect("guest relay publication was just observed").step(context)?;
-            if outcome.is_some() && terminal {
-                self.terminal_delivered = true;
+            if self.publication.is_some() {
+                let before = Self::turn_balance(context);
+                let ready = self.publication.as_mut().expect("guest relay publication was just observed").advance(context)?;
+                if !ready {
+                    if context.should_yield() || Self::turn_balance(context) == before {
+                        return Ok(None);
+                    }
+                    continue;
+                }
+                if context.should_yield() {
+                    return Ok(None);
+                }
+                let terminal = self.publication.as_ref().is_some_and(GuestRelayPublication::is_terminal);
+                let outcome = self.publication.as_mut().expect("guest relay publication was just observed").admit(context)?;
+                if outcome.is_some() && terminal {
+                    self.terminal_delivered = true;
+                }
+                return Ok(outcome);
             }
-            return Ok(outcome);
-        }
-        if self.terminal_delivered {
-            return JobOutcomeBorrow::admit_yield(context).map_err(semio_framework_job::OriginalTurnFailure::from);
-        }
-        if context.is_cancelled() || self.cancel.is_cancelled_now() {
-            self.cancel.cancel_now();
-            if self.pending.is_none() && self.cleanup_required {
-                self.submit_cleanup();
+            if self.terminal_delivered {
                 return JobOutcomeBorrow::admit_yield(context).map_err(semio_framework_job::OriginalTurnFailure::from);
             }
-            if self.pending.is_none() {
-                self.terminal_delivered = true;
-                return JobOutcomeBorrow::admit_cancelled(context).map_err(semio_framework_job::OriginalTurnFailure::from);
-            }
-        }
-        if let Some(slot) = &self.pending {
-            let Some(completion) = slot.try_take() else { return JobOutcomeBorrow::admit_yield(context).map_err(semio_framework_job::OriginalTurnFailure::from) };
-            self.pending = None;
-            match completion {
-                GuestRelayCompletion::Started(Ok(())) => {
-                    self.started = true;
+            if context.is_cancelled() || self.cancel.is_cancelled_now() {
+                self.cancel.cancel_now();
+                if self.pending.is_none() && self.cleanup_required {
+                    self.submit_cleanup();
+                    return JobOutcomeBorrow::admit_yield(context).map_err(semio_framework_job::OriginalTurnFailure::from);
                 }
-                GuestRelayCompletion::Started(Err(error)) | GuestRelayCompletion::Stepped(Err(error)) => {
-                    self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Fault, error.to_string().into_bytes()));
-                }
-                GuestRelayCompletion::Stepped(Ok(GuestRelayStepCompletion::Running { progress: Some(progress) })) => {
-                    self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Preview, progress.into_source()));
-                }
-                GuestRelayCompletion::Stepped(Ok(GuestRelayStepCompletion::Running { progress: None })) => {}
-                GuestRelayCompletion::Stepped(Ok(GuestRelayStepCompletion::Done { output })) => {
-                    self.cleanup_required = false;
-                    self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Commit, output.into_source()));
-                }
-                GuestRelayCompletion::Stepped(Ok(GuestRelayStepCompletion::Failed { error })) => {
-                    self.cleanup_required = false;
-                    self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Fault, error.into_source()));
-                }
-                GuestRelayCompletion::Rejected(error) => {
-                    self.cleanup_required = false;
-                    self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Fault, error.into_source()));
-                }
-                GuestRelayCompletion::Fault(error) => {
-                    self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Fault, error.into_source()));
-                }
-                GuestRelayCompletion::TerminalFault(error) => {
-                    self.cleanup_required = false;
-                    self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Fault, error.into_source()));
-                }
-                GuestRelayCompletion::Cancelled => {
-                    self.cleanup_required = false;
+                if self.pending.is_none() {
                     self.terminal_delivered = true;
                     return JobOutcomeBorrow::admit_cancelled(context).map_err(semio_framework_job::OriginalTurnFailure::from);
                 }
             }
-            return JobOutcomeBorrow::admit_yield(context).map_err(semio_framework_job::OriginalTurnFailure::from);
+            if let Some(slot) = &self.pending {
+                let Some(completion) = slot.try_take() else { return JobOutcomeBorrow::admit_yield(context).map_err(semio_framework_job::OriginalTurnFailure::from) };
+                self.pending = None;
+                match completion {
+                    GuestRelayCompletion::Started(Ok(())) => {
+                        self.started = true;
+                    }
+                    GuestRelayCompletion::Started(Err(error)) | GuestRelayCompletion::Stepped(Err(error)) => {
+                        self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Fault, error.to_string().into_bytes()));
+                    }
+                    GuestRelayCompletion::Stepped(Ok(GuestRelayStepCompletion::Running { progress: Some(progress) })) => {
+                        self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Preview, progress.into_source()));
+                    }
+                    GuestRelayCompletion::Stepped(Ok(GuestRelayStepCompletion::Running { progress: None })) => {}
+                    GuestRelayCompletion::Stepped(Ok(GuestRelayStepCompletion::Done { output })) => {
+                        self.cleanup_required = false;
+                        self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Commit, output.into_source()));
+                    }
+                    GuestRelayCompletion::Stepped(Ok(GuestRelayStepCompletion::Failed { error })) => {
+                        self.cleanup_required = false;
+                        self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Fault, error.into_source()));
+                    }
+                    GuestRelayCompletion::Rejected(error) => {
+                        self.cleanup_required = false;
+                        self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Fault, error.into_source()));
+                    }
+                    GuestRelayCompletion::Fault(error) => {
+                        self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Fault, error.into_source()));
+                    }
+                    GuestRelayCompletion::TerminalFault(error) => {
+                        self.cleanup_required = false;
+                        self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Fault, error.into_source()));
+                    }
+                    GuestRelayCompletion::Cancelled => {
+                        self.cleanup_required = false;
+                        self.terminal_delivered = true;
+                        return JobOutcomeBorrow::admit_cancelled(context).map_err(semio_framework_job::OriginalTurnFailure::from);
+                    }
+                }
+                if context.should_yield() {
+                    return JobOutcomeBorrow::admit_yield(context).map_err(semio_framework_job::OriginalTurnFailure::from);
+                }
+                continue;
+            }
+            if let Some((kind, input)) = self.start.take() {
+                self.start_submitted = true;
+                self.cleanup_required = true;
+                self.submit(GuestRelayRequest::Start { kind, input });
+            } else if self.started {
+                self.submit(GuestRelayRequest::Step);
+            } else {
+                self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Fault, b"plugin guest relay lost its start state".to_vec()));
+            }
+            if context.should_yield() {
+                return JobOutcomeBorrow::admit_yield(context).map_err(semio_framework_job::OriginalTurnFailure::from);
+            }
         }
-        if let Some((kind, input)) = self.start.take() {
-            self.start_submitted = true;
-            self.cleanup_required = true;
-            self.submit(GuestRelayRequest::Start { kind, input });
-        } else if self.started {
-            self.submit(GuestRelayRequest::Step);
-        } else {
-            self.publication = Some(GuestRelayPublication::new(GuestRelayPublicationKind::Fault, b"plugin guest relay lost its start state".to_vec()));
-        }
-        JobOutcomeBorrow::admit_yield(context).map_err(semio_framework_job::OriginalTurnFailure::from)
     }
 }
 

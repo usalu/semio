@@ -24,6 +24,74 @@
       "de": {"loading": "Dashboard-Einstellungen werden geladen", "ready": "Neue Aufgabe"}
     }
   },
+  "noisyOutput": {
+    "command": "tool:journey-fixture/noisy-output",
+    "marker": "NOISY-READY",
+    "receipt": "NOISY-STOPPED",
+    "batches": [
+      {"frames": [65536, 0, 12000, 24000, 0], "lengths": [2, 1, 2]},
+      {"frames": [16384, 0, 16384, 0, 1, 0], "lengths": [4, 2]},
+      {"frames": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "lengths": [16, 1]}
+    ],
+    "maximumNavigationMilliseconds": 275,
+    "maximumStopMilliseconds": 1500,
+    "labels": {"en": "Noisy output", "de": "Viele Ausgaben"},
+    "tool": {
+      "id": "noisy-output",
+      "verb": "run",
+      "title": {"en": "Noisy output", "de": "Viele Ausgaben"},
+      "continuous": true,
+      "command": ["bun", "{fixture-script}", "noisy-output"]
+    }
+  },
+  "agentActivity": {
+    "tool": "test_file",
+    "agent": "activityproof",
+    "planMarker": "go-test",
+    "locales": {
+      "en": {
+        "title": "Agent activity · read only",
+        "exit": "exit 0",
+        "controls": "The agent client owns this task's controls."
+      },
+      "de": {
+        "title": "Agent-Aktivität · nur Lesen",
+        "exit": "Code 0",
+        "controls": "Der Agent-Client steuert diese Aufgabe."
+      }
+    }
+  },
+  "workerTest": {
+    "origin": "g1-m04",
+    "decoy": "g1-m07",
+    "testPath": "--on=g1-m07/with space_test.go",
+    "argv": [
+      "fleet",
+      "run",
+      "--on=g1-m04",
+      "test-file",
+      "--",
+      "--on=g1-m07/with space_test.go"
+    ],
+    "keys": {"en": "Y", "de": "B"},
+    "monitoring": {
+      "file": "--on=g1-m04/worker=g1-m07/with space_test.go",
+      "query": "worker=g1-m07",
+      "requestedWorker": {"en": "requested worker", "de": "gewählter Worker"}
+    },
+    "form": {
+      "en": {
+        "title": "Run a test file on a fleet worker",
+        "worker": "Fleet worker",
+        "file": "Test file"
+      },
+      "de": {
+        "title": "Testdatei auf einem Flotten-Worker ausführen",
+        "worker": "Flotten-Worker",
+        "file": "Testdatei"
+      }
+    }
+  },
   "testFileLaunch": {
     "commandId": "tool:journey-fixture/test-file",
     "toolId": "test-file",
@@ -83,8 +151,8 @@
       "292cdef53abc75a9", "ae5da700cc202610", "fb0938a1fef7afec", "33a77ae568985bc6", "74ce1a0712fc0499", "221a019cd2bca0ee", "b4a9cb734e80dc05", "1ec72cb4f9c15d0e"
     ],
     "languages": {
-      "en": {"first": "New task", "filter": "Filter by task or status", "exited": "exited"},
-      "de": {"first": "Neue Aufgabe", "filter": "Nach Aufgabe oder Status filtern", "exited": "beendet"}
+      "en": {"first": "New task", "filter": "Filter task, status, worker=…", "exited": "exited"},
+      "de": {"first": "Neue Aufgabe", "filter": "Aufgabe, Status, worker=… filtern", "exited": "beendet"}
     }
   },
   "newTicket": {
@@ -169,8 +237,8 @@
     "decoyOrigins": 64,
     "originQuery": "JOURNEY LINUX",
     "placeholders": {
-      "en": { "tasks": "Filter by task or status", "fleet": "Filter by origin or readiness" },
-      "de": { "tasks": "Nach Aufgabe oder Status filtern", "fleet": "Nach Herkunft oder Bereitschaft filtern" }
+      "en": { "tasks": "Filter task, status, worker=…", "fleet": "Filter by origin or readiness" },
+      "de": { "tasks": "Aufgabe, Status, worker=… filtern", "fleet": "Nach Herkunft oder Bereitschaft filtern" }
     }
   },
   "nativeSources": {

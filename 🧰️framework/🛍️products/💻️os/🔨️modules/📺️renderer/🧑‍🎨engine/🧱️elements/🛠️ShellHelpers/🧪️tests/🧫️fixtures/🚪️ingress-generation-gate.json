@@ -3,6 +3,7 @@
     "refreshTurnDoesNotBumpIngress": true,
     "dispatchBumpsIngress": true,
     "extensionCompletionPublicationBumpsIngress": true,
+    "jobCompletionPublicationBumpsIngress": true,
     "hostInputsNeverJoin": true,
     "unknownCoverageRefuses": true,
     "joinerInheritsThePassVerdict": true

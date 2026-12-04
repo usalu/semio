@@ -1,0 +1,9 @@
+# CAD Windows sidecar code mirror publication
+
+The Windows origin g1-m05 still reports dependency readiness false. Its live wedge record names 124 missed beats for supervisor PID 37656. Separately, the published sidecar-code record is several days old and the same folder contains more recent sidecar-code temporary files. That is evidence of attempts that wrote temporary files without replacing the public record. The observations do not identify the exact remote filesystem error or prove that this is the only dependency-stage blocker.
+
+The sidecar code mirror used a separate asynchronous writer that could fail on the final rename and leave the temporary file. The readiness supervisor already owns a queued store writer with rename fallback, per-file ordering, expiry and private-file cleanup. The code mirror now uses that writer. The local role recorder still writes its local file through its existing atomic path. The code mirror retains the existing freshness and publication cadence.
+
+The regression simulates a refused rename and verifies that the newest code record is published off the calling stack, including a changed role digest, with no remaining temporary file. It failed before the production wiring was changed. All 13 code-mirror and store-writer tests passed with 63 assertions, including the independent Python last-write-wins check and SQLite stale-completion cases. The scoped diff check passed. The Windows worker has yet to confirm live adoption.
+
+Pane's exact source-bound Cargo owner remains alive and was suspended in the latest process sample. Actor generation remains in the graph capacity queue. Dev and its lifetime observer are still active, and a direct probe still refuses port 6020. Linux continues to observe intermittent cache status failures while the cache role serves the older closure. The existing cache preview is still waiting for rollout.

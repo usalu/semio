@@ -9,6 +9,21 @@ export const watchBuildChangeLimitsV1=Object.freeze({files:schema.definitions.Ch
 export const maximumWatchBuildDescendantsV1=schema.definitions.Policy.const.maximumDescendants;
 export type BuildWatchChangesV1=Readonly<{files:readonly string[];projects:readonly string[]}>;
 
+const programContract=compileJsonSchemaSubset(schema.definitions.Program);
+
+/** 🚦️ Requires a nonempty literal program after the first callback boundary. */
+export function watchCallbackV1(args:readonly string[]):readonly string[]|undefined {
+ const boundary=args.indexOf("--");
+ if(boundary<0||programContract.validate(args[boundary+1]).length)return undefined;
+ return args.slice(boundary+1);
+}
+
+/** 🌐️ Describes the public callback boundary in the selected build language. */
+export function watchUsageV1(language:keyof typeof schema.definitions.Usage.const):string {
+ return schema.definitions.Usage.const[language];
+}
+
+
 /** 🔌️ Owned child callback ports the composition root hands to the watcher so selection never imports the caller or its child runner. */
 export interface BuildWatchChildPortV1 {
  readOwnedBuildInvocationV1(root:string,invocation:ScriptInvocation,args:readonly string[]):unknown;

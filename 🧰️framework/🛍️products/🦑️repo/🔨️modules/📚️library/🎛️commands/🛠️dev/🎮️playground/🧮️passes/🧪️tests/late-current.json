@@ -1,0 +1,7 @@
+[
+  {"name":"peer completes later components","pinned":false,"passes":[{"selected":["beams"],"freshLane":false},{"selected":["slabs"],"freshLane":false},{"selected":["windows"],"freshLane":false}],"current":[],"afterFirst":["slabs","windows"],"built":[["beams"]]},
+  {"name":"group filters only current members","pinned":false,"passes":[{"selected":["beams"],"freshLane":false},{"selected":["slabs","windows"],"freshLane":false}],"current":[],"afterFirst":["slabs"],"built":[["beams"],["windows"]]},
+  {"name":"explicit emitter pin retains selection","pinned":true,"passes":[{"selected":["beams"],"freshLane":false},{"selected":["slabs","windows"],"freshLane":false}],"current":[],"afterFirst":["slabs","windows"],"built":[["beams"],["slabs","windows"]]},
+  {"name":"explicit fresh host remains","pinned":false,"passes":[{"selected":["host"],"freshLane":true}],"current":["host"],"afterFirst":[],"built":[["host"]]},
+  {"name":"all current skip build","pinned":false,"passes":[{"selected":["slabs","windows"],"freshLane":false}],"current":["slabs","windows"],"afterFirst":[],"built":[]}
+]

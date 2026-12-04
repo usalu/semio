@@ -68,6 +68,26 @@ def main():
             assert result.returncode == expected, result.stderr + result.stdout[:1000]
             return json.loads(result.stdout)
 
+        import renderer_evidence as renderer
+        workspace = ROOT.parents[6]
+        manifest = out / 'renderer.json'
+        inputs = {path: hashlib.sha256((workspace / path).read_bytes()).hexdigest() for path in renderer.MODULES}
+        manifest.write_text(json.dumps(inputs, ensure_ascii=False))
+        viewer_path = out / 'primary-viewer-report.json'
+        viewer = json.loads(viewer_path.read_text())
+        proof = {'manifestSha256': hashlib.sha256(manifest.read_bytes()).hexdigest(), 'modules': {path: {'url': 'http://127.0.0.1:6022/' + path, 'sha256': 'e' * 64} for path in renderer.MODULES}}
+        cmd.extend(['--renderer-manifest', str(manifest)])
+        assert run(1)['cases']['viewer']['errors']
+        for mutate in [lambda p: p.update(manifestSha256='0'*64), lambda p: p['modules'].pop(next(iter(p['modules']))), lambda p: next(iter(p['modules'].values())).update(url='http://elsewhere:6022/x'), lambda p: next(iter(p['modules'].values())).update(sha256='bad')]:
+            broken=json.loads(json.dumps(proof)); mutate(broken); viewer['run']['renderer']=broken; viewer_path.write_text(json.dumps(viewer)); assert run(1)['cases']['viewer']['errors']
+        wrong=json.loads(json.dumps(proof))
+        first, second = sorted(renderer.MODULES)[:2]
+        wrong['modules'][first]['url']=wrong['modules'][second]['url']
+        viewer['run']['renderer']=wrong; viewer_path.write_text(json.dumps(viewer))
+        assert run(1)['cases']['viewer']['errors']
+        viewer['run']['renderer']=proof; viewer_path.write_text(json.dumps(viewer))
+        assert run(0)['passed']
+        del cmd[-2:]
         assert run(0)['passed']
         cmd.extend(['--fixture-receipt', str(fixture_receipt)])
         assert run(0)['fixtureReceiptSha256'] == fixture_hash

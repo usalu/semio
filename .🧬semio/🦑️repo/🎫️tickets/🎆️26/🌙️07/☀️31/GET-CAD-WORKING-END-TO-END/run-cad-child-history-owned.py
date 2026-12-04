@@ -12,7 +12,11 @@ LAW="context::child_history_edits_end_to_end"
 PANE_LAWS=("view_model::pane_addressed_by_open_window_instance_id_resolves","view_model::pane_addressed_window_commands_reject_a_foreign_or_unknown_pane")
 PANE_TRACKED=(
     MANIFEST, CAD/"🧪️tests/🧩️suites/👁️view-model/🦀️.rs", CAD/"🧪️tests/🔬️unit/👁️view-model/🦀️.rs",
+    CAD/"🧪️tests/🔬️unit/👁️view-model/🔣️pane-address.json", CAD/"🧪️tests/🧰️fixture/🎮️dispatch/🦀️.rs",
     CAD/"🎭️modes/✏️edit/🪟️windows/🎚️config/🦀️.rs",
+    CAD/"🎮️commands/🤝️engagement/🦀️.rs",
+    CAD/"🎮️commands/🖼️reference/🦀️.rs", CAD/"🎮️commands/🧰️utility/🦀️.rs", CAD/"🧰️kit/🦀️.rs",
+    CAD.parent/"📚️examples/🖼️assets/🏗️modelDefinitions/🏢️aec.building/🕹️interactions/🛡️placeWall.json",
 )
 STORE=Path("🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store")
 STORE_MANIFEST=STORE/"📬️one-item-owners/📦️packages/🦀️rust/Cargo.toml"
@@ -136,12 +140,37 @@ NATIVE_STORAGE_RELIEF=Path("🧰️framework/🔨️modules/🏃️process/📦�
 def parse_arguments(argv=None):
  parser=argparse.ArgumentParser(add_help=False);parser.add_argument("--scope",choices=("cad","cad-pane-address","retained-store","trusted-catalog","mesh-obj","mesh-brep","mesh-sew","paid-cad-read","stdio-registration"),default="cad")
  parser.add_argument("--wait-native-storage",action="store_true")
+ parser.add_argument("--wait-grant",action="append",default=[])
+ parser.add_argument("--wait-graph-owner",type=int)
  parser.add_argument("--retry-stdio-from")
  scope,remaining=parser.parse_known_args(argv)
  if scope.retry_stdio_from and (scope.scope!="stdio-registration" or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",scope.retry_stdio_from)):
   parser.error("--retry-stdio-from requires a Stdio registration attempt label")
  args=parse_watch_args(remaining);args.scope=scope.scope;args.wait_native_storage=scope.wait_native_storage
+ if any(not re.fullmatch(r"[A-Za-z0-9_-]{22}",grant) for grant in scope.wait_grant):
+  parser.error("--wait-grant needs an exact Repo capacity grant ID")
+ if scope.wait_graph_owner is not None and not 1<=scope.wait_graph_owner<=2147483647:
+  parser.error("--wait-graph-owner needs a positive process ID")
+ args.wait_grant=scope.wait_grant
+ args.wait_graph_owner=scope.wait_graph_owner
  args.retry_stdio_from=scope.retry_stdio_from;return args
+
+def active_capacity_grants(sample, identities, now, graph_owner=None):
+ """📊️ Find exact grants in a fresh Repo capacity report, or return unknown."""
+ if not isinstance(sample,dict) or not isinstance(sample.get("host"),dict):return None
+ at=sample["host"].get("atMs");grants=sample.get("grants")
+ if type(at) is not int or not 0<=now-at<30000 or not isinstance(grants,list):return None
+ if any(not isinstance(grant,dict) or not isinstance(grant.get("id"),str) for grant in grants):return None
+ if graph_owner is not None and any(type(grant.get("pid")) is not int or not isinstance(grant.get("operation"),str) for grant in grants):return None
+ return {grant["id"] for grant in grants if grant["id"] in identities or
+         graph_owner is not None and grant["pid"]==graph_owner and grant["operation"]=="graph-plan"}
+
+def read_capacity_grants(identities, graph_owner=None):
+ """🪪️ Observe named Repo grants without reserving or releasing any capacity."""
+ try:
+  result=subprocess.run(["repo","capacity","status","--json","--lang=en"],cwd=ROOT,check=True,capture_output=True,text=True,timeout=15)
+  return active_capacity_grants(json.loads(result.stdout),identities,time.time_ns()//1000000,graph_owner)
+ except (OSError,ValueError,subprocess.SubprocessError):return None
 
 def native_storage_backing():
  """🧩️ Resolves the compiler image to the host backing path using the Repo storage contract."""
@@ -261,6 +290,27 @@ def stdio_storage_refusal(cargo):
             and source_binding(cargo, snapshots[0]))
 
 
+def stdio_warden_exhausted(cargo, witness):
+    """🛡️ Authenticate an exhausted Repo-managed memory retry before any registration verdict."""
+    failed = "Internal error: [warden] the build cannot finish: the host warden cancelled 1 of its processes to keep this machine from running out of memory"
+    exhausted = "It was queued again 2 time(s) and the host memory did not stay calm. Wait until the host memory is calm, then run the command again."
+    terminal = "repository:command failed with exit code 1"
+    if any(cargo.count(line) != 1 for line in (failed, exhausted, terminal)):
+        return False
+    failure, last_retry, exit_at = (cargo.index(line) for line in (failed, exhausted, terminal))
+    if not failure < last_retry < exit_at or any(re.match(r"^(?:test \S+ \.\.\.|test result:)", line) for line in cargo):
+        return False
+    summary = [match[1] for line in cargo[failure + 1:last_retry] if (match := re.fullmatch(
+        r"  - cargo pid ([1-9][0-9]*) \(.*\): .*within its grant of [0-9]+ MB, and was taken only because the host was in danger", line))]
+    alarms = [match[1] for line in cargo[:failure] if (match := re.match(
+        r"^cargo:test: process (?P<pid>[1-9][0-9]*) was ended with SIG(?:TERM|KILL) \(status none\) by the host memory warden "
+        r"\(cancel, alarm (?P=pid)\.[a-f0-9]+@[0-9]+, reason danger, trigger compressed\): \[warden\] cancelled cargo pid (?P=pid) \(", line))]
+    captured = captured_snapshots(cargo)
+    return (len(summary) == len(captured) == 1 and alarms.count(summary[0]) == 1
+            and (witness is None or isinstance(witness, dict) and witness.get("snapshot") == captured[0])
+            and source_binding(cargo, captured[0]))
+
+
 def stdio_retry_owner(receipt, log, cargo):
     """🧷 Authenticate a more recent retired Stdio attempt from its exact failure receipt."""
     config = scope_config("stdio-registration")
@@ -274,7 +324,14 @@ def stdio_retry_owner(receipt, log, cargo):
     exit_code, witness = receipt.get("exitCode"), receipt.get("sourceWitness")
     if exit_code == 1 and witness is None and stdio_storage_refusal(cargo):
         return int(owner[1])
+    if type(exit_code) is int and exit_code == 1 and stdio_warden_exhausted(cargo, witness):
+        return int(owner[1])
     snapshot = witness.get("snapshot") if isinstance(witness, dict) else None
+    if type(exit_code) is int and exit_code == 0 and receipt.get("scopedLiveSourcesUnchanged") is False:
+        captured = captured_snapshots(cargo)
+        if (len(captured) == 1 and (witness is None or snapshot == captured[0])
+                and source_binding(cargo, captured[0]) and named_verdict(cargo, exit_code, config["laws"])):
+            return int(owner[1])
     if exit_code == 137 and witness is None:
         captured = captured_snapshots(cargo)
         snapshot = captured[0] if len(captured) == 1 else None
@@ -324,14 +381,30 @@ def main():
   def say(line):print(line,file=log,flush=True)
   if detail.exists() or result.exists():raise RuntimeError("unique output label required")
   say(f"Owner PID {os.getpid()}; awaiting {args.wait_pid}")
+  if args.wait_grant:say(f"Awaiting Repo capacity grants {args.wait_grant}")
+  if args.wait_graph_owner:say(f"Awaiting the graph-plan grants of resident PID {args.wait_graph_owner}")
   query=["repo","tools","exec","--light","bun","--","-e","const p=require(\"./🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts\");process.stdout.write(p.hostWardenDirectoryV1())"]
   try:directory=Path(subprocess.run(query,cwd=ROOT,check=True,capture_output=True,text=True,timeout=30).stdout.strip())
   except (OSError,subprocess.SubprocessError) as error:say("SKIPPED: warden unavailable: "+str(error));return 2
   pending=set(args.wait_pid);deadline=time.monotonic()+WAIT_SECONDS
-  backing=None;waiting_storage=False;waiting_memory=False
+  backing=None;waiting_storage=False;waiting_memory=False;capacity_wait=None;graph_idle_since=None
   while time.monotonic()<deadline:
    pending={pid for pid in pending if alive(pid)}
    if not pending:
+    if args.wait_grant or args.wait_graph_owner:
+     active=read_capacity_grants(args.wait_grant,args.wait_graph_owner)
+     message="Repo capacity census unavailable" if active is None else f"Repo capacity grants still active {sorted(active)}" if active else "No matching Repo grants in this capacity census"
+     if message!=capacity_wait:say(message);capacity_wait=message
+     if active is None or active:
+      graph_idle_since=None
+      time.sleep(10)
+      continue
+     if args.wait_graph_owner:
+      now=time.monotonic()
+      if graph_idle_since is None:graph_idle_since=now
+      if now-graph_idle_since<10:
+       time.sleep(10)
+       continue
     try:
      state=json.loads((directory/"state.json").read_text());age=time.time()*1000-state["atMs"]
      if state.get("mode")=="enforce" and 0<=age<15000 and confirmed_alive(state["pid"]):
@@ -350,7 +423,7 @@ def main():
        waiting_memory=True
     except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):pass
    time.sleep(10)
-  else:say("SKIPPED: priority owners, enforcing warden, or requested native storage unavailable");return 124
+  else:say("SKIPPED: priority owners, capacity grants, enforcing warden, or requested native storage unavailable");return 124
   if args.scope=="stdio-registration":
    try:allowed=stdio_fallback_allowed(args.retry_stdio_from)
    except (OSError,ValueError,TypeError,subprocess.SubprocessError) as error:

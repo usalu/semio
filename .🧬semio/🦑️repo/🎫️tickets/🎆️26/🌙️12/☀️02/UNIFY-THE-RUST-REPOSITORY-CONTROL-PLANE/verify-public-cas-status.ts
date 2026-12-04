@@ -9,7 +9,7 @@ import {join,resolve} from "node:path";
 const [binary, mode] = process.argv.slice(2);
 assert(binary && (mode === undefined || mode === "leaf"), "Pass the frozen public repo executable, or a scoped native test executable with leaf");
 const workspace = process.cwd();
-const casSource = resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas");
+const casSource = resolve(process.env.SEMIO_TEST_CAS_SOURCE ?? workspace, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas");
 const {runCasCommandV1} = await import(join(casSource, "⌨️command/🟦️.ts"));
 const {measureCasPartitionV1} = await import(join(casSource, "🌡️partition/🟦️.ts"));
 const schema = await Bun.file(join(casSource,"📋️status/🧬️schema/🔣️.json")).json();

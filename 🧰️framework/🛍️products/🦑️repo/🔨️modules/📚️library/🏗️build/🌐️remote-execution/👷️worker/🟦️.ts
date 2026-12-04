@@ -12,7 +12,7 @@ import {placeRemoteExecutionLinkV1,remoteExecutionLinkEscapesV1,selectRemoteExec
 import {expandRemoteExecutionRootV1,remoteExecutionCommandProgramV1,remoteExecutionNativePathV1,remoteExecutionToolOfProgramV1,validateRemoteExecutionCommandActionV1,validateRemoteExecutionRustcActionV1,type RemoteExecutionActionPolicyV1} from "../🧱️actions/🟦️.ts";
 import {COMMAND_POLICY_V1,commandTextV1,commandToolKeyV1,commandToolSourceV1,parseCommandProgramV1} from "../🚀️offload/🧰️command/📐️policy/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadCrateTypesOfV1} from "../🚀️offload/📐️policy/🟦️.ts";
-import {CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestChunkKeyV1,checkoutTestProgramIsV1,encodeCheckoutTestChunkV1,validateCheckoutTestActionV1} from "../🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
+import {CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestCapabilityRequestedV1,checkoutTestChunkKeyV1,checkoutTestLogRefusalEntryV1,checkoutTestProgramIsV1,encodeCheckoutTestChunkV1,validateCheckoutTestActionV1} from "../🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
 import {createCheckoutTestChunkWriterV1} from "../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
 import type {CheckoutTestBeginV1,RemoteExecutionCheckoutTestsV1} from "../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
 import {createRemoteExecutionMeterV1,remoteExecutionProcessTableV1} from "./📏️task-memory/🟦️.ts";
@@ -368,8 +368,10 @@ export async function executeRemoteExecutionActionV1(run:RemoteExecutionExecutio
   if(!commandBytes)return fail(9,`Missing blob ${commandDigest.hash}/${commandDigest.size}`,[commandDigest]);
   const command=decodeProtobufV1(REAPI_V1.command,commandBytes) as {arguments:string[];environment_variables:{name:string;value:string}[];output_files:string[];output_directories:string[];output_paths:string[];working_directory:string};
   if(command.arguments.length===0)return fail(3,"Command without arguments");
+  const wanted=remoteExecutionMatchPropertiesV1((action.platform?.properties?.length?action.platform.properties:(command as {platform?:{properties?:readonly RemoteExecutionPropertyV1[]}}).platform?.properties)??[]);
+  if(checkoutTestCapabilityRequestedV1(wanted)&&!checkoutTestProgramIsV1(command.arguments[0]))return fail(9,`${OFFLOAD_REFUSAL_PREFIX_V1}: ${checkoutTestBothV1("refusal.shape",{detail:"program"})}`);
   if(run.properties!==undefined){
-   const wanted=remoteExecutionMatchPropertiesV1((action.platform?.properties?.length?action.platform.properties:(command as {platform?:{properties?:readonly RemoteExecutionPropertyV1[]}}).platform?.properties)??[]),lacking=wanted.filter(row=>!remoteExecutionPlatformMatchesV1([row],run.properties!));
+   const lacking=wanted.filter(row=>!remoteExecutionPlatformMatchesV1([row],run.properties!));
    if(lacking.length>0)return fail(9,`No worker offers the platform ${lacking.map(row=>`${row.name}=${row.value}`).join(";")}: this worker (${run.workerName}) does not advertise it`);
   }
   if(checkoutTestProgramIsV1(command.arguments[0])){
@@ -468,17 +470,30 @@ export async function executeRemoteExecutionActionV1(run:RemoteExecutionExecutio
   const measured=run.meter?.peak(),stdoutDigest=digestOf(collected.stdout),stderrDigest=digestOf(collected.stderr);
   const inlineOut=collected.stdout.length<=run.inlineOutputBytes,inlineErr=collected.stderr.length<=run.inlineOutputBytes;
   if(!inlineOut)stage(stdoutDigest,collected.stdout);
-  if(!inlineErr)stage(stderrDigest,collected.stderr);
-  const outage=readRemoteExecutionPolicyV1().worker.outage,rows=[...uploads.values()],absent=new Set((await retryRemoteExecutionContentOutageV1(()=>run.content.missing(run.instance,rows.map(row=>row.digest),run.signal),outage,run.signal)).map(digest=>digest.hash));
-  await limited(rows.filter(row=>absent.has(row.digest.hash)),8,row=>retryRemoteExecutionContentOutageV1(()=>{
-   if(typeof row.source!=="string")return run.content.write(run.instance,row.digest,row.source,run.signal);
-   const stream=createReadStream(row.source);
-   return run.content.write(run.instance,row.digest,(async function*(){for await(const chunk of stream as unknown as AsyncIterable<Uint8Array>)yield chunk;})(),run.signal);
-  },outage,run.signal));
+  const diagnosticOnly=checkoutRun!==undefined&&!inlineErr&&!uploads.has(stderrDigest.hash);
+  if(!inlineErr&&!diagnosticOnly)stage(stderrDigest,collected.stderr);
+  const outage=readRemoteExecutionPolicyV1().worker.outage;
+  const upload=async(rows:readonly {digest:RemoteExecutionDigestV1;source:Uint8Array|string}[])=>{
+   if(rows.length===0)return;
+   const absent=new Set((await retryRemoteExecutionContentOutageV1(()=>run.content.missing(run.instance,rows.map(row=>row.digest),run.signal),outage,run.signal)).map(digest=>digest.hash));
+   await limited(rows.filter(row=>absent.has(row.digest.hash)),8,row=>retryRemoteExecutionContentOutageV1(()=>{
+    if(typeof row.source!=="string")return run.content.write(run.instance,row.digest,row.source,run.signal);
+    const stream=createReadStream(row.source);
+    return run.content.write(run.instance,row.digest,(async function*(){for await(const chunk of stream as unknown as AsyncIterable<Uint8Array>)yield chunk;})(),run.signal);
+   },outage,run.signal));
+  };
+  await upload([...uploads.values()]);
+  let logRefusal:ReturnType<typeof checkoutTestLogRefusalEntryV1>;
+  if(diagnosticOnly)try{
+   if(!await run.content.has(run.instance,stderrDigest.hash,run.signal))await run.content.write(run.instance,stderrDigest,collected.stderr,run.signal);
+  }catch(error){
+   logRefusal=error instanceof RemoteExecutionContentErrorV1?checkoutTestLogRefusalEntryV1(error.status):undefined;
+   if(logRefusal===undefined||run.signal.aborted)throw error;
+  }
   const end=Date.now(),result=encodeProtobufV1(REAPI_V1.actionResult,{
    output_files:outputFiles.sort((left,right)=>left.path<right.path?-1:1),output_directories:outputDirectories,output_symlinks:outputSymlinks,
-   exit_code:collected.exitCode,...(inlineOut?{stdout_raw:collected.stdout}:{stdout_digest:wire(stdoutDigest)}),...(inlineErr?{stderr_raw:collected.stderr}:{stderr_digest:wire(stderrDigest)}),
-   execution_metadata:{worker:run.workerName,auxiliary_metadata:[...measured===undefined?[]:[remoteExecutionPeakEntryV1(measured)],...linked?[remoteExecutionThreadsEntryV1(granted)]:[],remoteExecutionInputFetchEntryV1(inputs)],worker_start_timestamp:timestamp(started),input_fetch_start_timestamp:timestamp(fetchStart),input_fetch_completed_timestamp:timestamp(executionStart),execution_start_timestamp:timestamp(executionStart),execution_completed_timestamp:timestamp(executionEnd),output_upload_start_timestamp:timestamp(uploadStart),output_upload_completed_timestamp:timestamp(end),worker_completed_timestamp:timestamp(end)},
+   exit_code:collected.exitCode,...(inlineOut?{stdout_raw:collected.stdout}:{stdout_digest:wire(stdoutDigest)}),...(inlineErr?{stderr_raw:collected.stderr}:logRefusal===undefined?{stderr_digest:wire(stderrDigest)}:{}),
+   execution_metadata:{worker:run.workerName,auxiliary_metadata:[...measured===undefined?[]:[remoteExecutionPeakEntryV1(measured)],...linked?[remoteExecutionThreadsEntryV1(granted)]:[],remoteExecutionInputFetchEntryV1(inputs),...(logRefusal===undefined?[]:[logRefusal])],worker_start_timestamp:timestamp(started),input_fetch_start_timestamp:timestamp(fetchStart),input_fetch_completed_timestamp:timestamp(executionStart),execution_start_timestamp:timestamp(executionStart),execution_completed_timestamp:timestamp(executionEnd),output_upload_start_timestamp:timestamp(uploadStart),output_upload_completed_timestamp:timestamp(end),worker_completed_timestamp:timestamp(end)},
   });
   return {outcome:"completed",status:{code:0,message:""},actionResult:result};
  }catch(error){

@@ -117,6 +117,15 @@ test("a growth that is not granted in time ends as the old refusal, and a vanish
  });
 });
 
+test("an authentication refusal reports its cause without claiming a timeout or admitting above the grant",async()=>{
+ await scenario({peakMiB:4894,parentMiB:1536,local:host("g1-server",32768,20000),fleet:[],acquire:async()=>({granted:false,reason:"authentication"})},async({client,lines})=>{
+  expect(await client.next()).toMatchObject({op:"verdict",admitted:false});
+  expect(await client.next()).toMatchObject({op:"refused",reason:"parent-memory"});
+  expect(lines.some(line=>line.includes("authenticated parent rebuild capacity")&&line.includes("authentifizierte Kapazität"))).toBe(true);
+  expect(lines.some(line=>line.includes("got no grant growth"))).toBe(false);
+ });
+});
+
 test("a growth wait that really waits keeps the client connected with heartbeats and ends granted once room appears",async()=>{
  let released=0,answer:(row:Awaited<ReturnType<GrantGrowthPortV1["acquire"]>>)=>void=()=>undefined;
  await scenario({peakMiB:2191,parentMiB:1536,local:host("g1-m07",16384,6000),fleet:[],growthPolicy:{progressMilliseconds:30},acquire:()=>new Promise(accept=>{answer=accept;})},async({broker,client,asks})=>{

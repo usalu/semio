@@ -102,3 +102,7 @@ The earlier native Bridge and catalog scopes returned scheduler-runner loss afte
 The typed-operations scope refused semio-plugin-tests-01 before compilation. Its captured closure totalled 262,248 bytes against a 262,144-byte limit. The current source closure is under independent review before another managed typed-operations attempt. The Viewer scheduler now estimates 8,368 MB for the final Viewer unit and asks for 6,801 MB in additional admission. That estimate is larger than the current machine's reachable capacity under host pressure.
 
 The 10:28 CET fleet worker view still reports zero Ready workers. Linux g1-m04 now reports a memory Warden hold on its tools stage. This supersedes its earlier reported cause for that stage, but does not establish that inode admission passed. Windows still reports dependency attempt 200, with current heartbeat and stale readiness of about 37 minutes. No equivalent Ready worker has been established.
+
+## Platform-specific readiness · 11:59 CET
+
+Fresh fleet worker detail reported 13 ready across the registry. Twelve were macOS workers at workspace and the Linux worker was still at tools. The Windows worker was silent with dependencies running. Neither is eligible for the signed native work that requires a workspace-ready worker. Both signed replay supervisors remain live. A separate remote-execution capability probe timed out, so the broader count does not establish additional signed placement or cache offload.

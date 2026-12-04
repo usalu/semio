@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "capabilitiesHex": "0a040a02012a120210012204080210012a0408021003",
+  "capabilities": {
+    "cache_capabilities": {"digest_functions":[1,42]},
+    "execution_capabilities": {"exec_enabled":true},
+    "low_api_version": {"major":2,"minor":1},
+    "high_api_version": {"major":2,"minor":3}
+  },
+  "grpc": {
+    "capabilities": true,
+    "execution": true,
+    "apiVersions": ["2.1","2.3"],
+    "digestFunctions": ["SHA256","42"],
+    "probe": {"reachable":true,"milliseconds":9,"detail":""}
+  }
+}

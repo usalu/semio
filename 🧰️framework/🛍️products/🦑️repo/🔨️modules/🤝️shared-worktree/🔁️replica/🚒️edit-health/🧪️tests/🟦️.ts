@@ -347,7 +347,7 @@ test("the TypeScript compiler inherits the one retained edit-health admission",a
    await withTypecheckCompilerCapacityV1({...environment,...inherited},controller.signal,async child=>{
     expect(child.SEMIO_HOST_CAPACITY_GRANT).toBe(inherited?.SEMIO_HOST_CAPACITY_GRANT);
     const grants=readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json"));expect(grants).toHaveLength(1);
-    expect(JSON.parse(readFileSync(join(directory,"grants",grants[0]!),"utf8"))).toMatchObject({reservedMegabytes:4096,retainReservation:true,observedMegabytes:null});
+    expect(JSON.parse(readFileSync(join(directory,"grants",grants[0]!),"utf8"))).toMatchObject({reservedMegabytes:4096,priority:"batch",retainReservation:true,observedMegabytes:null});
     expect(readdirSync(join(directory,"queue")).filter(name=>name.endsWith(".json"))).toHaveLength(0);
    });
   },controller.signal,reserve);
@@ -357,8 +357,8 @@ test("the TypeScript compiler inherits the one retained edit-health admission",a
 test("edit health sizes TypeScript from measured capacity and never runs after denied admission",async()=>{
  const oracle=spawnSync("python3",["-I",join(import.meta.dir,"🐍️capacity.py")],{input:JSON.stringify(capacityFixture),encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);
- expect(JSON.parse(oracle.stdout)).toEqual(capacityFixture.cases.map(row=>[row.megabytes,row.granted?"done":"refused"]));
- const signal=new AbortController().signal,seen:{label:string;megabytes?:number;retainReservation?:boolean;observe?:(pid:number)=>Promise<number|null>}[]=[],released:string[]=[];
+ expect(JSON.parse(oracle.stdout)).toEqual(capacityFixture.cases.map(row=>[row.megabytes,row.granted?"done":"refused",row.priority]));
+ const signal=new AbortController().signal,seen:{label:string;megabytes?:number;priority?:string;retainReservation?:boolean;observe?:(pid:number)=>Promise<number|null>}[]=[],released:string[]=[];
  let permitted=true,ran=0;
  const reserve=(input:{label:string;megabytes?:number;retainReservation?:boolean;signal:AbortSignal})=>{seen.push(input);return{granted:Promise.resolve(permitted?{jobs:1,megabytes:input.megabytes??768,environment:{SEMIO_HOST_CAPACITY_GRANT:"original-grant"}}:undefined),release:()=>released.push(input.label),ended:async()=>{}};};
  for(const row of capacityFixture.cases){
@@ -366,6 +366,7 @@ test("edit health sizes TypeScript from measured capacity and never runs after d
   const action=()=>runEditHealthGrantV1(row.label,async environment=>{ran++;expect(environment?.SEMIO_HOST_CAPACITY_GRANT??null).toBe(row.inherit?"original-grant":null);return "done";},signal,reserve);
   if(row.granted)expect(await action()).toBe("done");else await expect(action()).rejects.toThrow("capacity");
   expect(seen.at(-1)?.megabytes??null).toBe(row.megabytes);
+  expect(seen.at(-1)?.priority).toBe(row.priority);
   expect(seen.at(-1)?.retainReservation??false).toBe(row.inherit);
   if(row.inherit)expect(await seen.at(-1)?.observe?.(process.pid)).toBeNull();
  }

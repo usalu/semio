@@ -1,0 +1,931 @@
+[
+  {
+    "name": "ellipse-round-round",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          0,
+          -48
+        ]
+      },
+      {
+        "kind": "arc",
+        "rx": 64,
+        "ry": 48,
+        "rotation": 0,
+        "largeArc": false,
+        "sweep": true,
+        "to": [
+          64,
+          0
+        ]
+      },
+      {
+        "kind": "arc",
+        "rx": 64,
+        "ry": 48,
+        "rotation": 0,
+        "largeArc": false,
+        "sweep": true,
+        "to": [
+          0,
+          48
+        ]
+      },
+      {
+        "kind": "arc",
+        "rx": 64,
+        "ry": 48,
+        "rotation": 0,
+        "largeArc": false,
+        "sweep": true,
+        "to": [
+          -64,
+          0
+        ]
+      },
+      {
+        "kind": "arc",
+        "rx": 64,
+        "ry": 48,
+        "rotation": 0,
+        "largeArc": false,
+        "sweep": true,
+        "to": [
+          0,
+          -48
+        ]
+      },
+      {
+        "kind": "close"
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 2,
+        "cap": "round",
+        "join": "round",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 707.3118481033544,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "rectangle-closed-miter",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          10,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          80,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          80,
+          60
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          10,
+          60
+        ]
+      },
+      {
+        "kind": "close"
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 8,
+        "cap": "butt",
+        "join": "miter",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 1920.0,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "rectangle-closed-round",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          10,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          80,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          80,
+          60
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          10,
+          60
+        ]
+      },
+      {
+        "kind": "close"
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 8,
+        "cap": "butt",
+        "join": "round",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 1906.26516704587,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "rectangle-closed-bevel",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          10,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          80,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          80,
+          60
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          10,
+          60
+        ]
+      },
+      {
+        "kind": "close"
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 8,
+        "cap": "butt",
+        "join": "bevel",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 1888.0,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "polyline-miter-butt",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          20,
+          40
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          50,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          80,
+          40
+        ]
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 12,
+        "cap": "butt",
+        "join": "miter",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 1018.2337649086282,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "polyline-round-butt",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          20,
+          40
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          50,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          80,
+          40
+        ]
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 12,
+        "cap": "butt",
+        "join": "round",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 1010.5079213719321,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "polyline-bevel-butt",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          20,
+          40
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          50,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          80,
+          40
+        ]
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 12,
+        "cap": "butt",
+        "join": "bevel",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 1000.2337649086285,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "polyline-round-round",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          20,
+          40
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          50,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          80,
+          40
+        ]
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 12,
+        "cap": "round",
+        "join": "round",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 1123.6045472251465,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "polyline-miter-square",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          20,
+          40
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          50,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          80,
+          40
+        ]
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 12,
+        "cap": "square",
+        "join": "miter",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 1162.2337649086285,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "segment-butt",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          10,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          90,
+          10
+        ]
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 8,
+        "cap": "butt",
+        "join": "miter",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 640.0,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "segment-round",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          10,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          90,
+          10
+        ]
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 8,
+        "cap": "round",
+        "join": "miter",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 690.2651670458733,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "segment-square",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          10,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          90,
+          10
+        ]
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 8,
+        "cap": "square",
+        "join": "miter",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 704.0,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "retraced-round-join",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          10,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          90,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          10,
+          10
+        ]
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 8,
+        "cap": "butt",
+        "join": "round",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 665.1325835229359,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "self-crossing-polyline",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          10,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          90,
+          90
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          90,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          10,
+          90
+        ]
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 8,
+        "cap": "butt",
+        "join": "miter",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 2386.19335983756,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "self-crossing-pentagram",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          50.0,
+          10.0
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          73.51141009169893,
+          82.36067977499789
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          11.957739348193854,
+          37.63932022500211
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          88.04226065180615,
+          37.639320225002095
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          26.488589908301083,
+          82.3606797749979
+        ]
+      },
+      {
+        "kind": "close"
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 6,
+        "cap": "butt",
+        "join": "miter",
+        "dash": []
+      }
+    },
+    "expected": {
+      "area": 2093.272438745481,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "dashed-butt",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          10,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          90,
+          10
+        ]
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 8,
+        "cap": "butt",
+        "join": "miter",
+        "dash": [
+          10,
+          10
+        ]
+      }
+    },
+    "expected": {
+      "area": 320.0,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  },
+  {
+    "name": "dashed-round",
+    "segments": [
+      {
+        "kind": "move",
+        "to": [
+          10,
+          10
+        ]
+      },
+      {
+        "kind": "line",
+        "to": [
+          90,
+          10
+        ]
+      }
+    ],
+    "query": {
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "flatness": 0.001,
+      "fill": false,
+      "fillRule": "nonzero",
+      "stroke": {
+        "width": 8,
+        "cap": "round",
+        "join": "miter",
+        "dash": [
+          10,
+          10
+        ]
+      }
+    },
+    "expected": {
+      "area": 521.0606681834932,
+      "relativeTolerance": 0.0001,
+      "reference": "shapely 2.0.7 buffer"
+    }
+  }
+]

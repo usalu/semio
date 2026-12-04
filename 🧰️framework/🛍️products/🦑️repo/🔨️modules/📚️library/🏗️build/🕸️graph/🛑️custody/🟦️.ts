@@ -76,11 +76,18 @@ export async function invalidateBuildGraphV1(root:string,invocation:ScriptInvoca
       checkScriptInvocation(invocation);const status=await lstat(join(store.root,name));entries.push({name,kind:status.isSymbolicLink()?"symlink":status.isFile()?"file":status.isDirectory()?"directory":"other",links:status.nlink,bytes:status.size,device:status.dev});
       if(entries.length%64===0)await advanceScriptInvocation(invocation,"build:reset-inventory","running");
     }
-    const selected=planBuildGraphInvalidationV1({device,entries});checkScriptInvocation(invocation);checkResourceLeaseControl(actualControl);if(beforeInvalidation)await beforeInvalidation(actualControl);checkResourceLeaseControl(actualControl);checkScriptInvocation(invocation);
+    const generations=join(store.root,"generations"),files=generationFilesV1(store);
+    const {nativeGraphResetPlanV1}=await import("./reset-plan.ts");
+    const plan=await nativeGraphResetPlanV1(root,generations,files,{device,entries},invocation,actualControl);
+    if(plan)await advanceScriptInvocation(invocation,"build:reset-native-plan","running");
+    const selected=plan?.selected??planBuildGraphInvalidationV1({device,entries});checkScriptInvocation(invocation);checkResourceLeaseControl(actualControl);if(beforeInvalidation)await beforeInvalidation(actualControl);checkResourceLeaseControl(actualControl);checkScriptInvocation(invocation);
     for(const name of selected){
-      checkScriptInvocation(invocation);await store.recheck();const path=requireNativeStoragePathV1(store.root,join(store.root,name)),status=await lstat(path);planBuildGraphInvalidationV1({device,entries:[{name,kind:status.isSymbolicLink()?"symlink":status.isFile()?"file":status.isDirectory()?"directory":"other",links:status.nlink,bytes:status.size,device:status.dev}]});await rm(path);await advanceScriptInvocation(invocation,"build:reset-publication","running");
+      checkScriptInvocation(invocation);await store.recheck();const path=requireNativeStoragePathV1(store.root,join(store.root,name)),status=await lstat(path);const admitted=planBuildGraphInvalidationV1({device,entries:[{name,kind:status.isSymbolicLink()?"symlink":status.isFile()?"file":status.isDirectory()?"directory":"other",links:status.nlink,bytes:status.size,device:status.dev}]});if(admitted[0]!==name)throw Error("Owned graph publication required");await rm(path);await advanceScriptInvocation(invocation,"build:reset-publication","running");
     }
-    await createGenerationStoreV1({root:join(store.root,"generations"),fs:generationFilesV1(store),holds:async()=>true,resources:{facts:"repository-graph-facts:"+resolve(root)}}).invalidate({reason:"reset",signal:invocation.control.signal});
+    const generation=createGenerationStoreV1({root:generations,fs:files,holds:async()=>true,resources:{facts:"repository-graph-facts:"+resolve(root)}});
+    if(!plan||!await generation.invalidate({reason:"reset",expected:plan.expected,signal:invocation.control.signal})){
+      await generation.invalidate({reason:"reset",signal:invocation.control.signal});
+    }
   });
 }
 

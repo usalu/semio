@@ -49,6 +49,8 @@ export function fleetCollectLinesV1(language:FleetCollectLanguageV1,row:FleetCol
   if(entry.keptItems!==undefined&&unlisted>0)lines.push("  "+say("item.kept-more",{count:unlisted}));
   for(const item of entry.items)lines.push("  "+say(result.dryRun?"item.would-remove":"item.remove",{path:item.path,bytes:formatDiskBytesV1(item.bytes),reason:reasonText(language,item.reason)}));
   if(entry.refusal!==undefined)lines.push("  "+say("line.refusal",{target:row.target,reason:entry.refusal[language]}));
+  if(entry.casLock!==undefined)lines.push("  "+(entry.casLock.state==="observed"?say("line.cas-lock-observed",{pid:entry.casLock.pid,beatMs:entry.casLock.beatMs}):say("line.cas-lock-unknown")));
+  if(entry.casLock?.state==="observed"&&entry.casLock.role!==undefined)lines.push("  "+say("line.cas-lock-role",{role:entry.casLock.role}));
  }
  lines.push(say("line.done",{target:row.target,outcome:say(row.state==="done"?result.dryRun?"outcome.dry-run":"outcome.done":`state.${row.state}`),seconds:Math.round((result.durationMs??0)/1000),bytes:formatDiskBytesV1(result.bytes??0)}));
  return lines;
@@ -58,7 +60,12 @@ export function fleetCollectLinesV1(language:FleetCollectLanguageV1,row:FleetCol
 export type FleetCollectCommandPortsV1=Readonly<{io?:FleetCollectIoV1;signing?:FleetCollectSigningV1;machine?:Readonly<{originId:string;storeRoot:string|undefined}>;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal;id?:()=>string}>;
 
 
-/** ▶️ Runs `repo fleet collect`: writes one signed request per target worker into the fleet store, then waits for the answers (bounded by `--wait`, default 600 s; Ctrl-C withdraws the requests that no worker has finished) printing every change of state and progress, or with `--no-wait` prints the request ids. `status <id>` reads one answer. Exit codes: 0 every worker done, 1 a worker refused, expired or cancelled, 2 timed out or cancelled here. It takes no lease, loads no graph and runs nothing on this machine; the worker's own role does the work.
+const collectionSucceededV1=(row:FleetCollectRowV1):boolean=>{
+ const result=row.result;
+ return row.state==="done"&&result!==undefined&&result.classes.length>0&&result.classes.every(entry=>entry.state===(result.dryRun?"dry-run":"done"));
+};
+
+/** ▶️ Runs `repo fleet collect`: writes one signed request per target worker into the fleet store, then waits for the answers (bounded by `--wait`, default 600 s; Ctrl-C withdraws the requests that no worker has finished) printing every change of state and progress, or with `--no-wait` prints the request ids. `status <id>` reads one answer. Exit codes are 0 when every requested class succeeds, 1 for a failed or refused class or a refused, expired or cancelled worker, and 2 when the local wait is pending, timed out or cancelled. It takes no lease, loads no graph and runs nothing on this machine; the worker's own role does the work.
  * @see ./🧪️tests/🟦️.ts */
 export async function runFleetCollectCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void,ports:FleetCollectCommandPortsV1={}):Promise<number>{
  const parsed=fleetCollectArgumentsV1(args),language=resolveLanguageV1(["en","de"] as const,args,environment).language as FleetCollectLanguageV1,now=ports.now??Date.now;
@@ -74,7 +81,7 @@ export async function runFleetCollectCliV1(root:string,args:readonly string[],en
   const ownerObservation=await readFleetCollectPickupOwnersV1(io,signing,request);
   if(parsed.json)write(JSON.stringify({...row,ownerObservation,...withdrawal===undefined?{}:{withdrawal:withdrawal.withdrawal,withdrawalDisposition:liveRequest===undefined?"withdrawn":"intent"}},null,2));
   else{write(fleetCollectTextV1(language,"line.status",{id:row.id,target:row.target,requester,state:fleetCollectTextV1(language,`state.${row.state}`)}));if(withdrawal!==undefined)write(liveRequest!==undefined?(language==="de"?"Signierte Rücknahmeabsicht gespeichert; die Anfrage ist noch vorhanden.":"Signed withdrawal intent recorded; the request is still present."):(language==="de"?"Anfrage zurückgezogen; nur ein signiertes Worker-Endergebnis bestätigt den Abschluss.":"Request withdrawn; only a signed worker terminal confirms completion."));for(const line of fleetCollectLinesV1(language,row))write(line);}
-  return row.state==="done"?0:row.state==="requested"||row.state==="picked-up"||row.state==="running"?2:1;
+  return collectionSucceededV1(row)?0:row.state==="requested"||row.state==="picked-up"||row.state==="running"?2:1;
  }
  const workers=io.origins().filter(origin=>origin!==requester&&!origin.endsWith("-server")&&io.files(origin).includes("ready.json")),targets=parsed.all?workers:parsed.targets;
  if(targets.length===0)throw Error(fleetCollectBothV1("error.no-workers"));
@@ -92,7 +99,7 @@ export async function runFleetCollectCliV1(root:string,args:readonly string[],en
   if(parsed.json)write(JSON.stringify({outcome:waited.outcome,requests:waited.rows},null,2));
   else if(waited.outcome==="timeout")write(fleetCollectTextV1(language,"line.timeout",{seconds:parsed.waitSeconds,ids:waited.rows.filter(row=>row.state==="requested"||row.state==="picked-up"||row.state==="running").map(row=>row.id).join(", ")}));
   else if(waited.outcome==="cancelled")write(fleetCollectTextV1(language,"line.cancelled",{count:waited.rows.filter(row=>!["done","refused","expired","cancelled"].includes(row.state)).length}));
-  return waited.outcome==="finished"?waited.rows.every(row=>row.state==="done")?0:1:2;
+  return waited.outcome==="finished"?waited.rows.every(collectionSucceededV1)?0:1:2;
  }finally{process.off("SIGINT",interrupt);process.off("SIGTERM",interrupt);}
 }
 

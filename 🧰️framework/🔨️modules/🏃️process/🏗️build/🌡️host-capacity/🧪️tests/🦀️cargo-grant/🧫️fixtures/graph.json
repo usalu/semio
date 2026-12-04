@@ -1,0 +1,157 @@
+[
+  {
+    "case": "light release units",
+    "budget": 3280,
+    "targets": [
+      {
+        "packageName": "small",
+        "name": "small",
+        "kind": "library"
+      },
+      {
+        "packageName": "small",
+        "name": "small",
+        "kind": "library"
+      },
+      {
+        "packageName": "small",
+        "name": "small",
+        "kind": "library"
+      },
+      {
+        "packageName": "small",
+        "name": "small",
+        "kind": "library"
+      }
+    ],
+    "jobs": 3
+  },
+  {
+    "case": "both peaks",
+    "budget": 3280,
+    "targets": [
+      {
+        "packageName": "small",
+        "name": "small",
+        "kind": "library"
+      },
+      {
+        "packageName": "semio-framework-kernel",
+        "name": "semio_framework_kernel",
+        "kind": "library"
+      },
+      {
+        "packageName": "semio-framework",
+        "name": "kernel-event-receiving",
+        "kind": "test"
+      }
+    ],
+    "jobs": 1
+  },
+  {
+    "case": "duplicate heavy targets",
+    "budget": 4100,
+    "targets": [
+      {
+        "packageName": "semio-framework",
+        "name": "kernel-event-receiving",
+        "kind": "test"
+      },
+      {
+        "packageName": "semio-framework",
+        "name": "kernel-event-receiving",
+        "kind": "test"
+      },
+      {
+        "packageName": "small",
+        "name": "small",
+        "kind": "library"
+      }
+    ],
+    "jobs": 1
+  },
+  {
+    "case": "exact threshold",
+    "budget": 3238,
+    "targets": [
+      {
+        "packageName": "semio-framework",
+        "name": "kernel-event-receiving",
+        "kind": "test"
+      },
+      {
+        "packageName": "small",
+        "name": "small",
+        "kind": "library"
+      }
+    ],
+    "jobs": 2
+  },
+  {
+    "case": "only one unit",
+    "budget": 3280,
+    "targets": [
+      {
+        "packageName": "small",
+        "name": "small",
+        "kind": "library"
+      }
+    ],
+    "jobs": 1
+  },
+  {
+    "case": "homonymous crate",
+    "budget": 3280,
+    "targets": [
+      {
+        "packageName": "other",
+        "name": "kernel-event-receiving",
+        "kind": "test"
+      },
+      {
+        "packageName": "small",
+        "name": "small",
+        "kind": "library"
+      },
+      {
+        "packageName": "small",
+        "name": "small",
+        "kind": "library"
+      },
+      {
+        "packageName": "small",
+        "name": "other-light-unit",
+        "kind": "library"
+      }
+    ],
+    "jobs": 3
+  },
+  {
+    "case": "unknown graph",
+    "budget": 3280,
+    "targets": [],
+    "jobs": 1
+  },
+  {
+    "case": "release CLI library and two light units",
+    "budget": 3280,
+    "targets": [
+      {
+        "packageName": "semio-framework-repo-cli",
+        "name": "semio_framework_repo_cli",
+        "kind": "library"
+      },
+      {
+        "packageName": "small",
+        "name": "small",
+        "kind": "library"
+      },
+      {
+        "packageName": "small",
+        "name": "small",
+        "kind": "library"
+      }
+    ],
+    "jobs": 2
+  }
+]

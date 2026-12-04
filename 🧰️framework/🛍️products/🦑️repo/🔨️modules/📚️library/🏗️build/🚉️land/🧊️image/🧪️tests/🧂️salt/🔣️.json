@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "prefix": "//# semio-root=",
+ "digestLength": 16,
+ "cases": [
+  {
+   "name": "overlay of one lane",
+   "root": "/Users/ueli/.l/3f08/boot-LP1",
+   "line": "\n//# semio-root=8ea65d37ee8d91a3\n"
+  },
+  {
+   "name": "overlay of another lane",
+   "root": "/Users/ueli/.l/3f08/boot-U3d",
+   "line": "\n//# semio-root=9c3a76797ebb9874\n"
+  },
+  {
+   "name": "root with emoji folders",
+   "root": "/Users/ueli/semio-wave-sp/1203/🧰️x/🧪️y",
+   "line": "\n//# semio-root=aab4233c830d8f46\n"
+  },
+  {
+   "name": "trailing separator is no part of the root",
+   "root": "/Users/ueli/.l/3f08/boot-LP1/",
+   "line": "\n//# semio-root=8ea65d37ee8d91a3\n"
+  },
+  {
+   "name": "shared prefix of two roots",
+   "root": "/Users/ueli/.l/3f08/boot-LP",
+   "line": "\n//# semio-root=469ce229e37019f2\n"
+  }
+ ]
+}

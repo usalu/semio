@@ -46,6 +46,8 @@ test("hosted runtimes are native-only while definitions remain in the component 
  for(const row of hosted){expect(native.dependencies[row.package]).toBeDefined();expect(native.dependencies[row.catalogPackage!]).toBeUndefined();}
  const generator=await read(resolve(hub,"🧩️composition/🟦️.ts"));
  expect(generator).toContain('#[cfg(not(target_arch = "wasm32"))]\\nfn selected_runtime_contributions()');
+ const generated=await read(resolve(hub,"🤖️generated/🧩️composition/🦀️.rs"));
+ expect(generated).toContain(`#[cfg(not(target_arch = "wasm32"))]\nfn selected_runtime_contributions()`);
  const api=await read(resolve(hub,"🔌️plugin/📇️catalog/🦀️.rs"));
  for(const name of ["runtime_registry","runtime_artifact_assemblies"])expect(api).toContain(`#[cfg(not(target_arch = "wasm32"))]\npub fn ${name}`);
 });

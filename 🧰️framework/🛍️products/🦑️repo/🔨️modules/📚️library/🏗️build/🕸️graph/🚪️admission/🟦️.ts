@@ -1,5 +1,4 @@
-import {buildOptionsV1,declaredBuildProjectSelectorsV1,literalBuildProjectSelectorsV1,selectBuildNamesV1,wholeBuildReadReasonV1} from "../../🧭️selection/📥️options/🟦️.ts";
-import {buildBooleanOptionV1} from "../../🧭️selection/🟦️.ts";
+import {buildBooleanOptionV1,buildOptionsV1,declaredBuildProjectSelectorsV1,literalBuildProjectSelectorsV1,selectBuildNamesV1,wholeBuildReadReasonV1} from "../../🧭️selection/📥️options/🟦️.ts";
 import {createHash} from "node:crypto";
 import {refuseBuildV1} from "../../📖️texts/🟦️.ts";
 import {isOwnerFailureV1,joinOwnerFailuresV1,type OwnerFailureV1} from "../📥️load/🛟️owner-isolation/🟦️.ts";
@@ -28,6 +27,11 @@ const sourceOwners=(registry:BuildOwnerRegistryV1)=>registry.owners.flatMap(owne
 export function readBuildGraphSelectionV1(value:unknown):BuildGraphSelectionV1{
  if(validateJsonSchemaSubset(selectionSchema,value).length)throw Error("Closed build graph selection required");
  const selection=value as BuildGraphSelectionV1;return selection.kind==="all"?{kind:"all"}:selection.kind==="owners"?{kind:"owners",projects:selection.projects.some(value=>value.startsWith("!"))?[...selection.projects]:[...selection.projects].sort(),exclude:[...selection.exclude].sort(),...(selection.targets?{targets:[...selection.targets].sort()}:{})}:{kind:"tasks",tasks:selection.tasks.map(task=>({...task})).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),...(selection.excludeDependencies?{excludeDependencies:true as const}:{})};
+}
+
+/** 🔐️ Requires the resident or retained graph to declare the exact selected scope of the Original. */
+export function requireBuildGraphAdmissionV1(graph:Readonly<{admission?:Readonly<{selection:unknown}>}>,selection:BuildGraphSelectionV1):void{
+ if(graph.admission===undefined||JSON.stringify(readBuildGraphSelectionV1(graph.admission.selection))!==JSON.stringify(readBuildGraphSelectionV1(selection)))throw Error("Original selected build graph admission required");
 }
 
 const identityCollisionV1="Canonical build owner identity collision",nativeCollisionV1="Canonical native owner collision",packageCollisionV1="Canonical package owner collision";

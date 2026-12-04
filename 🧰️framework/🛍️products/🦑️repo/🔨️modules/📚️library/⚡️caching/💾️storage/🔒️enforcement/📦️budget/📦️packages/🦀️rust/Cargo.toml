@@ -1,0 +1,27 @@
+[package]
+name = "semio-framework-repo-cache-budget"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+workspace = "../../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-cache-budget"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-schema-validator = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

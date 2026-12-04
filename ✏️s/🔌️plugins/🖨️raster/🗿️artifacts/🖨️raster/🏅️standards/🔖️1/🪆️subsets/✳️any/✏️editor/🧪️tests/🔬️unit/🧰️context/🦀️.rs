@@ -1,7 +1,7 @@
 //! 🧪️ Shared harness for every `editor::raster` node's tests — mirrors TEMPLATE.md §7.
 use crate::store;
 use semio_plugin::{EditorApp, WindowMeasure};
-use semio_s_artifact_raster_raster_editor::{create_raster_app, RasterCommand, RasterPlayApp};
+use semio_s_artifact_raster_raster_editor::{create_raster_app, raster_mounted_owner_policy, RasterCommand, RasterPlayApp};
 use semio_s_artifact_raster_raster_model::{snapshot::RasterSnapshot, RASTER_DOCUMENT_SCHEMA};
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 use semio_plugin::{artifact_app_laws as artifact_laws, InvocationResult, VcsArtifactApp, ViewModel, ViewWindowInstance};
@@ -34,7 +34,7 @@ impl std::ops::DerefMut for RasterAppFixture {
 impl Drop for RasterAppFixture {
     fn drop(&mut self) {
         if !std::thread::panicking() {
-            artifact_laws::close_registered_fixture_app(&mut self.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, self.1.cx()).expect("original caller paid app close");
+            artifact_laws::close_registered_fixture_app(&mut self.0, raster_mounted_owner_policy(), self.1.cx()).expect("original caller paid app close");
         }
     }
 }
@@ -56,7 +56,7 @@ pub fn raster_app_manifest_for_tests() -> semio_plugin::App {
 /// an unmounted fixture can construct and render but never mutate.
 pub async fn app() -> RasterAppFixture {
     let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
-    let mut app = artifact_laws::new_app_with_registry::<EditorApp<RasterPlayApp>>(raster_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+    let mut app = artifact_laws::new_app_with_registry::<EditorApp<RasterPlayApp>>(raster_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), raster_mounted_owner_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
     app.bind_instance_id(artifact_laws::meta("local").instance_id).await;
     RasterAppFixture(app, scope)
 }
@@ -79,9 +79,9 @@ pub fn raster_view_state() -> ViewModel {
 /// silent no-op.
 pub async fn dispatch(app: &mut RasterAppFixture, command: RasterCommand) -> InvocationResult {
     let mut action = artifact_laws::meta("local");
-    action.view_state = Some(raster_view_state());
-    let mut result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &action, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
-    let settled = artifact_laws::settle_registered_typed_operation(&mut app.0, artifact_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("settle the typed operation");
+    action.view_state = Some(raster_view_state().into());
+    let mut result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &action, raster_mounted_owner_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
+    let settled = artifact_laws::settle_registered_typed_operation(&mut app.0, artifact_laws::meta("local").instance_id, raster_mounted_owner_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("settle the typed operation");
     result.requested_effects.extend(settled.effects);
     result
 }
@@ -91,7 +91,7 @@ pub async fn dispatch(app: &mut RasterAppFixture, command: RasterCommand) -> Inv
 /// `ArtifactCommand::Undo`, and only then does the typed publication settle. Pressing it with a
 /// bare `handle_action` reads back as a silent no-op on a MOUNTED app.
 pub async fn history(app: &mut RasterAppFixture, action: &str) {
-    artifact_laws::settle_history_verb(&mut app.0, action, artifact_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    artifact_laws::settle_history_verb(&mut app.0, action, artifact_laws::meta("local").instance_id, raster_mounted_owner_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
 }
 
 pub async fn render(app: &mut RasterAppFixture, body_key: &str) -> String {
@@ -111,7 +111,9 @@ pub async fn main_window_measures(app: &mut RasterAppFixture) -> Vec<WindowMeasu
 /// raster document owns a populated asset pool) asserts in `Drop` that the bounded protocol ran
 /// first, and only a store ever runs it. The artifact's own owner catalog retires it instead.
 pub fn retire_raster_envelope(envelope: store::os_store::store_schema::ArtifactEnvelope<RasterSnapshot, RasterMutation>) {
-    semio_s_artifact_raster_raster_model::close_raster_owner_cold(semio_s_artifact_raster_raster_host::raster_envelope_decode_owner_bundle().retire_envelope(envelope));
+    let retirement = semio_s_artifact_raster_raster_host::raster_envelope_decode_owner_bundle().retire_envelope(envelope);
+    store::os_store::document_store_owners::close_unscheduled_retirement(retirement)
+        .expect("Raster fixture envelope retires completely");
 }
 
 pub async fn semio_app() -> RasterAppFixture {

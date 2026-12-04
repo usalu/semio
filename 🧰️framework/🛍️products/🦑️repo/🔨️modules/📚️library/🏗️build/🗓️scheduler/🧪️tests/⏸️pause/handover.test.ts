@@ -31,13 +31,13 @@ test.skipIf(process.platform==="win32")("pause evidence validates the exact owne
 test("lost runner keeps its pause rejection after journal compaction",async()=>{
  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"pause-lost-")),loss=fixture.loss;let now=loss.lastSeenMs;
  const seen:string[]=[],recorded:SchedulerEventV1[]=[];
- const store=createFileSchedulerStoreV1(root,{...SCHEDULER_POLICY_V1,heartbeatTimeoutMs:loss.timeoutMs,compactEveryEvents:1},{now:()=>now,host:()=>({budgetMegabytes:4096}),inspectPause:()=>({kind:"rejected",reason:loss.evidence as "authority"}),onPauseInspection:row=>seen.push(row.evidence),onEvents:events=>recorded.push(...events)});
+ const store=createFileSchedulerStoreV1(root,{...SCHEDULER_POLICY_V1,heartbeatTimeoutMs:loss.timeoutMs,liveSilenceMs:loss.timeoutMs,compactEveryEvents:1},{now:()=>now,host:()=>({budgetMegabytes:4096,ownerOf:()=>"alive"}),inspectPause:()=>({kind:"rejected",reason:loss.evidence as "authority"}),onPauseInspection:row=>seen.push(row.evidence),onEvents:events=>recorded.push(...events)});
  const request={id:"runner",agent:"test",workspace:root,class:"plan",priority:"interactive",depth:0,key:"runner",estimate:{class:"plan",floorMegabytes:1,limitMegabytes:1},process:{pid:201,start:"subject"}} as const;
  try{
   await store.transact((state,at)=>{const selected=decideSubmitV1(store.policy,state,request,at);return{events:selected.events,result:undefined};});
   now=loss.atMs;await store.transact(()=>({events:[],result:undefined}));
   expect(seen).toEqual([loss.evidence]);
-  expect(recorded.find(row=>row.type==="lost")?.pauseEvidence).toBe(loss.evidence);
+  expect(recorded.find(row=>row.type==="lost")?.pauseEvidence).toBe(loss.evidence as "authority");
   expect(readFileSync(join(root,"log.ndjson"),"utf8")).toBe("");
   const checkpoint=JSON.parse(readFileSync(join(root,"state.json"),"utf8"));
   expect(checkpoint.state.finished).toMatchObject([{jobId:"runner",exit:loss.exit,reason:loss.reason}]);

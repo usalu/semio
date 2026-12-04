@@ -16,11 +16,14 @@ workspace = true
 path = "../../⌨️command/🦀️.rs"
 
 [dependencies]
+semio-framework-ecma-syntax = { path = "../../../../../../../../🔨️modules/📚️compiler/📖️syntax/🟨️ecma/📦️packages/🦀️rust" }
 semio-framework-filesystem-workspace = { workspace = true }
 semio-framework-hash = { workspace = true }
 semio-framework-repo-build-catalogue = { path = "../../../⚙️operations/📦️packages/🦀️rust" }
 semio-framework-repo-test-file-contract = { path = "../../🧬️schema/📦️packages/🦀️rust" }
+semio-framework-repo-typecheck-planner = { path = "../../../🔬️typecheck/📋️plan/📦️packages/🦀️rust" }
 semio-framework-repo-workspace = { path = "../../../../../🏠️workspace/📦️packages/🦀️rust" }
+semio-framework-rust-syntax = { path = "../../../../../../../../🔨️modules/📚️compiler/📖️syntax/🦀️rust/📦️packages/🦀️rust" }
 semio-framework-schema-validator = { workspace = true }
 semio-framework-toml-syntax = { path = "../../../../../../../../🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }
 serde = { workspace = true }

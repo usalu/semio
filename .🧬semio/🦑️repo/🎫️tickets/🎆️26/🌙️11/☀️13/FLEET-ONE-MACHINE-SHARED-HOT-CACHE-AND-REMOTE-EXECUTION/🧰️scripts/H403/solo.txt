@@ -2,3 +2,6 @@ LP1
 LP1b
 GI1
 GI1b
+GI1d
+LS1c
+GVF1

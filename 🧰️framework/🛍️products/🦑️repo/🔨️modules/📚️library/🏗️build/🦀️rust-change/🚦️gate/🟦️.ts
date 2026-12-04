@@ -1,6 +1,11 @@
 import {spawn} from "node:child_process";
-import {readFileSync,readdirSync,statSync} from "node:fs";
+import {existsSync,readFileSync,readdirSync,statSync} from "node:fs";
 import {join,posix} from "node:path";
+import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../🌡️host-capacity/🎛️control/🟦️.ts";
+import {buildCapacityAskV1} from "../../🌡️host-capacity/🟦️.ts";
+import {parseBuildInvocationV1} from "../../🧭️invocation/🟦️.ts";
+import {readCargoUnitsHintV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
+import {hostCapacityDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts";
 import {machineStateDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {brokenParseCargoV1,brokenReadBoardsV1,brokenSectionV1} from "../../💥️broken/🟦️.ts";
 import {journalMachineV1} from "../../📜️change-journal/🟦️.ts";
@@ -8,7 +13,7 @@ import {createTestFileCapacityV1,TestFileCapacityExpiredV1,type TestFileCapacity
 import {checkoutTestMemoRootV1,offloadCheckoutTestV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts";
 import type {CheckoutTestOverlayEntryV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
 import type {LandChangesetV1} from "../../🚉️land/🟦️.ts";
-import {rustArgumentsV1,rustClassifyV1,rustGraphUnionV1,rustGraphV1,rustPlanV1,rustScopeV1,rustVerdictV1,type RustChangeV1,type RustErrorV1,type RustGraphV1,type RustGroupV1,type RustPolicyV1,type RustScopeV1,type RustSourcePortV1,type RustVerdictV1,readRustPolicyV1} from "../🟦️.ts";
+import {rustArgumentsV1,rustClassifyV1,rustGraphUnionV1,rustGraphV1,rustPlanV1,rustScopeV1,rustSelectionsV1,rustVerdictV1,type RustChangeV1,type RustErrorV1,type RustGraphV1,type RustGroupV1,type RustPolicyV1,type RustScopeV1,type RustSourcePortV1,type RustVerdictV1,readRustPolicyV1} from "../🟦️.ts";
 import {rustSurfaceV1,type RustItemV1} from "../🔭️surface/🟦️.ts";
 import {rustTextV1,type RustLanguageV1} from "../📖️texts/🟦️.ts";
 
@@ -18,12 +23,16 @@ export type RustFleetRequestV1=Readonly<{group:RustGroupV1;phase:"check"|"suites
 export type RustFleetOutcomeV1=Readonly<{kind:"done";worker:string;seconds:number;exitCode:number;errors:Readonly<Record<string,RustErrorV1>>;built:readonly string[];tail:string}>|Readonly<{kind:"unavailable";reason:string;detail:string}>;
 /** 🔌️ Runs one group on an idle fleet worker; never throws. */
 export type RustFleetPortV1=(request:RustFleetRequestV1)=>Promise<RustFleetOutcomeV1>;
-/** 🔌️ Runs one group here, in the overlay (the fallback when the fleet cannot). */
-export type RustLocalPortV1=(request:Readonly<{root:string;overlay:string;group:RustGroupV1;phase:"check"|"suites";signal?:AbortSignal;environment?:Readonly<Record<string,string>>;waiting?:(seconds:number)=>void}>)=>Promise<Readonly<{exitCode:number;output:string;signal?:string}>>;
+/** 🚪️ The door a local run starts `repo` from: `live` is the warm door of the checkout (its sealed implementation, memoised graph and caches; `--manifest-path` points into the overlay, so the sources compiled are the overlay's), `overlay` the cold boot of the tool inside the overlay root. `identity` names the sealed implementation digests the live door runs (empty for the overlay). */
+export type RustDoorV1=Readonly<{kind:"live"|"overlay";cwd:string;root:string;identity:string}>;
+/** 🎛️ What the nested admission of `repo cargo` granted: `jobs` of the `planned` cores. */
+export type RustAdmissionV1=Readonly<{jobs:number;planned:number}>;
+/** 🔌️ Runs one group here, over the sources of the overlay (the fallback when the fleet cannot). `admitted` is asked once, when the nested `repo cargo` reports its admission: `false` ends the run at once (nothing was compiled yet) and the caller queues again; `waiting` reports the wait for a capacity grant. */
+export type RustLocalPortV1=(request:Readonly<{root:string;overlay:string;group:RustGroupV1;phase:"check"|"suites";signal?:AbortSignal;environment?:Readonly<Record<string,string>>;waiting?:(seconds:number)=>void;admitted?:(row:RustAdmissionV1)=>boolean;holding?:(row:Readonly<{jobs:number;planned:number;units:number;expected:number;seconds:number}>)=>void;door?:RustDoorV1}>)=>Promise<Readonly<{exitCode:number;output:string;signal?:string}>>;
 /** 🔌️ The seams of the gate; tests replace them, the defaults run the real tools. */
 export type RustGatePortsV1=Readonly<{fleet?:RustFleetPortV1;local?:RustLocalPortV1;source?:(overlay:string,graph:RustGraphV1)=>RustSourcePortV1;known?:()=>ReadonlyMap<string,RustErrorV1>|Promise<ReadonlyMap<string,RustErrorV1>>;freeMegabytes?:()=>number|undefined;notice?:(line:string)=>void;now?:()=>number;signal?:AbortSignal;environment?:NodeJS.ProcessEnv}>;
 /** 📋️ The result of the gate: the verdict and the lines to show. */
-export type RustGateResultV1=Readonly<{verdict:RustVerdictV1;lines:readonly string[];passed:boolean;unverified:boolean}>;
+export type RustGateResultV1=Readonly<{verdict:RustVerdictV1;lines:readonly string[];passed:boolean;unverified:boolean;reason?:"too-large"}>;
 
 const rules=readRustPolicyV1();
 const unavailable=(reason:string,detail=""):RustFleetOutcomeV1=>({kind:"unavailable",reason,detail:detail.slice(0,300)});
@@ -81,12 +90,49 @@ export function rustTailV1(output:string,limits:RustPolicyV1=rules):string{
  return [...plain.slice(-limits.gate.tailPlainLines),...compiler.slice(0,limits.gate.tailCompilerLines)].map(line=>line.slice(0,limits.gate.tailLineCharacters)).join(" | ");
 }
 
-/** ⚙️ The bare local run: `repo cargo ... [--manifest-path <workspace>] -p crate` in the overlay, output collected up to a cap, cancellable; `environment` (the grant of the caller) reaches the child so its nested `repo cargo` books inside it; the machine state (stores, caches) stays that of the checkout the overlay was cut from, as for every gate that runs in an overlay. */
+/** 🚪️ Chooses the door of a local run: the warm `live` door of `root` when its sealed implementation store exists and the overlay is another folder, else the `overlay` itself (cold boot of the tool in the overlay root, 10+ minutes on a loaded host); `SEMIO_LAND_RUST_DOOR=overlay` forces the latter. The identity is the list of the digests of the sealed snapshots the door runs, so a verdict says which tool judged which sources. */
+export function rustDoorV1(input:Readonly<{root:string;overlay:string}>,environment:NodeJS.ProcessEnv=process.env,limits:RustPolicyV1=rules):RustDoorV1{
+ const rule=limits.gate.door,store=join(input.root,...rule.store);
+ if(environment[rule.variable]==="overlay"||input.root===input.overlay||!existsSync(store))return {kind:"overlay",cwd:input.overlay,root:input.overlay,identity:""};
+ const digests:string[]=[];
+ try{for(const name of readdirSync(store).sort())try{const row=JSON.parse(readFileSync(join(store,name,rule.pointer),"utf8")) as {digest?:string};if(typeof row.digest==="string")digests.push(row.digest.slice(0,rule.digestCharacters));}catch{}}catch{}
+ return {kind:"live",cwd:input.root,root:input.root,identity:digests.join(",")||"unsealed"};
+}
+
+/** 🧭️ The `repo` arguments of a group for the live door: the plain arguments with the workspace manifest named by an absolute `--manifest-path` into the overlay (the live door's own root holds other sources). */
+export function rustDoorArgumentsV1(group:RustGroupV1,phase:"check"|"suites",overlay:string,limits:RustPolicyV1=rules):readonly string[]{
+ const args=[...rustArgumentsV1(group,phase,limits)],at=args.indexOf(limits.manifestArgument);
+ if(at>=0)args[at+1]=join(overlay,args[at+1]!);
+ else{const jobs=args.lastIndexOf("--jobs");args.splice(jobs<0?args.length:jobs,0,limits.manifestArgument,join(overlay,limits.rootManifest));}
+ return args;
+}
+
+/** 🧮️ The units the nested `repo cargo` last planned for this group's request class (the hint its admission writes), undefined when none was remembered. */
+export function rustUnitsHintV1(request:Readonly<{group:RustGroupV1;phase:"check"|"suites"}>,environment:NodeJS.ProcessEnv=process.env,limits:RustPolicyV1=rules):number|undefined{
+ try{
+  const ask=buildCapacityAskV1(parseBuildInvocationV1([...rustArgumentsV1(request.group,request.phase,limits)],environment).args,environment,BUILD_HOST_CAPACITY_POLICY_V1);
+  return ask===undefined?undefined:readCargoUnitsHintV1(hostCapacityDirectoryV1(environment),ask.lineage);
+ }catch{return undefined;}
+}
+
+/** ⚙️ The bare local run: `repo cargo ... --manifest-path <overlay workspace> -p crate` from the door chosen by {@link rustDoorV1}, output collected up to a cap, cancellable (its own process group ends together); `environment` (the grant of the caller) reaches the child so its nested `repo cargo` books inside it; the machine state (stores, caches) stays that of the checkout the overlay was cut from, as for every gate that runs in an overlay. The child speaks English so its admission line (`gate.cores.admission`) can be read: when `admitted` answers `false` the run ends before anything compiled. */
 export const rustSpawnV1:RustLocalPortV1=request=>new Promise((resolve,reject)=>{
- const child=spawn(process.env[rules.gate.binaryVariable]??"repo",[...rustArgumentsV1(request.group,request.phase)],{cwd:request.overlay,env:{...process.env,...request.environment,SEMIO_WORKSPACE_ROOT:request.overlay,SEMIO_MACHINE_STATE_DIRECTORY:machineStateDirectoryV1()??join(request.root,".cache")},stdio:["ignore","pipe","pipe"],...request.signal?{signal:request.signal}:{}});
- const out:Buffer[]=[];let size=0;
+ const door=request.door??rustDoorV1(request),rule=rules.gate.cores,pattern=new RegExp(rule.admission,"u");
+ const child=spawn(process.env[rules.gate.binaryVariable]??"repo",door.kind==="live"?[...rustDoorArgumentsV1(request.group,request.phase,request.overlay)]:[...rustArgumentsV1(request.group,request.phase)],{cwd:door.cwd,env:{...process.env,...request.environment,[rule.languageVariable]:rule.language,SEMIO_WORKSPACE_ROOT:door.root,SEMIO_MACHINE_STATE_DIRECTORY:machineStateDirectoryV1()??join(request.root,".cache")},stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32",...request.signal?{signal:request.signal}:{}});
+ const out:Buffer[]=[];let size=0,text="",decided=request.admitted===undefined;
+ const stop=():void=>{try{if(process.platform==="win32"||child.pid===undefined)child.kill();else process.kill(-child.pid,"SIGTERM");}catch{try{child.kill();}catch{}}};
  const take=(chunk:Buffer):void=>{if(size<rules.affected.maximumBytes){out.push(chunk);size+=chunk.length;}};
- child.stdout?.on("data",take);child.stderr?.on("data",take);
+ const watch=(chunk:Buffer):void=>{
+  take(chunk);
+  if(decided)return;
+  text+=chunk.toString("utf8");
+  const found=pattern.exec(text);
+  if(found===null){if(text.length>65536)text=text.slice(-4096);return;}
+  decided=true;
+  if(!request.admitted!({jobs:Number(found[1]),planned:Number(found[2])}))stop();
+ };
+ child.stdout?.on("data",take);child.stderr?.on("data",watch);
+ request.signal?.addEventListener("abort",stop,{once:true});
  child.on("error",reject);
  child.on("close",(code,signal)=>resolve({exitCode:code??1,...signal===null?{}:{signal},output:Buffer.concat(out).toString("utf8")}));
 });
@@ -102,8 +148,31 @@ export function rustLocalGrantedV1(ports:Readonly<{capacity?:TestFileCapacityV1;
  };
 }
 
-/** ⚙️ The default local run: {@link rustLocalGrantedV1} over the real tools. */
-export const rustLocalV1:RustLocalPortV1=request=>rustLocalGrantedV1()(request);
+/** 🧱️ Never starts a long cargo on a sliver of the machine: the nested admission may grant 1 of 10 cores when the host is loaded, and a crate of hundreds of units then takes 40 minutes (measured 12 units/min on one core). When the admission names fewer cores than planned and the units the request class last planned (`units`) at `gate.cores.secondsPerUnit` per unit and core exceed `gate.cores.maximumSeconds` at that many cores, the run ends before it compiled anything, `holding` reports it, and the request waits `gate.cores.pollMilliseconds` and queues again (the grant of `inner` is released meanwhile, so nobody is held up); after `gate.cores.waitMilliseconds` it runs with whatever is admitted, so the gate never starves. Without a hint it never holds (nothing measured, nothing to bound). */
+export function rustLocalCoresV1(inner:RustLocalPortV1,ports:Readonly<{units?:(request:Readonly<{group:RustGroupV1;phase:"check"|"suites"}>)=>number|undefined;now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>}>={},limits:RustPolicyV1=rules):RustLocalPortV1{
+ const rule=limits.gate.cores;
+ return async request=>{
+  const now=ports.now??Date.now,sleep=ports.sleep??(milliseconds=>new Promise<void>(done=>{setTimeout(done,milliseconds);})),began=now(),units=(ports.units??(row=>rustUnitsHintV1(row,process.env,limits)))(request);
+  for(;;){
+   const state:{held?:Parameters<NonNullable<typeof request.holding>>[0]}={};
+   const run=await inner({...request,admitted:row=>{
+    const seconds=Math.round((now()-began)/1000);
+    if(units===undefined||row.jobs>=row.planned||now()-began>=rule.waitMilliseconds)return true;
+    const expected=Math.ceil(units*rule.secondsPerUnit/Math.max(1,row.jobs));
+    if(expected<=rule.maximumSeconds)return true;
+    state.held={...row,units,expected,seconds};return false;
+   }});
+   if(state.held===undefined)return run;
+   request.holding?.(state.held);
+   if(request.signal?.aborted)throw Object.assign(Error("cancelled"),{code:"cancelled"});
+   await sleep(rule.pollMilliseconds);
+   if(request.signal?.aborted)throw Object.assign(Error("cancelled"),{code:"cancelled"});
+  }
+ };
+}
+
+/** ⚙️ The default local run: {@link rustLocalGrantedV1} over the real tools, with {@link rustLocalCoresV1} around it. */
+export const rustLocalV1:RustLocalPortV1=request=>rustLocalCoresV1(rustLocalGrantedV1())(request);
 
 /** 📋️ The crates the fleet board lists as broken right now with their first error (empty when this machine has no fleet store or no board): what a landing must not be blamed for. */
 export async function rustKnownBrokenV1(root:string,environment:NodeJS.ProcessEnv,nowMs:number):Promise<ReadonlyMap<string,RustErrorV1>>{
@@ -137,7 +206,8 @@ export function rustFleetPortV1(root:string,environment:NodeJS.ProcessEnv,graph:
 export function rustScopeOfV1(input:Readonly<{root:string;overlay:string;entries:readonly Readonly<{path:string;op:"write"|"delete"}>[];bytes:ReadonlyMap<string,Uint8Array>}>,source?:RustGatePortsV1["source"],limits:RustPolicyV1=rules):Readonly<{graph:RustGraphV1;changes:readonly RustChangeV1[];scope:RustScopeV1;source:RustSourcePortV1}>{
  const graph=rustGraphUnionV1(rustGraphV1(input.root),rustGraphV1(input.overlay)),port=(source??((overlay,value)=>rustSourcePortV1(overlay,value,limits)))(input.overlay,graph),removed=new Set(input.entries.filter(row=>row.op==="delete").map(row=>row.path));
  const read=(root:string,path:string):Uint8Array|null=>{try{return readFileSync(join(root,path));}catch{return null;}};
- const changes=rustClassifyV1({graph,paths:input.entries.map(row=>row.path),before:path=>read(input.root,path),after:path=>removed.has(path)?null:input.bytes.get(path)??null,items:crate=>port.items(crate)},limits);
+ const paths=input.entries.map(row=>row.path),selections=rustSelectionsV1(graph,paths,{before:input.root,after:input.overlay},limits);
+ const changes=rustClassifyV1({graph,paths,selections,before:path=>read(input.root,path),after:path=>removed.has(path)?null:input.bytes.get(path)??null,items:crate=>port.items(crate)},limits);
  return {graph,changes,scope:rustScopeV1(graph,changes,port,limits),source:port};
 }
 
@@ -163,7 +233,7 @@ export async function rustGateV1(input:Readonly<{root:string;overlay:string;chan
  const notice=ports.notice??(()=>{}),now=ports.now??Date.now,environment=ports.environment??process.env,text=(key:Parameters<typeof rustTextV1>[1],values:Record<string,string|number>={})=>rustTextV1(input.language,key,values);
  const cancelled=():never=>{throw Object.assign(Error("cancelled"),{code:"cancelled"});};
  const {graph,scope}=rustScopeOfV1({root:input.root,overlay:input.overlay,entries:input.changeset.entries,bytes:input.changeset.bytes},ports.source,limits),errors=new Map<string,RustErrorV1>(),built=new Set<string>(),faults:string[]=[],stats:{crates:number;worker:string;seconds:number}[]=[];
- const finish=(verdict:RustVerdictV1):RustGateResultV1=>({verdict,lines:rustLinesV1(input.language,scope,verdict,limits),passed:verdict.status==="passed",unverified:verdict.status==="unverified"});
+ const finish=(verdict:RustVerdictV1):RustGateResultV1=>({verdict,lines:rustLinesV1(input.language,scope,verdict,limits),passed:verdict.status==="passed",unverified:verdict.status==="unverified",...scope.unverified===undefined?{}:{reason:"too-large" as const}});
  const known=await (ports.known??(()=>rustKnownBrokenV1(input.root,environment,now())))();
  const verdictOf=():RustVerdictV1=>rustVerdictV1({scope,errors,built,faults,groups:stats,known},limits);
  if(scope.unverified!==undefined)return finish(verdictOf());
@@ -178,7 +248,9 @@ export async function rustGateV1(input:Readonly<{root:string;overlay:string;chan
    notice(text("group.local",{id:group.id+1,reason:answer.reason+(answer.detail===""?"":": "+answer.detail)}));
    if(ports.signal?.aborted)cancelled();
    let run:Readonly<{exitCode:number;output:string;signal?:string}>;
-   try{run=await local({root:input.root,overlay:input.overlay,group,phase,waiting:seconds=>notice(text("group.capacity-wait",{id:group.id+1,seconds,bound:Math.round(limits.gate.grantWaitMilliseconds/1000),holder:"-"})),...ports.signal?{signal:ports.signal}:{}});}
+   const door=rustDoorV1({root:input.root,overlay:input.overlay},environment,limits);
+   notice(text("group.door",{id:group.id+1,kind:door.kind,root:door.root,identity:door.identity||"-",overlay:input.overlay}));
+   try{run=await local({root:input.root,overlay:input.overlay,group,phase,door,waiting:seconds=>notice(text("group.capacity-wait",{id:group.id+1,seconds,bound:Math.round(limits.gate.grantWaitMilliseconds/1000),holder:"-"})),holding:row=>notice(text("group.cores-wait",{id:group.id+1,jobs:row.jobs,planned:row.planned,expected:row.expected,units:row.units,bound:limits.gate.cores.maximumSeconds,seconds:row.seconds,limit:Math.round(limits.gate.cores.waitMilliseconds/1000)})),...ports.signal?{signal:ports.signal}:{}});}
    catch(error){
     if(!(error instanceof TestFileCapacityExpiredV1))throw error;
     notice(text("group.capacity-expired",{id:group.id+1,bound:Math.round(limits.gate.grantWaitMilliseconds/1000),holder:error.holder||"-"}));

@@ -6,7 +6,7 @@ fn bytes(hex: &str) -> std::vec::Vec<u8> { hex.as_bytes().chunks_exact(2).map(|p
 #[cfg_attr(test,test)]
 pub fn original_owned_job_header_matches_portable_oracle_without_allocation() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
-    let actor: serde_json::Value = serde_json::from_str(include_str!("../../../📤️receipt/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let actor: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let base = bytes(actor["failureHex"].as_str().unwrap());
     let (original,escrow) = OriginalActorFixedReceipt::read(&base).unwrap();
     for row in fixture["cases"].as_array().unwrap() {
@@ -55,7 +55,7 @@ pub fn original_owned_job_header_matches_portable_oracle_without_allocation() {
 /// 🔒️ Actual resident metadata cannot be overwritten or acknowledge a different physical loan.
 #[cfg_attr(test,test)]
 pub fn original_owned_job_metadata_loan_denies_overwrite_before_body_without_heap(){
- let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../📤️receipt/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let (original,escrow)=OriginalActorFixedReceipt::read(&bytes(fixture["failureHex"].as_str().unwrap())).unwrap();let call=OriginalOwnedJobCall{input:original.input,spent:original.spent,work_units_spent:original.work_units_spent,status:OriginalOwnedJobStatus::Close{admitted:false},refusal:None};
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let (original,escrow)=OriginalActorFixedReceipt::read(&bytes(fixture["failureHex"].as_str().unwrap())).unwrap();let call=OriginalOwnedJobCall{input:original.input,spent:original.spent,work_units_spent:original.work_units_spent,status:OriginalOwnedJobStatus::Close{admitted:false},refusal:None};
  let(mut loan,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(OriginalOwnedJobReceiptLoan::empty);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let(pointer,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||loan.produce(escrow,||call).unwrap().as_ptr()as usize);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let mut entered=false;
  let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||loan.produce(escrow,||{entered=true;call}).map(|_|()));assert!(result.is_err());assert!(!entered);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let handbacks:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();for row in handbacks["loanHandbacks"].as_array().unwrap(){let candidate=if row["pointer"].as_str().unwrap()=="original"{pointer}else{pointer+1};assert_eq!(loan.hand_back(candidate,row["extent"].as_u64().unwrap()as usize),row["accepted"].as_bool().unwrap());}assert!(!loan.hand_back(pointer,184));
  let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{let bytes=loan.produce(escrow,||call).unwrap();let (decoded,decoded_escrow)=OriginalOwnedJobFixedReceipt::read(bytes).unwrap();assert_eq!(decoded_escrow,escrow);assert_eq!(decoded.input,call.input);assert_eq!(decoded.spent,call.spent);assert_eq!(decoded.work_units_spent,call.work_units_spent)});assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert!(loan.hand_back(pointer,184));

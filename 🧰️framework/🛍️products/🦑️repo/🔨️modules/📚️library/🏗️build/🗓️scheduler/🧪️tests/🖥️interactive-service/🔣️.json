@@ -1,0 +1,34 @@
+{
+  "jobs": [
+    {
+      "id": "service1",
+      "class": "service",
+      "megabytes": 300
+    },
+    {
+      "id": "compile1",
+      "class": "compile",
+      "megabytes": 300
+    },
+    {
+      "id": "compile2",
+      "class": "compile",
+      "megabytes": 300
+    },
+    {
+      "id": "service2",
+      "class": "service",
+      "megabytes": 300
+    }
+  ],
+  "expected": [
+    "service1",
+    "compile1",
+    "compile2"
+  ],
+  "blocked": [
+    "service2"
+  ],
+  "budgetMegabytes": 900,
+  "lowBudgetMegabytes": 599
+}

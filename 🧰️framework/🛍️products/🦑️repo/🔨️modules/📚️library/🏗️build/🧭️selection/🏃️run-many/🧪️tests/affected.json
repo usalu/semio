@@ -1,0 +1,16 @@
+{
+  "accepted": [
+    {"argv":["--files=packages/lib/ä.ts","-t","compile","--","two words",""],"files":["packages/lib/ä.ts"],"targets":["compile"],"args":["two words",""],"requested":["lib:compile"]},
+    {"argv":["--all","--files=ignored","--targets=check,compile","--exclude=name:lib"],"files":[],"all":true,"targets":["check","compile"],"exclude":["name:lib"],"requested":["other:check"]},
+    {"argv":["--all=false","--base=HEAD","-t","test"],"observedFiles":["packages/lib/a.ts"],"files":["packages/lib/a.ts"],"targets":["test"],"requested":["app:test"]},
+    {"argv":["--untracked","--targets=check"],"observedFiles":[],"files":[],"targets":["check"],"requested":[]},
+    {"argv":["--files=outside.txt","--targets=test","--","--projects=other"],"files":["outside.txt"],"targets":["test"],"args":["--projects=other"],"requested":[]}
+  ],
+  "refused": [
+    {"argv":["--files=a","--targets=test"],"observedFiles":["b"]},
+    {"argv":["--all","--targets=test"],"observedFiles":[]},
+    {"argv":["--targets=test"]},
+    {"argv":["--all","--projects=","-t","test"]},
+    {"argv":["--all","-p","app","-t","test"]}
+  ]
+}

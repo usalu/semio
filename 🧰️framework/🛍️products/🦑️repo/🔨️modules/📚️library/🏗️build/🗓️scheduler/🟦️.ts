@@ -1,3 +1,4 @@
+import {HOST_LIVENESS_POLICY_V1,decideOwnerV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🫀️liveness/🟦️.ts";
 import {hostPriorityOrderV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {elapsedOutsideWardenPauseV1,type PausedProcessV1,type WardenPauseTimingV1,type WardenPauseRejectionV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -8,7 +9,7 @@ export type SchedulerLanguageV1="en"|"de";
 export type SchedulerPriorityV1="background"|"agent"|"interactive";
 export type SchedulerExitV1="ok"|"failed"|"cancelled"|"memory-exceeded"|"runner-lost"|"expired";
 export type JobEstimateV1=Readonly<{class:string;floorMegabytes:number;learnedPeakMegabytes?:number;limitMegabytes:number}>;
-export type JobRequestV1=Readonly<{id:string;agent:string;workspace:string;class:"plan"|"compile"|"test"|"generate";priority:SchedulerPriorityV1;depth:number;key:string;lane?:string;weight?:number;estimate:JobEstimateV1;deadlineMs?:number;process?:PausedProcessV1}>;
+export type JobRequestV1=Readonly<{id:string;agent:string;workspace:string;class:"plan"|"compile"|"test"|"generate"|"service";priority:SchedulerPriorityV1;depth:number;key:string;lane?:string;weight?:number;estimate:JobEstimateV1;deadlineMs?:number;process?:PausedProcessV1}>;
 export type SchedulerPolicyV1=Readonly<typeof schema.definitions.Policy.const>;
 export type SchedulerProgressV1=Readonly<{phase:string;done:number;total:number}>;
 export type SchedulerSubscriberV1=Readonly<{ticket:string;agent:string;workspace:string;priority:SchedulerPriorityV1;depth:number;process?:PausedProcessV1}>;
@@ -29,7 +30,8 @@ type TicketV1={agent:string;workspace:string;priority:SchedulerPriorityV1;depth:
 export type SchedulerJobV1={id:string;key:string;class:JobRequestV1["class"];estimateClass:string;lane?:string;owner:string;weight:number;priority:SchedulerPriorityV1;depth:number;reserveMegabytes:number;submittedAt:number;seq:number;top?:true;deadlineMs?:number;status:"queued"|"running";tickets:Record<string,TicketV1>;runner?:string;startedAt?:number;progress?:SchedulerProgressV1;stopping?:boolean};
 export type SchedulerFinishedV1=Readonly<{jobId:string;key:string;exit:SchedulerExitV1;atMs:number;tickets:readonly string[];cancelledTickets?:readonly string[];estimateClass:string;observedPeakMegabytes?:number;reason?:string}>;
 export type SchedulerStateV1={version:1;seq:number;virtualTime:number;jobs:Record<string,SchedulerJobV1>;ticketJob:Record<string,string>;keyJob:Record<string,string>;agents:Record<string,{vt:number;served:number;lastActive:number}>;finished:SchedulerFinishedV1[]};
-export type SchedulerHostV1=Readonly<{budgetMegabytes:number;availableMegabytes?:number;pauseFor?:(process:PausedProcessV1,at:number)=>WardenPauseTimingV1|undefined}>;
+export type SchedulerOwnerStateV1="gone"|"queued"|"alive";
+export type SchedulerHostV1=Readonly<{budgetMegabytes:number;availableMegabytes?:number;ownerOf?:(process:PausedProcessV1)=>SchedulerOwnerStateV1;loadPerCore?:()=>number|undefined;pauseFor?:(process:PausedProcessV1,at:number)=>WardenPauseTimingV1|undefined}>;
 export type SchedulerSubmitOutcomeV1=Readonly<{kind:"queued"|"attached"|"busy"|"duplicate"|"invalid";jobId?:string;details?:string}>;
 export type SchedulerTicketStateV1=Readonly<{status:"queued"|"running"|"finished"|"cancelled"|"unknown";role?:"runner"|"watcher";position?:number;exit?:SchedulerExitV1;progress?:SchedulerProgressV1;stopping?:boolean}>;
 export type SchedulerSnapshotJobV1=Readonly<{jobId:string;key:string;class:JobRequestV1["class"];priority:SchedulerPriorityV1;top?:true;depth:number;owner:string;agents:readonly string[];tickets:number;reserveMegabytes:number;waitedMs:number;position?:number;runMs?:number;progress?:SchedulerProgressV1;stopping?:boolean}>;
@@ -149,17 +151,27 @@ function pick(policy:SchedulerPolicyV1,state:SchedulerStateV1,jobs:readonly Sche
  return band.filter(job=>startTag(state,job)<=least+policy.fairnessSlack*1000).sort((a,b)=>b.depth-a.depth||startTag(state,a)-startTag(state,b)||a.seq-b.seq)[0];
 }
 
+/** ⚖️ How long a runner whose process is verified alive may stay silent before it is declared lost: the heartbeat timeout plus twice that timeout for every started runnable job per core of the host (a runner on a loaded host is slow, not dead), never more than `liveSilenceMs`; with no load reading the full `liveSilenceMs`. Pure.
+ * @see ./🧬️schema/🔣️.json liveSilenceMs */
+export function liveSilenceBoundMsV1(policy:Pick<SchedulerPolicyV1,"heartbeatTimeoutMs"|"liveSilenceMs">,loadPerCore?:number):number{
+ const cap=Math.max(policy.heartbeatTimeoutMs,policy.liveSilenceMs);
+ return loadPerCore===undefined||!Number.isFinite(loadPerCore)?cap:Math.min(cap,policy.heartbeatTimeoutMs*(1+2*Math.ceil(Math.max(0,loadPerCore))));
+}
+
 /** ⏱️ Decides everything that is due at `at`: lost heartbeats, expired deadlines, then as many starts as fairness, priority, lanes and the host budget allow (a job marked top starts before every other band, ages no one past it and is never overtaken by a smaller job while it waits for memory); stale agents are pruned last. */
 export function decideTickV1(policy:SchedulerPolicyV1,source:SchedulerStateV1,at:number,host:SchedulerHostV1):SchedulerEventV1[]{
  const state=structuredClone(source),events:SchedulerEventV1[]=[],emit=(event:SchedulerEventV1):void=>{events.push(event);applySchedulerEventV1(policy,state,event);};
  for(const job of Object.values(source.jobs).sort((a,b)=>a.seq-b.seq))
   for(const[ticket,row]of Object.entries(job.tickets)){
-   if(at-row.lastSeen<policy.heartbeatTimeoutMs)continue;
+   const age=at-row.lastSeen;
    if(row.state==="live"){
-    if(row.process!==undefined&&elapsedOutsideWardenPauseV1(row.lastSeen,at,policy.heartbeatTimeoutMs,host.pauseFor?.(row.process,at))<policy.heartbeatTimeoutMs)continue;
+    const owner=row.process===undefined?undefined:host.ownerOf?.(row.process),silence=owner==="alive"?liveSilenceBoundMsV1(policy,host.loadPerCore?.()):policy.heartbeatTimeoutMs,verdict=decideOwnerV1({identity:owner==="gone"?"gone":"same",heartbeatAgeMs:age,silenceMs:silence-1,queued:owner==="queued",sameBoot:true});
+    if(verdict.keep)continue;
+    if(verdict.reason==="owner-gone"&&age<HOST_LIVENESS_POLICY_V1.deadOwnerGraceMilliseconds)continue;
+    if(verdict.reason==="silent"&&row.process!==undefined&&elapsedOutsideWardenPauseV1(row.lastSeen,at,policy.heartbeatTimeoutMs,host.pauseFor?.(row.process,at))<policy.heartbeatTimeoutMs)continue;
     emit({type:"lost",at,ticket});
    }
-   else if(row.state==="cancelled"&&job.runner===ticket&&job.stopping)emit({type:"completed",at,jobId:job.id,exit:"runner-lost"});
+   else if(age>=policy.heartbeatTimeoutMs&&row.state==="cancelled"&&job.runner===ticket&&job.stopping)emit({type:"completed",at,jobId:job.id,exit:"runner-lost"});
   }
  for(const job of Object.values(state.jobs).sort((a,b)=>a.seq-b.seq))if(job.status==="queued"&&job.deadlineMs!==undefined&&at-job.submittedAt>=job.deadlineMs)emit({type:"expired",at,jobId:job.id});
  for(;;){
@@ -168,9 +180,10 @@ export function decideTickV1(policy:SchedulerPolicyV1,source:SchedulerStateV1,at
   const lanes=policy.sharedCompilerLanes as Readonly<Record<string,number>>;
   const eligible=Object.values(state.jobs).filter(job=>{
    if(job.status!=="queued")return false;
-   const owned=running.filter(row=>row.owner===job.owner);
-   const extraPlans=job.class==="plan"&&owned.filter(row=>row.class==="plan").length<policy.extraPlansPerAgent?policy.extraPlansPerAgent:0;
-   return owned.length<policy.maxPerAgent+extraPlans&&(job.lane===undefined||lanes[job.lane]===undefined||running.filter(row=>row.lane===job.lane).length<lanes[job.lane]!);
+   const owned=running.filter(row=>row.owner===job.owner),work=owned.filter(row=>row.class!=="service");
+   const extraPlans=job.class==="plan"&&work.filter(row=>row.class==="plan").length<policy.extraPlansPerAgent?policy.extraPlansPerAgent:0;
+   const ownerFits=job.class==="service"?!owned.some(row=>row.class==="service"):work.length<policy.maxPerAgent+extraPlans;
+   return ownerFits&&(job.lane===undefined||lanes[job.lane]===undefined||running.filter(row=>row.lane===job.lane).length<lanes[job.lane]!);
   });
   const fits=(job:SchedulerJobV1):boolean=>running.length===0||reserved+job.reserveMegabytes<=host.budgetMegabytes&&(host.availableMegabytes===undefined||job.reserveMegabytes+policy.availableHeadroomMegabytes<=host.availableMegabytes);
   const head=pick(policy,state,eligible,at);if(!head)break;

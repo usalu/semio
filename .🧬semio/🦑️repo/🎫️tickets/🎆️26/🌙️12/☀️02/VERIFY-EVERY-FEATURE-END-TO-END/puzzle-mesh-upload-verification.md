@@ -1,0 +1,5 @@
+# Puzzle 3D Mesh Upload Verification
+
+On 4 December 2026 the current renderer-owned Puzzle 3D brush mesh upload suite ran through `repo tools exec --light bun` and the authored plugin-composition Vitest configuration. With a one-worker explicit Vitest policy and ticket-owned cache, all 11 tests passed in 12.38 seconds. The production renderer helper and language-neutral mesh fixture cover announcement, digest and pages, Node base64 encoding and decoded values, document-scale wire bounds and reassembly, residency changes, queue progression and refusals. This checks the renderer-side transport behavior; it does not execute the native guest or a mounted browser workflow.
+
+The first direct Vitest invocation refused before running tests because it lacked the required `SEMIO_VITEST_POLICY`. The successful invocation provided the declared policy and native config loader. No Cargo build, shared browser port, or FEM-owned server was used. The managed Flyer retry was still scanning its third graph inventory attempt at the sampled log tail; no new publication was observed.

@@ -5,12 +5,17 @@ type Pending={statted:boolean;done:Promise<StoreAccessV1>};
 type Slot={worker:Worker;pending?:Pending;resolve?:(access:StoreAccessV1)=>void};
 
 /** 🔌️ The code of the probe thread: the contract of a probe worker for `probeStoreAccessV1`, whose `workerSource` replaces it in tests (a worker that answers `statted` and then never again stands for a volume that waits for consent). */
-export const storeAccessWorkerSourceV1=`import {readdirSync,statSync} from "node:fs";
+export const storeAccessWorkerSourceV1=`import {opendirSync,statSync} from "node:fs";
+const failure=error=>error&&(error.code==="EPERM"||error.code==="EACCES")?"denied":"missing";
 self.onmessage=event=>{
  const root=event.data;
- try{if(!statSync(root).isDirectory()){self.postMessage("missing");return;}}catch{self.postMessage("missing");return;}
+ try{if(!statSync(root).isDirectory()){self.postMessage("missing");return;}}catch(error){self.postMessage(failure(error));return;}
  self.postMessage("statted");
- try{readdirSync(root);self.postMessage("ok");}catch(error){self.postMessage(error&&(error.code==="EPERM"||error.code==="EACCES")?"denied":"missing");}
+ try{
+  const directory=opendirSync(root,{bufferSize:1});
+  try{directory.readSync();}finally{directory.closeSync();}
+  self.postMessage("ok");
+ }catch(error){self.postMessage(failure(error));}
 };`;
 
 const slots=new Map<string,Slot>();

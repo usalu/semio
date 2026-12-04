@@ -1,0 +1,7 @@
+{
+  "queueBudget": 400,
+  "cases": [
+    {"name":"same queue succeeds within the budget","disconnectAfter":120,"completeAfterAttach":110,"expected":"done"},
+    {"name":"reattaching cannot restart the queue budget","disconnectAfter":230,"completeAfterAttach":280,"expected":"declined"}
+  ]
+}

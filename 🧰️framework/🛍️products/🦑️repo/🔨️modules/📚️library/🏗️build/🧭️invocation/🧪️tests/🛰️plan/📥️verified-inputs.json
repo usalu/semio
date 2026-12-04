@@ -1,0 +1,5 @@
+[
+  {"case":"literal resident result","transfer":"exact","read":true,"execute":false},
+  {"case":"changed content digest","transfer":"changed","read":false,"execute":false},
+  {"case":"ambient handoff is not a new resident result","transfer":"ambient","read":false,"execute":true}
+]

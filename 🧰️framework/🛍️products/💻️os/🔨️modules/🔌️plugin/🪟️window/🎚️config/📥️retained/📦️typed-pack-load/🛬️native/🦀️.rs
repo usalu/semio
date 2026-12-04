@@ -100,6 +100,26 @@ pub fn direct_unit(cx:&mut StepContext<'_>,d:RetirementDemand,run:impl FnOnce(Re
 #[derive(Default)]
 pub struct Construction{admission:OriginalConstructionAdmission,refusal:Option<OriginalConstructionFailure>,refusal_close:Option<ControlledRetirement<OriginalConstructionFailure>>,unit:Option<()>,resume:bool}
 impl Construction{
+ const EMPTY_FIELD_COUNT:usize=OriginalConstructionAdmission::EMPTY_FIELD_COUNT+4;
+ fn empty_field_demand(index:usize,offset:usize,maximum:usize)->Result<usize,ValueError>{
+  use semio_framework_value::initialization::absent_chunk_bytes;
+  let n=OriginalConstructionAdmission::EMPTY_FIELD_COUNT;
+  if index<n{return Ok(OriginalConstructionAdmission::empty_field_demand(index)?.copy_bytes)}
+  let extent=match index-n{0=>size_of::<Option<OriginalConstructionFailure>>(),1=>size_of::<Option<ControlledRetirement<OriginalConstructionFailure>>>(),2=>size_of::<Option<()>>(),3=>return Ok(2*size_of::<bool>()),_=>return Err(invalid("vacant Window construction field index is invalid"))};
+  absent_chunk_bytes(extent,offset,maximum)
+ }
+ unsafe fn initialize_empty_field(target:*mut Self,index:usize,offset:usize,bytes:usize)->Result<bool,ValueError>{
+  use semio_framework_value::initialization::initialize_absent_field_at;
+  let n=OriginalConstructionAdmission::EMPTY_FIELD_COUNT;
+  if index<n{if offset!=0{return Err(invalid("vacant admission field offset is invalid"))}unsafe{OriginalConstructionAdmission::initialize_empty_field(std::ptr::addr_of_mut!((*target).admission),index,bytes)?};return Ok(true)}
+  unsafe{match index-n{
+   0=>initialize_absent_field_at(std::ptr::addr_of_mut!((*target).refusal),offset,bytes),
+   1=>initialize_absent_field_at(std::ptr::addr_of_mut!((*target).refusal_close),offset,bytes),
+   2=>initialize_absent_field_at(std::ptr::addr_of_mut!((*target).unit),offset,bytes),
+   3 if offset==0&&bytes==2*size_of::<bool>()=>{std::ptr::addr_of_mut!((*target).resume).write(false);Ok(true)},
+   _=>Err(invalid("vacant Window construction field quote is invalid")),
+  }}
+ }
  pub fn resume(&self)->bool{self.resume}
  pub fn refused(&self)->bool{self.refusal.is_some()||self.refusal_close.is_some()}
  pub fn terminal_is_empty(&self)->bool{self.admission.terminal_is_empty()&&self.refusal.is_none()&&self.refusal_close.is_none()&&self.unit.is_none()&&!self.resume}
@@ -148,7 +168,7 @@ impl WindowConfigLoadAdmission{
             if !frame.binding.matches(cx) {
                 return Err(invalid("saved Window frame close changed its original mounted source").into());
             }
-            let demand = RetirementDemand { release_bytes: size_of_val(frame.storage.as_ref()), ..header::<Option<WindowLoadFrame>>() };
+            let demand = RetirementDemand { release_bytes: std::mem::size_of_val(frame.storage.as_ref()), ..header::<Option<WindowLoadFrame>>() };
             retire_unit(cx, demand, || { self.frame = None; Ok(()) })?;
             return Ok(false);
         }
@@ -165,7 +185,12 @@ struct Pending<M:RetireOwned+Send+Sync+'static>{id:String,actor:Option<protocol:
 impl<M:RetireOwned+Send+Sync+'static> Default for Pending<M>{fn default()->Self{Self{id:String::new(),actor:None,line:None,forwards:Vec::new(),inverse:Default::default(),metadata:Vec::new(),verb:None,started:String::new(),finished:None,messages:Vec::new(),message_id:String::new()}}}
 #[derive(semio_framework_value::RetireOwned)]
 struct Sources<P:RetireOwned+Send+Sync+'static,M:RetireOwned+Send+Sync+'static>{wire:Option<WindowConfigPackSource>,pack:Option<Vec<u8>>,initial:Option<P>,history:Option<HistoryLog>,fold:Option<RetainedHistoryFold>,transition_rows:Option<std::collections::VecDeque<protocol::MutationEnvelope>>,edit:Option<HistoryEdit>,pending:Pending<M>,operation:Option<M>,metadata:Option<HistoryOpMeta>,typed_meta:Option<protocol::MutationMeta>,schema:Option<String>,expected:Option<String>,actor:Option<protocol::ActorId>,failure:Option<OriginalArtifactPairFailure>}
-impl<P:RetireOwned+Send+Sync+'static,M:RetireOwned+Send+Sync+'static> Sources<P,M>{fn empty()->Self{Self{wire:None,pack:None,initial:None,history:None,fold:None,transition_rows:None,edit:None,pending:Default::default(),operation:None,metadata:None,typed_meta:None,schema:None,expected:None,actor:None,failure:None}}}
+impl<P:RetireOwned+Send+Sync+'static,M:RetireOwned+Send+Sync+'static> Sources<P,M>{
+ fn empty()->Self{Self{wire:None,pack:None,initial:None,history:None,fold:None,transition_rows:None,edit:None,pending:Default::default(),operation:None,metadata:None,typed_meta:None,schema:None,expected:None,actor:None,failure:None}}
+ semio_framework_value::initialization::original_empty_fields!(EMPTY_FIELDS,empty_field_demand,initialize_empty_field;
+  wire=None,pack=None,fold=None,transition_rows=None,edit=None,pending=Default::default(),metadata=None,typed_meta=None,schema=None,expected=None,actor=None
+ );
+}
 pub struct TypedWindowConfigPackLoad<O:WindowConfigOwner>{
  pub candidate_authority:Option<WindowConfigAuthorityIdentity>,pub candidate:ManuallyDrop<Option<WindowConfigPartition<O>>>,pub displaced:ManuallyDrop<Option<WindowConfigPartition<O>>>,
  pub window_id:ManuallyDrop<Option<String>>,pub window_kind_id:ManuallyDrop<Option<String>>,pub registry_lifetime:u64,pub partition_generation:Option<u64>,pub phase:WindowConfigPackLoadPhase,pub diagnostic:Option<WindowConfigPackLoadDiagnostic>,pub completed_bytes:u64,pub total_bytes:u64,pub registry_address:Option<semio_framework_value::SharedUtf8>,pub registry_inserting:bool,pub committed:bool,
@@ -189,13 +214,11 @@ impl<O: WindowConfigOwner> TypedWindowConfigPackLoad<O> {
         registry_address = None,
         registry_inserting = false,
         committed = false,
-        sources = ManuallyDrop::new(Sources::empty()),
         pair = None,
         history_source = None,
         fold_job = None,
         initializer = None,
         outcome = JobOutcomeDescriptorSlot::empty(),
-        construction = Construction::default(),
         wire = None,
         wire_admission = None,
         wire_projection = None,
@@ -223,7 +246,7 @@ impl<O: WindowConfigOwner> TypedWindowConfigPackLoad<O> {
 
 impl WindowLoadFrame {
     fn complete<O: WindowConfigOwner>(&self) -> bool {
-        self.field == 3 + TypedWindowConfigPackLoad::<O>::EMPTY_FIELDS
+        self.field == 7 + Construction::EMPTY_FIELD_COUNT + Sources::<O::State,O::Mutation>::EMPTY_FIELDS + TypedWindowConfigPackLoad::<O>::EMPTY_FIELDS
     }
 
     fn initialize_next<O: WindowConfigOwner>(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
@@ -232,16 +255,23 @@ impl WindowLoadFrame {
         type LoadSources<O> = Sources<<O as WindowConfigOwner>::State, <O as WindowConfigOwner>::Mutation>;
         let target = self.storage.downcast_mut::<MaybeUninit<Load<O>>>()
             .ok_or_else(|| invalid("saved Window frame differs from its registered vocabulary"))?.as_mut_ptr();
+        let sources = unsafe { std::ptr::addr_of_mut!((*target).sources).cast::<LoadSources<O>>() };
         let cursor_bytes = size_of::<(usize, usize)>();
         let remaining = cx.retained_grant().maximum_copy_bytes.saturating_sub(cursor_bytes);
         let absence_size = match self.field {
             0 | 1 => Some(size_of::<Option<WindowConfigPartition<O>>>()),
             2 => Some(size_of::<Option<ControlledRetirement<LoadSources<O>>>>()),
+            3 => Some(size_of::<Option<O::State>>()),
+            4 => Some(size_of::<Option<HistoryLog>>()),
+            5 => Some(size_of::<Option<O::Mutation>>()),
+            6 => Some(size_of::<Option<OriginalArtifactPairFailure>>()),
             _ => None,
         };
         let copy_bytes = match absence_size {
             Some(extent) => absent_chunk_bytes(extent, self.offset, remaining)?,
-            None => Load::<O>::empty_field_demand(self.field - 3)?.copy_bytes,
+            None if self.field < 7 + Construction::EMPTY_FIELD_COUNT => Construction::empty_field_demand(self.field - 7,self.offset,remaining)?,
+            None if self.field < 7 + Construction::EMPTY_FIELD_COUNT + LoadSources::<O>::EMPTY_FIELDS => LoadSources::<O>::empty_field_demand(self.field - 7 - Construction::EMPTY_FIELD_COUNT)?.copy_bytes,
+            None => Load::<O>::empty_field_demand(self.field - 7 - Construction::EMPTY_FIELD_COUNT - LoadSources::<O>::EMPTY_FIELDS)?.copy_bytes,
         };
         if remaining == 0 { return Ok(false); }
         let demand = RetirementDemand { copy_bytes: copy_bytes + cursor_bytes, depth: 1, ..Default::default() };
@@ -254,7 +284,13 @@ impl WindowLoadFrame {
                     0 => initialize_absent_field_at(std::ptr::addr_of_mut!((*target).candidate).cast::<Option<WindowConfigPartition<O>>>(), self.offset, copy_bytes),
                     1 => initialize_absent_field_at(std::ptr::addr_of_mut!((*target).displaced).cast::<Option<WindowConfigPartition<O>>>(), self.offset, copy_bytes),
                     2 => initialize_absent_field_at(std::ptr::addr_of_mut!((*target).sources_close), self.offset, copy_bytes),
-                    index => Load::<O>::initialize_empty_field(target, index - 3, self.offset, copy_bytes),
+                    3 => initialize_absent_field_at(std::ptr::addr_of_mut!((*sources).initial), self.offset, copy_bytes),
+                    4 => initialize_absent_field_at(std::ptr::addr_of_mut!((*sources).history), self.offset, copy_bytes),
+                    5 => initialize_absent_field_at(std::ptr::addr_of_mut!((*sources).operation), self.offset, copy_bytes),
+                    6 => initialize_absent_field_at(std::ptr::addr_of_mut!((*sources).failure), self.offset, copy_bytes),
+                    index if index < 7 + Construction::EMPTY_FIELD_COUNT => Construction::initialize_empty_field(std::ptr::addr_of_mut!((*target).construction),index - 7,self.offset,copy_bytes),
+                    index if index < 7 + Construction::EMPTY_FIELD_COUNT + LoadSources::<O>::EMPTY_FIELDS => LoadSources::<O>::initialize_empty_field(sources, index - 7 - Construction::EMPTY_FIELD_COUNT, self.offset, copy_bytes),
+                    index => Load::<O>::initialize_empty_field(target, index - 7 - Construction::EMPTY_FIELD_COUNT - LoadSources::<O>::EMPTY_FIELDS, self.offset, copy_bytes),
                 }?
             };
             if complete {

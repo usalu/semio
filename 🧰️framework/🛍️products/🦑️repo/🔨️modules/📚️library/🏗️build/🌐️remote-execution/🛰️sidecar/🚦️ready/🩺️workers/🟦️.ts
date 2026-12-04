@@ -62,18 +62,18 @@ export type WorkerEnrichmentV1=Readonly<{hostName?:FleetWorkerHostNameV1;disk?:F
 type WorkerReading=Readonly<{type:"row";row:ReadyWorkerRowV1}|{type:"recent";origin:string;recent:ReadyRecentRunsV1|null}|{type:"enrichment";origin:string;details:WorkerEnrichmentV1}|{type:"readiness"|"complete";complete:boolean}>;
 
 /** 🧰️ Runs the repository-owned filesystem reader and publishes each completed worker before enrichment. */
-export async function collectReadyWorkersV1(input:Readonly<{store:string;nowMs:number;executable?:string;origin?:string;signal?:AbortSignal;ready?:(rows:readonly ReadyWorkerRowV1[])=>void;enrich?:(origin:string,details:WorkerEnrichmentV1)=>void;publish:(rows:readonly ReadyWorkerRowV1[])=>void}>):Promise<readonly ReadyWorkerRowV1[]|undefined>{
+export async function collectReadyWorkersV1(input:Readonly<{store:string;nowMs:number;executable?:string;origin?:string;onlyOrigin?:string;signal?:AbortSignal;ready?:(rows:readonly ReadyWorkerRowV1[],complete:boolean)=>void;enrich?:(origin:string,details:WorkerEnrichmentV1)=>void;publish:(rows:readonly ReadyWorkerRowV1[])=>void}>):Promise<readonly ReadyWorkerRowV1[]|undefined>{
  if(input.signal?.aborted)return [];
  if(input.executable===undefined){
   const rows=readReadyWorkersV1(input);
   if(rows.length>0)input.publish(rows);
-  if(!input.signal?.aborted)input.ready?.(rows);
+  if(!input.signal?.aborted)input.ready?.(rows,true);
   return rows;
  }
  const rows=new Map<string,ReadyWorkerRowV1>();
  const snapshot=()=>[...rows.values()].sort((a,b)=>a.origin<b.origin?-1:a.origin>b.origin?1:0);
  const complete=await readNativeFleetV1<WorkerReading>({...input,section:"workers",details:input.enrich!==undefined,executable:input.executable},message=>{
-   if(message.type==="readiness")input.ready?.(snapshot());
+   if(message.type==="readiness")input.ready?.(snapshot(),message.complete);
    if(message.type==="enrichment"&&rows.has(message.origin))input.enrich?.(message.origin,message.details);
    if(message.type==="row")rows.set(message.row.origin,message.row);
    if(message.type==="recent"){

@@ -10,7 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { hopTrace } from "@semio-tech/framework-trace";
 
 // #region 🔌️Adapters
-import { reactHostPort, type GumballHandleKind, type GumballPose, BufferGeometry, EdgesGeometry, Group } from "@semio-tech/ui-react";
+import { reactHostPort, type GumballHandleKind, type GumballPose, type UnifiedGumballProps, BufferGeometry, EdgesGeometry, Group } from "@semio-tech/ui-react";
 
 // #endregion 🔌️Adapters
 import { type World3dSubElementPaint } from "../📏️modelling/🟦️.tsx";
@@ -97,6 +97,7 @@ export function WorldInstancesLayer({
   onGumballDragStart,
   onGumballDrag,
   onGumballDragEnd,
+  onGumballDragCancel,
   onFaceDragStart,
   mergedComponentIds,
   mergedInstanceIds,
@@ -137,6 +138,7 @@ export function WorldInstancesLayer({
   readonly onGumballDragStart?: (kind: GumballHandleKind, before: GumballPose) => void;
   readonly onGumballDrag?: (kind: GumballHandleKind, pose: GumballPose) => void;
   readonly onGumballDragEnd: (kind: GumballHandleKind, before: GumballPose, after: GumballPose) => void;
+  readonly onGumballDragCancel: NonNullable<UnifiedGumballProps["onDragCancel"]>;
   readonly onFaceDragStart?: (args: { objectId: string; faceId: number; normal: readonly [number, number, number]; point: readonly [number, number, number]; faceExtent?: readonly [number, number] }) => void;
   /** 🧬️ Live drag-preview merged component id set (null when no marquee drag is in progress). */
   readonly mergedComponentIds?: readonly number[] | null;
@@ -243,7 +245,7 @@ export function WorldInstancesLayer({
     publish();
     return instanceChromeStore.subscribe(publish);
   }, [instanceChromeStore, onHoverPaint]);
-  const pickEnabled = !gumballDragActive && !onPaintAt && !blockPick && !mergedComponentIdsSet && !mergedInstanceIdsSet;
+  const pickEnabled = selection.interactive !== false && !gumballDragActive && !onPaintAt && !blockPick && !mergedComponentIdsSet && !mergedInstanceIdsSet;
   const transformMode = selection.transformMode;
   const transformGumballMode = isWorldTransformGumballMode(transformMode);
   const gumballConfig = useMemo(() => {
@@ -476,6 +478,19 @@ export function WorldInstancesLayer({
     [applyGumballLivePreview, controllerId, gumballLiveDispatch, gumballPreviewSourceId, onGumballDragEnd],
   );
 
+  const handleGumballDragCancel = useCallback<NonNullable<UnifiedGumballProps["onDragCancel"]>>(reason => {
+    if (!gumballLiveDispatch) {
+      writeGumballPreviewPoses(gumballLiveBasesRef.current);
+      gumballCommitHoldRef.current.clear();
+      gumballLiveBasesRef.current.clear();
+      gumballLiveStartPoseRef.current = null;
+      gumballLivePoseRef.current = null;
+      gumballLiveKindRef.current = null;
+      clearWorldGumballTransformPreview(controllerId, gumballPreviewSourceId);
+    }
+    onGumballDragCancel(reason);
+  }, [controllerId, gumballLiveDispatch, gumballPreviewSourceId, onGumballDragCancel, writeGumballPreviewPoses]);
+
   const mergeMode = useCallback(
     (event: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) => componentPickMergeMode(resolveWorldMergeMode(selection.selectionMergeMode, event, persistentSelectionMode)),
     [selection.selectionMergeMode, persistentSelectionMode],
@@ -565,6 +580,7 @@ export function WorldInstancesLayer({
         onDragStart={handleGumballDragStart}
         onDrag={handleGumballDrag}
         onDragEnd={handleGumballDragEnd}
+        onDragCancel={handleGumballDragCancel}
       />
     </WorldLayerStack>
     </WorldInstanceChromeContext.Provider>

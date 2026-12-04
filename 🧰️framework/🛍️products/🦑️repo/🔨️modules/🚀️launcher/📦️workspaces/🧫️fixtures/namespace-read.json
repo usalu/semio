@@ -1,0 +1,17 @@
+[
+  {
+    "stalled": false,
+    "cancelled": false,
+    "expected": "ready"
+  },
+  {
+    "stalled": true,
+    "cancelled": false,
+    "expected": "timeout"
+  },
+  {
+    "stalled": true,
+    "cancelled": true,
+    "expected": "cancelled"
+  }
+]

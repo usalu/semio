@@ -11,8 +11,8 @@ import type{NativeImagePublicationOptionsV1}from"../🎛️owner/🟦️.ts";
 import imageSchema from"../../🧬️schema/🔣️.json"with{type:"json"};
 import metadataSchema from"../../🧱️fixed/🧬️schema/🔣️.json"with{type:"json"};
 import mountSchema from"../../🌐️platform/📋️contract/📂️mount/🧬️schema/🔣️.json"with{type:"json"};
-/** 📷️ Captures current receipt and unchanged physical identities inside the canonical publisher writer. */
-export function captureObservedNativeImagePublicationV1(options:NativeImagePublicationOptionsV1,check:()=>void){
+/** 📷️ Captures the current published receipt and unchanged physical identities while the caller holds the image lease. */
+export function captureObservedNativeImagePublicationV1(options:Pick<NativeImagePublicationOptionsV1,"directory"|"maximumPhysicalBytes">,check:()=>void){
  check();const directory=lstatSync(options.directory,{bigint:true}),image=join(options.directory,nativeStorageBackendOfDirectoryV1(options.directory).backingFilename),backing=lstatSync(image,{bigint:true}),rootPath=nativeImageRootV1(options.directory),root=lstatSync(rootPath,{bigint:true}),allocated=nativeImageBackingAllocatedBytesV1(backing),record=readNativeImageRetirementFileV1(join(options.directory,"image.json"),4096);check();
  const receipt=JSON.parse(record.bytes.toString()),schema=nativeStorageMountedAtV1(options.directory)?imageSchema:metadataSchema;
  if(validateJsonSchemaSubset(schema.definitions.ImageReceipt,receipt,schema,[mountSchema]).length||!directory.isDirectory()||directory.isSymbolicLink()||!root.isDirectory()||root.isSymbolicLink()||!backing.isFile()||backing.isSymbolicLink()||backing.nlink!==1n||backing.dev!==directory.dev||String(receipt.dev)!==String(backing.dev)||String(receipt.ino)!==String(backing.ino)||BigInt(receipt.size)!==backing.size||backing.size<1n||allocated<1n||backing.size>BigInt(options.maximumPhysicalBytes)||allocated>BigInt(options.maximumPhysicalBytes))throw Error("Exact bounded current published backing required");

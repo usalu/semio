@@ -5,7 +5,7 @@ use semio_os::workflow::RemoveNode;
 use semio_os::{WorkflowMutation, WorkflowSnapshot};
 use semio_plugin::{app::InteractionView, ArtifactView, ConfigView, Emit, Fault};
 
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value_derive_root::RetireOwned)]
 #[dsl(keyword = "remove-app-instance")]
 pub struct RemoveAppInstance {
     pub node_id: Option<String>,

@@ -10,6 +10,10 @@ export function awaitImplementationQuietV1(input:{paths:Iterable<string>;policy:
 export type MissingImportV1=Readonly<{specifier:string;importer:string;target:string}>;
 /** 🧩️ The import a worker's restart cause says is not there; nothing for any other cause. */
 export function missingImportOfV1(cause:unknown):MissingImportV1|undefined;
+/** 🧩️ The module the loader of the runtime says is not there (`Cannot find module '<specifier>' from '<importer>'`, a relative or absolute specifier and an absolute importer); nothing for any other cause. */
+export function missingModuleOfV1(cause:unknown):MissingImportV1|undefined;
+/** 🪞️ The same missing import below another root: every path below `from` moved to the same place below `to`; nothing when neither path is below `from`. */
+export function missingUnderV1(missing:MissingImportV1,from:string,to:string):MissingImportV1|undefined;
 /** 🛬️ Whether a file the missing import names exists now. */
 export function missingImportLandedV1(missing:MissingImportV1,stat?:(path:string)=>{isFile():boolean}):boolean;
 /** 🕰️ The last change of the importer and of the directory the missing file lands in. */

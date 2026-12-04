@@ -58,6 +58,15 @@
     {"request":{"tasks":["other:loop-a"]},"error":"Build task dependency cycle"},
     {"request":{"tasks":["app:locked"],"args":["--nested"],"configuration":""},"error":"task.arguments-refused"}
   ],
+  "executionRoutes": [
+    {"argv":["run","app:test"],"selection":{"operation":"run","task":"app:test"},"requested":["app:test"],"selected":["app:test:ci"],"arguments":[]},
+    {"argv":["run-many","-p","lib,other","-t","compile,check","--","two words","ä's literal"],"selection":{"operation":"run-many","projects":["lib","other"],"exclude":[],"targets":["compile","check"]},"args":["two words","ä's literal"],"requested":["lib:compile","other:check"],"selected":["lib:compile","other:check"],"arguments":["lib:compile","other:check"]},
+    {"argv":["affected","--files=packages/lib/ä.ts","--targets=te*,compile","--","one word"],"selection":{"operation":"affected","files":["packages/lib/ä.ts"],"all":false,"exclude":[],"targets":["te*","compile"]},"args":["one word"],"requested":["app:test","lib:compile"],"selected":["app:test:ci","lib:compile"],"arguments":["app:test:ci","lib:compile"]},
+    {"argv":["affected","--files=outside.txt","--targets=test"],"selection":{"operation":"affected","files":["outside.txt"],"all":false,"exclude":[],"targets":["test"]},"requested":[],"selected":[],"arguments":[]},
+    {"argv":["run","app:locked","--","--nested"],"selection":{"operation":"run","task":"app:locked"},"args":["--nested"],"error":"task.arguments-refused"},
+    {"argv":["run-many","-p","bridge","-t","compile"],"selection":{"operation":"run-many","projects":["bridge"],"exclude":[],"targets":["compile"]},"error":"At least one selected build task"},
+    {"argv":["affected","--files=packages/other/main.ts","--targets=loop-a"],"selection":{"operation":"affected","files":["packages/other/main.ts"],"all":false,"exclude":[],"targets":["loop-a"]},"error":"Build task dependency cycle"}
+  ],
   "runManyExecution": [
     {"argv":["run-many","-t","lint*,compile","-p","lib","--","--exclude=lib","ä's literal"],"request":{"selection":{"operation":"run-many","projects":["lib"],"exclude":[],"targets":["lint*","compile"]}},"selected":["lib:compile","lib:lint-css","lib:lint-js"],"forwarded":["--exclude=lib","ä's literal"]},
     {"argv":["run-many","--targets=te*,check,compile","--projects=!name:bridge,tag:web","--exclude=directory:packages/lib"],"request":{"selection":{"operation":"run-many","projects":["!name:bridge","tag:web"],"exclude":["directory:packages/lib"],"targets":["te*","check","compile"],"mode":"ci"}},"selected":["app:test:ci","other:check"],"forwarded":[]},

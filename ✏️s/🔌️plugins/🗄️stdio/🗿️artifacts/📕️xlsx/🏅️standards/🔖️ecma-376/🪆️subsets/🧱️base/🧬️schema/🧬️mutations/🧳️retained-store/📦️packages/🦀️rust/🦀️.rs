@@ -39,6 +39,14 @@ pub use inverse_views::{ReplacementInverseViewsReceipt, replacement_inverse_view
 mod array_anchor_source;
 pub use array_anchor_source::{ArrayAnchorFields, ArrayAnchorMutationSource, ArrayAnchorOriginalSources, ArrayAnchorContentGuard, ArrayAnchorContentStep, array_anchor_source_quote, project_array_anchor_sources};
 
+#[path = "../../shared-cell-route.rs"]
+mod shared_cell_route;
+pub use shared_cell_route::{SharedCellRoute, SharedCellRouteStep};
+
+#[path = "../../shared-revision.rs"]
+mod shared_revision;
+pub use shared_revision::SharedCellRevisionDrive;
+
 #[path = "../../replacement-revision.rs"]
 mod replacement_revision;
 pub use replacement_revision::ReplacementRevisionDrive;

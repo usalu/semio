@@ -1,6 +1,6 @@
 import {isRepoErrorV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import{profilePhaseV1}from"../../🏗️build/⏱️profile/🟨️.mjs";
-import{ConcurrentEditErrorV1,concurrentEditOfV1,concurrentEditV1,retryOnConcurrentEditV1}from"../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import{ConcurrentEditErrorV1,churnLanguagesV1,concurrentEditOfV1,concurrentEditV1,retryOnConcurrentEditV1}from"../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import selectionSchema from"./🧬️schema/🎯️selection.json"with{type:"json"};
 import{requireIssuedResourceControlV1,withRequestedIssuedResourceControlV1,withIssuedResourceOperationV1}from"../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{checkResourceLeaseControl,requireMaterializedPathV1}from"../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -15,7 +15,7 @@ import {readCargoPreparationObservationFileV1,readCargoPreparationProgramContext
 import {cargoPreparationWitnessHoldsV1,cargoPriorListingV1,cargoStatTextV1,observeCargoPhysicalV1,type CargoPriorListingV1,type CargoPhysicalObservationsV1,type CargoPhysicalOperationKindV1} from "./🛠️preparation/👁️witness/🟦️.ts";
 import custodySchema from "./🛠️preparation/🧾️custody/🧬️schema/🔣️.json" with { type: "json" };
 import invocationSchema from "./🧬️schema/🏃️invocation/🔣️.json" with { type: "json" };
-import cargoLaunchSchema from "../../🏃️process/🦀️cargo/🚪️launcher/🧬️schema/🔣️.json" with { type: "json" };
+import {cargoFrozenLockCommandV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import { existsSync, lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, type Dirent } from "node:fs";
 import workspaceModule from "../🟨️.cjs";
 import { runToolSyncV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
@@ -377,10 +377,12 @@ function publishMembership(root: string, owner: CargoWorkspaceScope, mode: "chec
   }
   const foreign=[...known.values()].filter(other=>other.directory!==owner.directory&&!(owner.directory==="."||other.directory.startsWith(owner.directory+"/"))&&(other.directory==="."||owner.directory.startsWith(other.directory+"/"))).flatMap(other=>cargoWorkspaceMembers(root,other,undefined,owner.directory)).map(row=>slash(relative(resolve(root,owner.directory),resolve(root,row.directory)))).filter(directory=>directory!=="."&&directory!==".."&&!directory.startsWith("../")&&!children.some(child=>directory===child||directory.startsWith(child+"/")));
   const exclude=[...new Set([...owner.contribution.exclude,...(retainExclusions?document.workspace.exclude??[]:[]),...children,...foreign])].sort();
-  if(JSON.stringify(document.workspace.members)===JSON.stringify(members) && JSON.stringify(document.workspace.exclude??[])===JSON.stringify(exclude))return false;
+  const authored=document.workspace.members,authoredSet=new Set(authored),sameMembers=authored.length===members.length&&authoredSet.size===members.length&&members.every(member=>authoredSet.has(member));
+  if(sameMembers && JSON.stringify(document.workspace.exclude??[])===JSON.stringify(exclude))return false;
   if(mode==="check")throw Error(`Cargo source membership is stale: ${owner.manifest}`);
   let after=source;
   for(const [name,values] of [["members",members],["exclude",exclude]] as const){
+    if(name==="members"&&sameMembers)continue;
     const heading=/^\[workspace\]\r?$/m.exec(after);if(!heading)throw Error(`Cargo workspace table is absent: ${owner.manifest}`);
     const bodyStart=heading.index+heading[0].length,next=/^\[/m.exec(after.slice(bodyStart)),section=after.slice(bodyStart,next?bodyStart+next.index:after.length),field=new RegExp("^"+name+"\\s*=\\s*\\[","m").exec(section);
     const replacement=name+" = [\n"+values.map(value=>"    "+JSON.stringify(value)+",").join("\n")+"\n]";
@@ -485,7 +487,7 @@ export function cargoCommandRequiresOwnerPreparationV1(command: string): boolean
 /** 🪶️ Holds for an offline lockfile-only command (`update`, `generate-lockfile`): it resolves the manifests and compiles nothing, so no owner input has to be refreshed before it and it never queues behind the exclusive preparation of a workspace.
  * @see ../../../🏗️build/🌡️host-capacity/🟦️.ts */
 export function cargoLockOnlyInvocationV1(args: readonly string[]): boolean {
-  return (cargoLaunchSchema.definitions.Configuration.const.subcommands.lock as readonly string[]).includes(args[0] ?? "") && args.some(arg => arg === "--offline" || arg === "--frozen");
+  return cargoFrozenLockCommandV1(args);
 }
 
 /** 🦑️ Resolves the manifest selected by the repository's existing Cargo invocation grammar. */
@@ -544,7 +546,7 @@ export async function prepareCargoWorkspaceInvocation(storage:CargoPreparationSt
 }
 
 export interface CargoWorkspaceSelectionViewV1{readonly scope:CargoWorkspaceScope;readonly control:ResourceLeaseControl;readonly inputs:readonly Readonly<{path:string;digest:string;bytes:number}>[];workspaceManifestText():string;recheck():Promise<void>}
-const selectionLimits=Object.freeze({...selectionSchema.definitions.Protocol.const});
+const selectionLimits=Object.freeze({...selectionSchema.definitions.Protocol.const}),selectionTexts:Readonly<Record<string,string>>=Object.freeze({...selectionSchema.definitions.Texts.const});
 const stampFieldsV1=["dev","ino","mode","kind","nlink","size","mtimeMs","ctimeMs","birthtimeMs"];
 /** 🔬️ Names the stat facts of a workspace Source observation that differ between two observations. */
 function stampDifferenceV1(before:string,after:string):string{try{const left:unknown=JSON.parse(before),right:unknown=JSON.parse(after);if(Array.isArray(left)&&Array.isArray(right))return stampFieldsV1.filter((_,index)=>left[index]!==right[index]).map(name=>{const index=stampFieldsV1.indexOf(name);return name+" "+String(left[index])+" -> "+String(right[index]);}).join(", ")||"no stat fact";return String(left)+" -> "+String(right);}catch{return "unreadable";}}
@@ -565,10 +567,26 @@ async function withCargoWorkspaceSelectionOnceV1<T>(root:string,manifest:string,
  };
  const observe=(step:CargoPhysicalOperationV1)=>{if(step.operation!=="state"&&step.operation!=="presence")throw Error("Closed Cargo workspace selection observation required");requireMaterializedPathV1(step.path);const value=operate(step),key=step.operation+":"+step.path,identity=stamp(value),previous=observations.get(key);if(previous&&previous.value!==identity){if(!texts.has(step.path))throw concurrentEditV1("identity",step.path,"Original Cargo workspace topology changed ("+stampDifferenceV1(previous.value,identity)+")","snapshot");observations.set(key,{...previous,value:identity});}if(!previous){if(observations.size>=selectionLimits.maximumObservations)throw Error("Cargo workspace Source observation capacity exceeded");observations.set(key,{operation:step.operation,path:step.path,value:identity});}return value;};
  const recheck=async(phase:ResourceLeaseControl)=>{guard(phase);for(const row of observations.values()){guard(phase);observe({...row,root});await advance(phase);}for(const path of texts.keys()){await read(path,phase);await advance(phase);}};
- let replayChange:ConcurrentEditErrorV1|undefined;
- try{const result=await withRequestedIssuedResourceControlV1(control,0,async phase=>{
+ const select=async(phase:ResourceLeaseControl):Promise<CargoWorkspaceScope>=>{
   const plan=selectPlan(root,manifest,function*(path){const full=yield* physicalPlan(root,path);return object(runtimeParseTomlV1(yield{operation:"text",path:full,root}));},new Map());let step=plan.next();let selected:CargoWorkspaceScope;
   try{while(!step.done){guard(phase);const operation=step.value;const value=operation.operation==="text"?new TextDecoder("utf-8",{fatal:true}).decode(await read(operation.path,phase)):observe(operation);await advance(phase);step=plan.next(value);}selected=step.value;}finally{plan.return(undefined as never);}
+  return selected;
+ };
+ const decode=(value:Buffer)=>new TextDecoder("utf-8",{fatal:true}).decode(value);
+ const project=(selected:CargoWorkspaceScope):string=>{const value=texts.get(resolve(root,selected.manifest));if(!value)throw Error("Captured selected Cargo workspace Source required");const document=object(runtimeParseTomlV1(decode(value)));return JSON.stringify([selected,document.profile??null,document.workspace?.metadata??null]);};
+ let baseline="",chain:Promise<unknown>=Promise.resolve(),adoptions=0;
+ const adopt=async(phase:ResourceLeaseControl,change:ConcurrentEditErrorV1):Promise<void>=>{
+  const saved={texts:new Map(texts),observations:new Map(observations),bytes};let current=false;
+  const restore=()=>{texts.clear();observations.clear();for(const[key,value]of saved.texts)texts.set(key,value);for(const[key,value]of saved.observations)observations.set(key,value);bytes=saved.bytes;};
+  try{await retryOnConcurrentEditV1("snapshot",async()=>{texts.clear();observations.clear();bytes=0;current=project(await select(phase))===baseline;},{signal:phase.signal,retryable:error=>error instanceof ConcurrentEditErrorV1});}
+  catch(error){restore();if(error instanceof ConcurrentEditErrorV1)throw change;throw error;}
+  if(!current){restore();throw change;}
+  if(++adoptions===1)for(const language of churnLanguagesV1())try{process.stderr.write(selectionTexts[language]!.replace("{path}",()=>change.path).replace("{attempts}",()=>String(adoptions))+"\n");}catch{}
+ };
+ let replayChange:ConcurrentEditErrorV1|undefined;
+ const settle=async(phase:ResourceLeaseControl):Promise<void>=>{try{await recheck(phase);}catch(error){if(!(error instanceof ConcurrentEditErrorV1))throw error;await adopt(phase,error);}};
+ try{const result=await withRequestedIssuedResourceControlV1(control,0,async phase=>{
+  const selected=await select(phase);baseline=project(selected);const ownerText=decode(texts.get(resolve(root,selected.manifest))!);
   const scope=Object.freeze({...selected,contribution:Object.freeze({...selected.contribution,members:Object.freeze([...selected.contribution.members]),exclude:Object.freeze([...selected.contribution.exclude])}),memberManifests:Object.freeze([...selected.memberManifests])}),inputs=Object.freeze([...texts].map(([path,value])=>Object.freeze({path:slash(relative(root,path)),digest:createHash("sha256").update(value).digest("hex"),bytes:value.length})));
   const replay=():Promise<void>=>{
    if(!live||!accepting)return Promise.reject(Error("Original Cargo workspace selection released"));
@@ -576,18 +594,19 @@ async function withCargoWorkspaceSelectionOnceV1<T>(root:string,manifest:string,
    pending++;
    let task:Promise<void>;
    try{task=withIssuedResourceOperationV1(phase,async()=>{
-    try{await recheck(phase);}catch(error){if(!(error instanceof ConcurrentEditErrorV1))throw error;replayChange??=error;}
+    const run=chain.then(()=>settle(phase));chain=run.catch(()=>undefined);
+    try{await run;}catch(error){if(!(error instanceof ConcurrentEditErrorV1))throw error;replayChange??=error;}
     return replayChange;
    }).then(change=>{if(change)throw change;});}catch(error){pending--;return Promise.reject(error);}
    void task.then(()=>{pending--;},()=>{pending--;});
    return task;
   };
-  const workspaceManifestText=()=>{guard(phase);if(!accepting)throw Error("Original Cargo workspace selection released");const value=texts.get(resolve(root,scope.manifest));if(!value)throw Error("Captured selected Cargo workspace Source required");return new TextDecoder("utf-8",{fatal:true}).decode(value);};
+  const workspaceManifestText=()=>{guard(phase);if(!accepting)throw Error("Original Cargo workspace selection released");return ownerText;};
   try{return{kind:"current"as const,value:await body(Object.freeze({scope,control:phase,inputs,workspaceManifestText,recheck:replay}))};}
   catch(error){if(replayChange===undefined||error!==replayChange)throw error;return{kind:"changed"as const,change:replayChange};}
   finally{accepting=false;}
  });
  if(result.kind==="changed")throw result.change;
  if(replayChange)throw replayChange;
- await recheck(control);return result.value;}finally{accepting=false;live=false;}
+ await settle(control);return result.value;}finally{accepting=false;live=false;}
 }

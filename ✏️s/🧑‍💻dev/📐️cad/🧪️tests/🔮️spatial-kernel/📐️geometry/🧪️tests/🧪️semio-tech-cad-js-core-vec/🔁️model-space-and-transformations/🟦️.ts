@@ -38,7 +38,7 @@ export function registerModelSpaceAndTransformationTests(kit: VecTestKit): void 
       const edgeId = Object.keys(model.edges)[0]!;
       expect(hashes.solid?.[solidId]).toBeTruthy();
       expect(hashes.edge?.[edgeId]).toBeTruthy();
-      expect(hashes.solid?.[solidId]).toBe(hashSolidRecord(model.solids[solidId]!));
+      expect(hashes.solid?.[solidId]).toBe(hashSolidRecord(model.solids[solidId]!, hashes.shell ?? {}));
     });
   });
   describe("@semio-tech/cad-js/core transformations", () => {
@@ -120,7 +120,7 @@ export function registerModelSpaceAndTransformationTests(kit: VecTestKit): void 
     });
     it("listModelObjectsForModelDefinition lists BIM class objects for aec.building", async () => {
       const { readFile } = await import("node:fs/promises");
-      const fixturePath = new URL("../../../../../🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🎮️play/🔣️.json", source.url);
+      const fixturePath = new URL("../../../../../../../../🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🎮️play/🔣️.json", source.url);
       const snapshotJson = JSON.parse(await readFile(fixturePath, "utf8")) as ModelSpaceJson;
       const space = ModelSpace.fromJSON(snapshotJson);
       const building = space.models["aec.building"]!;

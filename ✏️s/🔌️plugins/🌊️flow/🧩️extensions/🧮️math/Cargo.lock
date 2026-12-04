@@ -1723,6 +1723,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-pack-json-canonical",
  "semio-framework-pack-json-float",
+ "semio-framework-pack-json-member-index",
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-owned",
@@ -1744,6 +1745,15 @@ dependencies = [
 [[package]]
 name = "semio-framework-pack-json-float"
 version = "0.1.0"
+
+[[package]]
+name = "semio-framework-pack-json-member-index"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+]
 
 [[package]]
 name = "semio-framework-pack-json-native-input"

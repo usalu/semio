@@ -72,7 +72,7 @@ async function snapshot(origin: string, token: string, spaceId: string, document
     descriptorSha256: createHash("sha256").update(descriptor.bytes).digest("hex"),
     pairStatus: pair.status,
     pairSha256: createHash("sha256").update(pair.bytes).digest("hex"),
-    spaceListed: JSON.stringify(spaces.json ?? []).includes(spaceId),
+    spaceListed: spaces.status === 200 && Array.isArray(spaces.json) && spaces.json.some(row => row?.space?.id === spaceId),
   };
 }
 

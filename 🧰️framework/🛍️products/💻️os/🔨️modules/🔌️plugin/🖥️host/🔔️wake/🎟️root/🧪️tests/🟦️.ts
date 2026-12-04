@@ -29,3 +29,8 @@ test("original startup slice expiry preserves its immutable source deadline",asy
  expect(source).toContain("absolute_deadline_us:self.absolute_deadline_us");
  expect(source).toContain("dispatch_actor_cleanup_step");
 });
+
+/** 🧮️ Independent SQL arithmetic checks all physical axes of a failed borrowed turn. */
+test("borrow refusal preserves spent and remaining currencies",async()=>{
+ const law=await Bun.file(new URL("🧫️fixtures/borrow-refusal.json",import.meta.url)).json();const db=new Database(":memory:");try{const result=db.query("SELECT ?1-?2 AS items,?3-?4 AS copy,?5-?6 AS capacity,?7-?8 AS release,?9 AS depth,?10-?11 AS fuel").get(law.scope.items,law.spent.items,law.scope.copy,law.spent.copy,law.scope.capacity,law.spent.capacity,law.scope.release,law.spent.release,law.scope.depth,law.scope.fuel,law.spent.work);expect(result).toEqual(law.remaining);}finally{db.close()}
+});

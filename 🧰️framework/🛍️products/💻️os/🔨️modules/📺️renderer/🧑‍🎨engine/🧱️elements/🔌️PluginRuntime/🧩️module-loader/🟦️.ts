@@ -56,7 +56,7 @@ import { type PluginDocumentBindingV1, type PluginExtensionCompletion, type Plug
 import { coerceTurnResult, documentPortHotBytes, retainedSurfaceId, shellFrameBytes, wirePatchSurfaceId, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
 import { withTypedOperationCall } from "../📬️typed-result/🟦️.ts";
 import { getActivationRegistry, rememberInstanceForRecovery, registerOpeningLoss } from "../🛰️runtime-singletons/🟦️.ts";
-import { serializeCommandIngressForActor, submitPluginLifecycleTurn } from "../🧵️turn-dispatch/🟦️.ts";
+import { serializeCommandIngressForActor, serializeUiRefreshForActor, submitPluginLifecycleTurn } from "../🧵️turn-dispatch/🟦️.ts";
 import { effectsRequestOperationProgressV1, PLUGIN_UI_CONTINUATION_LIMIT, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
 import { uiRefreshSurfaceEvents, pluginSurfaceRef } from "../🖼️surface-refresh/🟦️.ts";
 import { invocationFromFrames, noteGuestIngressV1 } from "../📥️invocation-frames/🟦️.ts";
@@ -278,7 +278,7 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
           let patches = 0;
           let handoffs = 0;
           for (;;) {
-            const resume = await serializeCommandIngressForActor(actorId, async () => {
+            const resume = await serializeUiRefreshForActor(actorId, async () => {
               if (handoffs === 0 && control?.signal.aborted) throw control.signal.reason ?? new Error("staging.cancelled");
               activation.assertActive();
               const missing = missingAtSubmission();
@@ -451,7 +451,7 @@ function createInboundInvoke(scope: PluginHandleScope, instances: ReturnType<typ
         originInstanceId: context?.originInstanceId ?? 0,
         signal: context?.signal,
         onProgress: context?.onProgress,
-        timersPending: owner.pending,
+        timersPending: () => owner.pending() > 0,
         nextTimer: owner.next,
         submit: async (events) => {
           activation.assertActive();
@@ -596,6 +596,6 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
   const { invoke } = inbound;
   const bindDocumentPort = createDocumentPortBinder(scope, instances, ui, jobs);
 
-  return { ...richHandle, importAppMedia: importMedia, openOriginalMediaIngress: turns.openOriginalMediaIngress, refreshUi, captureExtensionCompletion, invoke, bindDocumentPort, subscribeSpawnedJobProgress: jobs.subscribeSpawnedJobProgress,acquireOwnedUiSurface:ui.acquireOwnedUiSurface };
+  return { ...richHandle, importAppMedia: importMedia, openOriginalMediaIngress: turns.openOriginalMediaIngress, refreshUi, captureExtensionCompletion, invoke, bindDocumentPort, subscribeSpawnedJobProgress: jobs.subscribeSpawnedJobProgress, subscribeUnsolicitedHostEffects: scope.unsolicitedHostEffects.subscribe,acquireOwnedUiSurface:ui.acquireOwnedUiSurface };
 }
 //#endregion 🔖️plugin-runtime

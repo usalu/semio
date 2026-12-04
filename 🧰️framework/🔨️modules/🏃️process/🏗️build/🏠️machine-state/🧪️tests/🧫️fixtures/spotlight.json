@@ -1,0 +1,10 @@
+{
+  "marker": ".metadata_never_index",
+  "cases": [
+    {"name": "macOS marks a missing root", "platform": "darwin", "prepare": "absent", "created": true, "marked": true},
+    {"name": "macOS marks an existing root", "platform": "darwin", "prepare": "directory", "created": true, "marked": true},
+    {"name": "macOS keeps an existing marker", "platform": "darwin", "prepare": "marked", "created": true, "marked": true},
+    {"name": "Linux does nothing", "platform": "linux", "prepare": "absent", "created": false, "marked": false},
+    {"name": "Windows does nothing", "platform": "win32", "prepare": "directory", "created": false, "marked": false}
+  ]
+}

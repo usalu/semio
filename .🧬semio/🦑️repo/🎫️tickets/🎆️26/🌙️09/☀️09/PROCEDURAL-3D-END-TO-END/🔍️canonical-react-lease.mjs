@@ -1,13 +1,22 @@
 /** 🪪️ Resolves only the explicitly named canonical serve and its private activation. */
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { basename, isAbsolute, join, resolve } from "node:path";
 import { processIdentityOfV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import { ACTIVATION_RECEIPT_FILE, readActivationReceipt } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts";
 import { readServeInstanceLeaseV1, serveInstanceLayoutV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🟦️.ts";
 import { MODULE_PLUGIN_ROUTE } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
 import { PREVIEW2_VENDOR_RELATIVE, rewritePreview2ShimImportSource } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
 import { validateReactLease } from "./🔍️watch-evidence.mjs";
+
+/** 📜️ Reads cut candidates from one owned launch log; the serve lease proves the selection. */
+export function recordedReactCuts(log) {
+  const candidates = [...log.matchAll(/^\[snapshot\] source root (.+) digest ([a-f0-9]{64})\r?$/gmu)];
+  const cuts = candidates.reverse()
+    .filter(([, root, digest]) => isAbsolute(root) && basename(root) === digest.slice(0, 12))
+    .map(([, , digest]) => digest);
+  return [...new Set(cuts)];
+}
 
 export function canonicalReactInput(env) {
   const owner = env.SEMIO_PROBE_OWNER, logPath = env.SEMIO_PROBE_SERVE_LOG;

@@ -1,4 +1,10 @@
 {
+  "commandOutcomes": [
+    {"name":"clean preview","dryRun":true,"content":"ok","expectedExit":0},
+    {"name":"clean collection","dryRun":false,"content":"ok","expectedExit":0},
+    {"name":"busy cache collector","dryRun":true,"content":"failed","expectedExit":1},
+    {"name":"refused content store","dryRun":true,"content":"refused","expectedExit":1}
+  ],
  "activeProgress": [
   {"elapsed":0,"updated":0},
   {"elapsed":14999,"updated":0},

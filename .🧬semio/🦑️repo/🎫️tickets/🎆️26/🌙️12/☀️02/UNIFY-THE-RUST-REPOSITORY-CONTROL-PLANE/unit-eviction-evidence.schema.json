@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unit Cache Capacity Eviction Evidence",
+  "type": "object",
+  "required": [
+    "version",
+    "atMs",
+    "pid",
+    "role",
+    "reason",
+    "capacity",
+    "capacityBytes",
+    "unitKeys",
+    "omittedUnitKeys"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "atMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pid": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "reason": {
+      "const": "capacity"
+    },
+    "capacity": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "capacityBytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unitKeys": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "omittedUnitKeys": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Count of successful valid variant unlink observations whose key is not in unitKeys; counts variants, not distinct keys."
+    }
+  },
+  "additionalProperties": false
+}

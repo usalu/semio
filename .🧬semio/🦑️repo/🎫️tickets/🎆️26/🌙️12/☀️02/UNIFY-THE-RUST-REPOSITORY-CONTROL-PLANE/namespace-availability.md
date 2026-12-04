@@ -1,0 +1,14 @@
+
+## Verified on December 4 at 16:07 CET
+
+The last installed release passed 24 release gates and 412 command-help and localization checks. Cached help and version took approximately 9 ms and 8 ms on this Mac. The native graph worker took 27–30 ms, but full public graph calls still took roughly half a second. Eight of 33 build operations still need a registered public Rust entry point.
+
+The installed process could hang opening a workspace dependency receipt during an APFS volume outage. The integrated debug executable now prefers the validated user runtime for warm execution and limits workspace receipt observation to three seconds. Against the actual unavailable store, English and German public calls returned exit 75 after 3.023 and 3.024 seconds with empty stdout. Both interrupt cases returned exit 130. Nine focused namespace tests passed. These changes await release qualification.
+
+At 16:07 CET the host reported ten logical CPUs, 16 GiB RAM, load averages 2.62, 3.14 and 3.49, 77% system-wide memory free by memory_pressure, and 11 GiB available on the data volume. Four concurrent agent slots are available. Two implementation agents cover native pinned inputs and graph-registry admission, a read-only auditor checks source ownership, and the coordinator integrates and tests. The last managed compiler run used two slots and took 316 seconds for Cargo, about eleven minutes for the complete surrounding run. Three finished build profiles were retired, reclaiming 3,751 MiB. Increasing concurrency during blocked filesystem calls has no verified benefit.
+
+The next milestone is qualifying the integrated admission fix and native graph work against the existing release gates. Allow 30–60 minutes after mounts respond and the strict source audit clears, assuming no additional regressions. Real Windows dashboard qualification and the eight missing Rust front doors prevent a defensible end-to-end date. Both fresh cross-target unit graphs resolve. Strict source audits time out during imports and the previous Windows CLI owner had only 2,855 bytes of headroom.
+
+For future agents, move workspace admission into an independently tested domain crate and publish its test command and fixtures alongside the schema. Run the existing strict source audit against locally available immutable inputs before accepting a change. Track both worker latency and end-to-end public command latency. Keep compiler scheduling tied to measured completion time and cache evidence per unit. Test slow mounts, cancellation and retries at public entry points so environmental failures produce a bounded diagnostic and independent work can continue.
+
+The pinned Inputs bridge now uses the verified graph reader and shared content lease. Four Rust tests passed for a seven-record query, corrupted data and cancellation. The implementation agent is linking a new integrated executable for the public command tests.

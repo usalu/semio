@@ -952,6 +952,9 @@ func (tool BuildTool) Plan(raw json.RawMessage) (Invocation, error) {
 		}
 	}
 	argv = append(argv, flagged...)
+	if tool.Remote != "" && len(trailing) > 0 {
+		argv = append(argv, "--")
+	}
 	argv = append(argv, trailing...)
 	invocation.Argv = argv
 	return invocation, nil

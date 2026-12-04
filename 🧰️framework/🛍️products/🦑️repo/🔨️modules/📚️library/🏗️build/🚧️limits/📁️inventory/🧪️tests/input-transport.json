@@ -1,0 +1,5 @@
+[
+  {"case":"cancel","prefix":"{","expected":130},
+  {"case":"unfinished","prefix":"{","expected":75},
+  {"case":"malformed","prefix":"{","expected":75}
+]

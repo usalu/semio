@@ -66,7 +66,7 @@ def audit_empty_text(profile):
                         payload = payload.replace(marker, contents)
                     saved.writestr(info, payload)
             result = subprocess.run(
-                [sys.executable, str(validator), "--profile", profile, str(output)],
+                ["repo", "tools", "exec", "--light", "python", "--", "-B", str(validator), "--profile", profile, str(output)],
                 capture_output=True, text=True, check=False,
             )
             assert (result.returncode == 0) == valid, (result.stdout, result.stderr)
@@ -97,13 +97,14 @@ def audit_registered_fixture(profile):
                 payload = payload.replace(before, after)
             saved.writestr(info, payload)
     validator = Path(__file__).with_name("audit-xlsx-ecma-schema.py")
-    subprocess.run([sys.executable, str(validator), "--profile", profile, str(output)], check=True)
+    subprocess.run(["repo", "tools", "exec", "--light", "python", "--", "-B", str(validator), "--profile", profile, str(output)], check=True)
     cells = CalamineWorkbook.from_path(str(output)).get_sheet_by_index(0).to_python()[0]
     assert (cells[0], cells[4]) == (fixture["inline"]["value"], fixture["shared"]["value"])
     print(f"{profile} registered neutral fixture: {cells[0]}, {cells[4]}")
 
 
 if __name__ == "__main__":
+    subprocess.run(["repo", "tools", "exec", "--light", "python", "--", "-B", str(Path(__file__).with_name("xlsx_schema_runtime.py")), "--setup"], check=True)
     for conformance in ("strict", "transitional"):
         audit(conformance)
         audit_empty_text(conformance)

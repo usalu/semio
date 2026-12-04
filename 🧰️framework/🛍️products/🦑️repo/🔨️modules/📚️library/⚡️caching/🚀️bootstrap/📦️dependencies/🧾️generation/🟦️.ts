@@ -4,6 +4,7 @@ import {isAbsolute,join,relative,resolve,sep} from "node:path";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {manifestProfileSha256V1} from "./🪪️profile/🟦️.ts";
 import {javascriptGenerationSchemaV1 as schema} from "../💾️storage/🧱️schemas/🟦️.ts";
+import type {DependencyFrontierV1} from "../🧭️ownership/🧾️frontier/🟦️.ts";
 
 const protocol=schema.$defs.Protocol.const,receiptSchema=compileJsonSchemaSubset(schema.$defs.Receipt,schema);
 
@@ -55,6 +56,7 @@ export interface GenerationVerifyInputV1{
  readonly producer:()=>GenerationProducerV1;readonly recheck?:boolean;
  /** 🤝️ Answers which of the given workspace-relative paths a change journal proves untouched since the receipt was last verified; the verifier then skips their rows. Without it, or with an empty answer, every row is looked at. */
  readonly vouched?:(paths:readonly string[])=>Promise<ReadonlySet<string>>|ReadonlySet<string>;
+ readonly frontier?:(evidence:GenerationEvidenceV1,manifestTexts:readonly string[])=>Promise<DependencyFrontierV1|undefined>;
  readonly project:(path:string)=>readonly Readonly<{name:string;kind:string}>[];
  readonly observeBindings:(scope:string,pairs:readonly Readonly<{sourceDirectory:string;targetDirectory:string}>[])=>string;
  readonly readReady:(path:string)=>Promise<string>|string;readonly control:GenerationControlV1;
@@ -224,9 +226,10 @@ export async function verifyGenerationReceiptV1(input:GenerationVerifyInputV1):P
   const texted=new Set(receipt.membership.texts.map(row=>row.path));
   const profiled=new Set(receipt.membership.texts.filter(row=>row.profileSha256!==null).map(row=>resolve(workspace,row.path)));
   let relisted=0,scanned=0;
-  const rows=decodeRows(input.readEvidence(receipt.membership.frontier.name,protocol.maximumEvidenceBytes),receipt.membership.frontier),flags=new Map<string,number>(),child=(parent:string,name:string)=>parent==="."?name:parent+"/"+name;
-  for(const row of rows)if(row[0]==="d")flags.set(row[1]as string,row[10]as number);
-  const settled=input.vouched?await input.vouched(rows.map(row=>row[1]as string)):new Set<string>();
+  const prepared=await input.frontier?.(receipt.membership.frontier,[...texted]);
+  const rows=prepared?.rows??decodeRows(input.readEvidence(receipt.membership.frontier.name,protocol.maximumEvidenceBytes),receipt.membership.frontier),flags=new Map<string,number>(prepared?.flags),child=(parent:string,name:string)=>parent==="."?name:parent+"/"+name;
+  if(!prepared)for(const row of rows)if(row[0]==="d")flags.set(row[1]as string,row[10]as number);
+  const settled=!prepared&&input.vouched?await input.vouched(rows.map(row=>row[1]as string)):new Set<string>();
   const scan=async(path:string):Promise<boolean>=>{
    if(++scanned>protocol.maximumScan)return true;
    await advance();let list:readonly Readonly<{name:string;kind:string}>[];try{list=input.project(path);}catch{return true;}

@@ -2,6 +2,9 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import project from "../../📦️packages/🟦️typescript/📋️project.json" with {type:"json"};
+
+const selection = project.metadata.semio.vitestConfigs[0]!;
 const testRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../📦️packages/🟦️typescript");
 // #endregion 🔌️Adapters
 
@@ -14,8 +17,8 @@ export default {
     root: testRoot,
     name: "@semio-tech/repo-coordinator",
     mode: "test",
-    environment: "node",
-    include: ["../../🧪️tests/🌐️landing/🟦️.ts", "../../🧪️tests/🔬️schema/🟦️.ts", "../../🧪️tests/🔬️server-persistence/🟦️.ts"],
+    environment: selection.environment,
+    include: selection.files,
     passWithNoTests: false,
     coverage: { include: ["app/**/*.ts", "app/**/*.tsx"] },
   },

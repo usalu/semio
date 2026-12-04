@@ -98,8 +98,8 @@ impl GeometryJob{
   let Some(state)=shell.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};
   if state.job_id!=self.job||!state.identity.matches(self.identity){return JobStep::Failed(b"drawing.geometry.factory-stale".to_vec());}
   if !current||state.cancelled{state.transfer(false);fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.cancelled".to_vec());}
-  let previous_work=state.work;let started=semio_framework_job::default_now_us();let deadline=started.map(|t|t.saturating_add(8_000).min(cx.deadline_us()));
-  for turn in 0..cx.fuel_remaining().min(65536){if turn%32==0&&deadline.is_some_and(|d|semio_framework_job::default_now_us().is_none_or(|t|t>=d)){break;}
+  let previous_work=state.work;
+  while !cx.should_yield(){
    if state.cache.is_some(){
     if !state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision)){state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}
     if state.cache.as_ref().is_some_and(|cache|cache.result().is_err()){

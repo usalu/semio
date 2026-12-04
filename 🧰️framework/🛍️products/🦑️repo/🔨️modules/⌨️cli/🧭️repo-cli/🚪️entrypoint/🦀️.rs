@@ -1,5 +1,15 @@
 //! 🚪️ One native repository process selects domain, build and explicit MCP ports.
 
+/// 🔎 Selects private worker discovery only for a possible internal option.
+pub fn may_select_private_worker(first: Option<&std::ffi::OsStr>) -> bool {
+    let Some(argument) = first else { return false };
+    let bytes = argument.as_encoded_bytes();
+    bytes.starts_with(b"--")
+        && !matches!(bytes, b"--help" | b"--version" | b"--lang" | b"--repo" | b"--json")
+        && !bytes.starts_with(b"--lang=")
+        && !bytes.starts_with(b"--repo=")
+}
+
 /// 🚪 Replaces the frontend with its selected executable on Unix.
 #[cfg(unix)]
 pub fn execute_handoff(mut command: std::process::Command) -> std::io::Result<i32> {
@@ -355,4 +365,14 @@ mod tests {
    assert_eq!(serde_json::json!(actual.arguments), expected["arguments"], "{}", row["id"]);
   }
  }
+ #[test]
+ fn public_commands_skip_private_worker_discovery() {
+     let rows: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/private-worker-selection.json")).unwrap();
+     for row in rows.as_array().unwrap() {
+         let arguments: Vec<String> = serde_json::from_value(row["args"].clone()).unwrap();
+         let first = arguments.first().map(std::ffi::OsStr::new);
+         assert_eq!(super::may_select_private_worker(first), row["probeWorkers"].as_bool().unwrap(), "{arguments:?}");
+     }
+ }
+
 }

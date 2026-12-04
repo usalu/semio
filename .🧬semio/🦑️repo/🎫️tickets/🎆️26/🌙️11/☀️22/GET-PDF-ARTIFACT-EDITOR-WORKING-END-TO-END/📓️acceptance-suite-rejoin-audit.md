@@ -7,3 +7,11 @@ The strict verdict at 226–231 requires both gates and e2e in the same invocati
 ### Native workspace gate ownership
 
 The formal acceptance harness now executes the 16 PDF packages under the PDF workspace and the editing-details contract package under the Stdio workspace as separate sequential governed Cargo checks. Both inherit the same scoped stack, thread and clipboard directory environment. Each named native test is read only from its owning gate log; the clipboard anchor verdict still requires its PDF native test and the existing two-reader oracle. Exact Rust test-name parsing and cross-workspace log isolation have neutral JSON cases, checked independently with SQLite. The focused Bun test passed 2/2 (12 assertions), and the existing acceptance coverage Node suite passed 11/11. Neither native gate was launched by this change; their real verdicts remain pending the separately owned runs.
+
+### Serial native test output
+
+The observed PDF native run interleaves repository heartbeat and scheduler writer notices between a serial libtest start and its standalone `ok`. The verdict reader now accepts that exact selected test only while the intervening lines match the observed English notice forms. A different test or suite, unknown output, failed or ignored outcome clears the pending match, and each gate still reads only its own workspace log. Native child commands already set `SEMIO_LANGUAGE=en`. Neutral vectors and an independent SQLite ordered-line oracle pass 2/2 (32 assertions); the actual interleaved incremental-save log also parses as passed. No native test was launched for this change.
+
+### Snapshot foreign caller closure
+
+The snapshot export law creates a separate generation-18 `OriginalWorkFixture` to reject a foreign Source. Its constructor admits both a decoder and caller roots, but the test previously dropped this second fixture without `finish`. The test now calls `other_caller.finish()` immediately after the foreign-generation assertion. That existing method pays the decoder closure and original caller retirement; the generation-17 closure, paged Pack comparison, digest and source-identity assertions are unchanged. This source correction is not yet natively verified; the baseline failure is recorded in the PDF workspace log.

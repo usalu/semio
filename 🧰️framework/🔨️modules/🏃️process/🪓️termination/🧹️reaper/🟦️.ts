@@ -72,7 +72,11 @@ export function stopRegisteredV1(pid: number | undefined, host: ReaperHostV1 = {
 /** 🧹️ Registers one owned child with the sentinel of this process, which stops its process tree when this process ends in any way, SIGKILL included. Returns the function that unregisters it (call it when the child ended); a sentinel that cannot be started leaves the child as it was and never throws. */
 export function reapWithParentV1(pid: number | undefined, host: ReaperHostV1 = {}): () => void {
   if (pid === undefined || !Number.isSafeInteger(pid) || pid < 1) return () => {};
-  const send = (line: ReaperLineV1): void => { try { sentinelFor(host)?.child.stdin?.write(reaperLineTextV1(line)); } catch {} };
+  const owner = sentinelFor(host);
+  const send = (line: ReaperLineV1): void => {
+    const input = owner?.child.stdin;
+    if (input?.writable === true) try { input.write(reaperLineTextV1(line)); } catch {}
+  };
   send({ kind: "add", pid, spawnedMs: Date.now() });
   let open = true;
   return () => { if (open) { open = false; send({ kind: "remove", pid }); } };

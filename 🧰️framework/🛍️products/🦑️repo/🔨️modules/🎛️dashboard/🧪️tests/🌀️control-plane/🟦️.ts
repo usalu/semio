@@ -47,12 +47,19 @@ test("Ajv independently checks delivery events and the resulting dashboard state
   expect(validate({...group, receipt: {...launch.receipt, sequence: 0}})).toBe(false);
   expect(validate(launch.epochMessage)).toBe(true);
   expect(validate(launch.newEpoch)).toBe(true);
+  expect(validate(launch.stopLaunch), JSON.stringify(validate.errors)).toBe(true);
+  for (const invalid of launch.invalidStops) expect(validate(invalid), JSON.stringify(invalid)).toBe(false);
+  for (const row of launch.stopCases) {
+    const owner = row.owner === launch.owner && ["attached", "detached"].includes(row.state);
+    expect(owner && row.attempt === launch.stopLaunch.receipt.sequence, row.name).toBe(row.stop);
+  }
   for (const row of launch.cases) {
     const canRecover = new Set(["detached", "attached"]).has(row.state) && row.owner === launch.owner;
     expect(canRecover && !row.observed.some((sequence: number) => sequence >= row.sequence), row.name).toBe(row.admit);
   }
   for (const row of launch.terminal) {
     expect(!row.confirmed && !row.withdraw, row.name).toBe(row.resend);
+    expect(row.confirmed && row.withdraw, row.name).toBe(row.stop);
     expect(row.confirmed ? "running" : row.withdraw ? "exited" : "pending", row.name).toBe(row.status);
   }
   const status = new Map([["stop", "exited"], ["error", "failed"], ["session_changed", "running"], ["replay_complete", "interrupted"]]);

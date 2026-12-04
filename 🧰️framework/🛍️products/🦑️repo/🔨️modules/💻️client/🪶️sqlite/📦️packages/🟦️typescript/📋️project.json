@@ -12,7 +12,13 @@
   "metadata": {
     "semio": {
       "vitestConfigs": [
-        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"
+        {
+          "config": "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts",
+          "environment": "node",
+          "files": [
+            "../../🧪️tests/🔬️schema/🟦️.ts"
+          ]
+        }
       ]
     }
   },

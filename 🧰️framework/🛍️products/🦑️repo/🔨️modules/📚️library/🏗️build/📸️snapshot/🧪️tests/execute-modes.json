@@ -1,0 +1,9 @@
+{
+  "path": "run.sh",
+  "body": "#!/bin/sh\nexit 0\n",
+  "steps": [
+    {"mode": 420, "executable": false},
+    {"mode": 421, "executable": true},
+    {"mode": 420, "executable": false}
+  ]
+}

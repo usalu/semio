@@ -53,7 +53,8 @@ function memoryStatusV1(workers=[]){
 
 /** ⏱️ Tracks unobserved worker time after host admission. */
 export function sliceQuietSinceV1(previous,now,detail,observed){
- return observed===true||detail?.phase==="queue"||detail?.decision?.key==="warden-held"?undefined:previous??now;
+ const decision=detail?.decision?.key;
+ return observed===true||detail?.phase==="queue"||decision==="warden-held"||decision==="predecessor"?undefined:previous??now;
 }
 
 const queuePhasesV1=new Set(["predecessor","warden","capacity","worker","mixed","starting"]);
@@ -72,7 +73,7 @@ export class HostRunningErrorV1 extends Error{constructor(endpoint){super("A hos
 
 const MiB=1024*1024;
 /** 🧭️ The decisions of a slice read that end or restart a worker or start a pass again, and how long the line that names the last one stays in every progress line after it (the next progress frame would otherwise replace it before anyone reads it). */
-const NOTICE_KEYS_V1=new Set(["recycled","cut","readmitted","killed","handoff","restarted","restarted-cause","round"]),NOTICE_MILLISECONDS_V1=300000;
+const NOTICE_KEYS_V1=new Set(["recycled","cut","readmitted","killed","handoff","restarted","restarted-cause","restarted-resource","round"]),NOTICE_MILLISECONDS_V1=300000;
 /** 🔑 What makes two plan requests the same job: the digest of the index, the content scope (the digest of the captured inputs where the planner can bind a reply to each workspace, else the one workspace), revision, parent, tool, graph policy, arguments, targets and the dirty set. */
 const jobKeyV1=(indexKey,scope,frame)=>sha(JSON.stringify([indexKey,scope,frame.revision??null,frame.parent??null,frame.tool??null,frame.graphPolicy??null,frame.grant??null,frame.owner??null,frame.arguments??null,[...new Set(frame.targets)].sort(),frame.dirty??null,snapshotKeyV1(frame.snapshot)]));
 const sha=text=>createHash("sha256").update(text).digest("hex");
@@ -221,7 +222,7 @@ export function createHostServiceV1(options){
  const send=(connection,frame)=>sendHostFrameV1(connection,frame,now);
  const refuse=(connection,id,code,key,fields,retry)=>{
   counters.refused++;
-  return send(connection,{t:"refused",...(id!==undefined?{id}:{}),code,message:renderBothV1(key,fields),retry});
+  return send(connection,{t:"refused",...(id!==undefined?{id}:{}),code,message:renderBothV1(key,fields),retry,...code==="snapshot-stale"?{fields}:{}});
  };
  const text=(connection,key,fields)=>{try{return renderTextV1(key,fields,connection.languages??["en","de"])??renderBothV1(key,fields);}catch(error){log("message-key-unknown",String(error?.message??error));if(!key.startsWith("host-slice"))throw error;return renderBothV1(key.startsWith("host-slice-owners")?"host-slice-owners":"host-slice-detail",fields);}};
 
@@ -313,6 +314,7 @@ export function createHostServiceV1(options){
    else if(error?.code==="handover")await refuse(connection,frame.id,"handover","host-service-handover",{reason:String(error.reason)},"later");
    else if(error?.code==="memory-pressure"){planned.budgetRefusals++;await refuse(connection,frame.id,"memory","host-memory-pressure-"+error.kind,{value:error.value,limit:error.limit,seconds:error.seconds},"later");}
    else if(error?.code==="slice-worker-failing"){await refuse(connection,frame.id,"failed","host-slice-worker-failing",{count:error.count,exit:error.exit,cause:error.cause},"never");}
+   else if(error?.code==="slice-snapshot-stale"){await refuse(connection,frame.id,"snapshot-stale","host-slice-snapshot-stale",error.fields,"later");}
    else if(error?.code==="slice-import-missing"){await refuse(connection,frame.id,"stale",error.key,error.fields,"later");}
    else if(error?.code==="slice-restarts"){await refuse(connection,frame.id,"stale","host-slice-restarts",{restarts:error.restarts,exit:error.exit},"later");}
    else if(error?.code==="memory-budget"){planned.budgetRefusals++;await refuse(connection,frame.id,"memory","host-memory-budget",{current:error.currentMegabytes,limit:error.limitMegabytes,margin:error.marginMegabytes},"later");}

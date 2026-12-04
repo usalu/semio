@@ -5,6 +5,34 @@ use semio_framework_value::RetireOwned;
 use protocol::PackLimits;
 #[derive(Debug,PartialEq,serde::Deserialize,semio_framework_dsl_record_derive::DslRecord,semio_framework_dsl_record_derive::DslReceiving,semio_framework_value::RetireOwned)]
 struct OriginalRecord{text:String,items:Vec<String>}
+impl OriginalArtifactPackReceiving for OriginalRecord{
+ type Receiving=OriginalSnapshotRecordReceiving<Self>;
+ fn original_pack_birth_demand()->RetirementDemand{Default::default()}
+ fn admit_original_pack(_:&[u8],_:PackLimits,_:&NativeDecodeControl<'_>,_:RetainedCloneGrant)->Result<Option<(Self::Receiving,RetainedCloneProgress)>,ValueError>{Err(ValueError::invariant("staged pair birth must not start decoding"))}
+}
+#[test]
+fn staged_pair_prefixes_preserve_source_and_pay_allocation_and_cancellation(){
+ let limits=OriginalArtifactHistoryReadLimits{file_bytes:1024,frame_body_bytes:1024,records:16,maximum_fields:16,maximum_text_bytes:1024,maximum_binary_bytes:1024,maximum_json_bytes:1024,maximum_json_allocation_bytes:1024,maximum_json_items:16,maximum_json_depth:16};
+ let grant=RetainedCloneGrant{maximum_copy_bytes:32768,..stock()};let pack=b"pack";let spr=b"spr";
+ for cut in [0,1,2,9,29,1000]{
+  let mut observer=|_|true;let mut native=NativeDecodeControl::new(1<<20,&mut observer);
+  let mut birth=OriginalArtifactPairBirth::<OriginalRecord>::new(pack,spr,PackLimits::default(),limits,&native).unwrap();let mut output=None;
+  let foreign=b"PACK";assert!(birth.demands(foreign,spr,&native,4096).is_err());
+  for _ in 0..cut{
+   if output.is_some(){break}
+   let d=birth.demands(pack,spr,&native,4096).unwrap();assert!(d.copy_bytes<=grant.maximum_copy_bytes,"pair birth quote {d:?}");
+   let(turn,born,released)=funded_invoked(grant,|effect|semio_framework_trace_memory_testing::observe_backing(||birth.step(pack,spr,&native,4096,&mut output,effect)));
+   let p=turn.result.unwrap();assert!(p.copied_items>0,"funded pair birth stalled at {d:?}");assert!(p.fits(grant));assert_eq!((born,released),(p.retained_capacity_bytes,p.released_bytes));
+  }
+  if cut==1000{assert!(output.is_some(),"funded pair birth did not publish")}
+  if !birth.terminal_is_empty(){let(turn,born,released)=funded_invoked(grant,|effect|semio_framework_trace_memory_testing::observe_backing(||birth.close_step(pack,spr,&native,effect)));let p=turn.result.unwrap();assert_eq!((born,released),(p.retained_capacity_bytes,p.released_bytes));}
+  if let Some(mut pair)=output.take(){
+   for _ in 0..1000{if pair.terminal_is_empty(){break}let(poll,born,released)=funded_invoked(grant,|effect|semio_framework_trace_memory_testing::observe_backing(||pair.close_step(pack,spr,&mut native,effect)));let p=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap().progress(),RetainedWorkPoll::Pending{..}=>Default::default()};assert_eq!((born,released),(p.retained_capacity_bytes,p.released_bytes));}
+   assert!(pair.terminal_is_empty());let(p,born,released)=funded_invoked(grant,|effect|semio_framework_trace_memory_testing::observe_backing(||{assert!(effect.performed(1).unwrap());drop(pair);RetainedCloneProgress{copied_items:1,copied_bytes:2*std::mem::size_of::<Box<OriginalArtifactPairReceiving<OriginalRecord>>>(),released_bytes:std::mem::size_of::<OriginalArtifactPairReceiving<OriginalRecord>>(),..Default::default()}}));assert_eq!((born,released),(p.retained_capacity_bytes,p.released_bytes));
+  }
+  assert!(birth.terminal_is_empty());assert!(output.is_none());
+ }
+}
 fn stock()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:100000,maximum_copy_bytes:64<<20,maximum_capacity_bytes:64<<20,maximum_release_bytes:64<<20,maximum_depth:128}}
 fn wire(expected:&OriginalRecord)->Vec<u8>{let body=semio_os_pack::record::encode_document(&OriginalRecord::__dsl_spec(),&expected.__dsl_to_record(),&Default::default()).unwrap();let envelope=semio_os_semio::SemioEnvelope::from_envelope_id("test.original",semio_os_semio::Component::Pack,1).unwrap();semio_os_semio::wrap_binary(&envelope,&body)}
 fn step_once(owner:&mut OriginalSnapshotRecordReceiving<OriginalRecord>,source:&[u8],native:&mut NativeDecodeControl<'_>)->(RetainedCloneProgress,usize,usize){

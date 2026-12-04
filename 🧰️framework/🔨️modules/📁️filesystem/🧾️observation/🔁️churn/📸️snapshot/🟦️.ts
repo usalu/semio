@@ -15,26 +15,51 @@ export type StableTreeOptionsV1=ChurnOptionsV1&Readonly<{settleMilliseconds?:num
 /** 🌳️ A consistent snapshot: the value consumed from every file, the directories that were listed and how many attempts it took. */
 export type StableTreeV1<T>=Readonly<{files:ReadonlyMap<string,T>;directories:readonly string[];attempts:number}>;
 
-type EntryV1=Readonly<{stamp:string;identity:string;newestMs:number}>;
+export type StableTreeEntryV1=Readonly<{kind:"file"|"link"|"directory"|"other";bytes:number;mode:number;links:number}>;
+type EntryV1=StableTreeEntryV1&Readonly<{stamp:string;identity:string;newestMs:number}>;
 type WalkV1=Readonly<{files:Map<string,EntryV1>;directories:Map<string,Readonly<EntryV1&{names:string}>>;newestMs:number;newestPath:string}>;
-const stampOf=(row:BigIntStats):EntryV1=>({stamp:[row.dev,row.ino,row.mode,row.nlink,row.size,row.mtimeNs,row.ctimeNs].join(":"),identity:row.dev+":"+row.ino,newestMs:Number((row.mtimeNs>row.ctimeNs?row.mtimeNs:row.ctimeNs)/1000000n)});
+type WalkPortV1=Readonly<{root:string;options:StableTreeOptionsV1;leaf?:(path:string)=>boolean}>;
+const stampOf=(row:BigIntStats):EntryV1=>({kind:row.isFile()?"file":row.isSymbolicLink()?"link":row.isDirectory()?"directory":"other",bytes:Number(row.size),mode:Number(row.mode),links:Number(row.nlink),stamp:[row.dev,row.ino,row.mode,row.nlink,row.size,row.mtimeNs,row.ctimeNs].join(":"),identity:row.dev+":"+row.ino,newestMs:Number((row.mtimeNs>row.ctimeNs?row.mtimeNs:row.ctimeNs)/1000000n)});
 
-async function walk(roots:readonly string[],options:StableTreeOptionsV1,concurrency:number):Promise<WalkV1>{
+async function finishBatch(work:readonly Promise<void>[]):Promise<void>{
+ try{await Promise.all(work);}
+ catch(error){await Promise.allSettled(work);throw error;}
+}
+
+async function walk(roots:readonly string[],options:StableTreeOptionsV1,concurrency:number,leaf?:(path:string)=>boolean,expected?:WalkV1):Promise<WalkV1>{
  const files=new Map<string,EntryV1>(),directories=new Map<string,EntryV1&{names:string}>();
- let newestMs=0,newestPath="",level=roots.map(root=>({path:root,depth:0}));
- const note=(path:string,entry:EntryV1):void=>{if(entry.newestMs>=newestMs){newestMs=entry.newestMs;newestPath=path;}if(files.size+directories.size>protocol.maximumEntries)throw Error("Bounded stable tree entry count required");};
+ let newestMs=0,newestPath="",fileCount=0,directoryCount=0,level=roots.map(root=>({path:root,depth:0}));
+ const note=(path:string,entry:EntryV1):void=>{if(entry.newestMs>=newestMs){newestMs=entry.newestMs;newestPath=path;}if(fileCount+directoryCount>protocol.maximumEntries)throw Error("Bounded stable tree entry count required");};
  while(level.length){
   options.signal?.throwIfAborted();
   const next:{path:string;depth:number}[]=[];
-  for(let at=0;at<level.length;at+=concurrency)await Promise.all(level.slice(at,at+concurrency).map(async({path,depth})=>{
+  for(let at=0;at<level.length;at+=concurrency)await finishBatch(level.slice(at,at+concurrency).map(async({path,depth})=>{
    const row=await lstat(path,{bigint:true});
-   if(!row.isDirectory()){const entry=stampOf(row);files.set(path,entry);note(path,entry);return;}
+   if(!row.isDirectory()||leaf?.(path)){
+    const entry=stampOf(row);
+    fileCount++;
+    if(expected){
+     const prior=expected.files.get(path);
+     if(!prior)throw concurrentEditV1("appeared",path,undefined,"snapshot");
+     if(prior.stamp!==entry.stamp)throw concurrentEditV1(prior.identity!==entry.identity?"identity":"bytes",path,undefined,"snapshot");
+    }else files.set(path,entry);
+    note(path,entry);
+    return;
+   }
    if(depth>=protocol.maximumDepth)throw Error("Bounded stable tree depth required");
-   const names=(await readdir(path)).sort(),entry={...stampOf(row),names:names.join("\0")};directories.set(path,entry);note(path,entry);
+   const names=(await readdir(path)).sort(),entry={...stampOf(row),names:names.join("\0")};
+   directoryCount++;
+   if(expected){
+    const prior=expected.directories.get(path);
+    if(!prior)throw concurrentEditV1("appeared",path,undefined,"snapshot");
+    if(prior.stamp!==entry.stamp||prior.names!==entry.names)throw concurrentEditV1("roster",path,undefined,"snapshot");
+   }else directories.set(path,entry);
+   note(path,entry);
    for(const name of names){const child=join(path,name);if(options.include?.(child)!==false)next.push({path:child,depth:depth+1});}
   }));
   level=next;
  }
+ if(expected&&(fileCount!==expected.files.size||directoryCount!==expected.directories.size))throw concurrentEditV1("roster",roots[0]!,undefined,"snapshot");
  return{files,directories,newestMs,newestPath};
 }
 
@@ -56,26 +81,65 @@ const pause=(milliseconds:number,signal?:AbortSignal):Promise<void>=>new Promise
  signal?.addEventListener("abort",abort,{once:true});
 });
 
+async function confirmWalk(first:WalkV1,observe:()=>Promise<WalkV1>,options:StableTreeOptionsV1):Promise<void>{
+ const second=await observe();
+ differ(first,second);
+ if(await settleWalk(first,second,options))differ(second,await observe());
+}
+
+async function settleWalk(first:WalkV1,second:WalkV1,options:StableTreeOptionsV1):Promise<boolean>{
+ const settle=options.settleMilliseconds??churnProtocolV1().settleMilliseconds,now=options.now??Date.now;
+ const newestMs=Math.max(first.newestMs,second.newestMs),wait=Math.min(settle,newestMs+settle-now());
+ if(wait<=0)return false;
+ const age=Math.max(0,now()-newestMs),path=second.newestMs>=first.newestMs?second.newestPath:first.newestPath;
+ const text=stableTreeSettleTextV1(path,age,wait,options.environment??process.env);
+ (options.onSettle??(event=>{try{process.stderr.write(event.text+"\n");}catch{}}))(Object.freeze({phase:"settle",path,ageMs:age,delayMs:wait,text}));
+ await(options.settleSleep??pause)(wait,options.signal);
+ return true;
+}
+
+type StableTreeRosterV1=Readonly<{entries:ReadonlyMap<string,StableTreeEntryV1>;directories:ReadonlySet<string>}>;
+
+/** 🔎️ Confirms two physical rosters around a shared bulk observation window. */
+export async function inspectStableTreePairV1<T>(left:WalkPortV1,right:WalkPortV1,consume:(left:StableTreeRosterV1,right:StableTreeRosterV1)=>Promise<T>,onTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void):Promise<T>{
+ const ports=[left,right] as const;
+ const inspect=(port:WalkPortV1,expected?:WalkV1)=>walk([port.root],port.options,port.options.concurrency??protocol.concurrency,port.leaf,expected);
+ const pair=async<R>(run:(port:WalkPortV1,index:number)=>Promise<R>)=>{
+  const pending=ports.map(run);
+  try{return await Promise.all(pending);}
+  catch(error){await Promise.allSettled(pending);throw error;}
+ };
+ let started=performance.now();
+ const first=await pair(port=>inspect(port));
+ onTiming?.("inventory",performance.now()-started);
+ const roster=({files,directories}:WalkV1):StableTreeRosterV1=>({entries:files,directories:new Set(directories.keys())});
+ started=performance.now();
+ const value=await consume(roster(first[0]!),roster(first[1]!));
+ onTiming?.("bytes",performance.now()-started);
+ if(value===undefined)return value;
+ started=performance.now();
+ await pair(async(port,index)=>{
+  const initial=first[index]!,confirmed=await inspect(port,initial);
+  if(await settleWalk(initial,confirmed,port.options))await inspect(port,initial);
+  port.options.signal?.throwIfAborted();
+ });
+ onTiming?.("confirmation",performance.now()-started);
+ return value;
+}
+
 /** 🔒️ Observes the trees under `roots` as ONE state: lists them, consumes every file exactly once (a file whose identity did not change since an earlier attempt keeps its value), lists them again and requires both listings to agree to the byte of every stamp, and waits out entries edited within the settle window before a third listing confirms. A difference is a concurrent edit of the `snapshot` layer, so the whole observation runs again as the churn policy declares (bounded, EN/DE announced, cancellable); a raw filesystem error of a vanished entry is classified by the same policy. A run that consumes the returned values never mixes two tree states. */
 export async function observeStableTreeV1<T>(roots:readonly string[],consume:(path:string)=>Promise<T>,options:StableTreeOptionsV1={}):Promise<StableTreeV1<T>>{
- const settle=options.settleMilliseconds??churnProtocolV1().settleMilliseconds,concurrency=options.concurrency??protocol.concurrency,now=options.now??Date.now,environment=options.environment??process.env;
+ const settle=options.settleMilliseconds??churnProtocolV1().settleMilliseconds,concurrency=options.concurrency??protocol.concurrency,now=options.now??Date.now;
  const kept=new Map<string,Readonly<{stamp:string;settled:boolean;value:T}>>();
  return retryOnConcurrentEditV1("snapshot",async attempt=>{
   const first=await walk(roots,options,concurrency),values=new Map<string,T>(),paths=[...first.files.keys()].sort();
-  for(let at=0;at<paths.length;at+=concurrency)await Promise.all(paths.slice(at,at+concurrency).map(async path=>{
+  for(let at=0;at<paths.length;at+=concurrency)await finishBatch(paths.slice(at,at+concurrency).map(async path=>{
    options.signal?.throwIfAborted();
    const entry=first.files.get(path)!,prior=kept.get(path);
    if(prior&&prior.stamp===entry.stamp&&prior.settled){values.set(path,prior.value);return;}
    const value=await consume(path);values.set(path,value);kept.set(path,{stamp:entry.stamp,settled:entry.newestMs<now()-settle,value});
   }));
-  const second=await walk(roots,options,concurrency);differ(first,second);
-  const newestMs=Math.max(first.newestMs,second.newestMs),wait=Math.min(settle,newestMs+settle-now());
-  if(wait>0){
-   const age=Math.max(0,now()-newestMs),path=second.newestMs>=first.newestMs?second.newestPath:first.newestPath;
-   (options.onSettle??(event=>{try{process.stderr.write(event.text+"\n");}catch{}}))(Object.freeze({phase:"settle" as const,path,ageMs:age,delayMs:wait,text:stableTreeSettleTextV1(path,age,wait,environment)}));
-   await(options.settleSleep??pause)(wait,options.signal);
-   differ(second,await walk(roots,options,concurrency));
-  }
+  await confirmWalk(first,()=>walk(roots,options,concurrency),options);
   return Object.freeze({files:new Map(paths.map(path=>[path,values.get(path)!])),directories:Object.freeze([...first.directories.keys()].sort()),attempts:attempt});
  },options);
 }

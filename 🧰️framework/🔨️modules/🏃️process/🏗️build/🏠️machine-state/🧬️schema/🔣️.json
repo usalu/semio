@@ -10,7 +10,9 @@
           {"prefix": ".cache", "to": []},
           {"prefix": ".nx", "to": ["nx"]}
         ],
-        "maximumDirectoryCharacters": 120
+        "maximumDirectoryCharacters": 120,
+        "spotlightMarker": ".metadata_never_index",
+        "spotlightPlatforms": ["darwin"]
       }
     },
     "Declaration": {

@@ -45,7 +45,7 @@
     { "name": "task arguments stay literal", "args": ["run", "app:build", "--", "--graph", "--dry-run"], "nx": ["run", "app:build", "--", "--graph", "--dry-run"] }
   ],
   "exec": [
-    { "name": "the command is wrapped to export the neutral names", "args": ["exec", "--projects=a", "--", "echo", "hi"], "nx": ["exec", "--projects=a", "--", "<wrapper>", "echo", "hi"] },
+    { "name": "the command is wrapped to export the neutral names", "args": ["exec", "--projects=a", "--", "echo", "hi"], "nx": ["exec", "--projects=a", "--", "<wrapper>"] },
     { "name": "no command stays untouched for Nx to refuse", "args": ["exec", "--projects=a", "--"], "nx": ["exec", "--projects=a", "--"] },
     { "name": "no separator stays untouched for Nx to refuse", "args": ["exec", "--projects=a"], "nx": ["exec", "--projects=a"] }
   ],

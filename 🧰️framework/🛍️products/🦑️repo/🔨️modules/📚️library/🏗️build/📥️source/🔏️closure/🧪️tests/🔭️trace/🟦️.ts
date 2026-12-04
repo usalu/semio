@@ -7,7 +7,7 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import Ajv from "ajv";
 import {build} from "esbuild";
-import {buildSourceClosureLoaderV1} from "../../🟦️.ts";
+import {buildSourceClosureLoaderV1} from "../../🍞️bun/📜️file/🟦️.ts";
 import {createSourceTraceV1} from "../../🍞️bun/🟦️.ts";
 import corpus from "./🔣️.json";
 import schema from "./🧬️schema/🔣️.json";

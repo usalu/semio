@@ -298,8 +298,8 @@
           "de": "Die Sammlung unreferenzierter Objekte entfernte {objects} Objekte und gab {gib} GiB frei; verdrängte gehaltene Einträge: 0; {kept} Objekte blieben{partial}."
         },
         "capRefusedDetail": {
-          "en": "The store holds {usedGib} GiB of its {capGib} GiB cap in force (role {role}, {freeGib} GiB free on the partition, hard reserve {reserveGib} GiB); largest holders: {holders}.",
-          "de": "Der Speicher hält {usedGib} GiB seiner wirksamen Grenze von {capGib} GiB (Rolle {role}, {freeGib} GiB frei auf der Partition, harte Reserve {reserveGib} GiB); größte Halter: {holders}."
+          "en": "The partition has {freeGib} GiB free with a hard reserve of {reserveGib} GiB. The {role} store holds {usedGib} GiB of its {capGib} GiB cap in force. Its largest holders are {holders}.",
+          "de": "Auf der Partition sind {freeGib} GiB frei bei einer harten Reserve von {reserveGib} GiB. Der Speicher der Rolle {role} hält {usedGib} GiB seiner wirksamen Grenze von {capGib} GiB. Die größten Halter sind {holders}."
         },
         "statusReserve": {
           "en": "Hard free-space reserve {reserveGib} GiB for role {role} (largest of {percent}% of the partition, the {floorGib} GiB floor scaled to the volume and the machine's host free floor): {freeGib} GiB free, {distanceGib} GiB above it; the store never grows into it.",

@@ -20,7 +20,7 @@ import {buildGraphScopeKeyV1,buildInvocationGraphSelectionV1} from "../../../../
 import {buildGraphSelectionCoversV1,coalesceBuildGraphSelectionsV1} from "../../../../🕸️graph/🚪️admission/🧺️coalesce/🟦️.ts";
 import {planGuardVerdictV1,sliceAdmissionV1,sliceBookingV1,sliceCeilingMegabytesV1,sliceLeanMegabytesV1,sliceMeasuredFloorV1,sliceLimitPolicyV1,slicePlanCeilingMegabytesV1,sliceRunAloneV1} from "./🧱️limit/🟨️.mjs";
 import {createPressureWatchV1,hostPressureLevelV1} from "./🌡️pressure/🟨️.mjs";
-import {awaitImplementationQuietV1,quietBudgetV1,implementationDriftPathsV1,implementationPathShownV1,implementationStampsV1,missingImportOfV1,awaitMissingImportV1,lastChangeOfV1} from "./🔕️quiet/🟨️.mjs";
+import {awaitImplementationQuietV1,quietBudgetV1,implementationDriftPathsV1,implementationPathShownV1,implementationStampsV1,missingImportOfV1,missingModuleOfV1,missingUnderV1,awaitMissingImportV1,lastChangeOfV1} from "./🔕️quiet/🟨️.mjs";
 import {RETENTION_POLICY_V1,reservationWatchV1} from "../../../../🧠️memory/🪫️retention/🟨️.mjs";
 import {awaitHostWardenCalmV1,claimHostWardenSubjectV1,readHostWardenStateV1,releaseHostWardenClaimV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {SLICE_JOB_VARIABLE_V1,createReaperV1,deadServiceRowV1,listProcessesV1,sliceJobTokenV1} from "./🧹️reap/🟨️.mjs";
@@ -41,7 +41,7 @@ export function sliceWorkerEnvironmentV1(base,request){
  return environment;
 }
 
-export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchdog,alive=worker=>typeof worker.alive==="function"?worker.alive():true,maximum=2,heartbeatMilliseconds=2000,budgetMegabytes=Infinity,marginMegabytes=0,elasticity={},headroom=()=>({limitBytes:Infinity,currentBytes:process.memoryUsage().rss}),sampleMilliseconds=1000,note=()=>undefined,createWorker=(url,data,env)=>createProcessWorkerV1(url,data,env,graceMilliseconds===undefined?{}:{graceMilliseconds}),pressure=()=>createPressureWatchV1(),limiter,learned={read:()=>0,write:()=>undefined},predecessor=()=>undefined,predecessorBoundMilliseconds=Infinity,reserve,observe,unlearnedMegabytes=0,hostMegabytes=hostProfileV1().totalMegabytes,graceMilliseconds,claimRefreshMilliseconds=60000,reaper=createReaperV1(graceMilliseconds===undefined?{}:{graceMilliseconds}),planGuard=HOST_POLICY_V1.slicePlanGuard,restartPolicy={backoffMilliseconds:HOST_POLICY_V1.sliceRestartBackoffMilliseconds,settleMilliseconds:HOST_POLICY_V1.sliceRestartSettleMilliseconds,progressMilliseconds:HOST_POLICY_V1.sliceRestartProgressMilliseconds,totalMaximum:HOST_POLICY_V1.sliceRestartTotalMaximum,sameCauseMaximum:HOST_POLICY_V1.sliceRestartSameCauseMaximum},quietPolicy={milliseconds:HOST_POLICY_V1.sliceRestartQuietMilliseconds,maximumMilliseconds:HOST_POLICY_V1.sliceRestartQuietMaximumMilliseconds,totalMaximumMilliseconds:HOST_POLICY_V1.sliceRestartQuietTotalMaximumMilliseconds,floorMilliseconds:HOST_POLICY_V1.sliceRestartQuietFloorMilliseconds},implementationStamps=implementationStampsV1,missingImportWait=awaitMissingImportV1,lastChange=lastChangeOfV1,wallNow=()=>Date.now(),cutPolicy=GRAPH_CUT_POLICY_V1,growth=HOST_POLICY_V1.sliceGrantGrowth,runAlone=HOST_POLICY_V1.sliceRunAlone,coalesce=HOST_POLICY_V1.sliceCoalesce,claims={claim:claimHostWardenSubjectV1,release:releaseHostWardenClaimV1},recycle=SLICE_RECYCLE_POLICY_V1,retention=RETENTION_POLICY_V1,wardenHold=()=>{if(reserve===undefined)return undefined;try{const state=readHostWardenStateV1();return state?.hold===true?{level:state.level,trigger:state.trigger}:undefined;}catch{return undefined;}},hostPressure=()=>hostPressureLevelV1(),report=line=>{try{process.stderr.write(line+"\n");}catch{}},now=()=>performance.now(),awaitCalm=(signal,line)=>reserve===undefined?Promise.resolve(0):awaitHostWardenCalmV1({operation:"restart",...signal===undefined?{}:{signal},report:line}),planLimitMegabytes=hostMegabytes>0&&hostMegabytes<GRAPH_MEMORY_POLICY_V1.serveHostMegabytes&&process.env.SEMIO_GRAPH_PLAN_LIMIT_MB!=="off"?sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:elasticity.maximumMegabytes}):Infinity}){
+export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchdog,alive=worker=>typeof worker.alive==="function"?worker.alive():true,maximum=2,heartbeatMilliseconds=2000,budgetMegabytes=Infinity,marginMegabytes=0,elasticity={},headroom=()=>({limitBytes:Infinity,currentBytes:process.memoryUsage().rss}),sampleMilliseconds=1000,note=()=>undefined,createWorker=(url,data,env)=>createProcessWorkerV1(url,data,env,graceMilliseconds===undefined?{}:{graceMilliseconds}),pressure=()=>createPressureWatchV1(),limiter,learned={read:()=>0,write:()=>undefined},predecessor=()=>undefined,predecessorBoundMilliseconds=Infinity,reserve,observe,unlearnedMegabytes=0,hostMegabytes=hostProfileV1().totalMegabytes,graceMilliseconds,claimRefreshMilliseconds=60000,listProcesses=listProcessesV1,reaper=createReaperV1(graceMilliseconds===undefined?{}:{graceMilliseconds}),planGuard=HOST_POLICY_V1.slicePlanGuard,restartPolicy={backoffMilliseconds:HOST_POLICY_V1.sliceRestartBackoffMilliseconds,settleMilliseconds:HOST_POLICY_V1.sliceRestartSettleMilliseconds,progressMilliseconds:HOST_POLICY_V1.sliceRestartProgressMilliseconds,totalMaximum:HOST_POLICY_V1.sliceRestartTotalMaximum,sameCauseMaximum:HOST_POLICY_V1.sliceRestartSameCauseMaximum},quietPolicy={milliseconds:HOST_POLICY_V1.sliceRestartQuietMilliseconds,maximumMilliseconds:HOST_POLICY_V1.sliceRestartQuietMaximumMilliseconds,totalMaximumMilliseconds:HOST_POLICY_V1.sliceRestartQuietTotalMaximumMilliseconds,floorMilliseconds:HOST_POLICY_V1.sliceRestartQuietFloorMilliseconds},implementationStamps=implementationStampsV1,missingImportWait=awaitMissingImportV1,lastChange=lastChangeOfV1,wallNow=()=>Date.now(),cutPolicy=GRAPH_CUT_POLICY_V1,growth=HOST_POLICY_V1.sliceGrantGrowth,runAlone=HOST_POLICY_V1.sliceRunAlone,coalesce=HOST_POLICY_V1.sliceCoalesce,claims={claim:claimHostWardenSubjectV1,release:releaseHostWardenClaimV1},recycle=SLICE_RECYCLE_POLICY_V1,retention=RETENTION_POLICY_V1,wardenHold=()=>{if(reserve===undefined)return undefined;try{const state=readHostWardenStateV1();return state?.hold===true?{level:state.level,trigger:state.trigger}:undefined;}catch{return undefined;}},hostPressure=()=>hostPressureLevelV1(),report=line=>{try{process.stderr.write(line+"\n");}catch{}},now=()=>performance.now(),awaitCalm=(signal,line)=>reserve===undefined?Promise.resolve(0):awaitHostWardenCalmV1({operation:"restart",...signal===undefined?{}:{signal},report:line}),planLimitMegabytes=hostMegabytes>0&&hostMegabytes<GRAPH_MEMORY_POLICY_V1.serveHostMegabytes&&process.env.SEMIO_GRAPH_PLAN_LIMIT_MB!=="off"?sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:elasticity.maximumMegabytes}):Infinity}){
  const maximumNow=typeof maximum==="function"?()=>{let largestMegabytes=0,heldMegabytes=0;for(const row of running.values()){largestMegabytes=Math.max(largestMegabytes,Number(row.grantedMegabytes)||0);heldMegabytes+=Number(row.treePeakMegabytes)||0;}return Math.max(1,Math.floor(Number(maximum({largestMegabytes,heldMegabytes}))||1));}:()=>maximum;
  if(typeof maximum!=="function"&&(!Number.isSafeInteger(maximum)||maximum<1))throw new Error("Positive worker maximum required");
  if(!Number.isFinite(marginMegabytes)||marginMegabytes<0||!(budgetMegabytes>=0))throw new Error("Finite memory margin and budget required");
@@ -50,7 +50,7 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
  const learnedPeak=scope=>Math.min(learned.read(scope),sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:elasticity.maximumMegabytes}));
  let handing,aloneBy,active=0,pending=0,sequence=0,recent=[],learnedLevel;const sharing=new Map();const running=new Map(),loads=new Map(),stale=deadServiceRowV1(),reaping=new Set();
  const scopeOf=load=>({pids:load.pids,match:row=>row.token===load.token||process.platform==="win32"&&running.size===0&&row.ppid===process.pid&&!load.baseline.has(row.pid)});
- const reaped=load=>{const task=reaper.reap(scopeOf(load)).catch(()=>0).finally(()=>reaping.delete(task));reaping.add(task);return task;};
+ const reaped=load=>{const scope=scopeOf(load),task=reaper.reap({...scope,match:row=>scope.match(row)||stale(row)}).catch(()=>0).finally(()=>reaping.delete(task));reaping.add(task);return task;};
  const sweepAtExit=()=>{for(const load of loads.values())reaper.killNow(scopeOf(load));reaper.killNow({match:stale});};
  process.once("exit",sweepAtExit);
  void reaper.reap({match:stale}).catch(()=>0);
@@ -104,7 +104,7 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
    const managed=Math.max(minimumBudgetMegabytes,Math.floor(Math.max(reservation.megabytes,aloneRun?.wantedMegabytes??0)*grantShare)),configured=Number(environment[budgetEnvironment]);
    if(environment[budgetEnvironment]===undefined||Number.isFinite(configured)&&configured>managed)environment[budgetEnvironment]=String(managed);
   }
-  counters.started++;const index=++sequence,token=sliceJobTokenV1(process.pid,index),load={token,pids:new Set(),baseline:new Set(process.platform==="win32"?listProcessesV1().filter(row=>row.ppid===process.pid).map(row=>row.pid):[])},worker=createWorker(workerUrl,{...bound.data,heartbeatMilliseconds},{...environment,SEMIO_SLICE_WAVE_BASIS_POINTS:String(waveBasisPoints),...graphChildEnvironmentV1(),...graphCutEnvironmentV1(cut,cutPolicy),...recycle===null?{}:sliceRecycleEnvironmentV1(carried,recycle,hostMegabytes),...Number.isFinite(planLimitMegabytes)?{[GRAPH_MEMORY_POLICY_V1.planCeilingEnvironment]:String(Math.floor(planLimitMegabytes))}:{},[HOST_POLICY_V1.memoryPurge.environmentVariable]:String(HOST_POLICY_V1.memoryPurge.delayMilliseconds),[SLICE_JOB_VARIABLE_V1]:token}),started=now(),entry={index,sample:undefined};running.set(index,entry);loads.set(token,load);outcome.started=true;outcome.spawned?.();
+  counters.started++;const index=++sequence,token=sliceJobTokenV1(process.pid,index),load={token,pids:new Set(),baseline:new Set(process.platform==="win32"?listProcesses().filter(row=>row.ppid===process.pid).map(row=>row.pid):[])},worker=createWorker(workerUrl,{...bound.data,heartbeatMilliseconds},{...environment,SEMIO_SLICE_WAVE_BASIS_POINTS:String(waveBasisPoints),...graphChildEnvironmentV1(),...graphCutEnvironmentV1(cut,cutPolicy),...recycle===null?{}:sliceRecycleEnvironmentV1(carried,recycle,hostMegabytes),...Number.isFinite(planLimitMegabytes)?{[GRAPH_MEMORY_POLICY_V1.planCeilingEnvironment]:String(Math.floor(planLimitMegabytes))}:{},[HOST_POLICY_V1.memoryPurge.environmentVariable]:String(HOST_POLICY_V1.memoryPurge.delayMilliseconds),[SLICE_JOB_VARIABLE_V1]:token}),started=now(),entry={index,sample:undefined};running.set(index,entry);loads.set(token,load);outcome.started=true;outcome.spawned?.();
   let settled=false,vanished=false;
   const finish=(done,value)=>{if(settled)return;settled=true;if(holding!==undefined){holding=undefined;pause("SIGCONT");}try{if(worker.pid!==undefined)claims.release(worker.pid);}catch{}outcome.peakMegabytes=entry.peakMegabytes??0;const learnedMegabytes=done===resolve||value?.code==='memory-budget'?entry.peakMegabytes:entry.treePeakMegabytes;try{if(learnedMegabytes&&!entry.cancelled&&value?.code!=="plan-cut"&&value?.code!=="plan-grant")learned.write(Math.round(learnedMegabytes*(value?.code==='memory-budget'||value?.code==='plan-grant'?(elasticity.learnedGrowthBasisPoints??10000)/10000:1)),memoryScope);}catch{}running.delete(index);if(entry.sample!==undefined)recent=[{index,sample:entry.sample},...recent].slice(0,maximum);clearInterval(beat);clearInterval(guard);signal?.removeEventListener("abort",abort);const gone=bounded(vanished?undefined:Promise.resolve().then(()=>worker.terminate?.())).then(()=>reaped(load)).then(()=>limit?.release()).catch(()=>undefined).finally(()=>{loads.delete(token);reservation?.release();});outcome.gone=gone;if(done===reject&&value!==null&&typeof value==="object"){try{Object.defineProperty(value,"gone",{value:gone,enumerable:false,configurable:true});}catch{}}done(value);};
   const abort=()=>{counters.cancelled++;entry.cancelled=true;finish(reject,signal.reason??new Error("cancelled"));};
@@ -195,11 +195,22 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
    else if(message?.type==="error"){const error=errorOfMessageV1(message),cutTo=error.key==="build.graph.plan-too-heavy"?graphCutAfterV1({level:cut.level,treeMegabytes:Number(error.values?.megabytes),limitMegabytes:Number(error.values?.limit)},cutPolicy):undefined;if(cutTo!==undefined){counters.overBudget++;finish(reject,Object.assign(new Error("Slice plan is cut smaller"),{code:"plan-cut",cutTo,reason:"stage",currentMegabytes:Number(error.values?.megabytes)||0,limitMegabytes:Number(error.values?.limit)||0}));}else{counters.failed++;finish(reject,error);}}
   });
   worker.on("error",error=>{counters.failed++;finish(reject,error);});
-  worker.on("exit",(code,signal)=>{if(!settled){counters.failed++;const killed=code===null&&typeof signal==="string"&&signal!=="",tail=typeof worker.stderrTail==="function"?worker.stderrTail():"";report("[slice-exit] "+JSON.stringify({pid:worker.pid,code,signal:signal??null,ranMilliseconds:Math.round(now()-started),treePeakMegabytes:Math.round(entry.treePeakMegabytes??0),grantedMegabytes:Math.round(granted()),tail:String(tail).slice(-600)}));finish(reject,Object.assign(new Error("Slice worker exited with code "+code+(killed?" (killed by "+signal+")":"")),{exit:code,...killed?{code:"slice-killed",signal,currentMegabytes:entry.treePeakMegabytes,limitMegabytes:granted()}:{},restart:killed||code===HOST_POLICY_V1.sliceRestartExitCode,ranMilliseconds:Math.round(now()-started),workerCause:killed?"killed by "+signal+" from outside (resource-transient)":tail===""?"":workerCauseV1(tail),drift:implementationDriftPathsV1(tail)}));}});
+   worker.on("exit",(code,signal)=>{
+    if(settled)return;
+    counters.failed++;
+    const killed=code===null&&typeof signal==="string"&&signal!=="",missingReply=code===0;
+    const tail=typeof worker.stderrTail==="function"?worker.stderrTail():"",ranMilliseconds=Math.round(now()-started);
+    report("[slice-exit] "+JSON.stringify({pid:worker.pid,code,signal:signal??null,ranMilliseconds,treePeakMegabytes:Math.round(entry.treePeakMegabytes??0),grantedMegabytes:Math.round(granted()),tail:String(tail).slice(-600)}));
+    const workerCause=killed?"killed by "+signal+" from outside (resource-transient)":missingReply?"exited without a terminal reply":tail===""?"":workerCauseV1(tail);
+    finish(reject,Object.assign(new Error("Slice worker exited with code "+code+(killed?" (killed by "+signal+")":"")),{
+     exit:code,...killed?{code:"slice-killed",signal,currentMegabytes:entry.treePeakMegabytes,limitMegabytes:granted()}:{},
+     restart:killed||missingReply||code===HOST_POLICY_V1.sliceRestartExitCode,ranMilliseconds,workerCause,drift:missingReply?[]:implementationDriftPathsV1(tail),
+    }));
+   });
  });
  const execute=async(request,{signal,onProgress,wantsReport,rank,spawned}={})=>{
   const turn=(async()=>{
-   const slotState={phase:"starting"};let ownsSlot=false,queuedSince,alone,announcedAlone=false,cuts=0,regrants=0,peakSeen=0,capSeen=0,readmitMegabytes=0,heavyHandoffs=0,recycles=0,carried,totalRestarts=0,quietSpent=0,churnSince,streak=0,lastCause="",sameCause=0;const drifted=new Set(),refreshed=new Set();
+   const slotState={phase:"starting"};let ownsSlot=false,queuedSince,alone,announcedAlone=false,cuts=0,regrants=0,peakSeen=0,capSeen=0,readmitMegabytes=0,heavyHandoffs=0,recycles=0,carried,totalRestarts=0,quietSpent=0,churnSince,streak=0,lastCause="",sameCause=0;const drifted=new Set(),refreshed=new Set(),expiredBookings=new Set();
    const releaseSlot=()=>{if(ownsSlot){if(aloneBy===me)aloneBy=undefined;ownsSlot=false;release(slotState);}};
    let level=learnedLevel??Math.min(cutPolicy.levels,graphCutStartLevelV1({limitMegabytes:planLimitMegabytes},cutPolicy));
    const reachableMegabytes=hostMegabytes>0?Math.min(sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:Infinity}),hostMegabytes-planGuard.reserveMegabytes):Infinity,floorOf=peak=>sliceMeasuredFloorV1({measuredMegabytes:peak,basisPoints:elasticity.measuredBookingBasisPoints??11500,reachableMegabytes});
@@ -247,6 +258,8 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
     const retryFloor=alone===undefined?Math.min(askedMegabytes,reachableMegabytes,Math.max(demanded,floorOf(peakSeen))):0;
     const smaller=async()=>{
      signal?.throwIfAborted();
+     const minimum=Math.max(minimumMegabytes,retryFloor),booking=JSON.stringify([scope,grant,askedMegabytes,minimum,retryFloor,admission.reduced]);
+     if(alone===undefined&&expiredBookings.has(booking))throw unfundable("capacity wait expired");
      const window=growth.admissionWaitMilliseconds??growth.waitMilliseconds??Infinity,waiting=new AbortController(),expired=Symbol("expired"),follow=()=>waiting.abort(signal.reason);
      let reports=0;
      const announce=()=>{
@@ -259,8 +272,8 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
      progress?.unref?.();
      signal?.addEventListener("abort",follow,{once:true});
      const recovery=retryFloor>0?{floorMegabytes:retryFloor,...grant!==undefined&&Number.isFinite(window)?{nestedWaitMilliseconds:window}:{}}:{};
-     try{return await reserving(askedMegabytes,Math.max(minimumMegabytes,retryFloor),waiting.signal,onProgress,admission.reduced,{...own,queuedSinceMs:queuedSince,...recovery});}
-     catch(failure){signal?.throwIfAborted();throw peakSeen>0?unfundable(waiting.signal.reason===expired?"capacity wait expired":String(failure?.message??failure)):failure;}
+     try{return await reserving(askedMegabytes,minimum,waiting.signal,onProgress,admission.reduced,{...own,queuedSinceMs:queuedSince,...recovery});}
+     catch(failure){signal?.throwIfAborted();const timedOut=waiting.signal.reason===expired;if(timedOut)expiredBookings.add(booking);throw peakSeen>0?unfundable(timedOut?"capacity wait expired":String(failure?.message??failure)):failure;}
      finally{clearInterval(progress);clearTimeout(expiry);signal?.removeEventListener("abort",follow);}
     };
     reservation=reserve===undefined||!(booked>0)?undefined:alone!==undefined||retryFloor>0||measuredPeak===0?await smaller():await reserving(admission.megabytes,lean,signal,onProgress,admission.reduced,{...own,queuedSinceMs:queuedSince,floorMegabytes:Math.min(elasticity.minimumMegabytes??0,lean)}).catch(error=>{signal?.throwIfAborted();counters.bookedSmaller++;return smaller();});
@@ -295,7 +308,7 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
     slotState.phase="worker";
     queuedSince=undefined;
     const cut=graphCutV1(level,cutPolicy),outcome={spawned},work=runWorker(request,scope,signal,onProgress,limit,reservation,Math.min(waveBasisPoints,cut.waveBasisPoints),cut,outcome,wantsReport,carried,alone,retryFloor);
-    if(outcome.started){reservation=undefined;limit=undefined;}
+    if(outcome.started){expiredBookings.clear();reservation=undefined;limit=undefined;}
     const answer=await work.finally(()=>outcome.gone);
     learnedLevel=graphCutLearnedV1({level,peakMegabytes:outcome.peakMegabytes??0,limitMegabytes:planLimitMegabytes},cutPolicy);
     return answer;
@@ -312,7 +325,13 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
     if(error?.code==="plan-cut"&&!signal?.aborted){cuts++;if(cuts>=growth.cutsBeforeReadmit)readmitMegabytes=Math.max(readmitMegabytes,Math.ceil(Number(error.currentMegabytes||0)*growth.headroomBasisPoints/10000));level=error.cutTo;restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"cut",used:level,budget:cutPolicy.levels,kind:String(error.currentMegabytes),limit:error.limitMegabytes}});continue;}
     if(error?.code==="slice-recycle"&&recycle!==null&&!signal?.aborted&&recycles<recycle.maximumRecycles){recycles++;carried=error.recycle;restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"recycled",used:recycles,budget:recycle.maximumRecycles,kind:String(carried?.heapMegabytes??""),limit:recycle.heapMegabytes}});continue;}
     if(error?.key==="build.graph.owner-too-heavy"&&!signal?.aborted&&Number(error.values?.producers)!==0&&heavyHandoffs<cutPolicy.heavyHandoffs){heavyHandoffs++;restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"handoff",used:heavyHandoffs,budget:cutPolicy.heavyHandoffs,kind:String(error.values?.named??"")}});continue;}
-    const recoveredHost=()=>{if(error?.code!=="slice-killed")return false;const free=headroom().availableBytes;return free!==undefined&&free/1048576>=Math.max(planGuard.reserveMegabytes,Number(error.currentMegabytes)||0)&&hostPressure()==="normal";};
+    const recoveredHost=()=>{
+     if(error?.code!=="slice-killed")return false;
+     const peak=Number(error.currentMegabytes)||0,grant=Number(error.limitMegabytes)||0;
+     if(grant>0&&peak>grant)return false;
+     const free=headroom().availableBytes;
+     return free!==undefined&&free/1048576>=Math.max(planGuard.reserveMegabytes,peak)&&hostPressure()==="normal";
+    };
     const squeezed=(error?.code==="memory-budget"||error?.code==="memory-pressure"||error?.code==="slice-killed")&&!signal?.aborted&&!recoveredHost()?graphCutAfterV1({level,treeMegabytes:Number(error.currentMegabytes),limitMegabytes:Number(error.limitMegabytes)},cutPolicy):undefined;
     if(squeezed!==undefined){
      const killedWithinGrant=error.code==="slice-killed"&&Number(error.limitMegabytes)>0&&Number(error.currentMegabytes)<=Number(error.limitMegabytes);
@@ -321,14 +340,14 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
     if(error?.restart!==true||signal?.aborted)throw error;
     totalRestarts++;
     const lasted=error.ranMilliseconds>=restartPolicy.progressMilliseconds;
-    const cause=String(error.workerCause??""),missing=missingImportOfV1(cause),unsettled=cause.includes(UNSETTLED_PREFIX_V1)||missing!==undefined;sameCause=unsettled||error.code==="slice-killed"?0:cause!==""&&cause===lastCause?sameCause+1:cause!==""?1:0;lastCause=cause;
+    const cause=String(error.workerCause??""),found=missingImportOfV1(cause)??missingModuleOfV1(cause),frozenRoot=request.snapshot?.root,missing=found===undefined||frozenRoot===undefined?found:missingUnderV1(found,frozenRoot,request.root)??found,behind=missing!==found,unsettled=cause.includes(UNSETTLED_PREFIX_V1)||missing!==undefined;sameCause=unsettled||error.code==="slice-killed"?0:cause!==""&&cause===lastCause?sameCause+1:cause!==""?1:0;lastCause=cause;
     if(sameCause>=(restartPolicy.sameCauseMaximum??Infinity)&&cause.includes(STALE_FACTS_PREFIX_V1)&&!refreshed.has(cause)){refreshed.add(cause);sameCause=0;}
     if(cause!==""&&sameCause>=(restartPolicy.sameCauseMaximum??Infinity))throw Object.assign(new Error(Object.values(renderBothV1("host-slice-worker-failing",{count:sameCause,exit:error.exit,cause})).join("\n")),{code:"slice-worker-failing",cause,count:sameCause,exit:error.exit});
     if(lasted){churnSince=now();streak=0;}
     churnSince??=now()-(error.ranMilliseconds??0);
     const settleWaited=now()-churnSince;
     if(!lasted&&settleWaited>=restartPolicy.settleMilliseconds||totalRestarts>restartPolicy.totalMaximum)throw Object.assign(new Error(Object.values(renderBothV1("host-slice-restarts",{restarts:totalRestarts,exit:error.exit})).join("\n")),{code:"slice-restarts",restarts:totalRestarts,exit:error.exit});
-    const pause=restartPolicy.backoffMilliseconds[Math.min(streak++,restartPolicy.backoffMilliseconds.length-1)],decision={key:cause===""?"restarted":"restarted-cause",used:Math.round(settleWaited/1000),budget:Math.round(restartPolicy.settleMilliseconds/1000),kind:String(error.exit),limit:Math.round(pause/1000),...cause===""?{}:{cause}};
+    const pause=restartPolicy.backoffMilliseconds[Math.min(streak++,restartPolicy.backoffMilliseconds.length-1)],decision={key:error.code==="slice-killed"?"restarted-resource":cause===""?"restarted":"restarted-cause",used:Math.round(settleWaited/1000),budget:Math.round(restartPolicy.settleMilliseconds/1000),kind:String(error.signal??error.exit),limit:Math.round(pause/1000),...cause===""?{}:{cause}};
     await awaitCalm(signal,report);
     signal?.throwIfAborted();
     if(missing!==undefined){
@@ -337,6 +356,7 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
      signal?.throwIfAborted();
      importSpent+=arrival.waited;
      if(arrival.waited>0){churnSince=now();streak=0;}
+     if(behind&&(arrival.outcome==="landed"||arrival.outcome==="gone"))throw Object.assign(new Error(Object.values(renderBothV1("host-slice-snapshot-stale",{importer,missing:target})).join("\n")),{code:"slice-snapshot-stale",fields:{importer,missing:target},cause});
      if(arrival.outcome==="settled"||arrival.outcome==="exhausted"){
       const changed=lastChange(missing.importer),fields={importer,missing:target,waited:Math.round(importSpent/1000),at:changed.at??"",author:changed.author??""};
       throw Object.assign(new Error(Object.values(renderBothV1(changed.author===undefined?"host-slice-import-missing-unattributed":"host-slice-import-missing",fields)).join("\n")),{code:"slice-import-missing",key:changed.author===undefined?"host-slice-import-missing-unattributed":"host-slice-import-missing",fields,importer:missing.importer,target:missing.target,cause});

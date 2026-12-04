@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 /// per-window options keyed by window-instance id" rule). Distinct from `semio_os::OsWorkflowCamera`
 /// (a plain, non-`dsl`-field data type this crate can't blanket-impl `dsl::DslField` for under the
 /// orphan rule) — converts to/from it 1:1 at the render boundary.
-#[derive(Clone, Copy, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Copy, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct SpaceWindowCamera {
@@ -49,7 +49,7 @@ impl From<SpaceWindowCamera> for OsWorkflowCamera {
 /// _>`, per the Configured Node Apps recipe) — today that's always
 /// `crate::engine::space::modes::main::windows::workflow::S_PLAY_WINDOW_WORKFLOW`, since split-pane
 /// window *instances* aren't a thing anywhere in this codebase yet.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, dsl::DslArtifact, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, dsl::DslArtifact, semio_framework_value_derive_root::RetireOwned)]
 #[value(rename_all = "camelCase", default)]
 #[artifact(id = "s.spacecfg")]
 #[dsl(layout = "lines")]
@@ -111,7 +111,7 @@ impl pack::snapshot::ArtifactPack for SpaceConfig {
     fn decode_pack_with(bytes: &[u8], options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
         let (envelope, inner) = store::semio_format::unwrap_binary(bytes).map_err(|e| store::PackError::from(e.into_value_error()))?;
         if !envelope.matches_identity(<Self as pack::snapshot::ArtifactDsl>::envelope_id(), store::semio_format::Component::Pack, 1) {
-            return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("pack envelope mismatch: expected {}.pack v1, got {}", <Self as pack::snapshot::ArtifactDsl>::envelope_id(), envelope.binary_token()))));
+            return Err(store::PackError::from(semio_framework_value_control_contract::ValueError::new(semio_framework_value_control_contract::ValueRefusalKind::InvalidValue, format!("pack envelope mismatch: expected {}.pack v1, got {}", <Self as pack::snapshot::ArtifactDsl>::envelope_id(), envelope.binary_token()))));
         }
         let (record, _report) = store::pack_rt::decode_document(&inner, &Self::__dsl_spec(), options)?;
         Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
@@ -172,7 +172,7 @@ store::config_diff! {
 //#region 🔖️ConfigOperations
 /// 🧮️ `SpaceConfig`'s operation enum — one variant per settled interaction, each setting only the slots (or keyed camera rows) of
 /// the fields it owns, with the same variant carrying the base values as its inverse. There is no whole-config variant.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub enum SpaceConfigMutation {
     #[dsl(key = "active-node")]
@@ -204,7 +204,7 @@ pub enum SpaceConfigMutation {
 }
 
 /// 🎯️ The active node a setting installs; its wire record is exactly the former variant's fields.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[dsl(keyword = "active-node")]
@@ -213,7 +213,7 @@ pub struct ActiveNodeSetting {
 }
 
 /// 🎯️ The focused node a setting installs; its wire record is exactly the former variant's fields.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[dsl(keyword = "focused-node")]
@@ -222,7 +222,7 @@ pub struct FocusedNodeSetting {
 }
 
 /// 📋️ The clipboard a setting installs; its wire record is exactly the former variant's fields.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[dsl(keyword = "clipboard")]
@@ -231,7 +231,7 @@ pub struct ClipboardSetting {
 }
 
 /// 🗂️ The collapsed nodes a setting installs; its wire record is exactly the former variant's fields.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[dsl(keyword = "collapsed")]
@@ -240,7 +240,7 @@ pub struct CollapsedSetting {
 }
 
 /// 🖼️ The preview-off nodes a setting installs; its wire record is exactly the former variant's fields.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[dsl(keyword = "preview-off")]
@@ -249,7 +249,7 @@ pub struct PreviewOffSetting {
 }
 
 /// 🎥️ The window camera a setting installs; its wire record is exactly the former variant's fields.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[dsl(keyword = "camera")]
@@ -260,7 +260,7 @@ pub struct CameraSetting {
 }
 
 /// 🎥️ The window whose camera row a removal drops; its wire record is exactly the former variant's fields.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[dsl(keyword = "remove-camera")]
@@ -269,7 +269,7 @@ pub struct CameraRemoval {
 }
 
 /// ⌨️ The workflow engagement input a setting installs; its wire record is exactly the former variant's fields.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[dsl(keyword = "workflow-engagement-input")]
@@ -278,7 +278,7 @@ pub struct WorkflowEngagementInputSetting {
 }
 
 /// ⌨️ The compiled DAG engagement input a setting installs; its wire record is exactly the former variant's fields.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[dsl(keyword = "compiled-dag-engagement-input")]
@@ -287,7 +287,7 @@ pub struct CompiledDagEngagementInputSetting {
 }
 
 /// 📥️ The in-flight media-import target a setting installs; its wire record is exactly the former variant's fields.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[dsl(keyword = "pending-import")]
@@ -297,7 +297,7 @@ pub struct PendingImportSetting {
 }
 
 /// 🌱️ The open studio's catalog id a setting installs; its wire record is exactly the former variant's fields.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[dsl(keyword = "space-id")]
@@ -307,7 +307,7 @@ pub struct SpaceIdSetting {
 }
 
 /// 👁️ The active panel tab a setting installs; its wire record is exactly the former variant's fields.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned, semio_framework_value_derive_root::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[dsl(keyword = "active-panel-tab")]
@@ -326,7 +326,7 @@ impl protocol::OpText for SpaceConfigMutation {
                 return <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record);
             }
         }
-        Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue,format!("unknown mutation line '{line}'"),semio_framework_diagnostic::TextSpan::at(1,1)))
+        Err(semio_framework_diagnostic::TextError::new(semio_framework_value_control_contract::ValueRefusalKind::InvalidValue,format!("unknown mutation line '{line}'"),semio_framework_diagnostic::TextSpan::at(1,1)))
     }
     fn print_op(&self) -> String {
         let (keyword, record) = <Self as semio_framework_dsl_record::DslVariants>::to_named_record(self);
@@ -629,7 +629,7 @@ fn diff(&self, base: &SpaceConfig) -> protocol::MutationOutcome<SpaceConfigDiff>
             SpaceConfigMutation::SetActivePanelTab(ActivePanelTabSetting { tab_id }) => SpaceConfigDiff { active_panel_tab: (base.active_panel_tab != *tab_id).then(|| tab_id.clone()), ..Default::default() },
         })
     }
-fn inverse(&self, base: &SpaceConfig) -> Result<Vec<Self>, semio_framework_value::ValueError> {
+fn inverse(&self, base: &SpaceConfig) -> Result<Vec<Self>, semio_framework_value_control_contract::ValueError> {
         Ok(vec![match self {
             SpaceConfigMutation::SetActiveNode(_) => SpaceConfigMutation::SetActiveNode(ActiveNodeSetting { node_id: base.active_node_id.clone() }),
             SpaceConfigMutation::SetFocusedNode(_) => SpaceConfigMutation::SetFocusedNode(FocusedNodeSetting { node_id: base.focused_node_id.clone() }),

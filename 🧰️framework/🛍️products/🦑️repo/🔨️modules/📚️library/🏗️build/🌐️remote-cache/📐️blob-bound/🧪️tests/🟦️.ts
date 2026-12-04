@@ -85,6 +85,9 @@ test("the server bound shrinks as the free space nears the hard reserve and is j
  expect(tight).toBeLessThan(fresh!);
  expect(tight).toBeLessThanOrEqual(Math.floor((100*2**30+2*2**30)/2));
  expect(roomy).toBeGreaterThan(fresh!);
+ const upload={capBytes:0,reserveBytes:3*2**30};
+ expect(await remoteCacheBlobBoundV1(host,50,at(reserve+2*2**30),undefined,undefined,upload)).toBe(tight!-2**30);
+ expect(await remoteCacheBlobBoundV1(host,50,at(reserve+80*2**30),undefined,undefined,upload)).toBe(roomy);
 });
 
 const censusOf=(held:number,atMs:number):CasCensusV1=>({version:1,atMs,objects:1,bytes:held,classes:{pinned:{objects:0,bytes:0},held:{objects:1,bytes:held},leased:{objects:0,bytes:0},linked:{objects:0,bytes:0},expired:{objects:0,bytes:0},young:{objects:0,bytes:0},unreferenced:{objects:0,bytes:0}},holders:[]});

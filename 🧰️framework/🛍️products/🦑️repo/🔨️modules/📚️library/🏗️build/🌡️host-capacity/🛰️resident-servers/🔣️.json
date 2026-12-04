@@ -2,8 +2,8 @@
   "version": 1,
   "rows": [
     { "segments": ["dev", "mcp", "stdio"] },
-    { "segments": ["dev", "hub"] },
-    { "segments": ["dev", "playground"] },
+    { "segments": ["dev", "hub"], "retainReservation": true },
+    { "segments": ["dev", "playground"], "retainReservation": true },
     { "segments": ["dev", "storybook"] },
     { "segments": ["os", "run"], "flag": "--watch" }
   ],

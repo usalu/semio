@@ -333,3 +333,82 @@ The retained material recovery first requests a 1,024 MB preflight. That command
 Make the graph a reusable, receipt-backed input from planning to compilation, bound to the exact snapshot, Cargo lock, toolchain, selected package, target and compiler profile. The compile must still verify ownership and treat a different graph key as a new plan. Report separate queue times for graph admission and compiler admission, and count graph receipts reused per multi-component playground build.
 
 A subsequent source read found the shared build driver had moved validation to preflight and now saves that graph. The compile stage currently trusts that the preceding preflight happened. The remaining improvement is passing a verified receipt through the normal compile entry point, with regeneration inside its existing admission when the exact proof is absent. This preserves the graph gate for both the grouped run and a directly requested build.
+
+
+### Preserve evidence when the scheduler loses a runner
+
+The previous Bridge and catalog scopes reached the script running stage after capacity delays, then each printed runner loss. Bridge had spent 2,911 seconds waiting for memory and catalog about 44,273 seconds waiting for capacity. Their result receipts show zero suites. The logs do not identify the runner process or its terminal event, so there is no evidence to distinguish a dead child, a stale heartbeat or an infrastructure cancellation.
+
+Include the scheduler job and lease IDs, runner PID and process birth, last heartbeat, terminal event and any matched Warden decision in the result. Use that result to decide whether to recapture sources, retry worker setup or recover a lease. Track repeated infrastructure exits separately from test failures and publish their wall-clock cost.
+
+### Measure Cargo planning by invocation
+
+The managed Hub run lost its Cargo planning child at 788 MB during critical host pressure, while its root was booked for 768 MB. The Metal run lost a different planning or build helper to the same compressed-memory alarm even though that helper was below its grant. Record the capture kind, argument digest, elapsed time, child and tree peak memory, grant, and terminal governor decision together. Use those observations to budget graph capture separately from Rust compilation and to distinguish a booking shortfall from host-wide pressure. Collector memory and scheduler writer queue rotation are insufficient evidence of this failure. Start by instrumenting the existing capture boundary and comparing cold and reused graph receipts.
+
+### Distinguish the three scheduler waits
+
+During this Process run the writer messages repeatedly showed position 1 or 2 while the separate job ledger showed 14 queued tasks and two running under the same owner. The scheduler policy allows two concurrent jobs for that owner. The host-capacity ledger independently reported a memory-constrained budget. Keep these separate in progress reporting. Include the writer transaction or job ID, the owning process identity, the active admission layer and reason, and time at that layer. Test estimates with the native job ledger and do not infer ability to admit a compile from available disk space or a quiet writer queue.
+
+### Keep compiler-dispatch memory proportional to admitted work
+
+The managed native run configured one Cargo job yet accumulated dozens of compiler wrappers. The private FIFO reproduction confirmed that timed-out reacquisition could leave an extra token. The shipped offload path now retains the implicit token while remote execution is pending, including through local fallback. The delayed-refusal regression exercises the real offload command with synthetic transport. Measure live wrapper memory, admitted local compiler count, fleet light-slot count, fallback duration and cache hits separately. Any future implicit lookahead needs a supervisor that owns the borrowed token through cancellation and can prove that its Cargo jobserver still exists. Expose configured light slots and observed wrapper counts in build diagnostics.
+
+### Validate the complete component lock set before compiling
+
+The successor Process browser pipeline checks every selected component lock against one held source before compiling. It reuses the admitted graph receipt when the actual command, source, toolchain and compiler environment still match. The five V10 checks passed on one cut after Wood and Concrete were repaired. The final Wasm target is separated by source tag while the intermediate Cargo build directory stays shared. This avoids overwriting a running candidate’s build output without duplicating the intermediate cache. Measure fresh admission time, reused graph receipts and final artifact verification separately.
+
+### Track compiled units and the remaining critical path
+
+The live Process WASI build printed 757 distinct package-name starts, all matching the locked graph. The graph contains 845 distinct package names but 1,043 units. The final component crate had not started at the sample. The log did not provide structured completion, cache hit or per-unit elapsed-time records, so subtracting the counts cannot produce an ETA.
+
+Have the managed Cargo owner join compiler artifact and build-script completion events to the locked graph using the full unit identity. Record scheduler waits, cache outcomes, compilation and component link durations independently. Forecast the remaining critical path from measured equivalent units, with the elapsed link and browser stages reported separately. A fixture should include repeated packages built for host and WASI, fresh artifacts, and an interrupted build with started but incomplete units. Test accurate counts and suppression of the ETA when comparable observations are missing.
+
+### Publish reusable developer-tool artifacts through the fleet
+
+The Darwin prototype descriptor emitter must arrive as the binary and its managed artifact receipt. The signed fleet operation catalog can adopt a graph generation and has no corresponding descriptor build or artifact adoption operation. Compiler-unit offload serves a different cache boundary. Add a signed builder operation for the declared host tools, returning the normal artifact receipt and content-addressed bytes keyed by sealed source, toolchain, host architecture, target and build profile. Verify the receipt at the same local acquisition path dev already uses so warm developer hosts consume the verified artifact without rebuilding its native closure. Preserve local compilation for an unavailable or inadmissible worker.
+
+
+### Admit smaller critical-path work while large requests age
+
+The next Process source capture requested 1 GB and repeatedly waited behind a 4 GB dev request. During that interval the system sometimes had room for the smaller reservation. The coordinator used the existing priority control for the source request, which later admitted when memory pressure cleared. Add fit-aware queue selection with bounded bypass and a deadline or reserved headroom for aging large jobs. Keep the pressure floor and the admission accounting active. Record runnable headroom and the explicit reason a fitting request is delayed.
+
+### Hold one artifact source through its consumer graph
+
+The grouped V10 preview shutdown released the source lane while mounted Viewer and Chromium still needed its manifest and descriptor files. The snapshot pruner considers unleased lanes under both age and surplus rules, so an intact directory at a single observation is weaker than custody. Model browser completion and custody completion as independent scheduler events. Let the original lane owner await all registered exact consumers, and make cleanup follow the custody event. Keep asset proofs bound to the immutable artifact digest so repeated handoff checks can verify local receipts while a preview is between reservations.
+
+
+### Isolate published products and preview instances by candidate
+
+V11's isolated raw Cargo target does not isolate its browser publication. The Process publisher still names one prototype module tree, one Preview2 vendor and shard-worker location, and one conversion work directory per plugin. Activation likewise targets one prototype React Process runtime. Those shared paths mean V10 and V11 cannot safely publish or activate independently even when their builds and ports are separate.
+
+Reuse the framework's source-cut product roots and authenticated serve-instance roots. Thread one candidate identity through module publication, conversion work, vendor and shard support, activation, Vite, and cold and browser verifiers. Stage and verify each candidate before its own atomic activation. Bind the preview port lease and serving roots to the instance, and retain the sealed source until consumers exit. Verify the design with a two-candidate test that publishes and serves both versions in parallel, checks the exact served bytes per instance, and exercises failed activation and cleanup without altering the other candidate.
+
+
+### Execute signed native checks from authenticated held source offers
+
+The native request carries an expected source digest and proves it against the worker's local checkout. A worker that is ready may still be unable to reproduce an older held candidate after the shared replica advances. The compiler offload layer already builds and transfers bounded content-addressed input trees. An end-to-end native offer should bind the issuer, operation nonce, exact cut and selected-source identities to a verified bounded tree and retention lease. Materialize that tree into a private worker root. Verify the selected files before and after the test and sign the source, platform and terminal result together. The existing native route does not accept overlays, and should retain that property.
+
+
+### Measure link cost independently from compiler offload
+
+The native Process descriptor test compiled 489 of its 1,057 units off-host and still spent significant time at a memory-constrained local Apple linker. Its prototype-native profile already disables debug info and uses 256 codegen units. Measure local link RSS, duration, and input count separately from compiler work. Evaluate a lower-memory link configuration against the same source-bound native result before changing the profile.
+
+The current WASI acceptance route has a different locked profile, isolated target and publication evidence from the managed component build. A compiler offload qualification should preserve its exact flags, dependency graph, held source, final linker behavior and artifact receipt. Native compiler offload success does not prove that the WASI route can be substituted unchanged.
+
+The measured V11 Process WASI command took 80 minutes 25 seconds. The final crate took about 3 minutes 42 seconds, with roughly 25 seconds from the observed linker launch to the artifact timestamp. For this profile, prioritize dependency reuse and admission latency. Track peak link memory independently, since a short stage can still determine whether the build fits. [V11 Process timing](v11-process-component-link-2026-12-04.md)
+
+### Serve verified components without rebuilding the startup closure
+
+The ordinary dev command can refresh shared browser components during startup and activation retry. The authenticated source-cut path protects acceptance publications and currently rebuilds the selected boot closure before opening a listener. The next step is a read-only serve entry point that accepts a complete source-cut publication receipt, validates source digest, module bytes and activation identities, and creates a per-server instance from those verified inputs. Development can then open a known-good fixture immediately while the producer builds its successor, whose publication and activation have their own receipts. Add a concurrent integration law that holds an older browser instance across a successor publication and verifies both source identities remain independently readable. [Current dev startup and isolation evidence](dev-parent-reservation-audit.md)
+
+### Give library code and test code separate package ownership
+
+The locked Process WASI graph resolved three production library units from test paths. Model the intended ownership in package generation and validate the graph in CI. Keep production codec and app exports with the owning artifacts, and keep oracles and fixtures in test-only entry points. Measure the reachable graph and timed builds after the separation, since relocating runtime modules alone cannot make them cheaper to compile. [Locked graph evidence](process-wasi-runtime-test-taxonomy-2026-12-04.md)
+
+### Expose unit-level waiting in build status
+
+The native Viewer run spent 184 seconds inside one successful build-script miss while host capacity reported no unit waiters. Emit separate elapsed time for remote offload, local compile-slot acquisition, and execution, with the owner and lane. Distinguish that admission from the top-level scheduler and memory gate in status. Use those timings to determine whether to tune slot handoff, remote fallback, or compiler execution. [Viewer unit timing](viewer-native-unit-wait-2026-12-04.md)
+
+### Reuse one admission for sequential material builds
+
+In the V11 run the Wood extension waited about 6 minutes 47 seconds for memory admission and its Cargo command finished in 34.35 seconds. For a future run, hold one normal reservation for Wood, Concrete and Metal when they share the same memory and CPU budget. Run the existing per-component build under that live grant and preserve each locked graph, source stamp, isolated artifact, and terminal status. Verify cancellation releases the shared grant and that a failed component prevents publication. [Material timing evidence](v11-material-component-links-2026-12-04.md)

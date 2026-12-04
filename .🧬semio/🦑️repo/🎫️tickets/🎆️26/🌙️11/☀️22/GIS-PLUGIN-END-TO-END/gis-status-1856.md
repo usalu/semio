@@ -753,3 +753,128 @@ The active trusted release compiled the full native Map package at opt-level 3. 
 ## December 4, 10:21 Berlin update
 
 The active release compiled Map and reached 1,684 current-cycle artifacts. After another Warden cancellation, the command-level capacity manager preempted the old run to resolve a memory deadlock. The separate Value test was stopped before a verdict and released its grant. A new trusted Hub attempt is running on its own. There is still no signed browser session or real Map image, and a finish estimate depends on cache reuse and release readiness.
+
+## December 4, 10:40 Berlin update
+
+The new trusted release is compiling from a freshly sealed cut whose GIS provider and archive repair inputs match live. Cargo has passed 211 artifacts. The latest fleet check still showed zero ready workers. No separate heavy GIS test is running locally while the Hub proceeds. No signed Map image yet.
+
+## December 4, 11:04 Berlin update
+
+The new trusted run has recompiled its way past the previously failing DSL, mesh and archive-ladder paths. Cargo reached 716 artifacts. The only active heavy GIS lane is the Hub release. The signed browser has not started, so there is still no live Map image or dependable finish time.
+
+## December 4, 11:47 Berlin update
+
+The active release compiled the heavy Binary I/O registry, TXT, XML and production Drawing packages. A live launcher regression interrupted monitoring calls. The capacity consumer now uses the existing Cargo command parser and normal repo commands start again. The two parser tests passed with 102 assertions. The already sealed Hub compiler continued and has reached 866 artifacts. The signed browser is still pending.
+
+## December 4, 12:12 Berlin update
+
+The active release compiled the Value mutations and DWG snapshot packages while the live repo launcher was recovering. The second launcher repair restores Cargo lock-command classification and passed the new neutral law with 36 assertions. The native Hub is near 1,000 artifacts and is still compiling. No signed Map image has been captured.
+
+## December 4, 12:18 Berlin update
+
+The latest trusted release passed 1,000 current-cycle artifacts on the same cut and is still compiling. No ready Hub or actual browser image yet. The earlier production Map compile remains verified on its own cut.
+
+## December 4, 12:38 Berlin update
+
+The latest local release reached 1,067 artifacts and used its three automatic attempts. The final one stopped under critical host memory pressure. A fresh trusted run is queued with eligible fleet compilation enabled, read-only native cache and local fallback. Four focused native targets have already been dispatched through the fleet test service. The actual signed browser remains a local gate, and there is no live Map image or reliable ETA.
+
+## December 4, 12:52 Berlin update
+
+The new trusted run was admitted with one local job and a 4,096 MiB grant. It has a fresh verified cut and reused 30 matching release units from the fleet cache. This is measured cache reuse on this Hub invocation. The separate remote test work is ongoing. The signed browser has not started and there is no Map image yet.
+
+## December 4, 13:08 Berlin update
+
+The active release has verified real fleet compilation as well as read-only cache reuse. It matched at least 22 remote executions and 95 cache hits to its own release lane. The five separate native test invocations are pending. Their available transcripts cannot by themselves establish whether a quiet worker is still progressing. No signed dev Map yet.
+
+## December 4, 14:06 Berlin update
+
+The capacity coordinator stopped the last Hub run while it rebooked memory. A new trusted run retains the read-only fleet cache and limits execution offload to primary linked units. The strict remote test command now reports unverified skipped results as failures. The CLI regression confirms this behavior without starting a local fallback. Worker Rust probes are pending. Still no signed browser image.
+
+
+## December 4, 14:17 Berlin update
+
+No dev GIS map is available to show. The latest signed Hub attempt sealed source cut `845e24a2603a`, then the host memory warden terminated Cargo planning when compressed memory rose above its danger threshold. No compiler artifact or published runtime came from that attempt. The standard trusted supervisor requeued with one local Cargo job after physical memory recovered. The Map-only browser stage will capture the persisted document in the Viewer as soon as the real shell is ready. There is no reliable finish time while the Hub release still has to build and reach readiness.
+
+The active local plan preserves fleet cache reads. An earlier release recorded 137 remote compiler executions and 127 fleet cache hits in its own release lane. Fleet native test commands with unverified Rust produced no passing tests. Independent local runs had already verified the focused Map example, all 21 Terrain tests, and the archive receiver laws.
+
+[Development speed recommendations](development-speed-december-03.md)
+
+
+## December 4, 14:22 Berlin update
+
+The 4 GiB restart reached its capacity deadline before entering Hub startup. A new request reserves 3 GiB for startup when the host admits it, preserves single-job concurrency and leaves native compiler and memory protection in place. The supervisor checks passed with the updated startup requirement. There is still no signed Viewer image or reliable ETA for end-to-end readiness.
+
+
+## December 4, 14:27 Berlin update
+
+The 3 GiB one-job reservation was admitted at 6,435 MiB available and the trusted Hub owner has started. The real shell and Viewer screenshot are pending. The standalone GIS component still lacks current source attestation, so it has not provided a verified alternate screenshot.
+
+
+## December 4, 14:29 Berlin update
+
+The admitted trusted launch passed catalog descriptor preflight and is copying the next source cut. The earlier full Map fleet retry ended before executing a test because its worker had insufficient headroom. Separately, the direct fleet test command now fails invalid, missing, skipped or unverified receipts. Two focused tests passed with 57 assertions. [Direct fleet receipt audit](fleet-direct-test-receipt.md)
+
+
+## December 4, 14:33 Berlin update
+
+The active Hub sealed source cut `663da11a6c7c` with 173,227 files and entered Cargo planning. The sealed archive path and both provider implementations match live sources. The shell still has no verified runtime or image and the build has no reliable finish time. [Development speed recommendations](development-speed-december-03.md)
+
+
+## December 4, 14:42 Berlin update
+
+The active Hub cleared Cargo planning and reached 426 compiler-artifact events. An earlier exact release-lane sample matched 175 local cache hits. The Hub has no published runtime and no map image yet. The public fleet CLI now rejects unsupported platform spellings with selectable IDs. Three focused tests passed with 81 assertions, and the actual CLI rejected the status-only Linux spelling before dispatch. [Fleet platform diagnostic](fleet-platform-diagnostic.md)
+
+
+## December 4, 14:46 Berlin update
+
+The active Hub reached 521 Cargo artifact events and compiled the archive receiver crate at release optimization on the selected source cut. There is still no published Hub or Viewer image. The current build is using one local Cargo job and has materially reused local cache. An earlier build proved actual remote compiler executions and fleet cache restores. Native test workers have not demonstrated a verified result on the current validation attempts. Host memory constrains further local parallelism. A dependable completion time is still unavailable.
+
+
+## December 4, 15:00 Berlin update
+
+The active release reached 663 artifact events and was stopped by the memory guard. Automatic recovery was admitted and is retrying the same sealed source cut. No Hub runtime or Viewer image has been verified.
+
+
+## December 4, 15:19 Berlin update
+
+The active Hub is on its third same-cut compiler attempt after another host Warden stop. It reused 716 prior artifacts and compiled the next decoder crate at release optimization. The actor input wire unit estimates 4,064 MiB and is waiting to grow the 3,072 MiB admission. The child remains active. No signed Hub, Viewer image or reliable completion time has been established.
+
+
+## December 4, 15:36 Berlin update
+
+The host admitted enough memory to start Binary mutations, then terminated its optimized compiler process during a compression emergency. The run exhausted its automatic retry allowance. A fresh trusted Hub is queued with support for offloading eligible libraries, along with local fallback. There is still no signed Viewer image or reliable completion time. [Binary mutations audit](binary-mutations-memory-audit-2026-12-02.md)
+
+
+## December 4, 16:08 Berlin update
+
+The Binary editor now has its own Rust package. Its boundary tests and repository route checks pass. The previous trusted Hub cut predates that split, so I retired it before publishing anything. The first locks to reconcile are Binary and Hub. A repository scan found 114 lock roots referencing the old graph, and a live repo Cargo issue also needs repair before those updates can proceed. Native compilation, release memory impact and the signed Viewer image are still pending.
+
+
+## December 4, 16:33 Berlin update
+
+Binary's lock refresh passed through the repository's leased Cargo writer. Binary and Hub now include the editor package, and both retained their external package identities. The same writer is running the remaining lock owners in one sequential admitted batch. Native verification of the package split and the signed Viewer image are still pending.
+
+
+## December 4, 16:46 Berlin update
+
+All 114 affected Rust lockfiles are reconciled and retain their prior external package identities. The Binary editor, mutation and artifact library tests are running through the normal native route with one Cargo job. Release memory impact, trusted Hub readiness, and a real Viewer screenshot remain pending. [Split audit](binary-mutations-memory-audit-2026-12-02.md)
+
+
+## December 4, 17:16 Berlin update
+
+The targeted native Cargo run reached 568 artifact events without a fatal compiler diagnostic. It is still compiling prerequisites for the three Binary library test targets on a single local job. All 114 lockfile changes were verified before this run. The native test result, release memory effect, and signed Viewer image are pending.
+
+
+## December 4, 17:30 Berlin update
+
+The focused native build compiled the split Binary mutation library. It hit a missing `semio_framework` binding when compiling the editor against its sealed source. The live framework already carries the needed re-export. The exact frozen and live files were checked, and a fresh native run has started. The release and Viewer image remain pending.
+
+
+## December 4, 18:20 Berlin update
+
+The targeted native retry reached 473 artifacts and stopped on a missing Store type re-export in its older checkout. The live owner already has the required export, as confirmed against the sealed file. A fresh trusted Hub is queued on the current sources with local compiler execution and available cache reads. The Binary tests on the corrected sources and the signed Viewer image remain pending.
+
+
+## December 4, 18:43 Berlin update
+
+The trusted Hub on source cut `32546a530889` passed Cargo planning and reached 122 release compiler-artifact events. The selected cut holds both framework exports needed by prior native failures, the new Binary editor package and the reconciled Binary/Hub lockfiles. The host still runs this build with one local Cargo job. Signed shell and Viewer screenshot remain pending. [Development speed recommendations](development-speed-december-03.md)

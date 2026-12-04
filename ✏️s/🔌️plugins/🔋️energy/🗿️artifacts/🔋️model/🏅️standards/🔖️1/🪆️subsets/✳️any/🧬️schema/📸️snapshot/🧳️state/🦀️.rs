@@ -1,4 +1,10 @@
 //! 🧳️ Typed immutable Energy authority separates path-local persisted fields from numerical runtime views.
+extern crate protocol;
+extern crate semio_s_plugin_energy_engine_air_exchange as air_exchange;
+extern crate semio_s_plugin_energy_engine_calendar as calendar;
+extern crate semio_s_plugin_energy_engine_model as model;
+extern crate semio_s_plugin_energy_engine_schedule as schedule;
+
 use crate::model::*;
 use crate::schedule::ScheduleId;
 use semio_framework_value::shared_issuance::SealedShared;

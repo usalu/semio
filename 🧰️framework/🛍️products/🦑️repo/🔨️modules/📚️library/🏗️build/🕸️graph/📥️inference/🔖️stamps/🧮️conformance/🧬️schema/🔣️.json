@@ -4,6 +4,29 @@
   "title": "Graph inference conformance stamps",
   "description": "The stamp of a derived inferrer is the digest of what its code answers on a fixed corpus, never the bytes of that code. `providers` names, per inferrer, the entry files of its code (their direct imports are part of the stamp), the declared schemas (their canonical content is part of the stamp), the fixture files the corpus is made of and the runner that evaluates them. A stored record is keyed by the content digest of the transitive closure of the entries, the schemas, the fixtures and the corpus code, so the corpus is evaluated again only when some file of that closure changed. A record that is missing, damaged or disagrees with its key is never trusted: the inferrer then falls back to the content facts of its files.",
   "definitions": {
+    "SourceProbe": {
+      "const": {
+        "revision": 1,
+        "expression": "(?:^|[\\s;{}(])(?:import|export)\\b[^\"'`;]*?\\bfrom\\s*[\"']([^\"']+)[\"']|(?:^|[\\s;{}(])import\\s*[\"']([^\"']+)[\"']|\\bimport\\s*\\(\\s*[\"']([^\"']+)[\"']\\s*\\)|\\brequire\\s*\\(\\s*[\"']([^\"']+)[\"']\\s*\\)",
+        "suffixes": [
+          "",
+          ".ts",
+          ".mjs",
+          ".cjs",
+          ".json",
+          "/🟦️.ts",
+          "/🟨️.mjs"
+        ],
+        "receiptInputs": [
+          "🟨️.mjs",
+          "🔣️.json",
+          "🏃️runners/🟨️.mjs",
+          "🧬️schema/🔣️.json"
+        ],
+        "minimumLexicalWork": 4096,
+        "maximumWorkPerSourceByte": 16
+      }
+    },
     "Hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "Path": { "type": "string", "minLength": 2, "maxLength": 200 },
     "Provider": {

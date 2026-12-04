@@ -4,6 +4,50 @@ The prior closure established coverage for the installed Cut9 Firefox build and 
 
 ## Current acceptance checkpoint
 
+### Active V11 candidate
+
+V11 holds a consistent source snapshot of 178,464 files with digest `sha256:9ebbc867698ea213af42c66b38fded07328ce57b11cd14dc07705cca4c45293b`. The held Viewer scene and four renderer files match their recorded hashes. All five locked WASI graphs passed independent graph and receipt validation. Process linked its raw WASI component in 80 minutes 25 seconds. Robotic linked its raw WASI component in 34 minutes 43 seconds after receiving a 2,560 MB reservation. Wood also linked successfully. The publisher advanced to Concrete, with Metal next. [Robotic link evidence](v11-robotic-component-link-2026-12-04.md) [Source and graph evidence](v11-component-input-delta-2026-12-04.md)
+
+V10 published and activated all five components. Its Firefox light stage retained two passing scenarios and several failed scenarios, and the post-light preview deadline prevented heavy admission. V11 has the repaired phase handoff, authenticated startup retry, and renderer proof. Its latest browser input preflight passed at 1,187 steps in 30 scenarios with 50 fixtures. Full Firefox, mounted Viewer, and Chromium execution remain open. [Phase admission](grouped-phase-admission-2026-12-04.md) · [Renderer evidence](grouped-renderer-verification-2026-12-04.md) · [Viewer interaction evidence](📓️viewer-hover-contract.md)
+
+The V11 original source holder will retain the snapshot through the grouped result and all three companion terminals. The V10 retention-only holder is live while its cold, mounted Viewer, and Chromium owners finish. The native descriptor law passed on its separate captured source and was recovered from the original output after a scheduler diagnostic split the result line. Current cold, native Viewer and other platform evidence remain separate gates. [Custody handoff](source-custody-handoff-2026-12-04.md) · [Native descriptor evidence](descriptor-freshness-reverified-2026-12-04.md)
+
+The V11 Viewer and Mesh selections both contain 44,037 files under digest `d61afd048791ad0919fb31cd566daad8e85020ace41222f4f24ef39c0dc300a3`. Both Linux and Windows watchers use that request identity and are waiting for workspace-ready workers. The authenticated source-cut dev launcher PID 93696 is live in scheduler writer acquisition. The current scheduler and host-capacity snapshots show no registered outer 4 GB job for that process, and no Process listener appeared. Its publications are isolated from the acceptance candidates. [Signed native evidence](signed-v11-native-source-2026-12-04.md) · [Dev admission](dev-parent-reservation-audit.md)
+
+The V11 Process log advanced to 810 package starts during the afternoon sample. Process reached its final component crate. The live rustc invocation matched the held source digest, WASI target, cdylib type, and single-threaded linker flag. The Concrete and Metal builds, content-based dependency proof, activation, and publication remain pending. The TXT dependency name exposed production code under test directories, including three library units in the current Process graph. [Runtime dependency audit](process-wasi-runtime-test-taxonomy-2026-12-04.md)
+
+The V10 retained archive producer reached 545 package starts and ended with scheduler executor loss at about 19:25 CET. Its archive terminal says `complete status=1` and contains no libtest verdict. The predecessor mounted Viewer controller then recorded `prerequisites status=1`. The independent V11 archive and mounted Viewer owners remain live. Concrete was still waiting for its 2,560 MB grant, and port 6022 refused connections.
+
+The next History controller uses a configurable publication-release deadline that covers the separately budgeted predecessor waits and test execution. Its tests exercise late and malformed receipts and fail-closed cancellation. The active V11 controller retains its startup configuration. [Predecessor deadline evidence](history-publication-deadline-2026-12-04.md)
+
+The Firefox runner closes Firefox after a typed post-scenario receipt timeout, then gives the authenticated Warden resume time to arrive before sealing the report. The retry still requires the existing matching publication, failure, grant, and artifact evidence. The delayed-resume and early teardown regressions passed. [Firefox post-receipt recovery](firefox-post-receipt-recovery-2026-12-04.md)
+
+The Firefox verifier records the failed startup phase and stops before running scenario steps if a startup prerequisite fails. Fake BiDi integration covered rejected startup commands, port and executable failures, crash evidence, and cleanup. [Firefox startup verification](firefox-startup-fail-closed-2026-12-04.md)
+
+The isolated Process output is 296,631,767 bytes with SHA-256 `f26166aa2cafe74eef901661871c66554ca4927c765682391ec1b8921d75aa7d`. Its build-start marker matches the held digest. The dep-info targets that output, and independent path resolution placed all 10,852 distinct dep-info path entries before normalization inside the held snapshot. [Process link evidence](v11-process-component-link-2026-12-04.md)
+
+The native Viewer lane recorded 14 non-overlapping remote CAS fallback intervals totaling 38 minutes 5 seconds. New framework code stops retrying a definitive 507 on fresh optional uploads and cancels and drains siblings on failed CAS probes or input uploads before releasing the lease. Independent focused checks passed across four test files. The retained native runner still uses its captured implementation. [Offload fix](offload-fast-failure-2026-12-04.md) · [Measured Viewer timing](viewer-native-unit-wait-2026-12-04.md)
+
+Wood waited about 6 minutes 47 seconds for memory admission and linked in 34.35 seconds. Its exact source marker and dependency-path scope match the held candidate. [Material link evidence](v11-material-component-links-2026-12-04.md)
+
+The dependency-content verifier passed independently for already-linked Process, Robotic, and Wood. The verifier hashed 7,905, 4,305, and 4,305 normalized authored dependencies respectively and matched their held manifest entries. The counts in the earlier path checks included the distinct raw dep-info spellings before normalization. [Dependency proof checkpoint](v11-early-component-proof-2026-12-04.md)
+
+Future runs now batch the four extensions under one authenticated retained reservation when their requests fit the same limits. The active V11 shell and Concrete wrapper kept their original open script inodes during the atomic installation, and V11 continues on its original sequence. [Extension admission](extension-build-batch-design-2026-12-04.md)
+
+The V10 Concrete and Metal receipts each disagree with V11 on three shared framework inputs. All 4,305 authored paths from each artifact were compared against the closed V11 manifest. [Material reuse check](v11-material-reuse-check-2026-12-04.md)
+
+The Cargo unit cache now learns placement cost from the successful local compiler attempt. A later remote success leaves the local cost unknown and preserves the previous fleet estimate. Ten focused tests passed. The full typecheck was stopped during snapshot capture. [Local compiler cost](cargo-local-cost.md)
+
+The scheduler recorded 14 job losses in a single batch at about 19:25 CET. The source-cut dev launcher automatically resubmitted its cancelled scheduler ticket and remained live. V11 source custody survived a brief holder suspension. The focused TypeScript scheduler checks passed all ten cases, and the signed Linux and Windows watchers still lack a workspace-ready worker. [Scheduler evidence](scheduler-live-lifecycle-audit-2026-12-04.md) · [Source custody](source-custody-handoff-2026-12-04.md) · [Signed worker evidence](signed-v11-native-source-2026-12-04.md)
+
+Concrete linked successfully and passed the independent dependency-content proof for all 4,305 authored inputs. Four of the five V11 raw WASI components now have passing early proofs. Metal is the last component and its separate 2,560 MB reservation entered admission after Concrete. Publication and the end-to-end gates remain open. [Material link evidence](v11-material-component-links-2026-12-04.md)
+
+The V10 Chromium controller failed before browser execution on an early-captured preload that differed from the current fixture. New controllers select the fixture after upstream readiness and pass immutable bytes with their SHA-256 through the browser runner, which independently validates and returns the digest. The fixture lives outside the sealed authored source manifest. The focused controller and preload suites passed. The existing V11 owner still runs its loaded code. [Chromium fixture custody](chromium-preload-custody-2026-12-04.md)
+
+The running V11 native Viewer command captured a separate source root. Its closed manifest has the same 178,464 paths as the publication cut and six different contents. One changed framework helper is in the actual 21-law test closure. An exact-source native route is under verification. The live Metal waiter and predecessor cold owner are both still pending. [Viewer source comparison](v11-native-viewer-source-comparison-2026-12-04.md)
+
+The native scheduler now implements the shared runner liveness policy and verifies queued process identity. It reuses one queue sample and memoizes PID and start checks within each transaction. Eleven focused shared tests passed. The native Rust test is still awaiting compilation. [Scheduler change](scheduler-mass-pause-recovery-2026-12-04.md)
+
 ### Current source and dev listener · 2026-12-04 06:58 CET
 
 Candidate `full-d1204-wasi-mesh-v9` holds coherent source `sha256:d0bfa4313d4622d42e923e24167cdc79b2b633abcceb982faf16bed2ba31866f`. Both locked WASI graphs passed with 1,043 Process units and 829 Robotic units. This snapshot contains one owner definition for each moved Mesh field implementation. The Process WASI build compiled the Mesh model and engine and advanced to Drawing and JSON units. Robotic compilation, publication and mounted verdicts remain pending.

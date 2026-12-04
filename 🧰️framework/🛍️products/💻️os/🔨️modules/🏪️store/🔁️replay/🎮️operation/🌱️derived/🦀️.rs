@@ -35,7 +35,8 @@ pub struct ArtifactDerivedOperation<P,M:Sync> {
     pub retirement: ManuallyDrop<Option<Box<dyn ErasedSnapshotRetirement>>>,
     pub snapshots: ManuallyDrop<Option<Arc<dyn ArtifactOwnedValueRetirementFactory<P>>>>,
     pub mutations: ManuallyDrop<Option<Arc<dyn ArtifactOwnedValueRetirementFactory<M>>>>,
-    pub factory_close: [Option<semio_framework_value::FactoryAuthority>;5],
+    pub factory_pending: [Option<Arc<dyn semio_framework_value::FactoryRetirement>>;5],
+    pub factory_close: Option<Box<semio_framework_value::FactoryAuthority>>,
     pub message: usize,
     pub accepted: bool,
     pub ready: bool,
@@ -69,7 +70,7 @@ impl<P,M:Sync> ArtifactDerivedOperation<P,M> {
     /// 🧹️ Cleanup never needs another read of the original input.
     pub fn is_closing(&self)->bool { self.closing }
     /// ♻️ Every original producer, prepared owner and authority alias has physically returned.
-    pub fn terminal_is_empty(&self)->bool { self.base.is_none()&&self.producer.is_none()&&self.registry.is_none()&&self.registry_close.is_none()&&self.failed_read.is_none()&&self.failed_input.is_none()&&self.task.is_none()&&self.task_close.is_none()&&self.prepared.is_none()&&self.mutation.is_none()&&self.retirement.is_none()&&self.snapshots.is_none()&&self.mutations.is_none()&&self.factory_close.iter().all(Option::is_none) }
+    pub fn terminal_is_empty(&self)->bool { self.base.is_none()&&self.producer.is_none()&&self.registry.is_none()&&self.registry_close.is_none()&&self.failed_read.is_none()&&self.failed_input.is_none()&&self.task.is_none()&&self.task_close.is_none()&&self.prepared.is_none()&&self.mutation.is_none()&&self.retirement.is_none()&&self.snapshots.is_none()&&self.mutations.is_none()&&self.factory_pending.iter().all(Option::is_none)&&self.factory_close.is_none() }
     pub fn record(&mut self,p:RetainedCloneProgress) { self.progress.items=self.progress.items.saturating_add(p.copied_items);self.progress.bytes=self.progress.bytes.saturating_add(p.copied_bytes).saturating_add(p.retained_capacity_bytes).saturating_add(p.released_bytes); }
 }
 impl<P,M:Sync> Drop for ArtifactDerivedOperation<P,M> {
@@ -102,7 +103,8 @@ impl<P:Send+Sync+'static,M:Send+Sync+'static> ArtifactDerivedOperation<P,M>{
         let Some(prepared)=self.prepared.as_ref()else{
             if self.producer.is_some(){return Ok(header::<Arc<dyn ArtifactReplayPreparationFactory<P,M>>>());}
             if self.snapshots.is_some()||self.mutations.is_some(){return Ok(header::<Arc<dyn semio_framework_value::FactoryRetirement>>());}
-            if let Some(factory)=self.factory_close.iter().find_map(Option::as_ref){return if factory.terminal_is_empty(){Ok(header::<Option<semio_framework_value::FactoryAuthority>>())}else{factory.demands(body)};}
+            if let Some(factory)=self.factory_close.as_ref(){return if factory.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<Box<semio_framework_value::FactoryAuthority>>>(),release_bytes:size_of::<semio_framework_value::FactoryAuthority>(),depth:1,..Default::default()})}else{factory.demands(body)};}
+            if self.factory_pending.iter().any(Option::is_some){return Ok(RetirementDemand{copy_bytes:size_of::<Arc<dyn semio_framework_value::FactoryRetirement>>()+size_of::<semio_framework_value::FactoryAuthority>(),capacity_bytes:size_of::<semio_framework_value::FactoryAuthority>(),depth:1,..Default::default()});}
             if self.registry_close.is_some(){return snapshot_read_registry_retirement::snapshot_registry_alias_demands(&self.registry_close);}
             return Ok(header::<ArtifactDerivedOperation<P,M>>());
         };
@@ -174,7 +176,7 @@ impl<P:Send+Sync+'static,M:Send+Sync+'static> ArtifactDerivedOperation<P,M>{
                 let request=ArtifactReplayPreparationRequest{base:self.base.take().unwrap(),input:self.failed_input.take().ok_or_else(||refusal("derived producer lost its original input projection"))?,context:self.context,snapshots:Arc::clone(self.snapshots.as_ref().unwrap()),mutations:Arc::clone(self.mutations.as_ref().unwrap())};
                 match self.producer.as_ref().unwrap().begin(request,grant){
                     Ok((cursor,p))=>{*self.task=Some(ArtifactReplayPreparationTask::new(self.context,cursor));if !p.fits(grant)||p.retained_capacity_bytes!=demand.capacity_bytes{self.cancel();self.record(p);return Err((refusal("derived producer changed its admitted birth receipt").with_retained_progress(p)).into());}p},
-                    Err((error,request))=>{*self.base=Some(request.base);*self.failed_input=Some(request.input);self.factory_close[2]=Some(semio_framework_value::FactoryAuthority::new(request.snapshots));self.factory_close[3]=Some(semio_framework_value::FactoryAuthority::new(request.mutations));self.cancel();let p=error.retained_progress();self.record(p);return Err((error).into());}
+                    Err((error,request))=>{*self.base=Some(request.base);*self.failed_input=Some(request.input);self.factory_pending[2]=Some(request.snapshots);self.factory_pending[3]=Some(request.mutations);self.cancel();let p=error.retained_progress();self.record(p);return Err((error).into());}
                 }
             }
         }else if self.task.is_some(){
@@ -211,10 +213,10 @@ impl<P:Send+Sync+'static,M:Send+Sync+'static> ArtifactDerivedOperation<P,M>{
             }else if prepared.input_refusal.is_some(){let turn=semio_framework_value::retirement::admit_owned_retirement(&mut prepared.input_refusal,effect);match turn.result?{Some((frame,p))=>{*self.retirement=Some(frame);p},None=>return Ok(RetainedCloneStep::Progress(idle))}
             }else if prepared.messages.capacity()!=0&&(self.closing||self.mode!=ArtifactDerivedOperationMode::History){one(effect)?;match semio_framework_value::retirement::frame::admit_retirement_frame(std::mem::take(&mut prepared.messages),grant,|messages|semio_os_spr::command::MutationMessageLedgerRetirement::new(String::new(),messages)){Ok((frame,p))=>{*self.retirement=Some(frame);p},Err((error,original))=>{prepared.messages=original;return Err((error).into());}}
             }else{one(effect)?;if self.closing{drop(self.prepared.take());}else{self.finished=true;}RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..idle}}
-        }else if self.producer.is_some(){one(effect)?;let factory:Arc<dyn semio_framework_value::FactoryRetirement>=self.producer.take().unwrap();self.factory_close[4]=Some(semio_framework_value::FactoryAuthority::new(factory));RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..idle}
-        }else if self.snapshots.is_some(){one(effect)?;let factory:Arc<dyn semio_framework_value::FactoryRetirement>=self.snapshots.take().unwrap();self.factory_close[0]=Some(semio_framework_value::FactoryAuthority::new(factory));RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..idle}
-        }else if self.mutations.is_some(){one(effect)?;let factory:Arc<dyn semio_framework_value::FactoryRetirement>=self.mutations.take().unwrap();self.factory_close[1]=Some(semio_framework_value::FactoryAuthority::new(factory));RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..idle}
-        }else if let Some(index)=self.factory_close.iter().position(Option::is_some){if self.factory_close[index].as_ref().unwrap().terminal_is_empty(){one(effect)?;self.factory_close[index]=None;RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..idle}}else{let factory=self.factory_close[index].as_mut().unwrap();let poll=if factory.requires_original_control(){match turn{DerivedOperationTurn::Advance(control,_)=>control.with_retirement(grant,|original|Ok::<_,ValueError>(factory.step_controlled(grant.maximum_copy_bytes,effect,original)))?,DerivedOperationTurn::Close(Some(original))=>factory.step_controlled(grant.maximum_copy_bytes,effect,original),DerivedOperationTurn::Original(original)=>factory.step_original(original,grant.maximum_copy_bytes,effect),DerivedOperationTurn::Close(None)=>factory.step(grant.maximum_copy_bytes,effect)}}else{factory.step(grant.maximum_copy_bytes,effect)};Exit::resume(poll)?.progress()}}else if self.registry_close.is_some(){Exit::resume(snapshot_read_registry_retirement::snapshot_registry_alias_close_step(&mut self.registry_close,effect))?.progress()
+        }else if self.producer.is_some(){one(effect)?;let factory:Arc<dyn semio_framework_value::FactoryRetirement>=self.producer.take().unwrap();self.factory_pending[4]=Some(factory);RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..idle}
+        }else if self.snapshots.is_some(){one(effect)?;let factory:Arc<dyn semio_framework_value::FactoryRetirement>=self.snapshots.take().unwrap();self.factory_pending[0]=Some(factory);RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..idle}
+        }else if self.mutations.is_some(){one(effect)?;let factory:Arc<dyn semio_framework_value::FactoryRetirement>=self.mutations.take().unwrap();self.factory_pending[1]=Some(factory);RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..idle}
+        }else if let Some(factory)=self.factory_close.as_mut(){if factory.terminal_is_empty(){one(effect)?;self.factory_close=None;RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..idle}}else{let poll=if factory.requires_original_control(){match turn{DerivedOperationTurn::Advance(control,_)=>control.with_retirement(grant,|original|Ok::<_,ValueError>(factory.step_controlled(grant.maximum_copy_bytes,effect,original)))?,DerivedOperationTurn::Close(Some(original))=>factory.step_controlled(grant.maximum_copy_bytes,effect,original),DerivedOperationTurn::Original(original)=>factory.step_original(original,grant.maximum_copy_bytes,effect),DerivedOperationTurn::Close(None)=>factory.step(grant.maximum_copy_bytes,effect)}}else{factory.step(grant.maximum_copy_bytes,effect)};Exit::resume(poll)?.progress()}}else if let Some(index)=self.factory_pending.iter().position(Option::is_some){one(effect)?;if let DerivedOperationTurn::Advance(control,_)=&mut turn{control.checkpoint()?;control.admit_turn_capacity(grant.maximum_capacity_bytes)?;control.charge(demand.capacity_bytes)?;}self.factory_close=Some(Box::new(semio_framework_value::FactoryAuthority::new(self.factory_pending[index].take().unwrap())));*effect.actual()=Some(demand.capacity_bytes);RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,..idle}}else if self.registry_close.is_some(){Exit::resume(snapshot_read_registry_retirement::snapshot_registry_alias_close_step(&mut self.registry_close,effect))?.progress()
         }else{one(effect)?;if let Some(registry)=self.registry.take(){*self.registry_close=Some(snapshot_read_registry_retirement::SnapshotReadRegistryAliasRetirement::new(registry));}RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..idle}};
         self.record(progress);if !progress.fits(grant){return Err((refusal("derived operation exceeded its independently admitted grant")).into());}Ok(if self.terminal_is_empty(){RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})
     })();self.last_work=u64::try_from(effect.performed_work()).unwrap_or(u64::MAX);result
@@ -228,7 +230,7 @@ impl<P:Send+Sync+'static,M:Send+Sync+'static> ErasedSnapshotRetirement for Artif
         if let Some(close)=self.task_close.as_ref(){return !close.terminal_is_empty()}
         if let Some(owner)=self.retirement.as_ref(){return !owner.terminal_is_empty()&&owner.requires_original_control()}
         if self.failed_input.is_some()||self.failed_read.is_some()||self.mutation.is_some()||self.prepared.is_some()||self.producer.is_some()||self.snapshots.is_some()||self.mutations.is_some(){return false}
-        self.factory_close.iter().find_map(Option::as_ref).is_some_and(|owner|!owner.terminal_is_empty()&&owner.requires_original_control())
+        self.factory_close.as_ref().is_some_and(|owner|!owner.terminal_is_empty()&&owner.requires_original_control())
     }
     fn next_computational_work(&self,body:usize)->Result<u64,ValueError>{
         if !self.closing{return Err(refusal("derived operation requires cancellation before close work selection"))}
@@ -244,7 +246,8 @@ impl<P:Send+Sync+'static,M:Send+Sync+'static> ErasedSnapshotRetirement for Artif
             return Ok(1)
         }
         if self.producer.is_some()||self.snapshots.is_some()||self.mutations.is_some(){return Ok(1)}
-        if let Some(factory)=self.factory_close.iter().find_map(Option::as_ref){return if factory.terminal_is_empty(){Ok(1)}else{factory.next_computational_work(body)}}
+        if let Some(factory)=self.factory_close.as_ref(){return if factory.terminal_is_empty(){Ok(1)}else{factory.next_computational_work(body)}}
+        if self.factory_pending.iter().any(Option::is_some){return Ok(1)}
         if self.registry_close.is_some(){return snapshot_read_registry_retirement::snapshot_registry_alias_work_demand(&self.registry_close)}
         Ok(u64::from(self.registry.is_some()))
     }

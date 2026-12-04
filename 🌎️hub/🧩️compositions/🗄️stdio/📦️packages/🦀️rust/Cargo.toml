@@ -36,7 +36,8 @@ semio-framework-hash = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 semio-framework-value-derive = { workspace = true }
-semio-framework-value = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive-root = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
+semio-framework-value-intrinsic = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract = { workspace = true }
 pack = { workspace = true }
 # 🧩️ Composition Dependencies

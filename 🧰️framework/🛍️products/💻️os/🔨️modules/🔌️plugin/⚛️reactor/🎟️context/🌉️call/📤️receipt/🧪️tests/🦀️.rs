@@ -175,3 +175,48 @@ pub(in super::super) fn acknowledge_value_fault(entry:&mut super::super::Origina
     }
     assert!(entry.failure_origin.is_some_and(|origin|origin.is_accepted()),"the acknowledgement steps never accepted the retained fault: publication_empty={} grant={:?} fuel={}",entry.value_publication.terminal_is_empty(),input.grant,input.work.fuel);
 }
+
+#[test]
+fn pending_and_semantic_yield_preserve_actual_core_wire_receipt() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/pending-settlement.json")).unwrap();
+    let amount = |name: &str| fixture[name].as_u64().unwrap();
+    let grant = RetainedCloneGrant { maximum_items: 65_536, maximum_copy_bytes: 16 * 1024 * 1024, maximum_capacity_bytes: 16 * 1024 * 1024, maximum_release_bytes: 16 * 1024 * 1024, maximum_depth: 64 };
+    for (index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
+        let operation = 9520 + index as u64;
+        let mut input = RetainedTurnInput { operation, generation: 1, epoch: 1, grant, work: semio_framework_actor::OriginalActorTurnWork { clock_binding: operation, absolute_deadline_us: u64::MAX, fuel: 1_000_000 } };
+        let budget = |input: RetainedTurnInput| super::super::StepBudget::new(input.work.fuel, input.work.absolute_deadline_us, input.grant);
+        let settle = |input: &mut RetainedTurnInput, spent, work| { let receipt = input.return_original(spent, work).unwrap(); input.epoch += 1; input.grant = receipt.remaining; input.work.fuel = receipt.remaining_fuel; };
+        let clock: fn() -> Option<u64> = || Some(1);
+        let mut entry = super::super::OriginalActorGuestEntry::new();
+        for _ in 0..64 {
+            if entry.context.is_ready() { break; }
+            let call = entry.admit_step(input, budget(input), clock);
+            assert!(call.result.is_ok());
+            settle(&mut input, call.receipt_spent, call.work_units_spent);
+        }
+        assert!(entry.context.is_ready());
+        let mut recipient = RetainedCloneProgress::default();
+        let semantic = case.as_str().unwrap() == "semantic";
+        let issued = input;
+        let call = entry.context.dispatch_core_wire_step(issued, budget(issued), &mut recipient, clock, false, |cx| -> Result<Option<u64>, OriginalTurnFailure> {
+            cx.consume_retained(RetainedCloneProgress { copied_items: amount("items") as usize, copied_bytes: amount("copyBytes") as usize, ..Default::default() })?;
+            cx.consume_fuel(amount("work"));
+            if semantic { Err(ValueError::literal(ValueRefusalKind::InvalidValue, "fixture semantic failure").into()) } else { Ok(None) }
+        });
+        assert!(if semantic { matches!(&call.result, Err(super::super::OriginalActorCallError::Semantic(_))) } else { matches!(&call.result, Ok(None)) }, "unexpected actor call: result={:?}, spent={:?}, work={}", call.result, call.receipt_spent, call.work_units_spent);
+        assert_eq!(call.input, issued);
+        assert_eq!(call.receipt_spent, recipient);
+        assert!(call.receipt_spent.copied_items >= amount("items") as usize);
+        assert!(call.receipt_spent.copied_bytes >= amount("copyBytes") as usize);
+        assert!(call.work_units_spent >= amount("work"));
+        if semantic { assert!(matches!(call.result, Err(super::super::OriginalActorCallError::Semantic(_)))); } else { assert!(matches!(call.result, Ok(None))); }
+        settle(&mut input, call.receipt_spent, call.work_units_spent);
+        for _ in 0..1024 {
+            if entry.terminal_is_empty() { break; }
+            let call = entry.close_plugin_step(semio_framework_actor::OriginalJobBudget { input, retained_policy: input.grant, fuel: input.work.fuel, deadline_us: input.work.absolute_deadline_us, cancelled: true });
+            assert!(call.result.is_ok());
+            settle(&mut input, call.receipt_spent, call.work_units_spent);
+        }
+        assert!(entry.terminal_is_empty());
+    }
+}

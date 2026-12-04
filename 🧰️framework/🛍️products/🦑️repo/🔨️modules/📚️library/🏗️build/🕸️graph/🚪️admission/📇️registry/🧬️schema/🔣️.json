@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "file": "📋️build-owners.json",
+        "maximumBytes": 16777216,
+        "maximumAncestors": 64
+      }
+    }
+  }
+}

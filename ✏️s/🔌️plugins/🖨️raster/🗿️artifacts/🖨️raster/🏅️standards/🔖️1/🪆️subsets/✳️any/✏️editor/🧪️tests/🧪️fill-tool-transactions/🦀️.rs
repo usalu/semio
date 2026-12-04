@@ -20,7 +20,7 @@ pub fn retire(snapshot: RasterSnapshot) {
 /// ⏪️ One `historyEdit*` verb from the composite window; a refused verb fails the law.
 async fn history_edit(app: &mut RasterAppFixture, verb: &str, args: serde_json::Value) {
     let mut meta = semio_plugin::artifact_app_laws::meta("local");
-    meta.view_state = Some(raster_view_state());
+    meta.view_state = Some(raster_view_state().into());
     let result = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, verb, Some(semio_framework_value::DslValue::from(&args)), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("{verb}: {fault:?}"));
     assert!(result.output.get("rejected").is_none(), "{verb} was refused: {:?}", result.output);
 }
@@ -31,12 +31,16 @@ async fn time_travel(app: &mut RasterAppFixture) -> Option<HistoryTimeTravel> {
 
 /// ⏳️ Drives the session's replay job until `done` holds for its stage (absent = time travel closed).
 async fn pump(app: &mut RasterAppFixture, done: impl Fn(Option<HistoryTimeTravelStage>) -> bool) {
+    let grant=app.1.cx().original_turn_ceiling().0;let fuel=semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel();
     for _ in 0..10_000 {
+        if let Some((issued,progress))=app.take_history_command_receipt(){assert!(progress.fits(issued),"history receipt exceeds its original grant");}
         if done(time_travel(app).await.map(|status| status.stage)) {
             return;
         }
+        semio_plugin::artifact_app_laws::fixture_renew_turn(app.1.cx(),fuel,grant).expect("renew original history turn");
         app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("a driver turn");
         while app.take_typed_operation_ui_progress().is_some() {}
+        semio_plugin::artifact_app_laws::retain_original_ownership_receipts(&mut app.0,raster_mounted_owner_policy(),&mut Vec::new()).expect("settle original history ownership receipts");
     }
     panic!("the history edit never settled: {:?}", time_travel(app).await);
 }

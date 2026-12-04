@@ -8,7 +8,7 @@ pub use semio_framework_canvas_icons::{decode_icon, encode_icon, icon_codec, res
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
 pub use semio_framework_canvas_scene::{canvas_2d_session, gpu_session};
 pub use semio_framework_canvas_scene::{
-    advance_opaque_scene_retirement, append_shape_to_path, canvas_content, draw_list, geom_sel, opaque_scene_retirement_status, publish_opaque_scene_retirement, raster, render, reserve_opaque_scene_retirement, svg_icon, text, theme, Affine, Arc,
+    advance_opaque_scene_retirement, append_shape_to_path, canvas_content, draw_list, frame_gate, geom_sel, opaque_scene_retirement_status, publish_opaque_scene_retirement, raster, render, reserve_opaque_scene_retirement, svg_icon, text, theme, Affine, Arc,
     BezPath, BlendMode, CanvasError, CanvasPathRetirement, CanvasSceneRetirement, CanvasStrokeRetirement, Cap, Circle, Color, CubicBez, FillRule, Line, OpaqueSceneRetirementStep, OpaqueSceneRetirementToken, Paint, PathEl, Point, RasterImage, Rect,
     Rgba8, RoundedRect, RoundedRectRadii, Scene, ShapeRef, Stroke, Vec2,
 };

@@ -91,6 +91,46 @@
  ],
  "dependencyActivity": [
   {
+   "resource": "dependencies:selected-postorder:.p9c36d284:236332",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "dependencies:selected-postorder:.p9c36d284:236332",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:selected-postorder:.p9c36d284:236300",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:selected-postorder:.pa3fa608c:64",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "dependencies:selected-postorder:0123456789abcdef0123:64",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "dependencies:selected-postorder:.pa3fa608c:128",
+   "mode": "shared",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:selected-postorder:.pa3fa608c:16777217",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:selected-postorder:unknown:128",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
    "resource": "javascript-installed-paths:63861",
    "counts": true
   },

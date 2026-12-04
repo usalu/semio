@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 import os
-import subprocess
+from planner_workspace import run as run_planner
 import sys
 import tempfile
 
@@ -21,7 +21,7 @@ for lang in ("en", "de"):
             env = {**os.environ, "SEMIO_LANGUAGE": lang, "SEMIO_SOURCE_SNAPSHOT_MODE": "off", "SEMIO_REPO_PROFILE": "1"}
             env.pop("SEMIO_TEST_FILE_RESULT", None)
             args = [binary, "test-file", "--affected", *flags, "--", fixture["empty"]]
-            result = subprocess.run(args, env=env, capture_output=True, check=True, timeout=90)
+            result = run_planner(args, env=env, capture_output=True, check=True, timeout=90)
             native = native_verdict(result.stderr)
             assert native == (index == 0), (binary, flags, result.stderr)
             notices = [line for line in result.stderr.splitlines() if line.startswith((b"[affected]", b"[betroffen]"))]
@@ -32,10 +32,10 @@ for lang in ("en", "de"):
                 with tempfile.TemporaryDirectory(dir=ticket/"🗑️generated") as directory:
                     receipt = Path(directory)/"result.json"
                     receipt.write_text("previous verdict")
-                    planned = subprocess.run([*args[:2], "--dry-run", *args[2:]], env={**env, "SEMIO_TEST_FILE_RESULT": str(receipt)}, capture_output=True, check=True, timeout=90)
+                    planned = run_planner([*args[:2], "--dry-run", *args[2:]], env={**env, "SEMIO_TEST_FILE_RESULT": str(receipt)}, capture_output=True, check=True, timeout=90)
                     assert json.loads(planned.stdout) == {"version":1,"files":[]}
                     assert receipt.read_text() == "previous verdict"
-                    delivery = subprocess.run(args, env={**env, "SEMIO_TEST_FILE_RESULT": str(receipt)}, capture_output=True, check=True, timeout=90)
+                    delivery = run_planner(args, env={**env, "SEMIO_TEST_FILE_RESULT": str(receipt)}, capture_output=True, check=True, timeout=90)
                     assert not delivery.stdout and receipt.read_bytes() == result.stdout.removesuffix(b"\n")
                     assert native_verdict(delivery.stderr) == (index == 0)
         assert answers[0] == answers[1], (lang, flags, answers)

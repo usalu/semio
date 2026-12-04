@@ -5,9 +5,5 @@
     "none": ["test-file", "typecheck", "land", "limits", "reset", "tools", "preflight", "incremental", "concurrency", "units", "bench", "dependencies", "cargo", "cache", "remote-cache", "capacity", "leases", "fleet", "scheduler", "service", "remote-execution", "doctor", "session", "claim"]
   },
   "unknownOperation": "dependencies",
-  "ensure": {
-    "accepted": [{ "args": ["dependencies", "ensure"], "value": { "mode": "ensure", "selection": { "kind": "all" } } }],
-    "refused": [["dependencies", "ensure", "--all"], ["dependencies", "ensure", "--scope", "."], ["dependencies", "ensure", "extra"], ["ensure"], ["dependencies"]]
-  },
   "repoScript": { "ensureGateText": "buildOperationRequiresV1(command)", "retiredText": "[\"tools\",\"reset\",\"cache\",\"remote-execution\"].includes(command)" }
 }

@@ -1,3 +1,4 @@
+import "./reader.ts";
 import{createIssuedResourceControlV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";

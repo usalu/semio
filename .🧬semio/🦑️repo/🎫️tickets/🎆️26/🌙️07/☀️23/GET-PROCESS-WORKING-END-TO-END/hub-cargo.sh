@@ -1,6 +1,7 @@
 #!/bin/zsh
 # The bare cargo for the one build that cannot go through `repo cargo`; the jobs it may use are the grant it runs under (`repo capacity run` hands them over as SEMIO_BUILD_PARALLEL).
 export CARGO_BUILD_JOBS=${SEMIO_BUILD_PARALLEL:-3}
+T=${0:A:h}
 graph_receipt() {
   tag=${PROCESS_ACCEPTANCE_SOURCE_TAG:-}
   [[ "$tag" =~ '^[a-z0-9][a-z0-9-]{0,40}$' ]] || return 2
@@ -12,9 +13,9 @@ graph_receipt() {
     */🔩️metal/🧩️component/📦️packages/🦀️rust) lane=process-extension-metal ;;
     *) return 2 ;;
   esac
-  T=${0:A:h}
   graph="$T/🗑️generated/$tag-locked-unit-graph-$lane.json"
-  repo tools exec --light python -- "$T/locked-wasi-receipt.py" "$1" "$lane" "$graph" "${HUB_CARGO_SOURCE_DIGEST:-}" "${@:2}"
+  local workspace=$PWD
+  (cd "$T" && repo tools exec --light python -- -B "$T/locked-wasi-receipt.py" "$1" "$lane" "$graph" "$workspace" "${HUB_CARGO_SOURCE_DIGEST:-}" "${@:2}")
 }
 if [ "$1" = preflight ]; then
   shift
@@ -22,7 +23,7 @@ if [ "$1" = preflight ]; then
   if [[ -z ${PROCESS_ACCEPTANCE_SOURCE_TAG:-} ]]; then
     exec "$HOME/.cargo/bin/cargo" rustc --lib -Z unstable-options --unit-graph "$@" >/dev/null
   fi
-  graph_receipt publish "$@"
+  graph_receipt check "$@" || graph_receipt publish "$@"
   exit $?
 fi
 if [ "$1" = build ]; then

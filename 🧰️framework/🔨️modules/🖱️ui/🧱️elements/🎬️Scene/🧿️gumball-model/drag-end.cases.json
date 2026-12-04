@@ -1,0 +1,5 @@
+[
+  { "event": "pointerup", "cancelReason": null },
+  { "event": "pointercancel", "cancelReason": "captureLost" },
+  { "event": "blur", "cancelReason": "blur" }
+]

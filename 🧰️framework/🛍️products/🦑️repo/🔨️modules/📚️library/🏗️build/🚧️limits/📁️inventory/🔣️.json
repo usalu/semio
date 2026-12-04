@@ -1,6 +1,6 @@
 {
   "definitions":{
-    "Worker":{"const":{"argument":"--inventory-limit-sources-v1","maximumRequestBytes":4194304,"maximumInventoryBytes":134217728,"unavailable":75}},
+    "Worker":{"const":{"argument":"--inventory-limit-sources-v1","maximumRequestBytes":4194304,"maximumInputMilliseconds":8000,"maximumIdleReadMilliseconds":8000,"maximumInventoryBytes":134217728,"unavailable":75}},
     "Relative":{"type":"string","maxLength":256},
     "Inventory":{
       "type":"object","additionalProperties":false,"required":["files","manifests","inputs","truncated"],

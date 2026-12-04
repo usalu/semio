@@ -1,0 +1,80 @@
+{
+  "graph": {
+    "nodes": [
+      "a",
+      "b"
+    ],
+    "edges": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ]
+  },
+  "reported": [
+    {
+      "id": "valid",
+      "component": [
+        0,
+        1
+      ],
+      "edges": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "unknown node",
+      "component": [
+        0,
+        2
+      ],
+      "edges": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "repeated member",
+      "component": [
+        0,
+        0
+      ],
+      "edges": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "unknown edge",
+      "component": [
+        0,
+        1
+      ],
+      "edges": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "broken chain",
+      "component": [
+        0,
+        1
+      ],
+      "edges": [
+        0,
+        0
+      ]
+    }
+  ],
+  "language": [
+    "en",
+    "de",
+    "fr"
+  ]
+}

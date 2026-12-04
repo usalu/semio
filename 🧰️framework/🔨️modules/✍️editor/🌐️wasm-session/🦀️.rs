@@ -7,6 +7,8 @@ use super::*;
 struct EditorSessionInner {
     pub(super) host: EditorHost,
     gpu: gpu_session::CanvasGpuSession,
+    gate: frame_gate::FrameGate,
+    scenes: frame_gate::RevisionCache<Scene>,
 }
 
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
@@ -14,11 +16,15 @@ impl EditorSessionInner {
     fn set_logical_size(&mut self, lw: u32, lh: u32, dpr: f64, pw: u32, ph: u32) {
         self.host.set_size(lw, lh, dpr);
         self.gpu.resize_surface(pw, ph);
+        self.gate.invalidate();
     }
 
-    fn render_frame_gpu(&mut self) -> Result<(), JsValue> {
-        let scene = self.host.build_scene();
-        self.gpu.render_frame(&scene, self.host.theme.raster_clear)
+    fn render_frame_gpu(&mut self) -> Result<bool, JsValue> {
+        let Self { host, gpu, gate, scenes } = self;
+        gate.frame(false, |revision| {
+            let scene = scenes.get_or_build(revision, || host.build_scene());
+            gpu.render_frame(revision, scene, host.theme.raster_clear)
+        })
     }
 }
 
@@ -29,11 +35,21 @@ pub struct EditorSession {
 }
 
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+impl EditorSession {
+    /// 🔔️ The one write path of the session: every call that can change the picture invalidates the frame gate, read-only calls borrow `state` directly.
+    fn mutate(&self) -> std::cell::RefMut<'_, EditorSessionInner> {
+        let mut state = self.state.borrow_mut();
+        state.gate.invalidate();
+        state
+    }
+}
+
+#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
 #[wasm_bindgen]
 impl EditorSession {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Self {
-        Self { state: Rc::new(RefCell::new(EditorSessionInner { host: EditorHost::new(), gpu: gpu_session::CanvasGpuSession::default() })) }
+        Self { state: Rc::new(RefCell::new(EditorSessionInner { host: EditorHost::new(), gpu: gpu_session::CanvasGpuSession::default(), gate: frame_gate::FrameGate::default(), scenes: frame_gate::RevisionCache::default() })) }
     }
 
     #[wasm_bindgen(js_name = gpuReady)]
@@ -43,7 +59,7 @@ impl EditorSession {
 
     #[wasm_bindgen(js_name = detachGpu)]
     pub fn detach_gpu(&mut self) {
-        self.state.borrow_mut().gpu.detach();
+        self.mutate().gpu.detach();
     }
 
     #[wasm_bindgen(js_name = attachCanvas)]
@@ -75,7 +91,7 @@ impl EditorSession {
         let dpr = dpr.max(1.0);
         let pw = ((lw as f64 * dpr).round() as u32).max(1);
         let ph = ((lh as f64 * dpr).round() as u32).max(1);
-        self.state.borrow_mut().set_logical_size(lw, lh, dpr, pw, ph);
+        self.mutate().set_logical_size(lw, lh, dpr, pw, ph);
     }
 
     #[wasm_bindgen(js_name = renderFrame)]
@@ -85,7 +101,7 @@ impl EditorSession {
 
     #[wasm_bindgen(js_name = setText)]
     pub fn set_text(&mut self, text: String) {
-        self.state.borrow_mut().host.set_text(text);
+        self.mutate().host.set_text(text);
     }
 
     #[wasm_bindgen(js_name = synchronizeScene)]
@@ -98,7 +114,7 @@ impl EditorSession {
         let mut control=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(maximum_owned_bytes as usize,&mut report);
         let decoded=scene::decode(bytes,format,&options,&mut control).map_err(|error|JsValue::from_str(&error.to_string()))?;
         control.checkpoint().map_err(|error|JsValue::from_str(&error.to_string()))?;
-        self.state.borrow_mut().host.synchronize_scene(decoded);Ok(())
+        self.mutate().host.synchronize_scene(decoded);Ok(())
     }
 
     #[wasm_bindgen(js_name = text)]
@@ -113,47 +129,47 @@ impl EditorSession {
 
     #[wasm_bindgen(js_name = setSelectableSpansJson)]
     pub fn set_selectable_spans_json(&mut self, json: &str) {
-        self.state.borrow_mut().host.set_selectable_spans_json(json);
+        self.mutate().host.set_selectable_spans_json(json);
     }
 
     #[wasm_bindgen(js_name = setSemanticTokensJson)]
     pub fn set_semantic_tokens_json(&mut self, json: &str) {
-        self.state.borrow_mut().host.set_semantic_tokens_json(json);
+        self.mutate().host.set_semantic_tokens_json(json);
     }
 
     #[wasm_bindgen(js_name = setDiagnosticsJson)]
     pub fn set_diagnostics_json(&mut self, json: &str) {
-        self.state.borrow_mut().host.set_diagnostics_json(json);
+        self.mutate().host.set_diagnostics_json(json);
     }
 
     #[wasm_bindgen(js_name = setPlaceholdersJson)]
     pub fn set_placeholders_json(&mut self, json: &str) {
-        self.state.borrow_mut().host.set_placeholders_json(json);
+        self.mutate().host.set_placeholders_json(json);
     }
 
     #[wasm_bindgen(js_name = setHoverOccurrencesJson)]
     pub fn set_hover_occurrences_json(&mut self, json: &str) {
-        self.state.borrow_mut().host.set_hover_occurrences_json(json);
+        self.mutate().host.set_hover_occurrences_json(json);
     }
 
     #[wasm_bindgen(js_name = setSelectionOccurrencesJson)]
     pub fn set_selection_occurrences_json(&mut self, json: &str) {
-        self.state.borrow_mut().host.set_selection_occurrences_json(json);
+        self.mutate().host.set_selection_occurrences_json(json);
     }
 
     #[wasm_bindgen(js_name = setExtraCaretsJson)]
     pub fn set_extra_carets_json(&mut self, json: &str) {
-        self.state.borrow_mut().host.set_extra_carets_json(json);
+        self.mutate().host.set_extra_carets_json(json);
     }
 
     #[wasm_bindgen(js_name = applyTextEditsJson)]
     pub fn apply_text_edits_json(&mut self, json: &str) {
-        self.state.borrow_mut().host.apply_text_edits_json(json);
+        self.mutate().host.apply_text_edits_json(json);
     }
 
     #[wasm_bindgen(js_name = setCamera)]
     pub fn set_camera(&mut self, x: f64, y: f64, zoom: f64) {
-        self.state.borrow_mut().host.set_camera(x, y, zoom);
+        self.mutate().host.set_camera(x, y, zoom);
     }
 
     #[wasm_bindgen(js_name = cameraJson)]
@@ -163,12 +179,12 @@ impl EditorSession {
 
     #[wasm_bindgen(js_name = setCanvasThemeJson)]
     pub fn set_canvas_theme_json(&mut self, json: &str) {
-        let _ = self.state.borrow_mut().host.set_canvas_theme_from_json(json);
+        let _ = self.mutate().host.set_canvas_theme_from_json(json);
     }
 
     #[wasm_bindgen(js_name = setCaretVisible)]
     pub fn set_caret_visible(&mut self, visible: bool) {
-        self.state.borrow_mut().host.set_caret_visible(visible);
+        self.mutate().host.set_caret_visible(visible);
     }
 
     #[wasm_bindgen(js_name = anchor)]
@@ -178,7 +194,7 @@ impl EditorSession {
 
     #[wasm_bindgen(js_name = selectSpanAtScreen)]
     pub fn select_span_at_screen(&mut self, sx: f64, sy: f64) {
-        self.state.borrow_mut().host.select_span_at_screen(sx, sy);
+        self.mutate().host.select_span_at_screen(sx, sy);
     }
 
     #[wasm_bindgen(js_name = pickTargetsAtScreenJson)]
@@ -188,12 +204,12 @@ impl EditorSession {
 
     #[wasm_bindgen(js_name = selectSpanAt)]
     pub fn select_span_at(&mut self, offset: usize) {
-        self.state.borrow_mut().host.select_span_at(offset);
+        self.mutate().host.select_span_at(offset);
     }
 
     #[wasm_bindgen(js_name = setSelectionRange)]
     pub fn set_selection_range(&mut self, anchor: usize, caret: usize) {
-        self.state.borrow_mut().host.set_selection_range(anchor, caret);
+        self.mutate().host.set_selection_range(anchor, caret);
     }
 
     #[wasm_bindgen(js_name = hoverTokenRangeJson)]
@@ -207,9 +223,9 @@ impl EditorSession {
     #[wasm_bindgen(js_name = setHoverRange)]
     pub fn set_hover_range(&mut self, start: usize, end: usize) {
         if start >= end {
-            self.state.borrow_mut().host.set_hover_range(None, None);
+            self.mutate().host.set_hover_range(None, None);
         } else {
-            self.state.borrow_mut().host.set_hover_range(Some(start), Some(end));
+            self.mutate().host.set_hover_range(Some(start), Some(end));
         }
     }
 
@@ -220,12 +236,12 @@ impl EditorSession {
 
     #[wasm_bindgen(js_name = replaceSelection)]
     pub fn replace_selection(&mut self, next: &str) {
-        self.state.borrow_mut().host.replace_selection(next);
+        self.mutate().host.replace_selection(next);
     }
 
     #[wasm_bindgen(js_name = selectAll)]
     pub fn select_all(&mut self) {
-        self.state.borrow_mut().host.select_all();
+        self.mutate().host.select_all();
     }
 
     #[wasm_bindgen(js_name = tabInsertText)]
@@ -235,17 +251,17 @@ impl EditorSession {
 
     #[wasm_bindgen(js_name = setEditorSettingsJson)]
     pub fn set_editor_settings_json(&mut self, json: &str) {
-        self.state.borrow_mut().host.set_editor_settings_json(json);
+        self.mutate().host.set_editor_settings_json(json);
     }
 
     #[wasm_bindgen(js_name = setDeadLineY)]
     pub fn set_dead_line_y(&mut self, y: f64) {
-        self.state.borrow_mut().host.set_dead_line_y(y);
+        self.mutate().host.set_dead_line_y(y);
     }
 
     #[wasm_bindgen(js_name = setChromeEdgelessScroll)]
     pub fn set_chrome_edgeless_scroll(&mut self, enabled: bool) {
-        self.state.borrow_mut().host.set_chrome_edgeless_scroll(enabled);
+        self.mutate().host.set_chrome_edgeless_scroll(enabled);
     }
 
     #[wasm_bindgen(js_name = chromeEdgelessScroll)]
@@ -255,72 +271,72 @@ impl EditorSession {
 
     #[wasm_bindgen(js_name = wheelScrollScreen)]
     pub fn wheel_scroll_screen(&mut self, delta_y: f64) {
-        self.state.borrow_mut().host.wheel_scroll_screen(delta_y);
+        self.mutate().host.wheel_scroll_screen(delta_y);
     }
 
     #[wasm_bindgen(js_name = pointerDownScreen)]
     pub fn pointer_down_screen(&mut self, sx: f64, sy: f64, button: i32) {
-        self.state.borrow_mut().host.pointer_down_screen(sx, sy, button);
+        self.mutate().host.pointer_down_screen(sx, sy, button);
     }
 
     #[wasm_bindgen(js_name = pointerMoveScreen)]
     pub fn pointer_move_screen(&mut self, sx: f64, sy: f64, buttons: i32) {
-        self.state.borrow_mut().host.pointer_move_screen(sx, sy, buttons);
+        self.mutate().host.pointer_move_screen(sx, sy, buttons);
     }
 
     #[wasm_bindgen(js_name = pointerUpScreen)]
     pub fn pointer_up_screen(&mut self, sx: f64, sy: f64, button: i32) {
-        self.state.borrow_mut().host.pointer_up_screen(sx, sy, button);
+        self.mutate().host.pointer_up_screen(sx, sy, button);
     }
 
     #[wasm_bindgen(js_name = pointerCancelScreen)]
     pub fn pointer_cancel_screen(&mut self) {
-        self.state.borrow_mut().host.pointer_cancel_screen();
+        self.mutate().host.pointer_cancel_screen();
     }
 
     #[wasm_bindgen(js_name = insertText)]
     pub fn insert_text(&mut self, chunk: &str) {
-        self.state.borrow_mut().host.insert_text(chunk);
+        self.mutate().host.insert_text(chunk);
     }
 
     #[wasm_bindgen(js_name = backspace)]
     pub fn backspace(&mut self) {
-        self.state.borrow_mut().host.backspace();
+        self.mutate().host.backspace();
     }
 
     #[wasm_bindgen(js_name = deleteForward)]
     pub fn delete_forward(&mut self) {
-        self.state.borrow_mut().host.delete_forward();
+        self.mutate().host.delete_forward();
     }
 
     #[wasm_bindgen(js_name = moveLineStart)]
     pub fn move_line_start(&mut self, extend: bool) {
-        self.state.borrow_mut().host.move_line_start(extend);
+        self.mutate().host.move_line_start(extend);
     }
 
     #[wasm_bindgen(js_name = moveLineEnd)]
     pub fn move_line_end(&mut self, extend: bool) {
-        self.state.borrow_mut().host.move_line_end(extend);
+        self.mutate().host.move_line_end(extend);
     }
 
     #[wasm_bindgen(js_name = moveLeft)]
     pub fn move_left(&mut self, extend: bool) {
-        self.state.borrow_mut().host.move_left(extend);
+        self.mutate().host.move_left(extend);
     }
 
     #[wasm_bindgen(js_name = moveRight)]
     pub fn move_right(&mut self, extend: bool) {
-        self.state.borrow_mut().host.move_right(extend);
+        self.mutate().host.move_right(extend);
     }
 
     #[wasm_bindgen(js_name = moveUp)]
     pub fn move_up(&mut self, extend: bool) {
-        self.state.borrow_mut().host.move_up(extend);
+        self.mutate().host.move_up(extend);
     }
 
     #[wasm_bindgen(js_name = moveDown)]
     pub fn move_down(&mut self, extend: bool) {
-        self.state.borrow_mut().host.move_down(extend);
+        self.mutate().host.move_down(extend);
     }
 
     #[wasm_bindgen(js_name = caretWorldJson)]

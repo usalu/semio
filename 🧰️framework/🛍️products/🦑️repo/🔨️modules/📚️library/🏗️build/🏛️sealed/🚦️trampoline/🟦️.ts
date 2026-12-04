@@ -1,3 +1,4 @@
+import {capturedCommandLineFitsV1,capturedLoaderArgumentsV1} from "../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 import{spawn}from"node:child_process";
 import{closeSync,createReadStream,fstatSync,openSync}from"node:fs";
 import{constants as osConstants}from"node:os";
@@ -91,10 +92,12 @@ export async function startImplementationV1(root:string,argv:readonly string[],e
  let readsGraph=false;try{readsGraph=repositoryCommandMemoryCappedV1(kernelArgs,environment);}catch{}
  if(!pointer||loader===undefined){if(pin){releasePartitionPinV1(root,pin,policy);say("Pinned authenticated door is unavailable.\n");process.exitCode=1;return;}return live();}
  try{
+ const launch=capturedLoaderArgumentsV1(loader,[pointer.digest,doorRoleV1,...argv]);
+ if(!capturedCommandLineFitsV1(process.execPath,launch,policy.maximumCommandLineCharacters)){say(sealedTextV1(languages,"commandPublicationBounded",{},policy)+"\n");process.exitCode=2;return;}
  let snapshot:number|undefined;
  if(process.platform!=="win32")try{snapshot=openSync(store.snapshot(pointer.digest),"r");if(fstatSync(snapshot).size!==pointer.bytes){closeSync(snapshot);if(pin){say("Pinned authenticated door changed.\n");process.exitCode=1;return;}return live();}}catch{if(snapshot!==undefined)try{closeSync(snapshot);}catch{}if(pin){say("Pinned authenticated door is unavailable.\n");process.exitCode=1;return;}return live();}
  const code=await new Promise<number|undefined>(accept=>{
-  const child=spawn(process.execPath,["--eval",loader,"--",pointer.digest,doorRoleV1,...argv],{windowsHide:true,stdio:["inherit","inherit","inherit",snapshot??"pipe","pipe"],env:{...environment,...(readsGraph?graphChildEnvironmentV1():{}),...(pin?{SEMIO_SEALED_PARTITION_PIN:pin}:{}),BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}}),forwards=(["SIGINT","SIGTERM","SIGHUP"] as const).map(signal=>[signal,()=>{stopped=true;try{child.kill(signal);}catch{}}] as const);
+  const child=spawn(process.execPath,launch,{windowsHide:true,stdio:["inherit","inherit","inherit",snapshot??"pipe","pipe"],env:{...environment,...(readsGraph?graphChildEnvironmentV1():{}),...(pin?{SEMIO_SEALED_PARTITION_PIN:pin}:{}),BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}}),forwards=(["SIGINT","SIGTERM","SIGHUP"] as const).map(signal=>[signal,()=>{stopped=true;try{child.kill(signal);}catch{}}] as const);
   let ready=false,stopped=false;
   for(const[signal,forward] of forwards)process.on(signal,forward);
   const finish=(value:number|undefined)=>{for(const[signal,forward] of forwards)process.off(signal,forward);accept(value);};

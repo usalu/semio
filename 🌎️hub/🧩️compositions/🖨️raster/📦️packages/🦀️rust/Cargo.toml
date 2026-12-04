@@ -43,7 +43,10 @@ semio-framework-schema = { path = "../../../../../🧰️framework/🔨️module
 semio-framework-job = { workspace = true }
 framework_hash = { package = "semio-framework-hash", path = "../../../../../🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust" }
 base64_codec = { path = "../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }
-semio-framework-value = { workspace = true }
+semio-framework-value-derive-root = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
+semio-framework-value-retained-clone = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-retirement = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 semio-framework-job = { workspace = true, features = ["testkit"] }

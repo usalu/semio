@@ -6,7 +6,7 @@ import {createHash} from "node:crypto";
 import {basename,dirname,join} from "node:path";
 import {mkdirSync,readdirSync,rmSync} from "node:fs";
 import {homedir} from "node:os";
-import {createHostServiceV1} from "../../🏛️service/🌐️host/🟨️.mjs";
+import {createHostServiceV1,standingServiceClaimV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 import {serviceRouteV1} from "../../🏛️service/🧯️failure/🟨️.mjs";
 import {createGraphPlannerPortV1} from "../../🔌️ports/🧭️plan/🟨️.mjs";
 import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
@@ -142,6 +142,7 @@ export function spawnHostServiceV1({command,environment=process.env,cwd=process.
   }
   const pid=spawnDetachedV1({argv,cwd,env:{...env,SEMIO_SERVICE_ROUTE:"direct"},log:runtime.log});
   if(pid===undefined)return;
+  try{standingServiceClaimV1({pids:[pid]}).tick();}catch{}
   let placed=group!==undefined&&runsInServiceGroupV1(pid,group);
   for(let wait=0;group!==undefined&&!placed&&wait<20;wait++){Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);placed=runsInServiceGroupV1(pid,group);}
   if(group!==undefined&&!placed)placed=placeServiceOutsideJobsV1(pid,service);

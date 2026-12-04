@@ -1,24 +1,106 @@
 //! 🧮️ Parser and grammar cursor: whole-document parsing, the retained grammar cursor with its frames and the value projection with its retirement owners. See [`super`].
 
 use super::*;
+use semio_framework_pack_json_member_index::{
+    allocate_vector as effect_vec, charge as charged, release as release_candidate,
+    release_demand, reserve as json_candidate_slot, reserve_demand as json_candidate_demand,
+    Candidates as JsonCandidates, MemberIndex, Selection,
+};
 
 pub fn parse(input: &str, policy: JsonMemberPolicy) -> Result<Value, JsonError> {
+    parse_observing(input, policy, &|| false)
+}
+
+/// 🛑️ Decodes a document and observes cancellation between bounded work slices.
+pub fn parse_observing(input: &str, policy: JsonMemberPolicy, cancelled: &dyn Fn() -> bool) -> Result<Value, JsonError> {
+    let nodes = input.len().saturating_add(16);
+    let bytes = nodes.saturating_mul(4096).min(isize::MAX as usize);
+    let stock = RetainedCloneGrant {
+        maximum_items: nodes.saturating_mul(64), maximum_copy_bytes: bytes,
+        maximum_capacity_bytes: bytes, maximum_release_bytes: bytes, maximum_depth: MAX_DEPTH as usize + 4,
+    };
+    parse_with_budget(input, policy, stock, (nodes as u128).saturating_mul(64), cancelled)
+}
+
+fn parse_with_budget(input: &str, policy: JsonMemberPolicy, stock: RetainedCloneGrant, work: u128, cancelled: &dyn Fn() -> bool) -> Result<Value, JsonError> {
     let mut cursor = JsonParseCursor::new(policy);
-    let nodes=input.len().saturating_add(16);let bytes=nodes.saturating_mul(4096).min(isize::MAX as usize);
-    let stock=RetainedCloneGrant{maximum_items:nodes.saturating_mul(64),maximum_copy_bytes:bytes,maximum_capacity_bytes:bytes,maximum_release_bytes:bytes,maximum_depth:MAX_DEPTH as usize+4};
-    let mut accepted=|_|true;let mut control=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(bytes,&mut accepted);
-    let mut wallet=semio_framework_value::retained_clone::AuthoringWallet::new(stock,(nodes as u128).saturating_mul(64));
+    let mut accepted = |_| true;
+    let mut control = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(stock.maximum_capacity_bytes, &mut accepted);
+    let mut wallet = semio_framework_value::retained_clone::AuthoringWallet::new(stock, work);
     loop {
-        let remaining=wallet.remaining();let grant=RetainedCloneGrant{maximum_items:remaining.maximum_items.min(4096),..remaining};
-        let units=wallet.remaining_work().min(4096) as u64;let done=wallet.run(grant,units,|effect|cursor.step(input, 4096,&mut control,effect))?.ok_or_else(||JsonError::from(ValueError::literal(ValueRefusalKind::WorkLimit,"JSON parse work quote was not admitted")))?;
+        if cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "JSON parse cancelled").into()); }
+        let remaining = wallet.remaining();
+        let units = wallet.remaining_work().min(4096) as u64;
+        if units == 0 || remaining.maximum_items == 0 {
+            return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "JSON parse budget exhausted before completion").into());
+        }
+        let grant = RetainedCloneGrant { maximum_items: remaining.maximum_items.min(4096), ..remaining };
+        let turn = wallet.run(grant, units, |effect| cursor.step(input, units as usize, &mut control, effect))?
+            .ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "JSON parse work quote was not admitted"))?;
         wallet.post(cursor.normal_step_progress())?;
-        if let Some(value) = done.output? { return Ok(value); }
+        if let Some(value) = turn.output? { return Ok(value); }
+        if cursor.last_turn_work() == 0 && cursor.normal_step_progress() == RetainedCloneProgress::default() {
+            return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "Remaining JSON parse grant cannot admit the next step").into());
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn one_shot_parser_finishes_or_refuses_its_remaining_budget() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🎟️normal/whole-document-budget.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let input = case["input"].as_str().unwrap();
+        let oracle: serde_json::Value = serde_json::from_str(input).unwrap();
+        let bytes = case["bytes"].as_u64().unwrap() as usize;
+        let stock = RetainedCloneGrant { maximum_items: case["items"].as_u64().unwrap() as usize,
+            maximum_copy_bytes: bytes, maximum_capacity_bytes: bytes, maximum_release_bytes: bytes, maximum_depth: MAX_DEPTH as usize + 4 };
+        let result = parse_with_budget(input, JsonMemberPolicy::Reject, stock, case["work"].as_u64().unwrap().into(), &|| false);
+        match case["outcome"].as_str().unwrap() {
+            "value" => assert_eq!(crate::to_string(&result.unwrap()), oracle.to_string()),
+            "work" => assert!(matches!(result, Err(JsonError::Native(ref error)) if error.kind == ValueRefusalKind::WorkLimit), "{result:?}"),
+            "capacity" => assert!(matches!(result, Err(JsonError::Native(ref error)) if error.kind == ValueRefusalKind::OwnershipLimit), "{result:?}"),
+            other => panic!("unknown outcome {other}"),
+        }
     }
 }
 
 pub fn parse_bytes(input: &[u8], policy: JsonMemberPolicy) -> Result<Value, JsonError> {
     let text = std::str::from_utf8(input).map_err(|_| JsonError::InvalidUtf8)?;
     parse(text, policy)
+}
+
+#[cfg(test)]
+#[test]
+fn unsorted_members_have_bounded_work_and_preserve_original_order() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🎟️normal/member-index.json")).unwrap();
+    for row in fixture["replacements"].as_array().unwrap() {
+        let source = row["source"].as_str().unwrap();
+        let oracle: serde_json::Value = serde_json::from_str(source).unwrap();
+        let value = parse(source, JsonMemberPolicy::Replace).unwrap();
+        let original: Vec<_> = value.as_object().unwrap().iter().map(|(key, _)| key).collect();
+        assert_eq!(serde_json::to_value(original).unwrap(), row["order"]);
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&crate::to_string(&value)).unwrap(), oracle);
+        let offset = source.find(row["duplicateToken"].as_str().unwrap()).unwrap();
+        assert!(matches!(parse(source, JsonMemberPolicy::Reject),
+            Err(JsonError::DuplicateMember { name, offset: found }) if name == row["duplicate"].as_str().unwrap() && found == offset));
+    }
+    let budget = &fixture["budget"];
+    let count = budget["rows"].as_u64().unwrap() as usize;
+    let width = budget["width"].as_u64().unwrap() as usize;
+    let prefix = budget["prefix"].as_str().unwrap();
+    let mut source = String::from("{");
+    for i in (0..count).rev() {
+        use std::fmt::Write as _;
+        if i + 1 < count { source.push(','); }
+        write!(&mut source, "\"{prefix}{i:0width$}\":{i}").unwrap();
+    }
+    source.push('}');
+    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26,
+        maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: MAX_DEPTH as usize + 4 };
+    let parsed = parse_with_budget(&source, JsonMemberPolicy::Reject, stock, budget["maximumWork"].as_u64().unwrap().into(), &|| false).unwrap();
+    assert_eq!(crate::to_string(&parsed), source);
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&source).unwrap().as_object().unwrap().len(), count);
 }
 
 pub(super) fn normal_permit(demand:RetirementDemand,grant:RetainedCloneGrant,started:bool)->Result<bool,ValueError>{
@@ -33,14 +115,12 @@ pub(super) fn normal_remaining(grant:RetainedCloneGrant,progress:RetainedClonePr
     Ok(RetainedCloneGrant{maximum_items:grant.maximum_items-progress.copied_items,maximum_copy_bytes:grant.maximum_copy_bytes-progress.copied_bytes,maximum_capacity_bytes:grant.maximum_capacity_bytes-progress.retained_capacity_bytes,maximum_release_bytes:grant.maximum_release_bytes-progress.released_bytes,..grant})
 }
 
-const SORTED_KEY_SEARCH:u8=7;
-
-type JsonCandidates<T> = semio_framework_value_persistent::list::PagedList<T,{usize::MAX}>;
+const KEY_SEARCH: u8 = 6;
 
 #[doc(hidden)]
 pub struct JsonFrame<V:JsonParsedValue> {
     pub object: bool, pub state: u8, item_count:u64, pub values: JsonCandidates<V>, pub entries: JsonCandidates<(String,V)>,
-    pub key: Option<String>, key_offset: usize, sorted_members:usize, lower:usize, upper:usize, probe: usize, pub compare: usize, pub(super) duplicate: Option<usize>,
+    pub key: Option<String>, key_offset: usize, index: MemberIndex, pub compare: usize, pub(super) duplicate: Option<usize>,
     pub array:Vec<V>, pub(super) members:Vec<(String,V)>, pub(super) admitted:bool, pub(super) reverse:usize,
 }
 
@@ -54,32 +134,6 @@ impl JsonStringScan{
 
 #[doc(hidden)]
 pub enum JsonLexeme { String(JsonStringScan), Number(NumberScan) }
-
-/// 🪢️ A forwarded decoder is funded by the caller's quoted effect; any other decoder charges its own ledger.
-fn charged(control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,bytes:usize)->Result<(),ValueError>{if control.is_forwarded(){Ok(())}else{control.charge(bytes)}}
-
-/// 🗂️ Reserves one exact collection through the turn effect and records its physical attempt once.
-fn effect_vec<T>(control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,count:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Vec<T>,ValueError>{
-    let bytes=count.checked_mul(size_of::<T>()).filter(|bytes|*bytes<=isize::MAX as usize).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"JSON collection size overflow"))?;
-    let mut output=Vec::new();if bytes==0{return charged(control,bytes).map(|()|output)}
-    if effect.actual().is_some(){return Err(ValueError::invariant("JSON collection allocation attempt is occupied"))}
-    let reserved=output.try_reserve_exact(count);*effect.actual()=Some(if reserved.is_ok(){output.capacity()*size_of::<T>()}else{0});
-    reserved.map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"JSON collection allocation failed"))?;
-    if let Err(error)=charged(control,bytes){drop(output);*effect.actual()=Some(0);return Err(error)}
-    Ok(output)
-}
-
-fn json_candidate_slot<T>(owner:&mut JsonCandidates<T>,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,receipt:&mut RetainedCloneProgress)->Result<bool,JsonError> {
-    if owner.has_reserved_slot() {return Ok(true);}
-    let bytes=owner.next_allocation_bytes().map_err(ValueError::from)?;charged(control,bytes)?;
-    match owner.reserve_one(effect).result{Ok(semio_framework_value_persistent::list::PagedListReservationOutcome::Ready(progress))=>{receipt.retained_capacity_bytes=progress.allocated_bytes;receipt.copied_bytes=receipt.copied_bytes.saturating_add(progress.placed_bytes)},Ok(semio_framework_value_persistent::list::PagedListReservationOutcome::Denied)=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON candidate reservation was denied after admission").into()),Err(semio_framework_value_persistent::list::PagedListReservationFailure::Work(error))=>return Err(error.into()),Err(semio_framework_value_persistent::list::PagedListReservationFailure::Allocation{error,..})=>{receipt.retained_capacity_bytes=error.allocated_bytes;return Err(ValueError::from(error.refusal()).into());}}Ok(false)
-}
-
-fn json_candidate_demand<T>(owner:&JsonCandidates<T>,demand:&mut RetirementDemand)->Result<(),JsonError>{
-    if owner.has_reserved_slot(){demand.depth=demand.depth.max(owner.next_push_depth_demand().map_err(ValueError::from)?);}
-    else{demand.capacity_bytes=owner.next_allocation_bytes().map_err(ValueError::from)?;demand.copy_bytes=demand.copy_bytes.checked_add(owner.next_reserve_copy_byte_demand().map_err(ValueError::from)?).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"JSON candidate copy demand overflow"))?;demand.depth=demand.depth.max(owner.next_reserve_depth_demand().map_err(ValueError::from)?);}
-    Ok(())
-}
 
 pub type JsonParseCursor=JsonGrammarCursor<Value>;
 
@@ -186,18 +240,19 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
         let mut demand=RetirementDemand{depth:self.frames.len()+1,..Default::default()};
         if self.obsolete.is_some(){json_candidate_demand(&self.retired,&mut demand)?;return Ok(demand);}
         if let Some(frame)=self.frames.last().filter(|frame|frame.state==8){
-            if !frame.admitted{demand.capacity_bytes=if frame.object{frame.entries.len()*size_of::<(String,V)>()}else{frame.values.len()*size_of::<V>()};}
+            if !frame.index.is_drained(){frame.index.drain_demand(&mut demand)?;}
+            else if !frame.admitted{demand.capacity_bytes=if frame.object{frame.entries.len()*size_of::<(String,V)>()}else{frame.values.len()*size_of::<V>()};}
             else if frame.object&&!frame.entries.is_empty(){demand.depth=demand.depth.max(frame.entries.next_pop_depth_demand().map_err(ValueError::from)?);}
             else if !frame.object&&!frame.values.is_empty(){demand.depth=demand.depth.max(frame.values.next_pop_depth_demand().map_err(ValueError::from)?);}
             else if frame.entries.is_empty()&&frame.values.is_empty(){
-                if !frame.entries.terminal_is_empty(){demand.copy_bytes=frame.entries.next_release_copy_byte_demand().map_err(ValueError::from)?;demand.release_bytes=frame.entries.next_release_allocation_bytes().map_err(ValueError::from)?;demand.depth=demand.depth.max(frame.entries.next_release_depth_demand().map_err(ValueError::from)?);}
-                else if !frame.values.terminal_is_empty(){demand.copy_bytes=frame.values.next_release_copy_byte_demand().map_err(ValueError::from)?;demand.release_bytes=frame.values.next_release_allocation_bytes().map_err(ValueError::from)?;demand.depth=demand.depth.max(frame.values.next_release_depth_demand().map_err(ValueError::from)?);}
+                if !frame.entries.terminal_is_empty(){release_demand(&frame.entries,&mut demand)?;}
+                else if !frame.values.terminal_is_empty(){release_demand(&frame.values,&mut demand)?;}
             }
             return Ok(demand);
         }
         if self.pending.is_some(){if let Some(frame)=self.frames.last(){if let Some(index)=frame.duplicate{json_candidate_demand(&self.retired,&mut demand)?;if self.retired.has_reserved_slot(){demand.depth=demand.depth.max(frame.entries.next_get_depth_demand(index).map_err(ValueError::from)?);}}else if frame.object{json_candidate_demand(&frame.entries,&mut demand)?;}else{json_candidate_demand(&frame.values,&mut demand)?;}}return Ok(demand);}
         if self.lexeme.is_none()&&self.result.is_none()&&self.frames.last().map_or(true,|frame|if frame.object{frame.state==4}else{matches!(frame.state,0|2)})&&matches!(input.byte_at(self.position),Some(b'{'|b'[')){self.admit_container_depth()?;}
-        if let Some(frame)=self.frames.last().filter(|frame|matches!(frame.state,6|SORTED_KEY_SEARCH)){demand.depth=demand.depth.max(frame.entries.next_get_depth_demand(frame.probe).map_err(ValueError::from)?);}
+        if let Some(frame)=self.frames.last().filter(|frame|frame.state==KEY_SEARCH){frame.index.demand(&frame.entries,&mut demand)?;return Ok(demand);}
         if let Some(JsonLexeme::String(scan))=&self.lexeme{
             if scan.writing&&!scan.admitted{demand.capacity_bytes=scan.bytes;}
             else if scan.writing{let mut position=scan.position;demand.copy_bytes=if scan.pending_index<scan.pending_width{1}else{usize::from(borrowed_read_source::json_character(input,&mut position)?.is_some())};}
@@ -255,9 +310,6 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
                         let old=std::mem::replace(&mut frame.entries.get_mut(index).unwrap().1,self.pending.take().unwrap());self.retired.push_reserved(old).unwrap_or_else(|_|unreachable!());self.obsolete=frame.key.take().map(V::json_string);frame.duplicate=None;
                     } else {
                         if !json_candidate_slot(&mut frame.entries,control,effect,receipt)? {return Ok(());}
-                        if frame.entries.len()==frame.sorted_members && frame.lower==frame.sorted_members {
-                            frame.sorted_members+=1;
-                        }
                         frame.entries.push_reserved((frame.key.take().unwrap(),self.pending.take().unwrap())).unwrap_or_else(|_|unreachable!());
                     }
                     frame.state=5;
@@ -285,10 +337,8 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
                     let Some(JsonLexeme::String(scan))=self.lexeme.take() else {unreachable!()};let text=unsafe{String::from_utf8_unchecked(scan.output)};
                     if let Some(frame)=self.frames.last_mut().filter(|frame|frame.object && matches!(frame.state,0|2)) {
                         frame.key=Some(text);
-                        frame.lower=0;
-                        frame.upper=frame.sorted_members;
-                        frame.probe=frame.upper.saturating_sub(1);
-                        frame.state=if frame.upper==0 {6} else {SORTED_KEY_SEARCH};
+                        frame.index.begin();
+                        frame.state=KEY_SEARCH;
                         frame.compare=0;
                         frame.duplicate=None;
                     }
@@ -301,38 +351,15 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
             }
             return Ok(());
         }
-        if let Some(frame)=self.frames.last_mut().filter(|frame|frame.state==SORTED_KEY_SEARCH) {
-            let name=&frame.entries.get(frame.probe).unwrap().0;
-            let key=frame.key.as_ref().unwrap();
-            let next=key.as_bytes().get(frame.compare);
-            match next.cmp(&name.as_bytes().get(frame.compare)) {
-                std::cmp::Ordering::Less=>frame.upper=frame.probe,
-                std::cmp::Ordering::Greater=>frame.lower=frame.probe+1,
-                std::cmp::Ordering::Equal if next.is_some()=>{frame.compare+=1;return Ok(());}
-                std::cmp::Ordering::Equal=>{
+        if let Some(frame)=self.frames.last_mut().filter(|frame|frame.state==KEY_SEARCH) {
+            match frame.index.advance(&frame.entries,frame.key.as_ref().unwrap(),&mut frame.compare,control,effect,receipt)? {
+                Selection::Pending => {}
+                Selection::New => frame.state=3,
+                Selection::Existing(index) => {
                     if self.policy==JsonMemberPolicy::Reject {return Err(JsonError::DuplicateMember {name:frame.key.take().unwrap(),offset:frame.key_offset});}
-                    frame.duplicate=Some(frame.probe);
+                    frame.duplicate=Some(index);
                     frame.state=3;
-                    return Ok(());
                 }
-            }
-            frame.compare=0;
-            if frame.lower==frame.upper {
-                frame.probe=frame.sorted_members;
-                frame.state=6;
-            }else{
-                frame.probe=frame.lower+(frame.upper-frame.lower)/2;
-            }
-            return Ok(());
-        }
-        if let Some(frame)=self.frames.last_mut().filter(|frame|frame.state==6) {
-            if frame.probe==frame.entries.len() {frame.state=3;return Ok(());}
-            let name=&frame.entries.get(frame.probe).unwrap().0;let key=frame.key.as_ref().unwrap();
-            if name.len()!=key.len() || name.as_bytes().get(frame.compare)!=key.as_bytes().get(frame.compare) {frame.probe+=1;frame.compare=0;return Ok(());}
-            frame.compare+=1;
-            if frame.compare>key.len() {
-                if self.policy==JsonMemberPolicy::Reject {return Err(JsonError::DuplicateMember {name:frame.key.take().unwrap(),offset:frame.key_offset});}
-                frame.duplicate=Some(frame.probe);frame.state=3;
             }
             return Ok(());
         }
@@ -362,7 +389,7 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
             b'{'|b'['=>{
                 self.admit_container_depth()?;
                 if !json_candidate_slot(&mut self.frames,control,effect,receipt)?{return Ok(());}
-                self.frames.push_reserved(JsonFrame {object:byte==b'{',state:0,item_count:0,values:Default::default(),entries:Default::default(),key:None,key_offset:0,sorted_members:0,lower:0,upper:0,probe:0,compare:0,duplicate:None,array:Vec::new(),members:Vec::new(),admitted:false,reverse:0}).unwrap_or_else(|_|unreachable!("original JSON grammar reserved its exact next frame"));self.position+=1;
+                self.frames.push_reserved(JsonFrame {object:byte==b'{',state:0,item_count:0,values:Default::default(),entries:Default::default(),key:None,key_offset:0,index:Default::default(),compare:0,duplicate:None,array:Vec::new(),members:Vec::new(),admitted:false,reverse:0}).unwrap_or_else(|_|unreachable!("original JSON grammar reserved its exact next frame"));self.position+=1;
             },
             b't'|b'f'|b'n'=>{let (text,value)=match byte {b't'=>("true",V::json_bool(true)),b'f'=>("false",V::json_bool(false)),_=>("null",V::json_null())};if !borrowed_read_source::starts_with(input,self.position,text) {return Err(error());}self.position+=text.len();self.pending=Some(value);},
             _=>return Err(error()),
@@ -374,10 +401,11 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
     fn close_frame(&mut self) {self.frames.last_mut().unwrap().state=8;self.position+=1;}
     fn materialize_frame(&mut self,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,receipt:&mut RetainedCloneProgress)->Result<(),JsonError> {
         let frame=self.frames.last_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON grammar has no frame to materialize"))?;
+        if !frame.index.is_drained() {frame.index.drain(effect,receipt)?;return Ok(());}
         if !frame.admitted {if frame.object {frame.members=effect_vec(control,frame.entries.len(),effect)?;receipt.retained_capacity_bytes=frame.members.capacity()*size_of::<(String,V)>();}else {frame.array=effect_vec(control,frame.values.len(),effect)?;receipt.retained_capacity_bytes=frame.array.capacity()*size_of::<V>();}frame.admitted=true;return Ok(());}
         if frame.object {if let Some(entry)=frame.entries.pop(){frame.members.push(entry);return Ok(());}}else if let Some(value)=frame.values.pop(){frame.array.push(value);return Ok(());}
-        if !frame.entries.terminal_is_empty() {match frame.entries.release_empty_page(effect).result{Ok(semio_framework_value_persistent::list::PagedListReleaseOutcome::Ready(progress))=>receipt.released_bytes=progress.released_allocation_bytes,Ok(semio_framework_value_persistent::list::PagedListReleaseOutcome::Denied)=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON candidate release was denied after admission").into()),Err(semio_framework_value_persistent::list::PagedListReleaseFailure::Work(error))=>return Err(error.into()),Err(semio_framework_value_persistent::list::PagedListReleaseFailure::Release(error))=>return Err(ValueError::from(error).into())}return Ok(());}
-        if !frame.values.terminal_is_empty() {match frame.values.release_empty_page(effect).result{Ok(semio_framework_value_persistent::list::PagedListReleaseOutcome::Ready(progress))=>receipt.released_bytes=progress.released_allocation_bytes,Ok(semio_framework_value_persistent::list::PagedListReleaseOutcome::Denied)=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON candidate release was denied after admission").into()),Err(semio_framework_value_persistent::list::PagedListReleaseFailure::Work(error))=>return Err(error.into()),Err(semio_framework_value_persistent::list::PagedListReleaseFailure::Release(error))=>return Err(ValueError::from(error).into())}return Ok(());}
+        if !frame.entries.terminal_is_empty() {release_candidate(&mut frame.entries,effect,receipt)?;return Ok(());}
+        if !frame.values.terminal_is_empty() {release_candidate(&mut frame.values,effect,receipt)?;return Ok(());}
         let length=if frame.object {frame.members.len()}else {frame.array.len()};
         if frame.reverse<length/2 {let opposite=length-1-frame.reverse;if frame.object {frame.members.swap(frame.reverse,opposite);}else {frame.array.swap(frame.reverse,opposite);}frame.reverse+=1;return Ok(());}
         let frame=self.frames.pop().unwrap();self.pending=Some(if frame.object {V::json_object(frame.members)}else {V::json_array(frame.array)});Ok(())
@@ -398,8 +426,8 @@ impl semio_framework_value::retirement::RetireOwned for Object {
 }
 
 impl<V:JsonParsedValue> semio_framework_value::retirement::RetireOwned for JsonFrame<V> {
-    type RetirementCursor=semio_framework_value::retirement_fields_type!(JsonCandidates<V>,JsonCandidates<(String,V)>,Option<String>,Vec<V>,Vec<(String,V)>);
-    fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value::retirement_fields_seed!(self.values,self.entries,self.key,self.array,self.members)}
+    type RetirementCursor=semio_framework_value::retirement_fields_type!(JsonCandidates<V>,JsonCandidates<(String,V)>,MemberIndex,Option<String>,Vec<V>,Vec<(String,V)>);
+    fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value::retirement_fields_seed!(self.values,self.entries,self.index,self.key,self.array,self.members)}
     fn controlled_retirement_supported()->bool{V::controlled_retirement_supported()}
 }
 
@@ -601,6 +629,9 @@ mod actual_work_tests;
 #[cfg(test)]
 #[path="🎟️work/🧪️tests/🧵️string-runs.rs"]
 mod string_run_tests;
+#[cfg(test)]
+#[path = "🎟️work/🧪️tests/🔑️members.rs"]
+mod member_custody_tests;
 
 impl JsonGrammarCursor<DslValue> {
     /// 🧭️ Detects a requested direct object path at the opening bracket of its array.

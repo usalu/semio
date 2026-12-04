@@ -3109,5 +3109,33 @@
       ],
       "accept": true
     }
-  ]
+  ],
+  "workspaceSelectionTolerance": {
+    "cases": [
+      {
+        "name": "dependency edit",
+        "before": "[workspace]\n[workspace.dependencies]\na=\"1\"\n",
+        "after": "[workspace]\n[workspace.dependencies]\na=\"1\"\nb=\"2\"\n",
+        "expected": "continue"
+      },
+      {
+        "name": "comment edit",
+        "before": "[workspace]\n",
+        "after": "# peer\n[workspace]\n",
+        "expected": "continue"
+      },
+      {
+        "name": "profile edit",
+        "before": "[workspace]\n[profile.release]\nlto=false\n",
+        "after": "[workspace]\n[profile.release]\nlto=true\n",
+        "expected": "retry"
+      },
+      {
+        "name": "metadata edit",
+        "before": "[workspace]\n[workspace.metadata]\ng=\"a\"\n",
+        "after": "[workspace]\n[workspace.metadata]\ng=\"b\"\n",
+        "expected": "retry"
+      }
+    ]
+  }
 }

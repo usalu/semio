@@ -15,7 +15,7 @@ const facts={crate:"syn",package:"syn",version:"2.0.0",target:"host",crateTypes:
 
 async function broker(dropFirst:number){
  const root=mkdtempSync(join(tmpdir(),"semio-renew-")),endpoint=join(root,"b.sock"),seen:string[]=[];roots.push(root);
- const server=createServer(socket=>{let text="";socket.on("error",()=>undefined);socket.on("data",chunk=>{text+=chunk;if(!text.includes("\n"))return;const row=JSON.parse(text.split("\n")[0]!);text="";seen.push(row.op);if(seen.length<=dropFirst){socket.destroy();return;}socket.end(JSON.stringify(row.op==="probe"?{op:"headroom",wait:true}:{op:"verdict",admitted:true})+"\n");});});
+ const server=createServer(socket=>{let text="";socket.on("error",()=>undefined);socket.on("data",chunk=>{text+=chunk;if(!text.includes("\n"))return;const row=JSON.parse(text.split("\n")[0]!);text="";seen.push(row.op);if(seen.length<=dropFirst){socket.destroy();return;}socket.end(JSON.stringify(row.op==="probe"?{v:1,op:"headroom",wait:true}:{op:"verdict",admitted:true})+"\n");});});
  servers.push(server);await new Promise<void>(done=>server.listen(endpoint,done));
  return{environment:{SEMIO_BUILD_BROKER:endpoint,SEMIO_BUILD_PASS:"p1",SEMIO_UNIT_CACHE_BROKER_REPLAY:"on"},seen,endpoint};
 }

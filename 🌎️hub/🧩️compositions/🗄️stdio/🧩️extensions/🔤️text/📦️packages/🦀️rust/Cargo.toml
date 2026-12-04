@@ -17,7 +17,7 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
-semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive-root = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
 # 🧩️ Composition Dependencies
 semio-s-artifact-stdio-txt = { workspace = true }
 semio-s-artifact-stdio-xml = { workspace = true }

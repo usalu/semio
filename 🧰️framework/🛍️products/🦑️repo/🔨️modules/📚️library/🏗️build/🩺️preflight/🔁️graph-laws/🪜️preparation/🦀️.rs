@@ -32,10 +32,9 @@ pub(super) struct Publication {
     declarations: Vec<Declaration>,
 }
 
-fn normalize(path: &str, root: &str) -> String {
-    let replaced = path.replace("{projectRoot}", root).replace("{workspaceRoot}", "");
+fn normalize(path: &str) -> String {
     let mut segments = Vec::new();
-    for segment in replaced.split('/') {
+    for segment in path.split('/') {
         match segment {
             "" | "." => (),
             ".." => { segments.pop(); },
@@ -72,7 +71,10 @@ pub(super) fn evaluate(observations: Vec<Observation>, check: &dyn Fn() -> io::R
         let mut declared = Vec::new();
         for path in &target.outputs {
             check()?;
-            if !path.starts_with('!') { declared.push(normalize(path, &project.root)); }
+            if !path.starts_with('!') {
+                let expanded = path.split("{workspaceRoot}").map(|part| part.replace("{projectRoot}", &project.root)).collect::<String>();
+                declared.push(normalize(&expanded));
+            }
         }
         declarations.push(Declaration { file: project.manifest.clone(), key: format!("targets.{}.outputs", target.name) });
         if declared.is_empty() {
@@ -87,7 +89,7 @@ pub(super) fn publication(row: Publication, check: &dyn Fn() -> io::Result<()>) 
     let mut published = Vec::new();
     for path in row.published {
         check()?;
-        published.push(normalize(&path, ""));
+        published.push(normalize(&path));
     }
     let ordered = |mut paths: Vec<String>| {
         paths.sort_unstable_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));

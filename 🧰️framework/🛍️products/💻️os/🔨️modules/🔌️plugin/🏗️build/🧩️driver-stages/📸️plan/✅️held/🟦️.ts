@@ -2,12 +2,12 @@ import {isAbsolute,join,relative,sep} from "node:path";
 import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
-import {requireOwnedPlaygroundSourceCutV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+import {isRetainedPlaygroundSourceCutV1,requireOwnedPlaygroundSourceCutV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import {requireHeldCargoPreparationV1,requirePendingCargoPreparationBatchV1,requireCompletedCargoPreparationBatchV1,type HeldCargoPreparationV1,type CargoPreparationBatchV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
 import {cargoPreparationInputV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts";
-import {assertCargoPreparationCutBytesV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️cut/🟦️.ts";
-import {componentSnapshotPlanV1} from "../🟦️.ts";
-import {concurrentEditV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {assertCargoPreparationCutBytesV1,assertCargoPreparationCutInputsV1,assertCargoPreparationCutObservationsV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️cut/🟦️.ts";
+import {componentSnapshotPlanV1,independentComponentSelectionsV1} from "../🟦️.ts";
+import {concurrentEditV1,ConcurrentEditErrorV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 
 declare const preparedCutBrand:unique symbol;
 export type PreparedComponentCutV1=Readonly<{readonly [preparedCutBrand]:true}>;
@@ -15,19 +15,29 @@ type Scope=Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl;cu
 const scopes=new WeakMap<object,Scope>();
 const key=(manifest:string,packages:readonly string[])=>JSON.stringify([manifest,[...packages].sort()]);
 function check(scope:Scope,invocation:ScriptInvocation,control:ResourceLeaseControl){
- if(scope.invocation!==invocation)throw Error("Exact prepared component Original required");requireIssuedResourceControlRefinementV1(scope.control,control);const cut=requireOwnedPlaygroundSourceCutV1(invocation,scope.cut),rows=scope.sealed?scope.rows!:scope.batch?(requireCompletedCargoPreparationBatchV1(scope.batch,control),scope.rows!):scope.held.map(value=>requireHeldCargoPreparationV1(value,control));if(rows.some(row=>row.root!==scope.workspace)||JSON.stringify(rows.map(row=>key(row.manifest,row.packages)).sort())!==JSON.stringify(scope.expected))throw Error("Complete held component preparation set required");for(const row of rows){const local=relative(scope.workspace,row.lock.path);if(isAbsolute(local)||local===".."||local.startsWith(".."+sep)||!row.lock.sha256)throw Error("Actual prepared lock required");if(cargoPreparationInputV1(cut.sourceRoot,join(cut.sourceRoot,local),"file").sha256!==row.lock.sha256)throw concurrentEditV1("bytes",row.lock.path,"Prepared lock differs from captured cut","build");assertCargoPreparationCutBytesV1(scope.workspace,cut.sourceRoot,row.recipes);}return cut;
+ if(scope.invocation!==invocation)throw Error("Exact prepared component Original required");requireIssuedResourceControlRefinementV1(scope.control,control);const cut=requireOwnedPlaygroundSourceCutV1(invocation,scope.cut),rows=scope.sealed?scope.rows!:scope.batch?(requireCompletedCargoPreparationBatchV1(scope.batch,control),scope.rows!):scope.held.map(value=>requireHeldCargoPreparationV1(value,control));if(rows.some(row=>row.root!==scope.workspace)||JSON.stringify(rows.map(row=>key(row.manifest,row.packages)).sort())!==JSON.stringify(scope.expected))throw Error("Complete held component preparation set required");try{for(const row of rows){const local=relative(scope.workspace,row.lock.path);if(isAbsolute(local)||local===".."||local.startsWith(".."+sep)||!row.lock.sha256)throw Error("Actual prepared lock required");if(cargoPreparationInputV1(cut.sourceRoot,join(cut.sourceRoot,local),"file").sha256!==row.lock.sha256)throw concurrentEditV1("bytes",row.lock.path,"Prepared lock differs from captured cut","build");assertCargoPreparationCutInputsV1(scope.workspace,cut.sourceRoot,row.inputs);assertCargoPreparationCutObservationsV1(scope.workspace,cut.sourceRoot,row.observations);assertCargoPreparationCutBytesV1(scope.workspace,cut.sourceRoot,row.recipes);}}catch(error){if(error instanceof ConcurrentEditErrorV1&&isRetainedPlaygroundSourceCutV1(invocation,cut))throw Error(`Retained playground source differs from held preparation: ${error.message}`);throw error;}return cut;
 }
 /** 🪪️ Requires the exact live component preparation and source-cut scopes. */
 export function requirePreparedComponentCutV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl){if(!value||typeof value!=="object")throw Error("Live prepared component cut required");const scope=scopes.get(value);if(!scope)throw Error("Live prepared component cut required");return check(scope,invocation,control);}
 /** 🎯️ Requires an exact declared component package of the prepared source plan. */
 export function requirePreparedComponentCutDeclarationV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,manifest:string,packageName:string):void{requirePreparedComponentCutV1(value,invocation,control);const scope=scopes.get(value as object)!;if(!scope.declarations.includes(JSON.stringify([manifest,packageName])))throw Error("Prepared component declaration required");}
-/** 🗺️ Reconstructs a nonempty selected subset of the component plan authorized by the prepared cut. */
-export function requirePreparedComponentCutPlanV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,pluginIds:ReadonlySet<string>){
- const cut=requirePreparedComponentCutV1(value,invocation,control),scope=scopes.get(value as object)!,selection=new Set(pluginIds);
+/** 🧭️ Projects a selected subset and verifies its prepared declarations. */
+function projectPreparedComponentCutPlanV1(scope:Scope,cut:ReturnType<typeof requirePreparedComponentCutV1>,invocation:ScriptInvocation,pluginIds:ReadonlySet<string>){
+ const selection=new Set(pluginIds);
  if(!selection.size||[...selection].some(id=>!scope.plugins.includes(id)))throw Error("Selected prepared components required");
  const authority=readNativeCallerAuthorityV1(invocation.capabilities),plan=componentSnapshotPlanV1(scope.workspace,cut.sourceRoot,selection,authority.original.buildMode);
  for(const pass of plan.passes)for(const row of pass.packages)if(!scope.declarations.includes(JSON.stringify([row.manifest,row.name])))throw Error("Prepared component declaration required");
  return plan;
+}
+/** 🗺️ Reconstructs a nonempty selected subset of the component plan authorized by the prepared cut. */
+export function requirePreparedComponentCutPlanV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,pluginIds:ReadonlySet<string>){
+ const cut=requirePreparedComponentCutV1(value,invocation,control);
+ return projectPreparedComponentCutPlanV1(scopes.get(value as object)!,cut,invocation,pluginIds);
+}
+/** 🧩️ Checks the held cut once and synchronously projects its independent selections in pass order. */
+export function requirePreparedIndependentComponentSelectionsV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,pluginIds:ReadonlySet<string>):readonly ReadonlySet<string>[] {
+ const cut=requirePreparedComponentCutV1(value,invocation,control),scope=scopes.get(value as object)!;
+ return independentComponentSelectionsV1(pluginIds,ids=>projectPreparedComponentCutPlanV1(scope,cut,invocation,ids));
 }
 /** 🔏️ Binds the complete selected cut plan to its actual held owner preparations. */
 export async function withPreparedComponentCutV1<T>(invocation:ScriptInvocation,cut:unknown,control:ResourceLeaseControl,held:readonly HeldCargoPreparationV1[],pluginIds:ReadonlySet<string>,body:(proof:PreparedComponentCutV1)=>Promise<T>):Promise<T>{

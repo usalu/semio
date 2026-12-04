@@ -7,6 +7,7 @@ import {join} from "node:path";
 import {CAS_POLICY_V1} from "../../../../🗄️cas/🧬️schema/🟦️.ts";
 import {createCasStoreV1} from "../../../../🗄️cas/🗃️store/🟦️.ts";
 import {RemoteCacheStoreV1} from "../../🟦️.ts";
+import {createRemoteCacheHandlerV1} from "../../../🖥️server/🟦️.ts";
 
 const scratch:string[]=[],directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`rcache-law-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -70,6 +71,10 @@ test("a used budget evicts the oldest entries even below the minimum age, never 
  expect(await store.put("main","cas",sha(blob),body(blob),{mode:"content",verify:true,declaredLength:blob.length})).toBe("created");
  const huge=new TextEncoder().encode("h".repeat(400));
  expect(await store.put("main","cas",sha(huge),body(huge),{mode:"content",verify:true,declaredLength:huge.length})).toBe("too-large");
+ const handler=createRemoteCacheHandlerV1({store,tokens:{},defaultInstance:"main"});
+ const response=await handler(new Request("http://127.0.0.1/cas/"+sha(huge),{method:"PUT",body:huge,headers:{"content-length":String(huge.length)}}),"127.0.0.1");
+ expect(response.status).toBe(413);
+ expect(await response.text()).toBe("Entry exceeds the maximum entry size: declared 400 bytes, entry limit 4194304 bytes, CAS bound 300 bytes\n");
  await store.close();
 });
 

@@ -3,7 +3,6 @@
 //! unit or one `WfcJob::step`, publishes a partial-assignment payload the preview pane paints, and
 //! on completion dispatches the finished payload to the app-local transient. Abort never dispatches it.
 
-use crate::editor::grid3d::modes::edit::windows::preview;
 use crate::schema::inferences::{Grid3dAssignment, Grid3dInferenceCommit};
 
 
@@ -99,12 +98,12 @@ impl Grid3dFillPayload {
 
 //#region 🔖️Definition
 /// 📋 Stitched into the editor manifest by `crate::editor::grid3d::create_grid3d_editor`.
-pub fn definition() -> ToolDefinition {
+pub fn definition(preview_window: &str) -> ToolDefinition {
     ToolDefinition { run: Some(run_definition()), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Fill", "Füllen"), "paint-bucket")) }
 }
 
 /// ▶️ Non-mutating collapse: pause/resume/step/abort are the framework panel's; each tick dirties the preview.
-pub fn run_definition() -> ToolRunDefinition {
+pub fn run_definition(preview_window: &str) -> ToolRunDefinition {
     ToolRunDefinition { receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
         mutating: false,
         rebase: ToolRunRebasePolicy::Restart,
@@ -117,7 +116,7 @@ pub fn run_definition() -> ToolRunDefinition {
         run_job: JobKindId::new(RUN_JOB_KIND),
         revalidate_job: None,
         settings: ToolRunSettingsReads::default(),
-        windows: vec![preview::WINDOW_KIND_ID.into()],
+        windows: vec![preview_window.into()],
         member: None,
     }
 }
@@ -893,7 +892,7 @@ impl InteractiveJob for Grid3dFillRunJob {
 }
 
 /// 🏭 Builds the fill run job for the framework ledger.
-pub fn build_run_job(request: ToolRunJobRequest<'_, semio_plugin::EditorApp<crate::editor::grid3d::Grid3dEditor>>) -> Result<Option<ToolRunJob>, Fault> {
+pub fn build_run_job<A: semio_plugin::ArtifactApp<Snapshot = Grid3dSnapshot>>(request: ToolRunJobRequest<'_, A>) -> Result<Option<ToolRunJob>, Fault> {
     if request.tool_id != TOOL_ID || request.purpose != ToolRunJobPurpose::Run {
         return Ok(None);
     }

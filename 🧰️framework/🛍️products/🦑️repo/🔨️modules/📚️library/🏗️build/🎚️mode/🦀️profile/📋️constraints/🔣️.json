@@ -210,84 +210,176 @@
       ],
       "wasm": [
         {
-          "package": "semio-os-flow",
-          "optLevel": "2"
+          "package": "semio-framework-2d",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-drawing",
-          "optLevel": "2"
+          "package": "semio-framework-2d-booleans",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-extensions",
-          "optLevel": "2"
+          "package": "semio-framework-2d-compute",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-geometry",
-          "optLevel": "2"
+          "package": "semio-framework-2d-engine",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-host",
-          "optLevel": "2"
+          "package": "semio-framework-2d-path-flatten",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-host-core",
-          "optLevel": "2"
+          "package": "semio-framework-2d-path-stroke",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-host-read",
-          "optLevel": "2"
+          "package": "semio-framework-2d-regions",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-host-session",
-          "optLevel": "2"
+          "package": "semio-framework-2d-retire",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-host-source",
-          "optLevel": "2"
+          "package": "semio-framework-2d-text",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-mesh",
-          "optLevel": "2"
+          "package": "semio-framework-2d-text-font",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-operators",
-          "optLevel": "2"
+          "package": "semio-framework-2d-text-font-catalog",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-vcs",
-          "optLevel": "2"
+          "package": "semio-framework-2d-text-font-run",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-wasm",
-          "optLevel": "2"
+          "package": "semio-framework-2d-text-font-shape",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-wasm-actions-a",
-          "optLevel": "2"
+          "package": "semio-framework-2d-text-font-shape-unicode",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-wasm-actions-b",
-          "optLevel": "2"
+          "package": "semio-framework-2d-trace",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-wasm-domain",
-          "optLevel": "2"
+          "package": "semio-framework-actor-retained-context",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-kernel-neural-engine",
-          "optLevel": "2"
+          "package": "semio-framework-actor-retained-turn",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-kernel-neural-engine-budgeted",
-          "optLevel": "2"
+          "package": "semio-framework-job",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-kernel-neural-engine-model",
-          "optLevel": "2"
+          "package": "semio-framework-job-capture",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-kernel-neural-engine-registry",
-          "optLevel": "2"
+          "package": "semio-framework-job-clock",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context-step",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-failure",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-fault-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-decode",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-encoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-turn",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-outcome",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-outcome-borrow",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-park",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-payload",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-receiving",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-recorded-clock",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-registry",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-replacement",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-return",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-return-book",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-return-budget",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-return-escrow-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-work-grant",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-worker",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-worker-authority",
+          "optLevel": "3"
         },
         {
           "package": "semio-framework-pack",
@@ -412,6 +504,410 @@
         {
           "package": "semio-framework-replication-wire-core",
           "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-value",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-allocation-return",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-call",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-selection",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-source",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-source-lease",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-control-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-control-physical",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-control-reply",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-edit",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-equality",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-factory",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-intrinsic",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-array-backing",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-bounded-ordering",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-clone-backing",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-clone-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-cursor-backing",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decode-handoff",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-default",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-dynamic-clone",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-encoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-list-receiver",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-number",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-ordered-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-outcome",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-owned",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-owned-try-map",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-receiver-protocol",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-receiving-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-receiving-frame",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-receiving-original",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-record-machine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-reservation",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-schema",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-schema-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-shared-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-shared-field",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-shared-slots",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-slice-equality",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-sorted",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-source",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-storage",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-tree-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-ordered",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-original-aliases",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-original-slot",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-original-vector",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-clone",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-list",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-text",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-persistent",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-read",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-receiving",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-registry",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retained-clone",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retained-map",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retained-map-edit",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retained-work",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-owner",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-queue",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-recipient",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-schema",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-shared-issuance",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-shared-utf8",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-snapshot-projection",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-snapshot-read",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-sort",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-source-hold",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-source-turn",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-os-flow",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-drawing",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-extensions",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-geometry",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-host",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-host-core",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-host-read",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-host-session",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-host-source",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-mesh",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-operators",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-vcs",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-wasm",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-wasm-actions-a",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-wasm-actions-b",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-wasm-domain",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-kernel-neural-engine",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-kernel-neural-engine-budgeted",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-kernel-neural-engine-model",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-kernel-neural-engine-registry",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-plugin-retained-command",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-retained-command-operation",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-retained-work",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-s-artifact-draw-drawing-scene",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-s-artifact-draw-drawing-scene-mounted",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-s-artifact-draw-drawing-scene-paint",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-s-artifact-draw-drawing-scene-support",
+          "optLevel": "3"
         },
         {
           "package": "semio-ui-wgpu-render",
@@ -616,84 +1112,176 @@
       ],
       "wasm": [
         {
-          "package": "semio-os-flow",
-          "optLevel": "2"
+          "package": "semio-framework-2d",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-drawing",
-          "optLevel": "2"
+          "package": "semio-framework-2d-booleans",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-extensions",
-          "optLevel": "2"
+          "package": "semio-framework-2d-compute",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-geometry",
-          "optLevel": "2"
+          "package": "semio-framework-2d-engine",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-host",
-          "optLevel": "2"
+          "package": "semio-framework-2d-path-flatten",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-host-core",
-          "optLevel": "2"
+          "package": "semio-framework-2d-path-stroke",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-host-read",
-          "optLevel": "2"
+          "package": "semio-framework-2d-regions",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-host-session",
-          "optLevel": "2"
+          "package": "semio-framework-2d-retire",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-host-source",
-          "optLevel": "2"
+          "package": "semio-framework-2d-text",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-mesh",
-          "optLevel": "2"
+          "package": "semio-framework-2d-text-font",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-operators",
-          "optLevel": "2"
+          "package": "semio-framework-2d-text-font-catalog",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-vcs",
-          "optLevel": "2"
+          "package": "semio-framework-2d-text-font-run",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-wasm",
-          "optLevel": "2"
+          "package": "semio-framework-2d-text-font-shape",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-wasm-actions-a",
-          "optLevel": "2"
+          "package": "semio-framework-2d-text-font-shape-unicode",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-wasm-actions-b",
-          "optLevel": "2"
+          "package": "semio-framework-2d-trace",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-flow-wasm-domain",
-          "optLevel": "2"
+          "package": "semio-framework-actor-retained-context",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-kernel-neural-engine",
-          "optLevel": "2"
+          "package": "semio-framework-actor-retained-turn",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-kernel-neural-engine-budgeted",
-          "optLevel": "2"
+          "package": "semio-framework-job",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-kernel-neural-engine-model",
-          "optLevel": "2"
+          "package": "semio-framework-job-capture",
+          "optLevel": "3"
         },
         {
-          "package": "semio-os-kernel-neural-engine-registry",
-          "optLevel": "2"
+          "package": "semio-framework-job-clock",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context-step",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-failure",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-fault-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-decode",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-encoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-turn",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-outcome",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-outcome-borrow",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-park",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-payload",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-receiving",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-recorded-clock",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-registry",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-replacement",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-return",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-return-book",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-return-budget",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-return-escrow-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-work-grant",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-worker",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-worker-authority",
+          "optLevel": "3"
         },
         {
           "package": "semio-framework-pack",
@@ -818,6 +1406,410 @@
         {
           "package": "semio-framework-replication-wire-core",
           "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-value",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-allocation-return",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-call",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-selection",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-source",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-source-lease",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-control-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-control-physical",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-control-reply",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-edit",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-equality",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-factory",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-intrinsic",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-array-backing",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-bounded-ordering",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-clone-backing",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-clone-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-cursor-backing",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decode-handoff",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-default",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-dynamic-clone",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-encoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-list-receiver",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-number",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-ordered-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-outcome",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-owned",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-owned-try-map",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-receiver-protocol",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-receiving-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-receiving-frame",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-receiving-original",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-record-machine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-reservation",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-schema",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-schema-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-shared-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-shared-field",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-shared-slots",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-slice-equality",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-sorted",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-source",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-storage",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-tree-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-ordered",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-original-aliases",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-original-slot",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-original-vector",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-clone",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-list",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-text",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-persistent",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-read",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-receiving",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-registry",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retained-clone",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retained-map",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retained-map-edit",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retained-work",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-owner",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-queue",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-recipient",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-schema",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-shared-issuance",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-shared-utf8",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-snapshot-projection",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-snapshot-read",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-sort",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-source-hold",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-source-turn",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-os-flow",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-drawing",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-extensions",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-geometry",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-host",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-host-core",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-host-read",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-host-session",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-host-source",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-mesh",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-operators",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-vcs",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-wasm",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-wasm-actions-a",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-wasm-actions-b",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-flow-wasm-domain",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-kernel-neural-engine",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-kernel-neural-engine-budgeted",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-kernel-neural-engine-model",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-os-kernel-neural-engine-registry",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-plugin-retained-command",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-retained-command-operation",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-retained-work",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-s-artifact-draw-drawing-scene",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-s-artifact-draw-drawing-scene-mounted",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-s-artifact-draw-drawing-scene-paint",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-s-artifact-draw-drawing-scene-support",
+          "optLevel": "3"
         }
       ]
     },
@@ -1102,6 +2094,546 @@
       ],
       "wasm": [
         {
+          "package": "semio-framework-2d",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-booleans",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-compute",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-path-flatten",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-path-stroke",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-regions",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-retire",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-text",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-text-font",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-text-font-catalog",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-text-font-run",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-text-font-shape",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-text-font-shape-unicode",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-2d-trace",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-actor-retained-context",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-actor-retained-turn",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-capture",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-clock",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context-step",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-failure",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-fault-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-decode",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-encoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-turn",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-outcome",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-outcome-borrow",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-park",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-payload",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-receiving",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-recorded-clock",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-registry",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-replacement",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-return",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-return-book",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-return-budget",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-return-escrow-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-work-grant",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-worker",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-worker-authority",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-pack",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-causal",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-codec",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-command-ingress",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-conflict",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-edit",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-format",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-frames",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-history",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-history-index",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-ids",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-interaction",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-local-interaction",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-mutation",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-mutation-messages",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-presence",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-replication-wire-core",
+          "optLevel": "2"
+        },
+        {
+          "package": "semio-framework-value",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-allocation-return",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-call",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-selection",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-source",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-source-lease",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-control-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-control-physical",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-control-reply",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-edit",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-equality",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-factory",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-intrinsic",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-array-backing",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-bounded-ordering",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-clone-backing",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-clone-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-cursor-backing",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decode-handoff",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-default",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-dynamic-clone",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-encoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-list-receiver",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-number",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-ordered-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-outcome",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-owned",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-owned-try-map",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-receiver-protocol",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-receiving-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-receiving-frame",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-receiving-original",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-record-machine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-reservation",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-schema",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-schema-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-shared-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-shared-field",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-shared-slots",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-slice-equality",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-sorted",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-source",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-storage",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-tree-engine",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-ordered",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-original-aliases",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-original-slot",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-original-vector",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-clone",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-list",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-text",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-persistent",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-read",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-receiving",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-registry",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retained-clone",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retained-map",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retained-map-edit",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retained-work",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-owner",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-queue",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-recipient",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-schema",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-shared-issuance",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-shared-utf8",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-snapshot-projection",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-snapshot-read",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-sort",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-source-hold",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-source-turn",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-os-flow",
           "optLevel": "2"
         },
@@ -1182,76 +2714,32 @@
           "optLevel": "2"
         },
         {
-          "package": "semio-framework-pack",
-          "optLevel": "2"
+          "package": "semio-plugin-retained-command",
+          "optLevel": "3"
         },
         {
-          "package": "semio-framework-replication",
-          "optLevel": "2"
+          "package": "semio-plugin-retained-command-operation",
+          "optLevel": "3"
         },
         {
-          "package": "semio-framework-replication-causal",
-          "optLevel": "2"
+          "package": "semio-plugin-retained-work",
+          "optLevel": "3"
         },
         {
-          "package": "semio-framework-replication-codec",
-          "optLevel": "2"
+          "package": "semio-s-artifact-draw-drawing-scene",
+          "optLevel": "3"
         },
         {
-          "package": "semio-framework-replication-command-ingress",
-          "optLevel": "2"
+          "package": "semio-s-artifact-draw-drawing-scene-mounted",
+          "optLevel": "3"
         },
         {
-          "package": "semio-framework-replication-conflict",
-          "optLevel": "2"
+          "package": "semio-s-artifact-draw-drawing-scene-paint",
+          "optLevel": "3"
         },
         {
-          "package": "semio-framework-replication-edit",
-          "optLevel": "2"
-        },
-        {
-          "package": "semio-framework-replication-format",
-          "optLevel": "2"
-        },
-        {
-          "package": "semio-framework-replication-frames",
-          "optLevel": "2"
-        },
-        {
-          "package": "semio-framework-replication-history",
-          "optLevel": "2"
-        },
-        {
-          "package": "semio-framework-replication-history-index",
-          "optLevel": "2"
-        },
-        {
-          "package": "semio-framework-replication-ids",
-          "optLevel": "2"
-        },
-        {
-          "package": "semio-framework-replication-interaction",
-          "optLevel": "2"
-        },
-        {
-          "package": "semio-framework-replication-local-interaction",
-          "optLevel": "2"
-        },
-        {
-          "package": "semio-framework-replication-mutation",
-          "optLevel": "2"
-        },
-        {
-          "package": "semio-framework-replication-mutation-messages",
-          "optLevel": "2"
-        },
-        {
-          "package": "semio-framework-replication-presence",
-          "optLevel": "2"
-        },
-        {
-          "package": "semio-framework-replication-wire-core",
-          "optLevel": "2"
+          "package": "semio-s-artifact-draw-drawing-scene-support",
+          "optLevel": "3"
         }
       ]
     },

@@ -173,8 +173,7 @@ pub mod editor {
                 pub use component::*;
                 #[path = "."]
                 pub mod tools {
-                    #[path = "../../../🎭️modes/✏️edit/🛠️tools/🌡️fill/🦀️.rs"]
-                    pub mod fill;
+                    pub use semio_s_artifact_wfc_bitmap_fill as fill;
                 }
                 #[path = "."]
                 pub mod windows {

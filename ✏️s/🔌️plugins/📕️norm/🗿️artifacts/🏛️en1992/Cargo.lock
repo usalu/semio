@@ -1456,7 +1456,6 @@ dependencies = [
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-derive",
- "semio-framework-value-native-owned",
 ]
 
 [[package]]
@@ -1623,6 +1622,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-pack-json-canonical",
  "semio-framework-pack-json-float",
+ "semio-framework-pack-json-member-index",
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-owned",
@@ -1644,6 +1644,15 @@ dependencies = [
 [[package]]
 name = "semio-framework-pack-json-float"
 version = "0.1.0"
+
+[[package]]
+name = "semio-framework-pack-json-member-index"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+]
 
 [[package]]
 name = "semio-framework-pack-json-native-input"
@@ -2564,7 +2573,6 @@ dependencies = [
 name = "semio-framework-value-native-decoding"
 version = "0.1.0"
 dependencies = [
- "semio-framework-value-retirement-recipient",
  "semio-framework-value-call",
  "semio-framework-value-control-contract",
  "semio-framework-value-native-encoding",
@@ -2574,6 +2582,7 @@ dependencies = [
  "semio-framework-value-receiving",
  "semio-framework-value-retirement",
  "semio-framework-value-retirement-contract",
+ "semio-framework-value-retirement-recipient",
  "semio-framework-value-shared-issuance",
 ]
 
@@ -3081,15 +3090,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-framework-value-retirement-recipient"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value-control-contract",
- "semio-framework-value-retirement",
- "semio-framework-value-retirement-contract",
-]
-
-[[package]]
 name = "semio-framework-value-retirement-contract"
 version = "0.1.0"
 dependencies = [
@@ -3109,6 +3109,15 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-paged-list",
+ "semio-framework-value-retirement",
+ "semio-framework-value-retirement-contract",
+]
+
+[[package]]
+name = "semio-framework-value-retirement-recipient"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value-control-contract",
  "semio-framework-value-retirement",
  "semio-framework-value-retirement-contract",
 ]
@@ -5441,6 +5450,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-decl-child-row"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-composition-admission",
+ "semio-framework-schema-composition",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-plugin-decl-emission"
 version = "0.1.0"
 dependencies = [
@@ -5563,6 +5581,7 @@ dependencies = [
  "semio-plugin-abi",
  "semio-plugin-app-builder",
  "semio-plugin-decl-app",
+ "semio-plugin-decl-child-row",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
  "semio-plugin-decl-tool-contract",
@@ -5837,6 +5856,7 @@ dependencies = [
  "semio-plugin-command",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
+ "semio-plugin-decl-surface",
  "semio-plugin-decl-views",
  "semio-plugin-instance-history",
  "semio-plugin-instance-stores",

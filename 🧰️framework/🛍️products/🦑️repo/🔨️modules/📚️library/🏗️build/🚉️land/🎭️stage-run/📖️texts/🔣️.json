@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "id": "stage-run",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "usage": {
+      "en": "Expected: repo stage test <stage> [--resync] [--json] [--lang en|de] [--] [<file>...] | repo stage typecheck <stage> [--resync] [--json] [--lang en|de] [--] [<file>...]",
+      "de": "Erwartet: repo stage test <Stage> [--resync] [--json] [--lang en|de] [--] [<Datei>...] | repo stage typecheck <Stage> [--resync] [--json] [--lang en|de] [--] [<Datei>...]"
+    },
+    "option.unknown": {
+      "en": "Unknown option for stage: {option}",
+      "de": "Unbekannte Option für stage: {option}"
+    },
+    "option.value": {
+      "en": "Option {option} needs a value",
+      "de": "Option {option} braucht einen Wert"
+    },
+    "language.unknown": {
+      "en": "Unknown language: {value} (en|de)",
+      "de": "Unbekannte Sprache: {value} (en|de)"
+    },
+    "stage.missing": {
+      "en": "No stage folder at {directory}",
+      "de": "Kein Stage-Ordner unter {directory}"
+    },
+    "overlay.busy": {
+      "en": "The overlay {overlay} of this stage is already in use",
+      "de": "Das Overlay {overlay} dieser Stage wird bereits verwendet"
+    },
+    "overlay.too-long": {
+      "en": "The overlay path {overlay} has {length} characters, more than the {maximum} allowed (the repository limits paths to 256 characters and a socket path to 104); choose a shorter overlay base with SEMIO_LAND_CACHE",
+      "de": "Der Overlay-Pfad {overlay} hat {length} Zeichen, erlaubt sind höchstens {maximum} (das Repository begrenzt Pfade auf 256 Zeichen und einen Socket-Pfad auf 104); eine kürzere Overlay-Basis mit SEMIO_LAND_CACHE wählen"
+    },
+    "file.missing": {
+      "en": "{file} is neither staged nor live",
+      "de": "{file} ist weder vorbereitet noch live"
+    },
+    "progress.overlay": {
+      "en": "[stage] overlay {directory} ({mode})",
+      "de": "[stage] Overlay {directory} ({mode})"
+    },
+    "progress.stale": {
+      "en": "[stage] {count} staged file(s) are based on an older live version; the staged content is used",
+      "de": "[stage] {count} vorbereitete Datei(en) beruhen auf einer älteren Live-Version; der vorbereitete Inhalt wird verwendet"
+    },
+    "progress.tests": {
+      "en": "[stage] testing {count} file(s)",
+      "de": "[stage] teste {count} Datei(en)"
+    },
+    "progress.test": {
+      "en": "[stage] ({index}/{count}) {file}",
+      "de": "[stage] ({index}/{count}) {file}"
+    },
+    "progress.typecheck": {
+      "en": "[stage] type-checking {count} file(s)",
+      "de": "[stage] prüfe die Typen von {count} Datei(en)"
+    },
+    "progress.truncated": {
+      "en": "[stage] {count} tests selected, running the first {maximum}; name files to run others",
+      "de": "[stage] {count} Tests gewählt, die ersten {maximum} laufen; Dateien nennen, um andere auszuführen"
+    },
+    "progress.mirror": {
+      "en": "[stage] mirroring {folder} as a real folder",
+      "de": "[stage] spiegele {folder} als echten Ordner"
+    },
+    "mode.cold": {
+      "en": "built",
+      "de": "gebaut"
+    },
+    "mode.warm": {
+      "en": "refreshed",
+      "de": "aufgefrischt"
+    },
+    "none.tests": {
+      "en": "No test file selected: name files after --",
+      "de": "Keine Testdatei gewählt: Dateien nach -- nennen"
+    },
+    "none.typecheck": {
+      "en": "No script to check: name files after --",
+      "de": "Kein Skript zu prüfen: Dateien nach -- nennen"
+    },
+    "verdict.passed": {
+      "en": "stage {command} passed in {seconds} s",
+      "de": "stage {command} bestanden in {seconds} s"
+    },
+    "verdict.failed": {
+      "en": "stage {command} failed in {seconds} s",
+      "de": "stage {command} fehlgeschlagen in {seconds} s"
+    },
+    "verdict.unverified": {
+      "en": "stage {command} not verified in {seconds} s (no capacity for some files; run again later)",
+      "de": "stage {command} nicht verifiziert in {seconds} s (für einige Dateien fehlte Kapazität; später erneut ausführen)"
+    },
+    "verdict.cancelled": {
+      "en": "stage {command} cancelled after {seconds} s",
+      "de": "stage {command} nach {seconds} s abgebrochen"
+    },
+    "cancelled": {
+      "en": "Cancelled",
+      "de": "Abgebrochen"
+    },
+    "sync.reason.disabled": {
+      "en": "the change journal is switched off or not used here",
+      "de": "das Änderungsjournal ist ausgeschaltet oder wird hier nicht genutzt"
+    },
+    "sync.reason.cold": {
+      "en": "the overlay is built for the first time",
+      "de": "das Overlay wird zum ersten Mal gebaut"
+    },
+    "sync.reason.forced": {
+      "en": "--resync was given",
+      "de": "--resync wurde angegeben"
+    },
+    "sync.reason.manifest": {
+      "en": "the overlay has no valid sync record",
+      "de": "das Overlay hat keinen gültigen Abgleichsvermerk"
+    },
+    "sync.reason.aged": {
+      "en": "the last full walk is older than the declared age (dependency and build folders, caches and tickets are not reported by the journal)",
+      "de": "der letzte volle Lauf ist älter als das festgelegte Alter (Abhängigkeits- und Build-Ordner, Caches und Tickets meldet das Journal nicht)"
+    },
+    "sync.reason.unreachable": {
+      "en": "the change journal did not answer",
+      "de": "das Änderungsjournal hat nicht geantwortet"
+    },
+    "sync.reason.root": {
+      "en": "a change names the whole checkout",
+      "de": "eine Änderung betrifft den ganzen Checkout"
+    },
+    "sync.reason.no-service": {
+      "en": "no change journal service runs",
+      "de": "kein Änderungsjournal-Dienst läuft"
+    },
+    "sync.reason.starting": {
+      "en": "the change journal is still starting",
+      "de": "das Änderungsjournal startet noch"
+    },
+    "sync.reason.stale": {
+      "en": "the change journal service is not alive",
+      "de": "der Änderungsjournal-Dienst lebt nicht"
+    },
+    "sync.reason.untrusted": {
+      "en": "the change journal cannot vouch for the file system {detail}",
+      "de": "das Änderungsjournal kann für das Dateisystem {detail} nicht bürgen"
+    },
+    "sync.reason.excluded": {
+      "en": "{detail} is excluded from the change journal",
+      "de": "{detail} ist vom Änderungsjournal ausgenommen"
+    },
+    "sync.reason.epoch": {
+      "en": "the change journal restarted",
+      "de": "das Änderungsjournal wurde neu gestartet"
+    },
+    "sync.reason.floor": {
+      "en": "the position of the last sync is no longer in the change journal",
+      "de": "die Position des letzten Abgleichs ist nicht mehr im Änderungsjournal"
+    },
+    "sync.reason.gap": {
+      "en": "the change journal has a gap",
+      "de": "das Änderungsjournal hat eine Lücke"
+    },
+    "sync.reason.lost": {
+      "en": "the change journal lost events {detail}",
+      "de": "das Änderungsjournal hat Ereignisse verloren {detail}"
+    },
+    "sync.reason.fence-timeout": {
+      "en": "the change journal did not confirm in time",
+      "de": "das Änderungsjournal hat nicht rechtzeitig bestätigt"
+    },
+    "sync.reason.overflow": {
+      "en": "too many changes for one answer",
+      "de": "zu viele Änderungen für eine Antwort"
+    },
+    "sync.reason.remote-file-system": {
+      "en": "the checkout lies on a remote file system {detail}",
+      "de": "der Checkout liegt auf einem entfernten Dateisystem {detail}"
+    },
+    "sync.reason.cancelled": {
+      "en": "cancelled",
+      "de": "abgebrochen"
+    },
+    "sync.reason.other": {
+      "en": "{code} {detail}",
+      "de": "{code} {detail}"
+    },
+    "progress.sync.full": {
+      "en": "[stage] full walk of the live tree: {reason}",
+      "de": "[stage] voller Lauf über den Live-Baum: {reason}"
+    },
+    "progress.sync.journal": {
+      "en": "[stage] bringing the overlay up to date from the change journal: {rows} change(s)",
+      "de": "[stage] Overlay aus dem Änderungsjournal aufgefrischt: {rows} Änderung(en)"
+    },
+    "progress.sync.done": {
+      "en": "[stage] overlay up to date after {seconds} s",
+      "de": "[stage] Overlay aktuell nach {seconds} s"
+    }
+  }
+}

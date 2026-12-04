@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "scopes": [
+    {"scope": ".", "previous": "shell-previous", "generation": "shell", "bytes": 300},
+    {"scope": "🧪️package", "generation": "package", "bytes": 700},
+    {"scope": "missing", "generation": "missing", "bytes": 800}
+  ],
+  "expected": {
+    "pointers": "present",
+    "states": {".": "ready", "🧪️package": "unready", "missing": "missing"},
+    "inputsNewer": {".": "package.json", "🧪️package": null, "missing": null},
+    "orphans": 1,
+    "orphanEstimatedBytes": 600,
+    "unready": 1,
+    "unreadyOldestSeconds": 4000
+  }
+}

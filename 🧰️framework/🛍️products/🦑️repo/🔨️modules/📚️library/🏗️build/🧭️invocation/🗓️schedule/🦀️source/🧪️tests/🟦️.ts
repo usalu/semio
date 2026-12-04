@@ -11,6 +11,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️module
 import {snapshotDigestV1} from "../../../../📸️snapshot/🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {cargoGeneratedStageTargetV1,cargoSourceIdentityV1} from "../🟦️.ts";
+import {cargoFingerprintV1} from "../../🟦️.ts";
 import fixture from "../🧫️fixtures/🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
@@ -101,5 +102,28 @@ test("repeated held-source measurements ignore the shared descriptor cursor",()=
  const world=setup();try{
   const oracle=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"../🧫️fixtures/🔣️.json")],{encoding:"utf8"});expect(oracle.status).toBe(0);
   expect(readFileSync(world.fd).length).toBeGreaterThan(0);expect(invoke(world).digest).toBe(oracle.stdout.trim());expect(invoke(world).digest).toBe(oracle.stdout.trim());
+ }finally{world.done();}
+});
+
+test("Cargo identities inspect the owner table once for the reachable packages",()=>{
+ const world=setup(),owners=new Map(graph.owners);
+ let scans=0;
+ owners[Symbol.iterator]=()=>{scans++;return owners.entries();};
+ const indexed={...graph,owners},args=["cargo","--","test","-p","a"],directories:string[]=[];
+ try{
+  const result=cargoFingerprintV1(world.root,world.root,args,{},{
+   graph:indexed,files:(_root,directory)=>{
+    directories.push(directory);
+    return [{name:"marker.rs",bytes:Buffer.from(directory)}];
+   },
+  });
+  expect(result).toMatch(/^[a-f0-9]{64}$/u);
+  expect(directories).toEqual(["crates/a","crates/b","extra","extra/a","extra/ab"]);
+  expect(scans).toBe(1);
+  scans=0;
+  const oracle=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"../🧫️fixtures/🔣️.json")],{encoding:"utf8"});
+  expect(oracle.status,oracle.stderr).toBe(0);
+  expect(invoke(world,{graph:indexed}).digest).toBe(oracle.stdout.trim());
+  expect(scans).toBe(1);
  }finally{world.done();}
 });

@@ -7,7 +7,7 @@ export function stdioPreparationCommandV1(segments:readonly string[]):"prepare"|
 /** 🏗️ Runs the authored preparation and publishes its tracked observation. */
 export function runStdioPreparationV1(segments:readonly string[],workspace:string,packageRoot:string):boolean{
  const command=stdioPreparationCommandV1(segments);if(command===undefined)return false;const selected=command==="prepare-owner"?segments[1]:undefined;const root=resolve(packageRoot,"../..");
- if(command==="prepare-catalog-definition"){const result=prepareStdioCatalogDefinition(workspace,root);console.log("stdio catalog definition: definitions="+result.definitions+" receipts="+result.receipts+" bytes="+result.bytes);}
+ if(command==="prepare-catalog-definition"){const result=prepareStdioCatalogDefinition(workspace,root,{validateComposition:true});console.log("stdio catalog definition: definitions="+result.definitions+" receipts="+result.receipts+" bytes="+result.bytes);}
  else{const result=prepareStdioComposition(workspace,root,selected,command==="prepare"?"stdio-cad":undefined);console.log("stdio composition: contributions="+result.contributions+" apps="+result.apps+" receipts="+result.receipts);}
  completeCargoPreparationObservationV1();return true;
 }

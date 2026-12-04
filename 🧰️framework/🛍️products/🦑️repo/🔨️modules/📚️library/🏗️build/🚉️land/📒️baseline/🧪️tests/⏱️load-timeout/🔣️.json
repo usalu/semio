@@ -1,0 +1,23 @@
+{
+  "minimum": 2,
+  "verdicts": [
+    {"name": "every test timed out, the host is loaded, the second run passes", "names": ["a"], "timedOut": ["a"], "live": {"status": "passed", "names": []}, "host": {"load": 80, "cpus": 10}, "rerunPassed": true, "verdict": "load-timeout"},
+    {"name": "the second run fails again", "names": ["a"], "timedOut": ["a"], "live": {"status": "passed", "names": []}, "host": {"load": 80, "cpus": 10}, "rerunPassed": false, "verdict": "again"},
+    {"name": "a host without load: a timeout nobody can blame on load", "names": ["a"], "timedOut": ["a"], "live": {"status": "passed", "names": []}, "host": {"load": 5, "cpus": 10}, "rerunPassed": true, "verdict": "quiet"},
+    {"name": "load exactly at the minimum per CPU counts as loaded", "names": ["a", "b"], "timedOut": ["a", "b"], "live": {"status": "passed", "names": []}, "host": {"load": 20, "cpus": 10}, "rerunPassed": true, "verdict": "load-timeout"},
+    {"name": "load just below the minimum does not", "names": ["a"], "timedOut": ["a"], "live": {"status": "passed", "names": []}, "host": {"load": 19.9, "cpus": 10}, "rerunPassed": true, "verdict": "quiet"},
+    {"name": "one failing test did not time out", "names": ["a", "b"], "timedOut": ["a"], "live": {"status": "passed", "names": []}, "host": {"load": 80, "cpus": 10}, "rerunPassed": true, "verdict": "failure"},
+    {"name": "a crash without a named test is no timeout", "names": [], "timedOut": [], "live": {"status": "passed", "names": []}, "host": {"load": 80, "cpus": 10}, "rerunPassed": true, "verdict": "failure"},
+    {"name": "the live tree fails the same way", "names": ["a"], "timedOut": ["a"], "live": {"status": "failed", "names": ["a", "z"]}, "host": {"load": 80, "cpus": 10}, "rerunPassed": false, "verdict": "live-red"},
+    {"name": "the live tree fails with another test", "names": ["a"], "timedOut": ["a"], "live": {"status": "failed", "names": ["z"]}, "host": {"load": 80, "cpus": 10}, "rerunPassed": true, "verdict": "load-timeout"},
+    {"name": "no live verdict", "names": ["a"], "timedOut": ["a"], "live": {"status": "unknown", "names": []}, "host": {"load": 80, "cpus": 10}, "rerunPassed": true, "verdict": "load-timeout"},
+    {"name": "a host that reports no CPU is never loaded", "names": ["a"], "timedOut": ["a"], "live": {"status": "passed", "names": []}, "host": {"load": 80, "cpus": 0}, "rerunPassed": true, "verdict": "quiet"}
+  ],
+  "outputs": [
+    {"name": "the case of the typecheck test at load 80", "output": "bun test v1.4.2\n\nfile.ts:\n(fail) GENERATED INPUTS: owns the imports [73460.33ms]\n  ^ this test timed out after 60000ms.\n\n 40 pass\n 1 fail\n", "timedOut": ["GENERATED INPUTS: owns the imports"]},
+    {"name": "a failure that is no timeout", "output": "(fail) boom [3.10ms]\nerror: expected 1 to be 2\n 0 pass\n", "timedOut": []},
+    {"name": "a timeout beside an ordinary failure", "output": "(fail) a [2008.06ms]\n  ^ this test timed out after 2000ms, before its done callback was called.\n(fail) b [5ms]\nerror: no\n", "timedOut": ["a"]},
+    {"name": "the same name twice is named once, names sorted", "output": "(fail) z [10ms]\n  ^ this test timed out after 5ms.\n(fail) m [10ms]\n  ^ this test timed out after 5ms.\n(fail) z [10ms]\n  ^ this test timed out after 5ms.\n", "timedOut": ["m", "z"]},
+    {"name": "a timeout line without a failing test names nothing", "output": "  ^ this test timed out after 5ms.\nplain text\n", "timedOut": []}
+  ]
+}

@@ -120,6 +120,9 @@ export { ownerFactsFarmV1, ownerFactsHeavyV1, OWNER_FARM_V1 } from "./🔎️own
 /** 📜️ Reads the workspace's canonical owner declaration through original physical Source ancestry. */
 export const readBuildOwnerRegistrySourceV1 = current.modules["owner-discovery"].readBuildOwnerRegistrySourceV1;
 
+/** 🧲️ Makes the registry reads of a held snapshot answer the registry the snapshot settles to. */
+export const settleBuildOwnerRegistrySourceV1 = current.modules["owner-discovery"].settleBuildOwnerRegistrySourceV1;
+
 /** 🔏️ Names the revision of the Source this module has on disk right now. */
 export const currentImplementationRevisionV1 = current.modules.revision.implementationRevision;
 

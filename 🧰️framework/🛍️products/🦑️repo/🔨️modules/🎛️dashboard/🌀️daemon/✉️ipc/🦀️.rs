@@ -3,6 +3,7 @@
 //!
 //! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🌀️daemon/🔣️.json
 
+use super::agent_jobs;
 use dashboard_fleet::{Request as FleetRequest, Snapshot as FleetSnapshot};
 use dashboard_launch::{Launch, LaunchProcess, Ready, Stop, TaskLabel};
 use serde::{Deserialize, Serialize};
@@ -10,7 +11,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 /// 🔢 The wire revision both ends state when a connection opens; a mismatch is reported, never tolerated silently.
-pub const PROTOCOL: u32 = 4;
+pub const PROTOCOL: u32 = 5;
 pub const MAX_ATTACH_RESUME: usize = 128;
 pub const KIND_CONTROL: u8 = 1;
 pub const KIND_OUTPUT: u8 = 2;
@@ -85,12 +86,15 @@ pub enum ClientMsg {
     Kill { session_id: String },
     Stop { session_id: String },
     StopRun { session_id: String, pid: u32, started_ms: u64 },
+    StopLaunch { session_id: String, receipt: LaunchReceipt },
     Restart { session_id: String },
     StopGroup { group_id: String },
     KillGroup { group_id: String },
     Forget { session_id: String },
     List {},
     FleetWatch { request: FleetRequest },
+    ObserveAgentJob { workspace: String, job: agent_jobs::Job },
+    WatchAgentJobs { workspace: String },
     FleetUnwatch {},
     Shutdown {},
     Ping {},
@@ -110,6 +114,7 @@ pub enum ServerMsg {
     Error { message: String, #[serde(default, skip_serializing_if = "Option::is_none")] code: Option<ErrorCode>, #[serde(default, skip_serializing_if = "Option::is_none")] session_id: Option<String> },
     Pong {},
     Fleet { snapshot: Box<FleetSnapshot> },
+    AgentJobs { workspace: String, jobs: Vec<agent_jobs::Observed> },
     Shutdown {},
 }
 
@@ -176,7 +181,15 @@ pub struct LaunchReceipt {
     pub sequence: u64,
 }
 
-fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(value: D) -> Result<Option<T>, D::Error> { T::deserialize(value).map(Some) }
+impl LaunchReceipt {
+    fn validate(&self) -> std::io::Result<()> {
+        validate_id(&self.epoch)?;
+        if !(1..=9_007_199_254_740_991).contains(&self.sequence) { return Err(invalid("invalid launch sequence")); }
+        Ok(())
+    }
+}
+
+pub(super) fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(value: D) -> Result<Option<T>, D::Error> { T::deserialize(value).map(Some) }
 
 /// 🧬️ A launch as the daemon starts it: the services that must be ready first, then the processes of
 /// the launch in order, all under one group identifier.
@@ -318,6 +331,13 @@ fn validate_id(id: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+fn validate_agent_workspace(workspace: &str) -> std::io::Result<()> {
+    if workspace.len() != 16 || !workspace.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) {
+        return Err(invalid("invalid agent activity workspace"));
+    }
+    Ok(())
+}
+
 fn validate_environment(env: &[(String, String)]) -> bool {
     env.iter().all(|(name, value)| !name.is_empty() && !name.contains(['=', '\0']) && !value.contains('\0'))
 }
@@ -410,10 +430,7 @@ impl ClientMsg {
             Self::Spawn { session_id, command } => { validate_id(session_id)?; command.validate() }
             Self::SpawnGroup { group_id, members, requires, receipt, .. } => {
                 validate_id(group_id)?;
-                if let Some(receipt) = receipt {
-                    validate_id(&receipt.epoch)?;
-                    if !(1..=9_007_199_254_740_991).contains(&receipt.sequence) { return Err(invalid("invalid launch sequence")); }
-                }
+                if let Some(receipt) = receipt { receipt.validate()?; }
                 if members.is_empty() || members.len() + requires.len() > MAX_GROUP_MEMBERS { return Err(invalid("invalid group size")); }
                 let mut seen = std::collections::BTreeSet::new();
                 for member in members.iter().chain(requires) {
@@ -424,11 +441,14 @@ impl ClientMsg {
                 Ok(())
             }
             Self::FleetWatch { request } => request.validate(),
+            Self::ObserveAgentJob { workspace, job } => { validate_agent_workspace(workspace)?; job.validate() },
+            Self::WatchAgentJobs { workspace } => validate_agent_workspace(workspace),
             Self::StopGroup { group_id } | Self::KillGroup { group_id } => validate_id(group_id),
             Self::StopRun { session_id, pid, started_ms } => {
                 if *pid == 0 || !(1..=9_007_199_254_740_991).contains(started_ms) { return Err(invalid("invalid running task identity")); }
                 validate_id(session_id)
             }
+            Self::StopLaunch { session_id, receipt } => { validate_id(session_id)?; receipt.validate() }
             Self::Input { session_id, .. } | Self::Stop { session_id } | Self::Kill { session_id } | Self::Restart { session_id } | Self::Subscribe { session_id } | Self::Unsubscribe { session_id } | Self::Forget { session_id } => validate_id(session_id),
             Self::Resize { session_id, cols, rows } => {
                 validate_id(session_id)?;
@@ -461,6 +481,8 @@ impl ServerMsg {
             Self::SessionRemoved { session_id } | Self::ReplayStart { session_id, .. } => validate_id(session_id),
             Self::ReplayComplete { session_id: Some(session_id) } => validate_id(session_id),
             Self::Sessions { sessions, .. } => sessions.iter().try_for_each(SessionInfo::validate),
+            Self::AgentJobs { jobs, .. } if jobs.len() > agent_jobs::POLICY.maximum_jobs => Err(invalid("too many agent job observations")),
+            Self::AgentJobs { workspace, jobs } => { validate_agent_workspace(workspace)?; jobs.iter().try_for_each(agent_jobs::Observed::validate) },
             _ => Ok(()),
         }
     }

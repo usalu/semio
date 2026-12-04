@@ -1,0 +1,1 @@
+Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'cargo|repo|bun' -and $_.CommandLine -match 'generation3d|generate-lockfile|cargo metadata|dependencies lock' } | Select-Object ProcessId, Name, CommandLine | ConvertTo-Json -Compress

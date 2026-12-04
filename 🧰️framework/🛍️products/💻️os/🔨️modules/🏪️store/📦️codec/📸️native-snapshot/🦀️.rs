@@ -41,7 +41,7 @@ pub fn encode_native_snapshot_record(encoding:NativeSnapshotEncoding,envelope_id
 
 #[path="🫴️receiving/🦀️.rs"]
 mod original_receiving;
-pub use original_receiving::{OriginalArtifactHistoryReadLimits,OriginalArtifactPairReceiving,OriginalArtifactPairFailure,OriginalArtifactPairCause,OriginalSnapshotRecordReceiving,OriginalArtifactPackReceiving,OriginalArtifactSnapshotReceiving};
+pub use original_receiving::{OriginalArtifactHistoryReadLimits,OriginalArtifactPairBirth,OriginalArtifactPairReceiving,OriginalArtifactPairFailure,OriginalArtifactPairCause,OriginalSnapshotRecordReceiving,OriginalArtifactPackReceiving,OriginalArtifactSnapshotReceiving};
 #[path="writing.rs"]
 mod original_writing;
 pub use original_writing::OriginalPackWriting;

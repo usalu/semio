@@ -11,13 +11,25 @@ fn workspace_glob(pattern: &str, files: &[&str], cancelled: &dyn Fn() -> bool) -
     if pattern.as_bytes().windows(2).any(|pair| matches!(pair, b"?(" | b"*(" | b"+(" | b"@(" | b"!(")) {
         return Ok(!files.is_empty());
     }
-    if pattern.contains(['?', '[', ']', '!', '\\']) || pattern.contains("//") || pattern.starts_with('/')
-        || pattern.split('/').any(|segment| segment != "**" && segment.contains("**")) {
+    let body = pattern.trim_start_matches('!');
+    let negated = (pattern.len() - body.len()) % 2 != 0;
+    if body.contains('\\') || body.contains("//") || body.starts_with('/')
+        || body.split('/').any(|segment| segment != "**" && segment.contains("**")) {
         return Err(Error::Unsupported);
     }
+    let mut tail = body;
+    while let Some(open) = tail.find('[') {
+        let (prefix, class) = tail.split_at(open);
+        if prefix.contains(']') { return Err(Error::Unsupported); }
+        let (class, rest) = class[1..].split_once(']').ok_or(Error::Unsupported)?;
+        let items = class.strip_prefix(['!', '^']).unwrap_or(class);
+        if items.is_empty() || items.contains(['[', '{', '}', '/']) { return Err(Error::Unsupported); }
+        tail = rest;
+    }
+    if tail.contains(']') { return Err(Error::Unsupported); }
     let mut group = None;
     let mut alternatives = 1usize;
-    for symbol in pattern.bytes() {
+    for symbol in body.bytes() {
         match (symbol, &mut group) {
             (b'{', None) => group = Some(1usize),
             (b',', Some(count)) => *count += 1,
@@ -30,12 +42,14 @@ fn workspace_glob(pattern: &str, files: &[&str], cancelled: &dyn Fn() -> bool) -
         }
     }
     if group.is_some() || alternatives > 1024 { return Err(Error::Unsupported); }
-    let glob = Pattern::compile(pattern).map_err(|_| Error::Unsupported)?;
+    let normalized = body.contains("[!").then(|| body.replace("[!", "[^"));
+    let glob = Pattern::compile(normalized.as_deref().unwrap_or(body)).map_err(|_| Error::Unsupported)?;
     let literals = glob.required_literals();
     for file in files {
         if cancelled() { return Err(Error::Cancelled); }
         if file.starts_with('/') || file.contains("//") || file.contains('\\') { return Err(Error::Unsupported); }
-        if literals.as_ref().is_none_or(|needles| needles.iter().any(|needle| file.contains(needle))) && glob.matches(file) { return Ok(true); }
+        let matches = literals.as_ref().is_none_or(|needles| needles.iter().any(|needle| file.contains(needle))) && glob.matches(file);
+        if matches != negated { return Ok(true); }
     }
     Ok(false)
 }

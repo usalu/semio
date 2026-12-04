@@ -236,11 +236,16 @@ pub fn drive_result(app: &CadPlayApp, scene: &CadSnapshot, action: &str, args: O
 #[allow(clippy::needless_pass_by_value)]
 pub fn drive_engagement(app: &CadPlayApp, scene: &CadSnapshot, action: &str, args: Option<Value>, config: &CadConfig, transient: &CadWorldWindowTransient) -> Result<(Emit<CadMutation, CadConfigMutation>, CadWorldWindowTransient), Fault> {
     let _ = app;
+    drive_engagement_in_view(scene, action, args, config, transient, None)
+}
+
+/// 🧭️ Dispatches an engagement with its exact host window and returns the resulting transient.
+pub fn drive_engagement_in_view(scene: &CadSnapshot, action: &str, args: Option<Value>, config: &CadConfig, transient: &CadWorldWindowTransient, view: Option<ViewModel>) -> Result<(Emit<CadMutation, CadConfigMutation>, CadWorldWindowTransient), Fault> {
     let history = empty_history();
     let doc = ArtifactView::new(scene, &history);
     let cfg = ConfigView { snapshot: config, window: None };
     let command = command_from_action(action, args.as_ref());
-    let mut ctx = CadDispatchCtx::new(CadInteractionSnapshot::default(), None, transient.clone());
+    let mut ctx = CadDispatchCtx::new(CadInteractionSnapshot::default(), view, transient.clone());
     let emit = command.dispatch(&doc, &cfg, &mut ctx)?;
     Ok((emit, ctx.next_window_transient.take().unwrap_or_else(|| transient.clone())))
 }
@@ -248,16 +253,21 @@ pub fn drive_engagement(app: &CadPlayApp, scene: &CadSnapshot, action: &str, arg
 /// 🪟️ Dispatches one command with a host-authenticated concrete CAD window instance.
 pub fn drive_in_window(app: &CadPlayApp, scene: &CadSnapshot, action: &str, args: Option<Value>, config: &CadConfig, window_id: &str, window_kind_id: &str) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
     let _ = app;
-    let history = empty_history();
-    let doc = ArtifactView::new(scene, &history);
-    let cfg = ConfigView { snapshot: config, window: None };
-    let command = command_from_action(action, args.as_ref());
     let view_state = ViewModel {
         window_id: Some(window_id.into()),
         active_window_kind_id: Some(window_kind_id.into()),
         window_instances: vec![semio_plugin::ViewWindowInstance { id: window_id.into(), window_kind_id: window_kind_id.into() }],
         ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
     };
+    drive_in_view(scene, action, args, config, view_state)
+}
+
+/// 🪟️ Dispatches a command with the supplied host view, including every open window.
+pub fn drive_in_view(scene: &CadSnapshot, action: &str, args: Option<Value>, config: &CadConfig, view_state: ViewModel) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+    let history = empty_history();
+    let doc = ArtifactView::new(scene, &history);
+    let cfg = ConfigView { snapshot: config, window: None };
+    let command = command_from_action(action, args.as_ref());
     let mut ctx = CadDispatchCtx::new(CadInteractionSnapshot::default(), Some(view_state), CadWorldWindowTransient::default());
     command.dispatch(&doc, &cfg, &mut ctx)
 }

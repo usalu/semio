@@ -161,7 +161,7 @@ test("the refreshing patch rewrites only working states and every consumer reads
  expect(readyWorkerLivenessV1({status:{...record,updatedMs:nowMs-10*P.statusHeartbeatMilliseconds},heartbeatMs:nowMs,nowMs}).liveness).toBe("silent");
 });
 
-test("old evidence is no evidence: a stale stage last verified more than a day ago, or never verified here, is plain work and the worker is not ready",async()=>{
+test("old evidence is no evidence: a stale stage last verified longer ago than the maximum age, or never verified here, is plain work and the worker is not ready",async()=>{
  const path=landingOn("workspace"),before=digestsOf(hashesOf({}));
  const old=world({state:readyState(before,5,1_000_000-P.refreshMaximumAgeMilliseconds-1),landing:{[path]:"2".repeat(64)}});
  await runReadyV1(old.ports,old.controller.signal);
@@ -169,6 +169,14 @@ test("old evidence is no evidence: a stale stage last verified more than a day a
  const state=readyState(before),{workspace:_gone,...rest}=state.stages,fresh=world({state:{...state,stages:rest},landing:{}});
  await runReadyV1(fresh.ports,fresh.controller.signal);
  expect(fresh.store.seen[0]!.ready).toBe(false);expect(fresh.store.seen[0]!.refreshing).toBeFalsy();
+});
+
+test("a worker whose workspace stage was verified six days ago keeps serving while the churn of the tree lets its refresh run, and one verified past the maximum age is not ready",async()=>{
+ const path=landingOn("workspace"),before=digestsOf(hashesOf({})),day=86_400_000;
+ expect(P.refreshMaximumAgeMilliseconds).toBeGreaterThanOrEqual(7*day);
+ const kept=world({state:readyState(before,5,1_000_000-6*day),landing:{[path]:"2".repeat(64)}});
+ await runReadyV1(kept.ports,kept.controller.signal);
+ expect(kept.store.seen[0]!.ready).toBe(true);expect(kept.store.seen[0]!.refreshing).toBe(true);
 });
 
 type Captured=Readonly<{origin:string;ready:boolean;stage:string|null;readyMs:number|null;runs:readonly Readonly<{stage:string;outcome:string;endedMs:number;digest:string}>[]}>;

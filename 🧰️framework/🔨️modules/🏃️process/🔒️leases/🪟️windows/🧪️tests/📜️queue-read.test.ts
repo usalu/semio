@@ -5,7 +5,7 @@ import{join}from"node:path";
 import Ajv from"ajv";
 import*as api from"../🟦️.ts";
 import corpus from"./📜️queue-read.json";
-import schema from"../🧬️schema/📜️queue-read.json";
+import schema from"./🧬️schema/📜️queue-read.json";
 import{testPythonV1}from"../../../🧪️testing/🧰️toolchain/🟦️.ts";
 const reader=api.readLeaseQueueTicketV1;
 test("queue-owned read preserves predecessor custody through bounded sharing races",async()=>{

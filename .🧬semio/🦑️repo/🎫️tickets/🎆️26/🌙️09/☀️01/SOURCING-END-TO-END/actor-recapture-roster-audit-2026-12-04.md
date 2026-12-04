@@ -1,0 +1,14 @@
+# Actor Recapture Roster Audit
+
+Compared `.snapshot.rows` and physical captured files in cuts `6c67634f2887` and `d3c0e653f862`, with live SHA-256 reads repeated for the four production paths. At both checks, live matched the new snapshot and its roster. This is a point-in-time observation, not a guarantee of continued stability or a complete provenance check. Of all regular-file roster paths, 140 differ between the cuts (including additions and removals); this is not a consumed-input count.
+
+| Relative source path | Old SHA-256 | New and live SHA-256 |
+| --- | --- | --- |
+| `🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🎟️context/🦀️.rs` | `81222c7bbb32210c36a35f7c5fac1c1a8f85e2f591b816f13d43c481f6a4fc3f` | `b6c01012ab091270935b358eefbacdf55e84be27a51a0f89903afa54ac8c37b5` |
+| `🧰️framework/🔨️modules/🌱️value/♻️retirement/🎮️controlled/🦀️.rs` | `350355b9b60612d1fb8ef6b08397709807fbac6795cb5e0ae944378abb7014e7` | `1bcdb46e2fe79c0648c55793002438960c685560e8043fc31ac11329d76746fa` |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🦀️.rs` | `7b6a1562dd8c5d17d619ef689681c147e9f8f063dcc1f0c4fd1ef7b48cdec0c0` | `d8add927a292a4cf6afdd9eefdde9a840aa067f868c2d362d9c151711ff363b5` |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️receipt/🦀️.rs` | `88b9383296c49e9040c68b892f0ced19ca1a2060132c70914b53119f425ba026` | `43370cc91bc0ce2e55f0ea2cd5397a627c38ade48e316b3ed989b683e7e84aee` |
+
+These are substantive source changes. The actor adds failure callback capture while the original receiving context remains borrowed and exposes `dispatch_step_with_failure`. Controlled retirement adds an empty owner and guarded access to the original slot. Reactor call and receipt handling changes include propagation of the original failure case. The actor context Rust test, reactor call TypeScript and admission Rust tests, and reactor job receipt TypeScript and Rust tests also differ between cuts and matched live on the first read; they were not re-read for stability.
+
+The 345 compiler artifacts belong to the superseded cut. A source change can legitimately invalidate its affected compilation and dependent keys; unaffected compiler units may be reused only through the existing authenticated cache and its exact source, toolchain, profile and dependency checks. A same-name crate or matching cut on these four paths alone cannot prove a cache hit or admissible publication. The new cut removes these four observed old-to-live mismatches at the two checks, but final source witness and live-origin receipt validation remain necessary. The previous published descriptor receipt and the running Beams build each require their own completed provenance checks; this comparison does not certify either or imply browser readiness. No builds, restarts, or production changes were made.

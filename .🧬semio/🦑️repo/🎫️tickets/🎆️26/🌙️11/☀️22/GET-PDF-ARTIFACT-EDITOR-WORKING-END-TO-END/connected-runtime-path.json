@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "posix-short",
+      "platform": "posix",
+      "root": "/Users/dev/repo/.cache/b/p/m/p-abcdef",
+      "accepted": true
+    },
+    {
+      "name": "windows-short",
+      "platform": "win32",
+      "root": "C:\\work\\repo\\.cache\\b\\p\\m\\p-abcdef",
+      "accepted": true
+    },
+    {
+      "name": "unicode-long",
+      "platform": "posix",
+      "root": "/work/ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+      "accepted": false
+    },
+    {
+      "name": "relative",
+      "platform": "posix",
+      "root": "relative/runtime",
+      "accepted": false
+    }
+  ]
+}

@@ -4,7 +4,7 @@
   "definitions": {
     "Policy": {
       "description": "How long one probe of the shared store may take, how long its verdict counts and after how much of that time a new probe starts in the background.",
-      "const": { "probeDeadlineMilliseconds": 5000, "verdictMilliseconds": 30000, "renewShare": 0.5 }
+      "const": { "probeDeadlineMilliseconds": 5000, "secondaryReadDelayMilliseconds": 3, "verdictMilliseconds": 30000, "renewShare": 0.5 }
     },
     "Access": {
       "description": "How a probe of the store root ended; `unknown` before the first probe has ended.",

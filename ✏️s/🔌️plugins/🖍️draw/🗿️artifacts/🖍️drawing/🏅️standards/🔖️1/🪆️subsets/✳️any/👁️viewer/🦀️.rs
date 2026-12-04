@@ -345,7 +345,7 @@ impl ArtifactViewer for DrawingViewer {
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let root = match body_key {
-            canvas::BODY_KEY => semio_s_artifact_draw_drawing_scene_mounted::with_visual(doc.render_operation(), |prepared, _revision, _fresh| canvas::render_with_camera(prepared.map(|scene| &scene.plan), doc.snapshot, &canvas::config::current(cfg), view_state.locale)),
+            canvas::BODY_KEY => semio_s_artifact_draw_drawing_scene_mounted::with_visual(doc.render_operation(), |prepared, revision, _fresh| canvas::render_with_camera(prepared.map(|scene| &scene.plan), Some(revision), doc.snapshot, &canvas::config::current(cfg), view_state.locale)),
             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}")))
                 .map_err(|_| semio_plugin::PluginAssemblyError::new("drawing.viewer.body.label", "the fixed Drawing viewer label exceeds its UI bound")),
         }?;

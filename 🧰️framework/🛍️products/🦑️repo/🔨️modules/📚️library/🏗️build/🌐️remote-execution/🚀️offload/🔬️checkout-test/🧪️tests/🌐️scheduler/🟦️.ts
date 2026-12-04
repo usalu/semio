@@ -1,4 +1,6 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import logCustody from "./🔣️log-custody.json" with {type:"json"};
 import {createHash} from "node:crypto";
 import {existsSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -36,8 +38,21 @@ test("the real scheduler places a test file only on a worker that offers checkou
   await eventuallyV1(()=>cluster.events.filter(line=>line.startsWith("worker-joined")).length===1);
   expect(await ask("a/ok.ts"),"a worker that offers no checkout tests").toMatchObject({kind:"local",reason:"no-idle-machine"});
   const pidFile=join(temporary(),"pid");
+  const stdout=sha(JSON.stringify({version:1,origin:"g1-m06",cut:cut(500),result:JSON.parse(RESULT("a/ok.ts"))}));
+  const stderr=sha("ran a/ok.ts\n");
+  let refusal:{hash:string;status:number}|undefined,refusedUploads=0;
+  const cacheFetch=(async(input,init)=>{
+   if(refusal!==undefined&&String(input).endsWith("/cas/"+refusal.hash)){
+    if(init?.method==="HEAD")return new Response(null,{status:404});
+    if(init?.method==="PUT"){
+     refusedUploads++;
+     return new Response("test upload refusal",{status:refusal.status});
+    }
+   }
+   return fetch(input,init);
+  }) as typeof fetch;
   cluster.startWorker({name:"behind",origin:"g1-m05",properties:[...properties,{name:"semio-pin",value:"g1-m05"}],checkoutTests:capability("g1-m05",{cut:async()=>cut(1)})});
-  cluster.startWorker({name:"ready",origin:"g1-m06",properties:[...properties,{name:"semio-pin",value:"g1-m06"}],checkoutTests:capability("g1-m06",{},(_,file)=>[process.execPath,"-e",`const fs=require('fs');if(${JSON.stringify(file)}.includes('slow')){fs.writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setInterval(()=>{},1000);}else{process.stderr.write('ran '+${JSON.stringify(file)}+'\\n');process.stdout.write('bun test v1.4.2\\n');require('fs').writeFileSync(process.env.SEMIO_TEST_FILE_RESULT,${JSON.stringify(RESULT("a/ok.ts"))});}`])});
+  cluster.startWorker({name:"ready",origin:"g1-m06",cacheFetch,inlineOutputBytes:0,properties:[...properties,{name:"semio-pin",value:"g1-m06"}],checkoutTests:capability("g1-m06",{},(_,file)=>[process.execPath,"-e",`const fs=require('fs');if(${JSON.stringify(file)}.includes('slow')){fs.writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setInterval(()=>{},1000);}else{process.stderr.write('ran '+${JSON.stringify(file)}+'\\n');process.stdout.write('bun test v1.4.2\\n');require('fs').writeFileSync(process.env.SEMIO_TEST_FILE_RESULT,${JSON.stringify(RESULT("a/ok.ts"))});}`])});
   await eventuallyV1(()=>cluster.events.filter(line=>line.startsWith("worker-joined")).length===3);
   reportNeed("g1-m05");reportNeed("g1-m06");
   await eventuallyV1(async()=>{const table=await (await fetch(cluster.server.workerUrl+"/v1/fleet/load")).json() as {machines?:{origin:string}[]};return ["g1-m05","g1-m06"].every(origin=>table.machines?.some(row=>row.origin===origin)===true);},30000,"both machines report their need");
@@ -53,6 +68,27 @@ test("the real scheduler places a test file only on a worker that offers checkou
   expect(streamed.kind).toBe("done");
   if(streamed.kind==="done"){expect(streamed.streamed,"the pieces of the output went through the real cache server").toBe(true);expect(live.join("")).toContain("ran a/ok.ts");expect(streamed.stderr).toBe("");}
   expect(cluster.events.some(line=>line.startsWith("refused")&&line.includes("replica-behind")),"the worker that is behind refused the file and the scheduler moved it on: "+cluster.events.join(" | ")).toBe(true);
+  using reference=new Database(":memory:");
+  const verdict=reference.query("select case when ? = 'stderr' and ? in (413, 507) then 'done' else 'local' end as kind");
+  for(const row of logCustody.cases){
+   refusal={hash:row.stream==="stderr"?stderr:stdout,status:row.status};
+   refusedUploads=0;
+   const chunks:string[]=[];
+   const reply=await ask("a/ok.ts",undefined,row.streamLive?text=>chunks.push(text):undefined);
+   expect(reply.kind,JSON.stringify(row)+JSON.stringify(reply)).toBe(row.verdict);
+   expect(reply.kind).toBe((verdict.get(row.stream,row.status) as {kind:string}).kind);
+   expect(refusedUploads).toBe(1);
+   if(reply.kind==="done"){
+    expect(reply.result).toMatchObject({status:"passed",files:[{pass:1,fail:0}]});
+    expect(reply.stderr).toContain(`HTTP ${row.status}`);
+    expect(reply.streamed).toBe(row.streamLive);
+    if(row.streamLive)expect(chunks.join("")).toContain("ran a/ok.ts");
+   }
+  }
+  refusal=undefined;
+  const mislabeled=await cluster.action({arguments:[process.execPath,"-e","process.exit(0)"],platform:[...properties,{name:"semio-pin",value:"g1-m06"}]});
+  const denied=await cluster.execute(mislabeled);
+  expect(denied.response.status).toMatchObject({code:9,message:expect.stringContaining("request not allowed: program")});
   const controller=new AbortController(),pending=ask("a/slow.ts",controller.signal);
   await eventuallyV1(()=>existsSync(pidFile),30000,"the test process did not start on the worker");
   const pid=Number(readFileSync(pidFile,"utf8"));

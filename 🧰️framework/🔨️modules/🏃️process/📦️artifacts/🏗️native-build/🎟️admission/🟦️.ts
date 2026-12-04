@@ -428,7 +428,7 @@ const admissionSwappingV1 = (rate: number | null | undefined): boolean => (rate 
 
 /** 📈️ What the broker needs of the host to grow a parent grant: the memory facts of this machine now (`local`, `undefined` when unknown), those of the other machines of the fleet (`fleet`, `undefined` when unknown) and `acquire`, which books `extraMegabytes` more beside the grant in the fair queue of the host capacity gate, waits at most `waitMilliseconds`, ends at once when `signal` aborts and returns the booking to give back (`release`) or why there is none.
  * @see ./🏔️ceiling/🟦️.ts (`decideGrantGrowthV1`) */
-export type GrantGrowthPortV1 = Readonly<{ local: () => GrowthHostV1 | undefined; fleet: () => readonly GrowthHostV1[] | undefined; acquire: (request: Readonly<{ unit: string; extraMegabytes: number; floorMegabytes?: number; signal: AbortSignal; waitMilliseconds: number; write: (line: string) => void }>) => Promise<Readonly<{ granted: true; release: () => void }> | Readonly<{ granted: false; reason: "timeout" | "cancelled" }>> }>;
+export type GrantGrowthPortV1 = Readonly<{ local: () => GrowthHostV1 | undefined; fleet: () => readonly GrowthHostV1[] | undefined; acquire: (request: Readonly<{ unit: string; extraMegabytes: number; floorMegabytes?: number; signal: AbortSignal; waitMilliseconds: number; write: (line: string) => void }>) => Promise<Readonly<{ granted: true; release: () => void }> | Readonly<{ granted: false; reason: "timeout" | "cancelled" | "authentication" }>> }>;
 
 /** 🧱️ The most memory reservations can ever hold on a machine of `totalMegabytes` under the host-capacity policy of the build (its total less the free-memory floor and the interactive reserve, times the share reservations may take): a unit whose peak is above it never runs there, whatever else is idle.
  * @see ./🏔️ceiling/🟦️.ts (`hostHoldableMegabytesV1`) */
@@ -467,7 +467,7 @@ export function formatListenerV1(language: "en" | "de", name: keyof typeof schem
 }
 
 /** 🌡️ The reason a compiler unit starts or waits under the host memory policy. */
-export type AvailableAdmissionV1 = Readonly<{ admit: boolean; reason: "fits" | "available" | "warden" | "swap" | "waited-out" | "unknown" | "granted" }>;
+export type AvailableAdmissionV1 = Readonly<{ admit: boolean; reason: "fits" | "available" | "warden" | "swap" | "waited-out" | "unknown" | "granted" | "alone" }>;
 
 /** 🎯️ Requires physical headroom for a primary native executable that actually links. */
 export function strictNativeLinkV1(request:Pick<AdmitRequestV1,"primary"|"crate"|"crateTypes"|"emitsLink"|"target">):boolean {
@@ -484,16 +484,18 @@ export function strictFinalLinkV1(request:Pick<AdmitRequestV1,"primary"|"crate"|
   return strictNativeLinkV1(request) || strictWasmLinkV1(request);
 }
 
-/** 🌡️ The inputs of `availableAdmissionV1`: `runningUnits` counts the units of this broker that run, `granted` marks a unit that fits the parent grant while nothing of this broker runs (the host capacity gate already reserved that memory machine-wide), `forced` marks a unit the broker's stall rescue lets run alone because nothing of the broker ran for `bounds.stallMilliseconds`, `cancelled` marks a unit the host warden cancelled before (its wait bound doubles). */
-export type AvailableAdmissionInputV1 = Readonly<{ predictedBytes: number; availableBytes: number | undefined; totalBytes: number; runningUnrealizedBytes: number; runningUnits: number; waitedMilliseconds: number; requirePhysicalRoom?: boolean; strictPhysicalRoom?: boolean; forced?: boolean; granted?: boolean; wardenLevel: "calm" | "guard" | "danger" | undefined; swapOutBytesPerSecond?: number | null; cancelled?: boolean; policy: Pick<typeof ADMISSION_POLICY_V1.available, "marginBasisPoints" | "waitMilliseconds"> }>;
+/** 🌡️ The inputs of `availableAdmissionV1`: `runningUnits` counts the units of this broker that run, `granted` marks a unit that fits the parent grant while nothing of this broker runs (the host capacity gate already reserved that memory machine-wide), `forced` marks a unit the broker's stall rescue lets run alone because nothing of the broker ran for `bounds.stallMilliseconds`, `alone` marks a unit, strict final or not, that fits the whole parent grant while nothing of this broker runs and the foreign work of the build leaves room for it, or has held the grant for `bounds.stallMilliseconds` (the grant is its reservation, so waiting for more free host memory would wait for nothing: the livelock of a build that holds a grant and starves every other build), `cancelled` marks a unit the host warden cancelled before (its wait bound doubles). */
+export type AvailableAdmissionInputV1 = Readonly<{ predictedBytes: number; availableBytes: number | undefined; totalBytes: number; runningUnrealizedBytes: number; runningUnits: number; waitedMilliseconds: number; requirePhysicalRoom?: boolean; strictPhysicalRoom?: boolean; forced?: boolean; granted?: boolean; alone?: boolean; wardenLevel: "calm" | "guard" | "danger" | undefined; wardenTrigger?: string | null; swapOutBytesPerSecond?: number | null; cancelled?: boolean; policy: Pick<typeof ADMISSION_POLICY_V1.available, "marginBasisPoints" | "waitMilliseconds"> }>;
 
-/** 🌡️ Holds compilation at warden guard or danger and during swap growth. A `forced` unit holds the admission door and waits out its wait bound only once the free memory reaches its estimate. A managed non-native component final waits for measured physical room until the stall rescue forces it after the idle wait bound. A managed primary Wasm final and a strict native final require measured room even after stall rescue, and cancellation or bounded broker refusal ends the wait. Other work can start on unknown availability or after the idle wait bound with a calm warden. A unit that fits the parent grant while nothing of the broker runs (`granted`) starts at once whatever the host spare and the warden level are: the grant is its own reservation, which no other grant's holding reduces, and only swap growth holds it.
+/** 🌡️ Holds compilation at warden guard or danger and during swap growth. A `forced` unit holds the admission door and waits out its wait bound only once the free memory reaches its estimate. A managed non-native component final waits for measured physical room until the stall rescue forces it after the idle wait bound. A managed primary Wasm final and a strict native final require measured room even after stall rescue, and cancellation or bounded broker refusal ends the wait. Other work can start on unknown availability or after the idle wait bound with a calm warden. A unit that fits the whole parent grant while nothing of the broker runs and the warden is calm, or at guard only because a process runs above the memory its own grant reserved (`wardenTrigger` is `grant`: the host itself has spare memory, and that overrun is often the build's own idle processes, so waiting for it to end would be a circular wait), starts at once (`alone`, also a strict final); warden danger, any other guard trigger and swap growth hold it. A unit that fits the per-unit budget of the parent grant while nothing of the broker runs (`granted`) starts at once whatever the host spare and the warden level are: the grant is its own reservation, which no other grant's holding reduces, and only swap growth holds it.
  * @see ../../../🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts (`readHostWardenStateV1`) */
 export function availableAdmissionV1(input: AvailableAdmissionInputV1): AvailableAdmissionV1 {
   const granted = input.strictPhysicalRoom !== true && input.granted === true && input.runningUnits === 0;
-  if (!granted && (input.wardenLevel === "guard" || input.wardenLevel === "danger")) return { admit: false, reason: "warden" };
+  const ownOverrun = input.alone === true && input.runningUnits === 0 && input.wardenLevel === "guard" && input.wardenTrigger === "grant";
+  if (!granted && !ownOverrun && (input.wardenLevel === "guard" || input.wardenLevel === "danger")) return { admit: false, reason: "warden" };
   if (admissionSwappingV1(input.swapOutBytesPerSecond)) return { admit: false, reason: "swap" };
   if (granted) return { admit: true, reason: "granted" };
+  if (input.alone === true && input.runningUnits === 0 && (input.wardenLevel === "calm" || ownOverrun)) return { admit: true, reason: "alone" };
   if (input.availableBytes === undefined) return input.requirePhysicalRoom || input.strictPhysicalRoom ? { admit: false, reason: "available" } : { admit: true, reason: "unknown" };
   if (input.predictedBytes <= input.availableBytes - Math.floor(input.totalBytes * input.policy.marginBasisPoints / 10000) - input.runningUnrealizedBytes) return { admit: true, reason: "fits" };
   return !input.strictPhysicalRoom && (!input.requirePhysicalRoom || input.forced === true) && input.wardenLevel === "calm" && input.runningUnits === 0 && (input.forced !== true || input.availableBytes >= input.predictedBytes) && input.waitedMilliseconds >= input.policy.waitMilliseconds * (input.cancelled ? 2 : 1) ? { admit: true, reason: "waited-out" } : { admit: false, reason: "available" };
@@ -716,7 +718,7 @@ type AdmissionCancellationV1 = Readonly<{ command: string; megabytes: number; re
 
 /** ▶️ Starts the admission broker: wrappers connect, ask for admission, stream resident memory and report completion.
  * The budget accounts for the inherited reservation and the rolling resident footprint of the driver's other children. */
-export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: number; reserveBytes?: number; strictFinals?: boolean; parentMemoryAllowanceBytes?: number; liveParentMemoryAllowanceBytes?: () => number | undefined; growth?: GrantGrowthPortV1; history: ReadonlyMap<string, readonly UnitObservationV1[]>; endpoint?: string; now?: () => number; onCompleted?: (unit: UnitRecordV1) => void; localHistory?: ReadonlyMap<string, readonly UnitObservationV1[]>; onVerifiedLocal?: (unit: UnitRecordV1) => void; totalBytes?: number; available?: () => number | undefined; warden?: () => "calm" | "guard" | "danger" | undefined; cancels?: (sinceMs: number) => readonly AdmissionCancellationV1[] | Promise<readonly AdmissionCancellationV1[]>; log?: (line: string) => void; diagnosticLaunch?:()=>Readonly<{scheduler:string;wrapper:string|null}>|undefined; onWaits?: (rows: readonly UnitWaitV1[]) => void; stopped?: (pid: number) => boolean; waits?: Partial<typeof ADMISSION_POLICY_V1.waits>; bounds?: Partial<typeof ADMISSION_POLICY_V1.bounds>; growthPolicy?: Partial<typeof ADMISSION_POLICY_V1.growth> }>): Promise<AdmissionBrokerV1> {
+export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: number; reserveBytes?: number; strictFinals?: boolean; parentMemoryAllowanceBytes?: number; liveParentMemoryAllowanceBytes?: () => number | undefined; growth?: GrantGrowthPortV1; history: ReadonlyMap<string, readonly UnitObservationV1[]>; endpoint?: string; now?: () => number; onCompleted?: (unit: UnitRecordV1) => void; localHistory?: ReadonlyMap<string, readonly UnitObservationV1[]>; onVerifiedLocal?: (unit: UnitRecordV1) => void; totalBytes?: number; available?: () => number | undefined; warden?: () => "calm" | "guard" | "danger" | undefined; wardenTrigger?: () => string | null | undefined; cancels?: (sinceMs: number) => readonly AdmissionCancellationV1[] | Promise<readonly AdmissionCancellationV1[]>; log?: (line: string) => void; diagnosticLaunch?:()=>Readonly<{scheduler:string;wrapper:string|null}>|undefined; onWaits?: (rows: readonly UnitWaitV1[]) => void; stopped?: (pid: number) => boolean; waits?: Partial<typeof ADMISSION_POLICY_V1.waits>; bounds?: Partial<typeof ADMISSION_POLICY_V1.bounds>; growthPolicy?: Partial<typeof ADMISSION_POLICY_V1.growth> }>): Promise<AdmissionBrokerV1> {
   const physicalBytes=admissionMemoryBytesV1(options.physicalBytes,0),reserve=options.reserveBytes??admissionReserveBytesV1(physicalBytes);
   let parentAllowance=options.parentMemoryAllowanceBytes;
   let seenParentAllowance=parentAllowance;
@@ -725,7 +727,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
   const waiting: Entry[] = [], running = new Set<Entry>(), completed: UnitRecordV1[] = [], nonRustc: { atMs: number; bytes: number }[] = [];
   const verifiedLocal = new Set<UnitRecordV1>(), placementFailures=new Set<string>(), asking = new Map<Socket, number>();
   const availablePolicy = ADMISSION_POLICY_V1.available, totalBytes = options.totalBytes ?? admissionMemoryBytesV1(), heldLogMs = Math.max(availablePolicy.pollMilliseconds, Math.floor(availablePolicy.waitMilliseconds / 6));
-  const readAvailable = options.available ?? hostAvailableBytesV1, readLevel = options.warden ?? (() => wardenLoaded?.readHostWardenStateV1()?.level);
+  const readAvailable = options.available ?? hostAvailableBytesV1, readLevel = options.warden ?? (() => wardenLoaded?.readHostWardenStateV1()?.level), readTrigger = options.wardenTrigger ?? (() => wardenLoaded?.readHostWardenStateV1()?.trigger);
   const readCancels = options.cancels ?? (async (sinceMs: number) => (await loadWardenV1())?.readHostWardenCancelsSinceV1(sinceMs) ?? []);
   let poll: ReturnType<typeof setTimeout> | undefined, closed = false;
   void loadWardenV1().then((module) => { try { module?.ensureHostWardenV1(); } catch { return; } });
@@ -754,7 +756,10 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const strictPhysicalRoom = (options.strictFinals === true || parentAllowance !== undefined) && strictFinalLinkV1(entry.request);
     const requirePhysicalRoom = strictPhysicalRoom || parentAllowance !== undefined && entry.request.target !== "host" && entry.request.crateTypes.includes("cdylib");
     const granted = parentAllowance !== undefined && !requirePhysicalRoom && running.size === 0 && (entry.forced === true || entry.serial === true || entry.predictedBytes <= (parentBudget() ?? 0));
-    return availableAdmissionV1({ requirePhysicalRoom, strictPhysicalRoom, forced: entry.forced === true, granted, predictedBytes: entry.predictedBytes, availableBytes, totalBytes, runningUnrealizedBytes: unrealized, runningUnits: running.size, waitedMilliseconds: atMs - entry.requestMs, wardenLevel, swapOutBytesPerSecond, cancelled: entry.cancelled, policy: availablePolicy });
+    const alone = parentAllowance !== undefined && running.size === 0 && !exclusiveHold() && entry.predictedBytes <= parentAllowance && (entry.predictedBytes + nonCompiler() <= parentAllowance || atMs - entry.requestMs >= bounds.stallMilliseconds);
+    let wardenTrigger: string | null | undefined;
+    if (alone && wardenLevel === "guard") try { wardenTrigger = readTrigger(); } catch { wardenTrigger = undefined; }
+    return availableAdmissionV1({ requirePhysicalRoom, strictPhysicalRoom, forced: entry.forced === true, granted, alone, wardenTrigger, predictedBytes: entry.predictedBytes, availableBytes, totalBytes, runningUnrealizedBytes: unrealized, runningUnits: running.size, waitedMilliseconds: atMs - entry.requestMs, wardenLevel, swapOutBytesPerSecond, cancelled: entry.cancelled, policy: availablePolicy });
   };
   const schedule = (): void => {
     followParentGrant();
@@ -764,7 +769,8 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     if (!exclusiveHold()) drainByOrder = false;
     if (drainByOrder && running.size === 0 && !admitted.length && ordered.length) ordered[0]!.forced = true;
     const forced = running.size === 0 && !admitted.length ? ordered.findIndex((entry) => entry.forced) : -1;
-    if (forced >= 0 && !(parentAllowance !== undefined && strictWasmLinkV1(ordered[forced]!.request) && ordered[forced]!.predictedBytes > (parentBudget() ?? 0))) admitted.push(forced);
+    if (forced >= 0) admitted.push(forced);
+    else if (running.size === 0 && !admitted.length && ordered.length && parentAllowance !== undefined && !exclusiveHold() && ordered[0]!.predictedBytes + nonCompiler() <= parentAllowance) admitted.push(0);
     let held = false;
     if (admitted.length) {
       const safely = <T>(read: () => T): T | undefined => { try { return read(); } catch { return undefined; } };
@@ -866,7 +872,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     let changed = false;
     for (const entry of [...waiting]) {
       const waitedMs = at - entry.requestMs;
-      const grantShort = parentAllowance !== undefined && entry.predictedBytes > (parentBudget() ?? 0);
+      const grantShort = parentAllowance !== undefined && entry.predictedBytes > parentAllowance;
       if (waitedMs >= bounds.queueMilliseconds && grantShort) {
         waiting.splice(waiting.indexOf(entry), 1);
         giveBackGrowth(entry);
@@ -962,7 +968,8 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
       const answer = await Promise.race([acquired, late]);
       if (answer.granted) { say("grown", { ...base, granted: need, seconds: seconds() }); return { kind: "grown", extraBytes: extra * mebi, release: answer.release }; }
       if (answer.reason === "cancelled" && signal.aborted) { say("cancelled", { ...base, seconds: seconds() }); return { kind: "cancelled" }; }
-      say("timeout", { ...base, minutes });
+      if (answer.reason === "authentication") say("authentication", base);
+      else say("timeout", { ...base, minutes });
       return { kind: "refused", reason: "parent-memory", allowanceBytes: allowance, waited: true };
     } finally { clearInterval(ticker); clearTimeout(guard); signal.removeEventListener("abort", relay); growing.delete(growth); }
   };
@@ -989,18 +996,21 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
       return conservative(request, pass);
     } finally { clearTimeout(timer); }
   };
+  const connections = new Set<Socket>();
   const accept = (socket: Socket): void => {
+    if (closed) { socket.destroy(); return; }
+    connections.add(socket);
     let entry: Entry | undefined, finished = false, chain = Promise.resolve();
     const gone = new AbortController();
     socket.on("error", () => undefined);
-    socket.once("close", () => { gone.abort(); asking.delete(socket); });
+    socket.once("close", () => { connections.delete(socket); gone.abort(); asking.delete(socket); });
     socket.once("close", () => { chain = chain.then(() => { if (!finished) forget(entry); }); });
     const lines = createInterface({ input: socket, crlfDelay: Infinity });
     lines.on("error", () => socket.destroy());
     lines.on("line", (line) => {
       let kind:unknown;
       chain = chain.then(async () => {
-        if (finished) return;
+        if (finished || closed) return;
         const message = JSON.parse(line) as { op?: string };
         kind=message?.op;
         if (message.op === "cached" && !entry) {
@@ -1035,13 +1045,14 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
         if (message.op === "probe" && !entry) {
           const request = admitDefinition<AdmitRequestV1>("AdmitRequestV1", { ...message, op: "admit" }), pass = passes.get(request.pass);
           if (!pass) throw Error(`Unknown build pass ${request.pass}`);
-          let wait = true;
+          let wait = true, previewBytes: number | undefined;
           if(pass.placement!=="fleet-only"){
             const { history, predictedBytes } = await estimate(request, pass);
+            if (Number.isSafeInteger(predictedBytes) && predictedBytes > 0) previewBytes = predictedBytes;
             wait = admissionWouldWaitV1(stateNow(admissionFrozenV1(frozen, { actualBytes: charged(), budgetBytes: budget(), swapOutBytesPerSecond })), waiting, { predictedBytes, expectedWallMs: expectedWallMsV1(history), remainingMs: history.at(-1)?.remainingMs ?? 0, arrival: arrivals, heavy: heavyUnit(unitKeyV1(request, pass.profile)) });
             if (!wait) { const safely = <T>(read: () => T): T | undefined => { try { return read(); } catch { return undefined; } }; wait = !availableFor({ request, predictedBytes, forced: false, serial: false, cancelled: false, requestMs: now() }, safely(readAvailable), safely(readLevel), now()).admit; }
           }
-          if (!socket.destroyed) socket.end(`{"v":1,"op":"headroom","wait":${wait}${pass.placement==="fleet-only"?",\"fleetOnly\":true":""}}\n`);
+          if (!socket.destroyed) socket.end(JSON.stringify({v:1,op:"headroom",wait,...pass.placement==="fleet-only"?{fleetOnly:true}:{},...previewBytes===undefined?{}:{predictedBytes:previewBytes}})+"\n");
           finished = true;
           return;
         }
@@ -1051,6 +1062,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           asking.set(socket, request.pid);
           followParentGrant();
           const { key, history, lines, predictedBytes: predicted, cancelled, cold } = await estimate(request, pass);
+          if (closed || gone.signal.aborted) return;
           let predictedBytes = predicted;
           const overheadBytes = nonCompiler();
           let overheadGrowthTried = false, serial = false;
@@ -1188,7 +1200,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     },
     stats: () => ({ running: running.size, waiting: waiting.length, frozen, budgetBytes: budget(), predictedRunningBytes: [...running].reduce((sum, entry) => sum + entry.predictedBytes, 0), actualRunningBytes: [...running].reduce((sum, entry) => sum + entry.rssBytes, 0), chargedRunningBytes: charged(), lastActivityMs }),
     units: () => completed,
-    close: () => new Promise<void>((accept) => { closed = true; if (poll) clearTimeout(poll); clearInterval(waitsTimer); clearInterval(listenerTimer); if (waitsPublished) { waitsPublished = false; try { options.onWaits?.([]); } catch { void 0; } } server.close(() => { if (process.platform !== "win32") rmSync(endpoint, { force: true }); accept(); }); for (const entry of [...waiting, ...running]) entry.socket.destroy(); }),
+    close: () => new Promise<void>((accept) => { closed = true; if (poll) clearTimeout(poll); clearInterval(waitsTimer); clearInterval(listenerTimer); if (waitsPublished) { waitsPublished = false; try { options.onWaits?.([]); } catch { void 0; } } server.close(() => { if (process.platform !== "win32") rmSync(endpoint, { force: true }); accept(); }); for (const socket of connections) socket.destroy(); }),
   };
 }
 

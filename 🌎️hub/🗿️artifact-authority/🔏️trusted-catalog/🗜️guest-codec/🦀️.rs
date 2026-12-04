@@ -152,7 +152,7 @@ impl GuestArtifactCodecBinding {
         let compiled = self.component.compiled(context).await?;
         let (runtime, schema, guest) = (Arc::clone(&self.component.runtime), self.artifact_schema.clone(), Arc::clone(&compiled));
         let answer = interpret_off_worker(context, move |handle, progress, cancellation| {
-            let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+            let mut observer = |_: semio_framework_value_native_encoding::native_encoding::NativeEncodeProgress| true;
             let observer: &mut directory::os_vcs::io::binary::entity_identity::control::Observer<'_> = &mut observer;
             let mut identity = directory::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(identity_bytes, observer).map_err(semio_plugin_guest_contract::identity_turn_fault)?;
             handle.block_on(runtime.codec_apply_ops_observed(&guest, &schema, &pair.pack, &pair.spr, &encoded, GUEST_CODEC_BUDGET, |fuel, _elapsed| progress(fuel), cancellation, &mut identity))

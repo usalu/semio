@@ -74,3 +74,7 @@ Unlocked network resolution exit 0. Before 0c7c89f86ba4c3117d82817f2bb5b88ff476d
 ## Custody limit
 
 The root and framework offline refreshes wrote their locks before Cargo reported the uncached async-recursion crate. Their original SHA-256 values were recorded, but the first script did not retain the pre-write bytes after moving to the next workspace. Consequently the complete initial package and edge deltas for those two locks cannot be reconstructed from this record; the later network checks report only changes made during those checks, which were none. The S and Note locks have full before/after deltas above. All five final locks passed locked offline metadata without changing bytes. A targeted final read confirmed that all five mesh-model rows omit value-native-owned and that root, framework and S compiler rows contain rust-syntax. No manifests or Hub lock were edited by this task, and no compiler was started.
+
+## Hub lock for the warm FEM retry
+
+After disk recovery, the first locked FEM retry refused to compile because Hub workspace manifests and Cargo.lock had diverged. The exact FEM component target resolved offline for wasm32-wasip2 under the same selected feature policy as the warm build. Only dependency edges in eight local Hub packages changed, with no added or removed packages and no source, version or checksum changes. A second offline resolver run with --locked exited zero at SHA-256 35d9574cb1811fe0973489a790380fb606914db3aed9037b1b7ac09fae568773. The warm FEM build and new artifact watcher were started on the reconciled lock.

@@ -8,7 +8,7 @@ import volume from "../🧊️volume/🧬️schema/🔣️.json" with {type:"jso
 import {CAS_BUDGET_V1,CAS_POLICY_V1,CAS_RESERVE_FACTOR_V1,type CasBudgetV1,type CasPolicyV1,type CasRoleSizingV1,type CasRoleV1} from "../🧬️schema/🟦️.ts";
 
 /** 🌡️ The partition that holds a path: its mount point, size, the bytes a writer may still use, the role of the machine for the store and, for a store root on its own volume, the size of the host partition that holds the volume image (read where the partition is measured, so every cap computed from it agrees). */
-export type CasPartitionV1=Readonly<{partition:string;totalBytes:number;freeBytes:number;role?:CasRoleV1;hostTotalBytes?:number}>;
+export type CasPartitionV1=Readonly<{partition:string;totalBytes:number;freeBytes:number;role?:CasRoleV1;hostTotalBytes?:number;ownedVolume?:Readonly<{freeBytes:number;backingFreeBytes:number}>}>;
 /** 🧑‍🏭️ The environment variable that names the role of a machine explicitly (`worker`, `builder` or `cache-host`). */
 export const CAS_ROLE_ENVIRONMENT_V1="SEMIO_CAS_ROLE";
 
@@ -27,7 +27,7 @@ export const CAS_MEASURE_PORTS_V1:CasMeasurePortsV1=Object.freeze({
 /** 🧊️ The partition of a store root that is mounted from its own volume image: the volume itself (its size, so the cap, the collection watermarks and the hard reserve derive from the bytes the store can really use, never from the host partition around the image), with the free bytes bounded by the growth of the sparse image: `volume free` or, when smaller, what the host partition can still give above its own hard reserve plus the reserve of the volume, so the volume never grows the host into its reserve and a write fails neither inside the volume nor on the host; the machine budget's ceiling (`hostSharePercent`) applies to the host partition (`hostTotalBytes`), because nothing else lives on the volume. One budget: the same functions judge it as any partition. @see ../🧊️volume/🧬️schema/🔣️.json */
 export function casOwnedVolumePartitionV1(volumeSpace:Pick<CasPartitionV1,"partition"|"totalBytes"|"freeBytes">,host:Pick<CasPartitionV1,"totalBytes"|"freeBytes">,role:CasRoleV1,policy:Pick<CasPolicyV1,"sizing">=CAS_POLICY_V1):CasPartitionV1{
  const inner=casReserveBytesV1(policy,{totalBytes:volumeSpace.totalBytes,role}),outer=casReserveBytesV1(policy,{totalBytes:host.totalBytes,role});
- return Object.freeze({partition:volumeSpace.partition,totalBytes:volumeSpace.totalBytes,freeBytes:Math.min(volumeSpace.freeBytes,Math.max(0,host.freeBytes-outer)+inner),role,hostTotalBytes:host.totalBytes});
+ return Object.freeze({partition:volumeSpace.partition,totalBytes:volumeSpace.totalBytes,freeBytes:Math.min(volumeSpace.freeBytes,Math.max(0,host.freeBytes-outer)+inner),role,hostTotalBytes:host.totalBytes,ownedVolume:Object.freeze({freeBytes:volumeSpace.freeBytes,backingFreeBytes:host.freeBytes})});
 }
 
 /** 🔭️ Measures the partition of a path (of its nearest existing ancestor); a root mounted from its own volume image is measured as that volume (`casOwnedVolumePartitionV1`); `undefined` when the host cannot say how large the partition is, so that no collection starts on a guess. @see ../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts */

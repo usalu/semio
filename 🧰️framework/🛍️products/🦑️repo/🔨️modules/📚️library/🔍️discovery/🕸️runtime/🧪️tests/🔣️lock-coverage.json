@@ -1,0 +1,14 @@
+[
+  {
+    "case": "selected-lock",
+    "current": true
+  },
+  {
+    "case": "wrong-lock",
+    "current": false
+  },
+  {
+    "case": "created-config",
+    "current": false
+  }
+]

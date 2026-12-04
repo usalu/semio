@@ -19,6 +19,7 @@ path = "🦀️.rs"
 testkit = ["semio-s-artifact-wfc-bitmap-inferences/testkit"]
 
 [dependencies]
+semio-s-artifact-wfc-bitmap-fill = { path = "../../🎭️modes/✏️edit/🛠️tools/🌡️fill/📦️packages/🦀️rust" }
 semio-s-artifact-wfc-bitmap-pin-solution = { path = "../../🎮️commands/📌️pin-solution/📦️packages/🦀️rust" }
 machine = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🔄️machine/📦️packages/🦀️rust", package = "semio-framework-machine" }
 pack = { workspace = true }

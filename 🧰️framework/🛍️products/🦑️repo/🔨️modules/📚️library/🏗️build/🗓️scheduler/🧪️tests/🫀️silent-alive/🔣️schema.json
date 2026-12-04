@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "age",
+          "owner",
+          "load",
+          "timeout",
+          "live",
+          "grace",
+          "lost"
+        ],
+        "properties": {
+          "age": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "owner": {
+            "enum": [
+              "gone",
+              "queued",
+              "alive",
+              null
+            ]
+          },
+          "load": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "live": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "grace": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lost": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

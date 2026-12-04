@@ -20,8 +20,9 @@ def braces(text):
     return out
 
 
-def segments(text, root):
-    text = text.replace("{projectRoot}", root).replace("{workspaceRoot}", "")
+def segments(text, root=None):
+    if root is not None:
+        text = re.sub(r"\{(projectRoot|workspaceRoot)\}", lambda m: root if m[1] == "projectRoot" else "", text)
     out = []
     for part in text.split("/"):
         if part in ("", "."):
@@ -196,7 +197,7 @@ def edges_of(world):
                     put(consumer, producer, "output-feeds-input")
     for r in world["recipes"]:
         ident = r["directory"] + "#" + " ".join(r["command"])
-        script = "/".join(segments(r["directory"] + "/" + r["script"], ""))
+        script = "/".join(segments(r["directory"] + "/" + r["script"]))
         command = "repo ./📜️script.ts " + " ".join(r["command"])
         for p in world["projects"]:
             if p["root"] == r["directory"]:
@@ -291,7 +292,7 @@ def preparation(world, executor):
     by_root = {p["root"]: p for p in world["projects"]}
     for r in world["recipes"]:
         ident = r["directory"] + "#" + " ".join(r["command"])
-        script = "/".join(segments(r["directory"] + "/" + r["script"], ""))
+        script = "/".join(segments(r["directory"] + "/" + r["script"]))
         if script not in files:
             found.append("preparation-script-missing|" + ident)
             continue
@@ -308,7 +309,7 @@ def preparation(world, executor):
         if not declared:
             found.append("preparation-result-undeclared|" + ident)
             continue
-        published = sorted({"/".join(segments(o, "")) for o in executor.get(ident, declared)})
+        published = sorted({"/".join(segments(o)) for o in executor.get(ident, declared)})
         if published != declared:
             found.append("preparation-result-mismatch|" + ident)
     return sorted(found)

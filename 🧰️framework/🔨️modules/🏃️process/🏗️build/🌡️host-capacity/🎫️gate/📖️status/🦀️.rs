@@ -72,6 +72,39 @@ fn boot(directory:&Path,now:u64)->Option<u64>{
     }).unwrap_or_else(||now.saturating_sub(uptime).saturating_add(500)/1000*1000))
 }
 
+/// 📎️ Verifies the spawning process's actual live retained test-file reservation.
+pub(crate) fn parent_test_file_grant(policy:&Value,env:&dyn Fn(&str)->Option<String>,now:u64)->Option<()> {
+    let id=env(text(protocol(),"grantEnvironment"))?;
+    let identity=&SCHEMA["definitions"]["Grant"]["properties"]["id"];
+    if !session_store::validates(&json!(id),identity,&SCHEMA) { return None; }
+    let directory=directory(env)?;
+    let grants=directory.join("grants");
+    if !grants.symlink_metadata().ok()?.is_dir(){return None;}
+    let format=snapshot::document(&grants.join(format!("{id}{}",text(protocol(),"formatSuffix"))))?;
+    if !shape(&SCHEMA,"GrantFormat",&format)||integer(&format,"format")!=integer(protocol(),"grantFormat"){
+        return None;
+    }
+    let path=grants.join(format!("{id}.json"));
+    let status=path.symlink_metadata().ok()?;
+    if !status.is_file(){return None;}
+    let touched=status.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64;
+    let grant=snapshot::document(&path)?;
+    let pid=session_store::parent_process_id();
+    let start=integer(&grant,"startMs");
+    let operator=policy["operations"].as_array()?.iter().find(|row|row["name"]=="test-file")?;
+    let minimum=operator["minimumMegabytes"].as_u64().unwrap_or(integer(operator,"fixedMegabytes"));
+    if pid<1||start==0||!shape(&SCHEMA,"Grant",&grant)||grant["id"]!=id
+        ||grant["operation"]!="test-file"||integer(&grant,"pid")!=pid
+        ||grant["quiet"]==true||!grant["lentSinceMs"].is_null()||grant["retainReservation"]!=true
+        ||minimum==0||integer(&grant,"reservedMegabytes")<minimum
+        ||now.saturating_sub(touched)>integer(&policy["wait"],"staleMilliseconds")
+        ||boot(&directory,now)?.abs_diff(integer(&grant,"bootAtMs"))>integer(protocol(),"bootToleranceMilliseconds"){
+        return None;
+    }
+    let observed=session_store::usage::process_start(pid)?;
+    snapshot::alive(pid,start,&mut HashMap::from([(pid,Some(observed))])).then_some(())
+}
+
 fn roster(directory:&Path,cancelled:&dyn Fn()->bool)->Option<Vec<(String,PathBuf,f64)>>{
     match directory.symlink_metadata(){
         Ok(metadata) if !metadata.is_dir()=>return None,

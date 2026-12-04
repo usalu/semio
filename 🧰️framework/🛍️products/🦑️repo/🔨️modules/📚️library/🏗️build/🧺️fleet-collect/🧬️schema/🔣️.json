@@ -2,6 +2,7 @@
  "$schema": "http://json-schema.org/draft-07/schema#",
  "description": "EN: The request and result records of `repo fleet collect`: a signed request names closed classes of collection for one worker; the worker's own role runs its own collectors and answers with a signed result, both in the fleet store below `origins/<origin>/`. DE: Die Anfrage- und Ergebnis-Einträge von `repo fleet collect`: eine signierte Anfrage nennt geschlossene Klassen der Bereinigung für einen Worker; dessen eigene Rolle führt die eigenen Sammler aus und antwortet mit einem signierten Ergebnis, beide im Flottenspeicher unter `origins/<origin>/`.",
  "definitions": {
+  "CollectorRole": {"type":"string","pattern":"^[a-z][a-z0-9-]{0,47}$"},
   "PickupOwner": {"type":"object","additionalProperties":false,"required":["version","kind","id","requester","origin","requestSha256","nonce","pid","startMs","observedAtMs"],"properties":{"version":{"const":1},"kind":{"const":"collect-pickup-owner"},"id":{"$ref":"#/definitions/Id"},"requester":{"$ref":"#/definitions/Origin"},"origin":{"$ref":"#/definitions/Origin"},"requestSha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"nonce":{"type":"string","pattern":"^[a-f0-9]{32}$"},"pid":{"type":"integer","minimum":1},"startMs":{"type":"integer","minimum":1},"observedAtMs":{"type":"integer","minimum":1}}},
   "PickupOwnerEnvelope": {"type":"object","additionalProperties":false,"required":["owner","signature"],"properties":{"owner":{"$ref":"#/definitions/PickupOwner"},"signature":{"type":"string","minLength":1}}},
   "Withdrawal": {"type":"object","additionalProperties":false,"required":["version","kind","id","requester","target","resultSha256","atMs"],"properties":{"version":{"const":1},"kind":{"const":"collect-withdrawal"},"id":{"type":"string","pattern":"^[a-z0-9]{12}$"},"requester":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"},"target":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"},"resultSha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"atMs":{"type":"integer","minimum":0}}},
@@ -172,6 +173,18 @@
       "en": "{target}: {class} {outcome}, {bytes}",
       "de": "{target}: {class} {outcome}, {bytes}"
      },
+     "line.cas-lock-observed": {
+      "en": "CAS lock observed: PID {pid}; heartbeat age at observation {beatMs} ms",
+      "de": "CAS-Sperre beobachtet: PID {pid}; Alter des Herzschlags bei Beobachtung {beatMs} ms"
+     },
+     "line.cas-lock-role": {
+       "en": "CAS collector role {role}",
+       "de": "Rolle des CAS-Sammlers {role}"
+      },
+      "line.cas-lock-unknown": {
+      "en": "CAS lock holder could not be observed",
+      "de": "CAS-Sperrinhaber konnte nicht beobachtet werden"
+     },
      "line.refusal": {
       "en": "{target}: refused, {reason}",
       "de": "{target}: abgelehnt, {reason}"
@@ -259,6 +272,10 @@
      "refusal.busy": {
       "en": "this worker already runs a collection ({detail}); ask again later.",
       "de": "dieser Worker führt schon eine Bereinigung aus ({detail}); frage später erneut."
+     },
+     "refusal.cas-preview-incomplete": {
+      "en": "The content-store preview did not finish its scan.",
+      "de": "Die Vorschau des Inhaltssammlers konnte den Scan nicht abschließen."
      },
      "refusal.not-available": {
       "en": "{class} is not available on {platform}.",
@@ -521,6 +538,8 @@
   "ClassRow": {
    "type": "object",
    "additionalProperties": false,
+   "if": {"type":"object","properties":{"casLock":{}},"required":["casLock"]},
+   "then": {"type":"object","properties":{"class":{"const":"content-store"},"state":{"const":"failed"}}},
    "required": [
     "class",
     "state",
@@ -599,6 +618,12 @@
        }
       }
      }
+    },
+    "casLock": {
+     "anyOf": [
+      {"type":"object","additionalProperties":false,"required":["state","pid","beatMs"],"properties":{"state":{"const":"observed"},"pid":{"type":"integer","minimum":1,"maximum":4294967295},"beatMs":{"type":"integer","minimum":0,"maximum":9007199254740991},"role":{"$ref":"#/definitions/CollectorRole"}}},
+      {"type":"object","additionalProperties":false,"required":["state"],"properties":{"state":{"const":"unknown"}}}
+     ]
     },
     "refusal": {
      "$ref": "#/definitions/Refusal"

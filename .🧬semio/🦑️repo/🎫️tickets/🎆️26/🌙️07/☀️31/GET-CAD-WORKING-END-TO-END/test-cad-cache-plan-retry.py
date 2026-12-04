@@ -19,6 +19,29 @@ NEXT = "abcdef012345"
 
 
 class CachePlanTest(unittest.TestCase):
+    def test_exact_fresh_cache_survives_a_later_replica_edit(self):
+        old, deployed, later = "f16397a71689", "fe8afd1511d7", "7c7d85395b1d"
+        now, source = 1000000, 900000
+        for expected, running, disk, at, age, started, accepted in (
+            (deployed, deployed, later, now - 1000, 3, source + 1, True),
+            (None, deployed, later, now - 1000, 3, source + 1, False),
+            (None, deployed, deployed, now - 1000, 3, source + 1, True),
+            (deployed, old, later, now - 1000, 3, source + 1, False),
+            (deployed, deployed, later, now - 110000, 15, source + 1, False),
+            (deployed, deployed, later, now - 1000, 3, source, False),
+        ):
+            row = {"origin":"g1-server","atMs":at,"roles":{"cache":{
+                "pid":903,"running":running,"disk":disk,"current":running == disk,
+                "startedMs":started,"ageSeconds":age}}}
+            with sqlite3.connect(":memory:") as oracle:
+                answer, = oracle.execute(
+                    "select ? > ? and ? >= ? and ? < 120000 "
+                    "and (case when ? is null then ? = ? else ? = ? end)",
+                    (started, source, now, at, now-at+age*1000,
+                     expected, running, disk, running, expected)).fetchone()
+            self.assertEqual(bool(answer), accepted)
+            self.assertEqual(plan.cache_after_source(row, source, now, expected), accepted)
+
     def test_signed_predecessor_cases(self):
         rows = json.loads((HERE / "cad-cache-plan-retry.json").read_text())
         with sqlite3.connect(":memory:") as oracle:

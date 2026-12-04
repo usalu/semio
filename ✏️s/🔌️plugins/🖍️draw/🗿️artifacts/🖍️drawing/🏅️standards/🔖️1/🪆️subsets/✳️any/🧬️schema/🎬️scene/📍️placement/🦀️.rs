@@ -54,10 +54,13 @@ impl DrawingScenePlacementJob{
  pub fn advance_original(&mut self,source:&impl DrawingSceneSource,cx:&mut semio_framework_job::StepContext<'_>)->Result<DrawingScenePlacementProgress,semio_framework_job::OriginalWorkFailure<DocumentSceneError>> {
   self.last_turn_work=0;
   self.last_turn_semantic_work=0;
-  semio_s_artifact_draw_drawing_scene::preparation::advance_original_scene(cx,self.progress(),|work,effect| {
+  use semio_s_artifact_draw_drawing_scene::preparation::{advance_original_scene,SceneUnit};
+  let idle=self.progress();
+  let turn=advance_original_scene(cx,idle,|work,effect| {
    let result=self.advance(source,1,work,effect);
-   (result,self.last_turn_work())
-  })
+   SceneUnit::new(result,self.last_turn_work,self.last_turn_semantic_work,|progress|progress.done)
+  });
+  turn.settle(&mut self.last_turn_work,&mut self.last_turn_semantic_work)
  }
  pub fn result(&self)->Result<DrawingScenePlacement,DocumentSceneError>{if self.cancelled{return Err(DocumentSceneError::literal("Scene placement cancelled"));}if let Some(error)=&self.failure{return Err(error.clone());}if self.phase!="complete"{return Err(DocumentSceneError::Incomplete);}self.output.ok_or(DocumentSceneError::Incomplete)}
  pub fn cancel(&mut self){self.cancelled=true;}

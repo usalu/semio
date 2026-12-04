@@ -580,6 +580,7 @@ pub(crate) fn paths(session: &Value) -> (PathBuf, PathBuf) {
 
 #[path = "🧭️ancestry/🦀️.rs"]
 mod ancestry;
+pub(crate) use ancestry::parent as parent_process_id;
 pub(crate) use ancestry::system as system_ancestry;
 
 #[path = "../🧪️testing/🏖️sandbox/♻️reclaim/🦀️.rs"]

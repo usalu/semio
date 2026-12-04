@@ -85,7 +85,7 @@ mod tests{
             let denied=RetainedCloneGrant{maximum_items:0,..stock};
             scope.turn(denied,|cx|{
                 let demand=cursor.quote(&source,128,u64::MAX)?.0;
-                semio_plugin::__job::close_original_effect_step(cx,demand,|effect|{
+                semio_framework_job::close_original_source_effect_step(cx,demand,|effect|{
                     let mut page=[0u8;1];let turn=cursor.advance(&source,&mut page,128,effect);
                     RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|value|RetainedCloneStep::Progress(value.map_or_else(Default::default,|(_,progress)|progress))),work:turn.work})
                 })?;Ok(())
@@ -95,7 +95,7 @@ mod tests{
                 if cursor.done(){break}
                 let demand=cursor.quote(&source,128,u64::MAX).unwrap().0;let mut page=[0u8;1];let mut written=0;
                 scope.turn(stock,|cx|{
-                    semio_plugin::__job::close_original_effect_step(cx,demand,|effect|{
+                    semio_framework_job::close_original_source_effect_step(cx,demand,|effect|{
                         let turn=cursor.advance(&source,&mut page,128,effect);
                         RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|value|match value{Some((count,progress))=>{written=count;RetainedCloneStep::Progress(progress)},None=>RetainedCloneStep::Progress(Default::default())}),work:turn.work})
                     })?;Ok(())
@@ -105,7 +105,7 @@ mod tests{
             assert!(cursor.done());assert_eq!(result,input.as_bytes());
             let demand=cursor.close_quote();
             scope.turn(stock,|cx|{
-                semio_plugin::__job::close_original_effect_step(cx,demand,|effect|{
+                semio_framework_job::close_original_source_effect_step(cx,demand,|effect|{
                     let turn=cursor.close(effect);
                     RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|value|RetainedCloneStep::Progress(value.unwrap_or_default())),work:turn.work})
                 })?;Ok(())

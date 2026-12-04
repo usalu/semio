@@ -1,3 +1,4 @@
+import type {CasCollectionV1} from "../../🗄️cas/🧹️collector/🟦️.ts";
 import{execFile}from"node:child_process";
 import{lstatSync,readdirSync,statfsSync}from"node:fs";
 import{rm}from"node:fs/promises";
@@ -5,7 +6,7 @@ import{homedir,tmpdir}from"node:os";
 import{join}from"node:path";
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleetDocumentV1,type FleetRegistryV1,type FleetRoleV1}from"../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import{FLEET_COLLECT_POLICY_V1 as P,createFleetCollectPickupV1,fleetCollectFilesV1,type FleetCollectCollectorV1,type FleetCollectItemV1,type FleetCollectKeptV1,type FleetCollectSigningV1}from"../🟦️.ts";
+import{FLEET_COLLECT_POLICY_V1 as P,FleetCollectCasBusyV1,fleetCollectRefusalV1,type FleetCollectClassOutcomeV1,type FleetCollectPickupV1,createFleetCollectPickupV1,fleetCollectFilesV1,type FleetCollectCollectorV1,type FleetCollectItemV1,type FleetCollectKeptV1,type FleetCollectSigningV1}from"../🟦️.ts";
 import{collectLeakedImagesV1,type LeakedImagePortsV1}from"../🧹️leaked-images/🟦️.ts";
 
 const run=(program:string,args:readonly string[],signal?:AbortSignal):Promise<{code:unknown;stdout:string}>=>new Promise(done=>execFile(program,[...args],{timeout:20000,maxBuffer:16*2**20,windowsHide:true,...signal===undefined?{}:{signal}},(error,stdout)=>done({code:(error as{code?:unknown}|null)?.code??0,stdout:String(stdout)})));
@@ -130,6 +131,13 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
  return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages});
 }
 
+/** 🔒️ Reports a locked CAS with its observed holder and rejects unfinished preview scans. */
+export function casCollectionOutcomeV1(result:Pick<CasCollectionV1,"status"|"lockedBy"|"partial"|"dryRun"|"freedBytes">):FleetCollectClassOutcomeV1{
+ if(result.status==="locked")throw new FleetCollectCasBusyV1(result.lockedBy);
+ if(result.dryRun&&result.partial)return {bytes:0,refusal:fleetCollectRefusalV1("cas-preview-incomplete")};
+ return {bytes:result.freedBytes};
+}
+
 /** 🗄️ Collects only the CAS root actually opened by the fleet cache host. */
 export function cacheHostFleetCollectorsV1(root:string,home?:string):Readonly<Record<string,FleetCollectCollectorV1>>{
  return Object.freeze({"content-store":async({dryRun,signal,advance})=>{
@@ -145,13 +153,12 @@ export function cacheHostFleetCollectorsV1(root:string,home?:string):Readonly<Re
    if(row.entries<=scanned&&row.freedBytes<=freed)return;
    scanned=row.entries;freed=row.freedBytes;advance();
   }});
-  if(result.status==="locked")throw Error("Cache host CAS collector is busy");
-  return{bytes:result.freedBytes};
+  return casCollectionOutcomeV1(result);
  }});
 }
 
 /** 🛎️ The pickup of this worker's own role: the requests of the fleet store addressed to `origin`, verified with the fleet identity, run with the real collectors of this machine; `undefined` for a machine without a fleet store. `busy` names a reason to refuse (a restart of the role). */
-export function createRealFleetCollectPickupV1(input:Readonly<{root:string;environment:NodeJS.ProcessEnv;origin:string;say(line:string):void;signal:AbortSignal;busy?():string|null;cacheHostCasRoot?:string}>):Readonly<{tick():Promise<number>}>|undefined{
+export function createRealFleetCollectPickupV1(input:Readonly<{root:string;environment:NodeJS.ProcessEnv;origin:string;say(line:string):void;signal:AbortSignal;busy?():string|null;cacheHostCasRoot?:string}>):FleetCollectPickupV1|undefined{
  const store=input.environment.SEMIO_FLEET_STORE_ROOT;
  if(store===undefined||store==="")return undefined;
  return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),collectors:input.cacheHostCasRoot===undefined?realFleetCollectorsV1({root:input.root,environment:input.environment}):cacheHostFleetCollectorsV1(input.cacheHostCasRoot,input.environment.HOME),report:input.say,signal:input.signal});

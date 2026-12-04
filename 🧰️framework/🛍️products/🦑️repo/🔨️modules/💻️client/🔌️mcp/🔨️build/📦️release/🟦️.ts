@@ -2,9 +2,9 @@ import {nativeRepoPublicationV1} from "../📍️publication/🟦️.ts";
 import {createHash} from "node:crypto";
 import {lstat,mkdtemp,realpath,rm,writeFile} from "node:fs/promises";
 import {basename,dirname,join,normalize,relative,resolve} from "node:path";
-import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
+import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {
- captureCheckoutSnapshotV1,checkoutSnapshotBaseV1,readCheckoutSnapshotRowsV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1,
+ checkoutSnapshotBaseV1,readCheckoutSnapshotRowsV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1,
  type CheckoutSnapshotV1,
 } from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {withCapturedCargoArtifactsTaskV1,type CapturedCargoArtifactsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
@@ -18,16 +18,19 @@ import {capturedCargoExecutableReceiptV1} from "../../../../📚️library/🏃�
 import {repositoryCargoNetworkV1} from "../../../../📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
 import {repositoryLeaseDirectoryV1} from "../../../../📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import {projectRepoUiRustInputsV1,publishRepoUiRustInputsV1} from "../🎚️ui-inputs/🟦️.ts";
-import {verifiedInstalledNativeReleaseV1} from "../../📥️installation/✅️verification/🟨️.mjs";
-import {createNativeSourceDigestReaderV1,SOURCE_DIGEST_WORKER_V1} from "../../../../📚️library/🏗️build/📥️source/🔬️observation/🟦️.ts";
+import type {NativeReleaseReceiptV1} from "../../📥️installation/✅️verification/🟨️.mjs";
+import {captureFrozenRepoReleaseSourceV1,priorRepoReleaseForSourceVerificationV1} from "./checkout.ts";
+import {selectNativeSourceFileReaderV1,SOURCE_DIGEST_WORKER_V1} from "../../../../📚️library/🏗️build/📥️source/🔬️observation/🟦️.ts";
 import {profileMarkV1} from "../../../../📚️library/🏗️build/⏱️profile/🟨️.mjs";
 import schema from "./🔣️.json" with {type:"json"};
+
+export {priorRepoReleaseForSourceVerificationV1} from "./checkout.ts";
 
 const receiptName=schema.definitions.publication.const.filename;
 const inputs=["Cargo.lock",".cargo/config.toml","rust-toolchain.toml"] as const;
 const sha256=(value:string)=>createHash("sha256").update(value).digest("hex");
 type SourceCut=Pick<CheckoutSnapshotV1,"root"|"origin"|"state"|"digest">;
-type ReleaseFacts=Readonly<{version:1;source:string;lock:string;configuration:string;toolchain:string;toolchainIdentity:string;recipe:string;plan:string;observation:string;binary:Readonly<{name:string;sha256:string;bytes:number}>}>;
+type ReleaseFacts=NativeReleaseReceiptV1;
 
 /** 🔏️ Binds the exact immutable lock, configuration and toolchain consumed by the compiler. */
 export async function repoReleaseInputsV1(cut:SourceCut,manifest:string,observation:Pick<CargoProvenanceV1,"status"|"cancelled"|"cwd"|"manifest"|"invocationInputs">):Promise<readonly [string,string,string]>{
@@ -43,29 +46,25 @@ export async function repoReleaseInputsV1(cut:SourceCut,manifest:string,observat
  return [witnessed(inputs[0]),witnessed(inputs[1]),witnessed(inputs[2])];
 }
 
-type PriorRelease=NonNullable<ReturnType<typeof verifiedInstalledNativeReleaseV1>>;
+type PriorRelease=NonNullable<ReturnType<typeof priorRepoReleaseForSourceVerificationV1>>;
 type ReleaseVerifier=Readonly<{invocation:ScriptInvocation;prior:PriorRelease}>;
 
-/** 🔏️ Selects only a verified installed release as a source observation worker. */
-export function priorRepoReleaseForSourceVerificationV1():PriorRelease|undefined{
- try {return verifiedInstalledNativeReleaseV1(undefined);}catch{return undefined;}
-}
-
-/** 🔬️ Checks the sealed source against the captured digest and complete strict tree, using prior Rust byte observations when qualified. */
+/** 🔬️ Checks the sealed source against the captured digest and complete strict tree, using prior Rust file observations when qualified. */
 export async function verifyFrozenRepoReleaseSourceV1(cut:SourceCut,source:string,destination:string,control:ResourceLeaseControl,verification?:ReleaseVerifier):Promise<number>{
  checkResourceLeaseControl(control);
  const held=verification?.prior,current=held&&priorRepoReleaseForSourceVerificationV1();
  const prior=held&&current&&current.executable===held.executable&&current.digest===held.digest&&current.releaseDigest===held.releaseDigest
   &&current.executable!==source&&dirname(current.executable)!==destination?current:undefined;
- const native=verification&&prior?createNativeSourceDigestReaderV1(prior.executable,verification.invocation,control):undefined;
  const started=performance.now();
+ const native=verification&&prior?await selectNativeSourceFileReaderV1(prior.executable,verification.invocation,control,cut.root,control.signal):undefined;
  let published=-Infinity,observed=0;
  const verified=await verifyCheckoutSnapshotV1(cut.root,{signal:control.signal,strictLinks:true,...native?{fileObserver:{
   maximumFiles:SOURCE_DIGEST_WORKER_V1.maximumFiles,
-  read:async(paths:readonly string[])=>{
-   const digests=await native(cut.root,paths,control.signal);
-   if(digests)observed+=digests.filter(digest=>digest!==null).length;
-   return digests;
+  pendingBatches:2,
+  read:async(paths:readonly string[],signal:AbortSignal)=>{
+   const files=await native(cut.root,paths,signal);
+   if(files)observed+=files.filter(file=>file!==null).length;
+   return files;
   },
  }}:{},onProgress:async files=>{
   if(files!==1&&files%256!==0)return;
@@ -116,8 +115,7 @@ export async function buildFrozenRepoReleaseV1(options:Readonly<{workspace:strin
  const leaseDirectory=repositoryLeaseDirectoryV1(workspace);
  const check=()=>checkResourceLeaseControl(control);
  publishRepoUiRustInputsV1(workspace,projectRepoUiRustInputsV1(workspace),check);
- const announce=(line:string)=>{checkResourceLeaseControl(control);process.stderr.write(line+"\n");};
- const cut=await captureCheckoutSnapshotV1({workspace,omitGeneratedOutputLinks:true,signal:control.signal,onProgress:event=>announce(event.text),onEvent:announce});
+ const cut=await captureFrozenRepoReleaseSourceV1(workspace,invocation,control,prior);
  const sourceManifest=join(cut.root,tail);
  if(relative(await realpath(cut.root),await realpath(sourceManifest))!==normalize(tail))throw Error("Release Cargo manifest must be physically contained in the frozen checkout");
  let result:Readonly<{receipt:PublishedCargoExecutableReceiptV1;facts:ReleaseFacts}>|undefined;

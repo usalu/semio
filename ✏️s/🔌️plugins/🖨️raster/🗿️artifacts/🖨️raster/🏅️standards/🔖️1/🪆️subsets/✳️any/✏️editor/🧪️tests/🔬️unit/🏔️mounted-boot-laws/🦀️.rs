@@ -11,33 +11,11 @@ use semio_framework_test_fixtures::fixture_text;
 pub mod mounted {
     use super::*;
     use semio_plugin::artifact_app_laws::{meta, new_app_with_registry};
-    use semio_plugin::{App, EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
+    use semio_plugin::{App, EditorApp, InvocationResult, PluginApp, ViewModel, ViewWindowInstance};
 
     pub const RASTER_TEST_INSTANCE: u32 = 1;
 
-    /// 🔌️ Field `1` is the fixture's ONE original caller scope: every call that needs a `cx` threads `app.1.cx()`, and the scope pays the caller's terminal retirement after the paid app close.
-    pub struct MountedRasterApp(pub VcsArtifactApp<EditorApp<RasterPlayApp>>, pub semio_plugin::artifact_app_laws::OriginalFixtureScope);
-
-    impl std::ops::Deref for MountedRasterApp {
-        type Target = VcsArtifactApp<EditorApp<RasterPlayApp>>;
-        fn deref(&self) -> &Self::Target {
-            &self.0
-        }
-    }
-
-    impl std::ops::DerefMut for MountedRasterApp {
-        fn deref_mut(&mut self) -> &mut Self::Target {
-            &mut self.0
-        }
-    }
-
-    impl Drop for MountedRasterApp {
-        fn drop(&mut self) {
-            if !std::thread::panicking() {
-                semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut self.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, self.1.cx()).expect("original caller paid app close");
-            }
-        }
-    }
+    pub type MountedRasterApp = context::RasterAppFixture;
 
     fn manifest() -> App {
         App { definition: create_raster_app(), examples: Vec::new() }
@@ -47,16 +25,17 @@ pub mod mounted {
         let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
         let mut app = ::semio_framework_async::poll::resolve_ready(new_app_with_registry::<EditorApp<RasterPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()));
         ::semio_framework_async::poll::resolve_ready(app.bind_instance_id(RASTER_TEST_INSTANCE));
-        MountedRasterApp(app, scope)
+        context::RasterAppFixture(app, scope)
     }
 
     pub async fn dispatch(app: &mut MountedRasterApp, command: RasterCommand) -> InvocationResult {
         let id = "raster-composite";
         let mut action = meta("local");
-        action.view_state = Some(ViewModel { window_id: Some(id.into()), window_instances: vec![ViewWindowInstance { id: id.into(), window_kind_id: semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
+        action.view_state = Some(ViewModel { window_id: Some(id.into()), window_instances: vec![ViewWindowInstance { id: id.into(), window_kind_id: semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.into());
         let mut result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &action, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
         let settled = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, RASTER_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("settle the typed operation");
         result.requested_effects.extend(settled.effects);
+        semio_plugin::artifact_app_laws::load_published_documents(&mut app.0, &result.requested_effects, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("apply published document replacements");
         result
     }
 
@@ -193,7 +172,7 @@ async fn inspector_patch_values_preserve_numeric_names_and_typed_controls() {
     semio_s_artifact_raster_raster_model::retire_raster_value_cold(snapshot);
     for (field, value) in [("name", serde_json::json!("123")), ("opacity", serde_json::json!(0.25)), ("visible", serde_json::json!(false))] {
         let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&serde_json::json!({"layerIds":[id],"field":field,"value":value}).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
-        let command = <RasterPlayApp as ArtifactEditor>::command_from_action("patchLayers", Some((args).clone()), None).unwrap();
+        let command = <RasterPlayApp as ArtifactEditor>::command_from_action("patchLayers", &mut Some(args), &mut None).unwrap();
         dispatch(&mut app, command).await;
     }
     let snapshot = app.snapshot().unwrap();

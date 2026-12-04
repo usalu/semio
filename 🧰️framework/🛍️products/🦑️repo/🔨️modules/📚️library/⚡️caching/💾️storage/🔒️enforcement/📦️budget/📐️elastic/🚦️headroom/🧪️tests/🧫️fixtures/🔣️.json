@@ -116,5 +116,21 @@
         "imageMaximumBytes": 34359738368
       }
     }
+  ],
+  "localization": [
+    {
+      "partition": "graph",
+      "availableBytes": 0,
+      "requiredBytes": 1073741824,
+      "hostFreeBytes": 0,
+      "imageMaximumBytes": 34359738368
+    },
+    {
+      "partition": "images",
+      "availableBytes": 123,
+      "requiredBytes": 456,
+      "hostFreeBytes": null,
+      "imageMaximumBytes": 789
+    }
   ]
 }

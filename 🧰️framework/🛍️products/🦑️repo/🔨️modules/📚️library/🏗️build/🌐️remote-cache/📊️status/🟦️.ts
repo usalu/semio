@@ -7,10 +7,16 @@ async function main():Promise<void>{
  const root=process.cwd();
  const {buildBackendIdsV1}=await import("../../🔌️backends/🟦️.ts");
  const {loadBuildBackendV1}=await import("../../🔌️backends/🚚️loading/🟦️.ts");
- const result=await observeRemoteCacheStatusV1({root,environment:process.env,signal:new AbortController().signal,progress:async()=>{},tools:()=>Promise.all(buildBackendIdsV1().map(async id=>(await loadBuildBackendV1(id)).remoteCache()))});
+ const cancellation=new AbortController(),cancel=()=>cancellation.abort();
+ process.once("SIGINT",cancel);process.once("SIGTERM",cancel);
+ let result;
+ try{
+  result=await observeRemoteCacheStatusV1({root,environment:process.env,signal:cancellation.signal,progress:async()=>{},tools:()=>Promise.all(buildBackendIdsV1().map(async id=>(await loadBuildBackendV1(id)).remoteCache()))});
+ }finally{process.removeListener("SIGINT",cancel);process.removeListener("SIGTERM",cancel);}
  const document=JSON.stringify(result);
  if(new TextEncoder().encode(document).length>limits.maximumFrameBytes)throw Error("Remote-cache observation exceeded its bound");
- process.stdout.write(document+"\n");
+ await new Promise<void>((resolve,reject)=>process.stdout.write(document+"\n",error=>error?reject(error):resolve()));
 }
 
-await main().catch(()=>{console.error("Remote-cache observation failed / Remote-Cache-Beobachtung fehlgeschlagen");process.exitCode=1;});
+try{await main();process.exit(0);}
+catch{process.stderr.write("Remote-cache observation failed / Remote-Cache-Beobachtung fehlgeschlagen\n",()=>process.exit(1));}

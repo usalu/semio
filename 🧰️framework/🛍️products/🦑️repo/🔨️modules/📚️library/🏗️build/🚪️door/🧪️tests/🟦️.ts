@@ -5,7 +5,7 @@ import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import prefixCases from "../../../../⌨️cli/🧫️fixtures/🚪️entrypoint/repo-prefix.json" with {type:"json"};
-import {publicRepoCommandV1} from "../🚀️launch/🟦️.ts";
+import {publicRepoCommandV1} from "../../📥️caller/🚪️command/🟦️.ts";
 import Ajv from "ajv";
 import yargsParser from "yargs-parser";
 import catalogue from "../../⚙️operations/🔣️catalog.json" with {type:"json"};

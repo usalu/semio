@@ -5,7 +5,7 @@ use semio_framework_job::OriginalJobFixtureCaller;
 /// 🔌️ Switches the Source to Core-wire delivery with local acknowledgement, as the plugin actor does before any claim.
 fn component(caller:&mut OriginalJobFixtureCaller){
  caller.bind_source_epoch(1);let mut ready=false;
- for _ in 0..64{caller.turn(stock(),|cx|{cx.acknowledge_return_rows_locally();ready=cx.admit_original_core_wire_delivery()?&&cx.admit_original_escrow_publisher()?;Ok(())}).unwrap();if ready{break}}
+ for _ in 0..64{caller.turn(stock(),|cx|{cx.acknowledge_return_rows_locally()?;ready=cx.admit_original_core_wire_delivery()?&&cx.admit_original_escrow_publisher()?;Ok(())}).unwrap();if ready{break}}
  assert!(ready,"Core-wire delivery admits within its funded turns");
 }
 

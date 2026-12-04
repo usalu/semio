@@ -147,10 +147,10 @@ pub fn serve_stdio(repository: impl Repository + 'static, profile: Profile) -> R
 }
 
 /// 🏗️ Serves repository queries and build operations for the validated workspace.
-pub fn serve_workspace(repository: impl Repository + 'static, profile: Profile, root: PathBuf) -> Result<(), Error> {
+pub fn serve_workspace(repository: impl Repository + 'static, profile: Profile, root: PathBuf, observer: Option<BuildObserver>) -> Result<(), Error> {
     let binary = std::env::current_exe().map_err(|error| Error::Invalid(error.to_string()))?;
     let mut server = repository_server(repository, profile, Limits::default())?;
-    register_build_tools(&mut server, binary, root)?;
+    build_runner::register_build_tools_root(&mut server, binary, move |_| Ok(root.clone()), observer)?;
     match serve(&Arc::new(server), "stdio", std::io::stdin(), std::io::stdout()) {
         Err(Error::PeerDropped) => Ok(()),
         result => result,
@@ -162,13 +162,14 @@ pub fn serve_client_workspace<R>(
     profile: Profile,
     open: impl Fn(&Path) -> R + Send + Sync + 'static,
     resolve: impl Fn(Vec<String>) -> Result<PathBuf, String> + Send + Sync + 'static,
+    observer: Option<BuildObserver>,
 ) -> Result<(), Error>
 where R: Repository + 'static {
     let roots = Arc::new(ClientRoots::new(resolve));
     let binary = std::env::current_exe().map_err(|error| Error::Invalid(error.to_string()))?;
     let mut server = repository_server(WorkspaceRepository { roots: Arc::clone(&roots), open }, profile, Limits::default())?;
     let build_roots = Arc::clone(&roots);
-    build_runner::register_build_tools_root(&mut server, binary, move |context| build_roots.root(context))?;
+    build_runner::register_build_tools_root(&mut server, binary, move |context| build_roots.root(context), observer)?;
     match serve_with_roots(&Arc::new(server), "stdio", std::io::stdin(), std::io::stdout(), Some(roots)) {
         Err(Error::PeerDropped) => Ok(()),
         result => result,

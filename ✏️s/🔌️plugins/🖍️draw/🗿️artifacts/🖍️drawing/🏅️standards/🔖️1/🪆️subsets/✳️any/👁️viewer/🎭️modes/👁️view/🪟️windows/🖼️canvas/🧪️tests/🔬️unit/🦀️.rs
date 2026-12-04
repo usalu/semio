@@ -24,3 +24,23 @@ fn drawing_viewer_framing_uses_the_artifact_world_bounds() {
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap();
     assert_eq!(scene.framing.unwrap().bounds,[0.0,0.0,200.0,300.0]);
 }
+
+#[test]
+fn camera_only_renders_reuse_the_projected_records_of_one_plan_build() {
+    let document = semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot { artboard: Some(DrawingArtboard { width: 200.0,height: 300.0 }),..Default::default() };
+    let plan = DocumentScenePlan::default();
+    let before = layer_builds();
+    let moved = |x: f64| config::DrawingViewerCanvasWindowConfig { viewport: store::Viewport2d { x,y: 0.0,zoom: 1.0 },framed: false };
+    for step in 0..5 {
+        render_with_camera(Some(&plan),Some(41),&document,&moved(f64::from(step)),semio_plugin::Locale::En).unwrap();
+    }
+    assert_eq!(layer_builds() - before, 1);
+    render_with_camera(Some(&plan),Some(42),&document,&config::DrawingViewerCanvasWindowConfig::default(),semio_plugin::Locale::En).unwrap();
+    assert_eq!(layer_builds() - before, 2);
+    let resized = semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot { artboard: Some(DrawingArtboard { width: 201.0,height: 300.0 }),..Default::default() };
+    render_with_camera(Some(&plan),Some(42),&resized,&config::DrawingViewerCanvasWindowConfig::default(),semio_plugin::Locale::En).unwrap();
+    assert_eq!(layer_builds() - before, 3);
+    render_with_camera(Some(&plan),None,&document,&config::DrawingViewerCanvasWindowConfig::default(),semio_plugin::Locale::En).unwrap();
+    render_with_camera(Some(&plan),None,&document,&config::DrawingViewerCanvasWindowConfig::default(),semio_plugin::Locale::En).unwrap();
+    assert_eq!(layer_builds() - before, 5);
+}

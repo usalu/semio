@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "plugin": "fixture",
+  "cratePath": "plugin/fixture",
+  "package": "fixture-package",
+  "profile": "prototype",
+  "modelGeneration": "bbbbbbbbbbbbbbbbbbbbbbbb",
+  "emitterPin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "linux",
+    "binarySha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "receiptSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "indexSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "browserReceiptSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+}

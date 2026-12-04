@@ -1,0 +1,1 @@
+{"interval":30000,"ticks":[30000,60000,90000],"seconds":[30,60,90],"outcomes":["success","failure","cancel"]}

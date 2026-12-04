@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { gradeMeshes, meshStatsScript, oracleForLabel, ORACLES_BY_LABEL } from "./🐍️example-oracle.mjs";
 import { CONVERGENCE_BUDGET_V1, convergenceVerdictV1 } from "./🐍️convergence-budget.mjs";
 
-import { reactJourneyEvidence } from "./🔍️watch-evidence.mjs";
+import { reactJourneyEvidence, journeyFailureLines } from "./🔍️watch-evidence.mjs";
 
 const url = process.env.SEMIO_PROBE_URL ?? "http://127.0.0.1:6018/?plugin=generation3d";
 const outDir = join(import.meta.dir, "🗑️generated", process.env.SEMIO_PROBE_OUT ?? "journey");
@@ -261,4 +261,4 @@ for (const text of await listOptions()) {
 writeFileSync(join(outDir, "console.txt"), lines.join("\n"));
 console.log("DONE steps", results.length, "meshSteps", results.filter((r) => r.meshes > 0).length);
 await browser.close();
-if (!reactJourneyEvidence(results, Object.keys(ORACLES_BY_LABEL), generationControls.error)) process.exitCode = 1;
+if (!reactJourneyEvidence(results, Object.keys(ORACLES_BY_LABEL), generationControls.error, journeyFailureLines(lines))) process.exitCode = 1;

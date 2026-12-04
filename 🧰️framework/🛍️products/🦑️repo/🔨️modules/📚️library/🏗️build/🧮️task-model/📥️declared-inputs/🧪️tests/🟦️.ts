@@ -23,6 +23,16 @@ test("admitted input projections agree with neutral examples and Ajv", () => {
  for (const [target, message] of Object.entries({...fixture.refusals,...fixture.targetRefusals})) expect(() => project(target)).toThrow(message);
 });
 
+const literalGraph=readBuildGraphV1({version:1,projects:{local:{name:"local",root:fixture.literalPath.root,targets:{
+ build:{execution:{kind:"noop"},inputs:fixture.literalPath.inputs},
+}}},dependencies:[]});
+test("project root substitutions preserve literal directory names",()=>{
+ const plan=planBuildTasksV1(literalGraph,{tasks:["local:build"]});
+ const actual=buildTaskInputsV1(literalGraph,plan.tasks[plan.selected[0]!]!);
+ expect(accepts(actual)).toBe(true);
+ expect(actual).toEqual(fixture.literalPath.expected);
+});
+
 const executable = process.env.SEMIO_TEST_GRAPH_WORKER;
 test.skipIf(!executable)("actual native executable projects only inside the original issued phase", async () => {
  const {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope,withScriptInvocationSignalV1} = await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
@@ -41,6 +51,8 @@ test.skipIf(!executable)("actual native executable projects only inside the orig
     return nativeDeclaredInputsV1(process.cwd(),graph,plan.tasks[plan.selected[0]!]!,original,phase);
    };
    const document = (target: string) => nativeTaskInputsV1(process.cwd(),graph,target,original,createIssuedResourceControlV1(original,"test:build-input-document",5000));
+   const literal=await nativeTaskInputsV1(process.cwd(),literalGraph,"local:build",original,createIssuedResourceControlV1(original,"test:literal-project-path",5000));
+   expect(literal).toBe(JSON.stringify(fixture.literalPath.expected,null,2));
    for (const [target, expected] of Object.entries(fixture.projections)) {
     const result = await call(target);
     expect(result).toEqual(expected);

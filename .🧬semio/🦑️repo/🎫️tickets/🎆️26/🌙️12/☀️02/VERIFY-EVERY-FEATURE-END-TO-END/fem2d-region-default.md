@@ -17,3 +17,9 @@ The completed integrated Wasm was described with the existing native emitter int
 The broader December 4 palette run expected a 4 × 4 region to be added with an explicit mesh size of 1, despite the previously verified capacity refusal. The browser matrix now exercises explicit 1.5 and omitted mesh sizing as success cases and independently requires the localized refusal and unchanged region count for explicit 1. These declarations keep the original coverage identifier on the valid explicit mesh scenario.
 
 The focused browser replay passed explicit 1.5, omitted mesh sizing and explicit 1 refusal. The notice appeared without a browser error for explicit 1, and the region count remained 3.
+
+The freshly linked, byte-verified local React preview on port 6284 passed the omitted mesh replay through the actual command UI. The 179,166,887-byte browser core matched SHA-256 67f1fca526aa534ac0fa44fb04bb2a14e68113793d5214776f703d8f2eae1128. The 4 × 4 region count increased from 1 to 2, and the newly created region reported adaptive mesh size 1.429 in its inspection field. The run logged no console or fatal errors. The exact replay of explicit mesh size, capacity refusal and bar creation is still active.
+
+The same freshly linked 2D browser accepted size 1.5 and reported exactly 1.5 in the new region, again increasing the count from 1 to 2 with no console errors. Size 1 reached the localized capacity guard and left the count at 1. The message stated the 80-point and 40-triangle limits and offered size 1.422 or larger.
+
+The full four-case fresh authoring runner exited zero. Add Bar used n1 and n2 with material steel and section chs76, increased the element count from 9 to 10, and logged zero console errors.

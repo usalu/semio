@@ -32,7 +32,7 @@ for(const vector of cases)test("inventory receipt "+vector.mode,async()=>{
   calls.push(phase);samples.push(report!);
  };
  const owner={name:"fixture owner"},invocation={control:{signal:signals.signal}},ports={
-  selected:!whole,scope:whole?undefined:"s",options:{selection:{}},root:resolve("fixture-workspace"),memoPath:"private",registry:{},invocation,phaseControl:{},loadedGraphAdmissionFormatV1:"v",ownerRegistryInvalidationV1:{},readBuildOwnerRegistryV1:(v:unknown)=>v,buildGraphScopeKeyV1:()=>"s",registryDigest:"d",ownerRegistryDigestV1:()=>"d",askOwnerRegistryV1:()=>"d",
+  selected:!whole,scope:whole?undefined:"s",options:{selection:whole?{kind:"all"}:{kind:"owners",projects:["owner"],exclude:[]}},root:resolve("fixture-workspace"),memoPath:"private",registry:{},invocation,phaseControl:{},loadedGraphAdmissionFormatV1:"v",ownerRegistryInvalidationV1:{},readBuildOwnerRegistryV1:(v:unknown)=>v,buildGraphScopeKeyV1:()=>"s",registryDigest:"d",ownerRegistryDigestV1:()=>"d",askOwnerRegistryV1:()=>"d",
   producer:{readBuildOwnerRegistrySourceV1:()=>"{}",discoverBuildOwnerAdmissionFactsV1:async()=>({})},
   readForgottenPathsV1:()=>({paths:new Map(),listings:new Map()}),rowsForgottenV1:()=>false,forgetPersistedPathsV1:async()=>true,readAdmissionMemoV1:async()=>{sample("memo-read");return{admission,observations:[1,2],owners:[],close:async()=>{}};},
   selectedAdmissionFactsV1:{entries:()=>[],suffixes:()=>[],seed:()=>undefined},ownersOfAdmissionMemoV1:()=>[],
@@ -89,7 +89,7 @@ for(const vector of owners)test("active admission lookup "+vector.mode,async()=>
  };
  const read=()=>(buildSliceReportV1({reason:"interval"}).sources as {inventory?:Report}).inventory;
  const ports={
-  selected:true,scope,options:{selection:{}},root:resolve("fixture-workspace"),memoPath:"private",registry:{},invocation:{control:{signal:signal.signal}},phaseControl:{},loadedGraphAdmissionFormatV1:"v",ownerRegistryInvalidationV1:{},readBuildOwnerRegistryV1:(v:unknown)=>v,buildGraphScopeKeyV1:()=>scope,registryDigest:"d",ownerRegistryDigestV1:()=>"d",askOwnerRegistryV1:()=>"d",
+  selected:true,scope,options:{selection:{kind:"owners",projects:[owner],exclude:[]}},root:resolve("fixture-workspace"),memoPath:"private",registry:{},invocation:{control:{signal:signal.signal}},phaseControl:{},loadedGraphAdmissionFormatV1:"v",ownerRegistryInvalidationV1:{},readBuildOwnerRegistryV1:(v:unknown)=>v,buildGraphScopeKeyV1:()=>scope,registryDigest:"d",ownerRegistryDigestV1:()=>"d",askOwnerRegistryV1:()=>"d",
   producer:{readBuildOwnerRegistrySourceV1:()=>"{}",discoverBuildOwnerAdmissionFactsV1:async(_owner:unknown,_targets:unknown,_registry:unknown,context:{onOwnerDiscoveryPhase:(operation:string)=>void})=>{sample("discovery",vector.discoveryAt,vector.discoverySampleAt);
    const moved=sliceReadMovedAtV1(),prior=read()?.active;
    for(const operation of vector.operations??[]){
@@ -135,4 +135,29 @@ test("settled inventory frames cannot overwrite another running frame",async()=>
   expect(active()).toBe("catalog");
  },{},diagnostics("catalog"));
  expect(active()).toBeUndefined();
+});
+
+test("an invalidated owner checkpoint retains its sizing hint for fresh discovery",async()=>{
+ const bindings={
+  ownerFactsMemoV1:new Map(),
+  ownerFactsPagesV1:{rowCount:()=>undefined,facts:(entry:{facts:unknown})=>entry.facts},
+  rememberOwnerFactsV1:()=>undefined,forgetOwnerFactV1:()=>undefined,
+  observeOwnerWithRetryV1:async({attempt}:{attempt:(observer:undefined)=>Promise<unknown>})=>attempt(undefined),
+ };
+ const prepared=await prepareOwnerClosureV1({moduleUrl:LOADER_URL,owner:"observeOwnerFactsMemoizedV1",provided:Object.keys(bindings)});
+ const observe=instantiateOwnerClosureV1(prepared,bindings);
+ using db=new Database(":memory:");
+ const oracle=db.query("select max(0, json_array_length(?)) as prior");
+ for(const count of [0,6,64]){
+  const recovered=Array.from({length:count},(_,index)=>({path:`cache/${index}`}));
+  let prior:unknown;
+  const result=await observe({
+   key:"owner",recover:async()=>({facts:"old",rows:recovered}),
+   hold:async()=>false,
+   observation:{captureObservedSourceInputsV1:async(read:()=>Promise<unknown>)=>({value:await read(),observations:[]}),retainObservedRowsV1:()=>{}},
+   observe:async(size:number)=>{prior=size;return "fresh";},
+  });
+  expect(result).toBe("fresh");
+  expect(prior).toBe((oracle.get(JSON.stringify(recovered)) as {prior:number}).prior);
+ }
 });

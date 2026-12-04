@@ -268,7 +268,13 @@ fn details_root_add_window_is_served_for_the_real_edited_pdf() {
     snapshot.info.title = Some("Replaced deti-en".into());
     let parent = "stdio-snapshot-details-fields";
     let separator = semio_ui_contract::TREE_WINDOW_PATH_SEPARATOR;
-    let requests = [(parent.to_string(), 33), (format!("{parent}{separator}sd-06f1029987ef0604"), 1), (format!("{parent}{separator}sd-145f6a03be890102"), 2), (format!("{parent}{separator}stdio-snapshot-details-root-add-untyped"), 7), ("stdio-snapshot-details-source".into(), 1)];
+    let requests = vec![
+        (parent.to_string(), 33),
+        (format!("{parent}{separator}sd-06f1029987ef0604"), 1),
+        (format!("{parent}{separator}sd-145f6a03be890102"), 2),
+        (format!("{parent}{separator}stdio-snapshot-details-root-add-untyped"), 7),
+        ("stdio-snapshot-details-source".into(), 1),
+    ];
     let view = semio_plugin::ViewModel { tree_windows: requests.into_iter().map(|(node_key, rows)| semio_plugin::TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key, open: Some(true), offset: 0, rows }).collect(), tree_viewport_rows: Some(39), ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let provider = DslSnapshotDetailsProvider::new_with_schema_hint(&snapshot, Some("s.stdio.pdf@1.7/*#editor"));
@@ -283,6 +289,7 @@ fn details_root_add_window_is_served_for_the_real_edited_pdf() {
         assert!(find(add, "stdio-snapshot-details-root-add-0").is_some());
         assert!(find(add, "stdio-snapshot-details-root-add-6").is_some());
     });
+    assert!((0..1_000_000).any(|_| semio_ui_contract::close_built_node_page_one()), "Details built-child retirement did not empty");
 }
 
 //#region 🧪️Controlled image natural file
@@ -619,7 +626,7 @@ async fn registered_real_world_site_plan_opens_edits_saves_and_reopens_like_the_
 /// 🏰️ The institution diagram (1,345 form XObjects, 187 KB of streams) through the registered browser route, in turns and copy proportional to its file and its decoded streams.
 #[semio_framework_async_macros::async_test]
 async fn registered_real_world_institution_diagram_opens_edits_saves_and_reopens_like_the_reference_readers() {
-    real_world_round_trip("institution diagram", fixture_bytes!("../../../../../../🧪️tests/🧫️fixtures/🌍️real-world/🏰️institution.pdf"), 64 * 1024).await;
+    real_world_round_trip_monitored("institution diagram", fixture_bytes!("../../../../../../🧪️tests/🧫️fixtures/🌍️real-world/🏰️institution.pdf"), 64 * 1024).await;
 }
 /// 🎓️ The 65-page pdfTeX bachelor thesis (6.3 MB: Type 3 bitmap fonts, embedded Type 1 and TrueType programs, forms, soft-masked images, outlines, 511 links, a nested page tree) through the registered browser route, in turns and copy proportional to its file and its decoded streams.
 #[semio_framework_async_macros::async_test]

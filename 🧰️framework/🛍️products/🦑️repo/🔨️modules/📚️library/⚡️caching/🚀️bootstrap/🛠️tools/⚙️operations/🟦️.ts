@@ -25,12 +25,13 @@ export function nxAffectedArgumentsV1(translated:readonly string[]):string[] {
 /** 🪞️ Names what Nx's own `exec` exports to each command and the neutral names the repository promises instead. */
 export const nxExecEnvironmentMappingV1=Object.freeze({NX_PROJECT_NAME:"SEMIO_PROJECT_NAME",NX_PROJECT_ROOT_PATH:"SEMIO_PROJECT_ROOT"} as const);
 
-/** 🎁️ Wraps an `exec` command in a Bun process that exports the neutral names from Nx's; Nx double-quotes every argument, so the program text avoids shell metacharacters. */
-export function nxExecWrapperV1():string[]{
- const names=Object.entries(nxExecEnvironmentMappingV1).map(([nx,neutral])=>`${neutral}:process.env.${nx}`).join(","),
-  program=`process.exit(require('node:child_process').spawnSync(process.argv[1],process.argv.slice(2),{stdio:'inherit',shell:process.platform==='win32',env:{...process.env,${names}}}).status??1)`;
+/** 🎁️ Carries the program and literal words through the Nx shell as one ASCII packet. */
+export function nxExecWrapperV1(command:readonly string[]):string[]{
+ const names=Object.entries(nxExecEnvironmentMappingV1).map(([nx,neutral])=>`${neutral}:process.env.${nx}`).join(",");
+ const packet=Buffer.from(JSON.stringify(command)).toString("base64url");
+ const program=`const argv=JSON.parse(Buffer.from(process.argv[1],'base64url').toString('utf8'));if(Array.isArray(argv)===false||argv.every(word=>typeof word==='string')===false||Boolean(argv[0])===false)process.exit(2);process.exit(require('node:child_process').spawnSync(argv[0],argv.slice(1),{stdio:'inherit',env:{...process.env,${names}}}).status??1)`;
  if(/["$`\\%!]/u.test(program))throw Error("Nx exec wrapper must stay free of shell metacharacters");
- return [process.execPath,"-e",program];
+ return [process.execPath,"-e",program,packet];
 }
 
 /** 🧭️ Translates one neutral operation into the Nx arguments it launches; `undefined` means no Nx process is needed. */
@@ -38,7 +39,7 @@ export function nxOperationArgumentsV1(args:readonly string[]):string[]|undefine
  if(args[0]==="cache")return args[1]==="clear"?["reset","--onlyCache"]:undefined;
  if(args[0]==="inputs"){if(args.includes("--help")||args.includes("-h"))return undefined;if(args.length!==2||!/^[^\s:]+:[^\s:]+(?::[^\s:]+)?$/u.test(args[1]!))throw Error("Expected repo inputs <project:target[:configuration]>");return ["show","target","inputs",args[1]!,"--json"];}
  const translated=nxBuildArgumentsV1(args),boundary=translated.indexOf("--");
- if(args[0]==="exec"&&boundary>=0&&boundary<translated.length-1)return [...translated.slice(0,boundary+1),...nxExecWrapperV1(),...translated.slice(boundary+1)];
+ if(args[0]==="exec"&&boundary>=0&&boundary<translated.length-1)return [...translated.slice(0,boundary+1),...nxExecWrapperV1(translated.slice(boundary+1))];
  return args[0]==="affected"?nxAffectedArgumentsV1(translated):translated;
 }
 

@@ -8,7 +8,7 @@ import {mkdirSync,mkdtempSync,rmSync,statSync,statfsSync,writeFileSync} from "no
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {repositoryPartitionHeadroomPlanV1} from "../../../🟦️.ts";
-import {ElasticHeadroomRefusedErrorV1,ElasticHeadroomShortfallErrorV1,elasticHeadroomPlanV1,renderElasticHeadroomRefusalV1} from "../🟦️.ts";
+import {ElasticHeadroomRefusedErrorV1,ElasticHeadroomShortfallErrorV1,elasticHeadroomPlanV1,renderElasticHeadroomRefusalV1,type ElasticHeadroomReasonV1} from "../🟦️.ts";
 
 const oracle=fileURLToPath(new URL("./🐍️oracle/🐍️.py",import.meta.url)),rule=policy.elastic.graph,answer=(rows:unknown[])=>{const result=spawnSync("python3",["-I",oracle],{input:JSON.stringify(rows),encoding:"utf8",maxBuffer:1<<24});expect(result.status,result.stderr).toBe(0);return JSON.parse(result.stdout) as Record<string,unknown>[];};
 const plain=(value:object)=>JSON.parse(JSON.stringify(value)) as Record<string,unknown>;
@@ -29,22 +29,35 @@ test("the live refusal of the graph image grows instead of refusing while the ho
 });
 
 test("a request is never refused while the host can give the missing bytes and the image may grow",()=>{
- for(const hostGiB of[30,40,64,128,512])for(const required of[1,2,2.5])for(const available of[0,0.5,0.96,1.9]){
-  const facts={availableBytes:available*2**30,requiredBytes:required*2**30,imageBytes:3*2**30-1048576,hostFreeBytes:hostGiB*2**30,allocatedBytes:2*2**30},plan=elasticHeadroomPlanV1(rule,facts),[model]=answer([{rule,facts}]);
-  expect(model!.kind,JSON.stringify(facts)).toBe(plan.kind);
+ const cases: {rule:typeof rule;facts:{availableBytes:number;requiredBytes:number;imageBytes:number;hostFreeBytes:number;allocatedBytes:number}}[]=[];
+ for(const hostGiB of[30,40,64,128,512])for(const required of[1,2,2.5])for(const available of[0,0.5,0.96,1.9])cases.push({rule,facts:{availableBytes:available*2**30,requiredBytes:required*2**30,imageBytes:3*2**30-1048576,hostFreeBytes:hostGiB*2**30,allocatedBytes:2*2**30}});
+ const model=answer(cases);
+ cases.forEach(({facts},index)=>{
+  const plan=elasticHeadroomPlanV1(rule,facts);
+  expect(model[index]!.kind,JSON.stringify(facts)).toBe(plan.kind);
   if(plan.kind==="refuse")expect(plan.reason).not.toBe("host-unknown");
-  if(plan.kind==="grow")expect(hostGiB*2**30+facts.allocatedBytes-(plan.targetBytes+1048576)).toBeGreaterThanOrEqual(rule.growHostFreeFloorBytes);
- }
+  if(plan.kind==="grow")expect(facts.hostFreeBytes+facts.allocatedBytes-(plan.targetBytes+1048576)).toBeGreaterThanOrEqual(rule.growHostFreeFloorBytes);
+ });
 });
 
 test("every refusal names the free bytes of the host and the image maximum in English and German",()=>{
  const values={partition:"graph",availableBytes:1027203072,requiredBytes:1073741824,hostFreeBytes:20*2**30,imageMaximumBytes:rule.maximumBytes};
- for(const reason of schema.definitions.Reason.enum){
+ expect(Object.keys(schema.definitions.Messages.const).sort()).toEqual([...schema.definitions.Reason.enum].sort());
+ for(const reason of Object.keys(schema.definitions.Messages.const) as ElasticHeadroomReasonV1[]){
   const error=new ElasticHeadroomRefusedErrorV1(reason,values),text=renderElasticHeadroomRefusalV1(reason,values);
   for(const language of["en","de"]as const){expect(text[language]).toContain(String(values.hostFreeBytes));expect(text[language]).toContain(String(values.imageMaximumBytes));expect(text[language]).not.toContain("{");expect(error.message).toContain(text[language]);}
   expect(text.en).not.toBe(text.de);expect(error.code).toBe("elastic-headroom-refused");
  }
  expect(new ElasticHeadroomRefusedErrorV1("host-unknown",{...values,hostFreeBytes:undefined}).en).toContain("unknown");
+});
+
+test("every localized message matches the independent formatter for the shared inputs",()=>{
+ const reasons=Object.keys(schema.definitions.Messages.const) as ElasticHeadroomReasonV1[];
+ const input=fixture.localization.flatMap(values=>reasons.map(reason=>({messages:schema.definitions.Messages.const[reason],values})));
+ const result=spawnSync("python3",["-I","-X","utf8","-c","import json,sys; rows=json.load(sys.stdin); print(json.dumps([{lang:text.format(**{k:(\"unknown\" if v is None else v) for k,v in row[\"values\"].items()}) for lang,text in row[\"messages\"].items()} for row in rows]))"],{input:JSON.stringify(input),encoding:"utf8"});
+ expect(result.status,result.stderr).toBe(0);
+ const expected=JSON.parse(result.stdout) as {en:string;de:string}[];
+ input.forEach((row,index)=>{const reason=reasons[index%reasons.length]!;expect(renderElasticHeadroomRefusalV1(reason,{...row.values,hostFreeBytes:row.values.hostFreeBytes??undefined})).toEqual(expected[index]);});
 });
 
 test("the shortfall signal carries what the gate saw",()=>{

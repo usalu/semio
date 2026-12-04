@@ -1,0 +1,8 @@
+{"rows":[
+ {"name":"stands","first":null,"relieved":null,"second":null,"outcome":"adopted","relieves":0},
+ {"name":"quota full, relief frees room","first":"retained-quota","relieved":true,"second":null,"outcome":"adopted","relieves":1},
+ {"name":"quota full, relief frees room but still full","first":"retained-quota","relieved":true,"second":"retained-quota","outcome":"degraded","relieves":1},
+ {"name":"quota full, nothing to retire","first":"retained-quota","relieved":false,"second":null,"outcome":"degraded","relieves":1},
+ {"name":"disk headroom is not relieved","first":"disk-headroom","relieved":null,"second":null,"outcome":"degraded","relieves":0},
+ {"name":"ledger contention is not relieved","first":"ledger-contention","relieved":null,"second":null,"outcome":"degraded","relieves":0}
+]}

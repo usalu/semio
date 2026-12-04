@@ -1,0 +1,27 @@
+{
+  "base": {
+    "SEMIO_BUILD_REUSE_GRAPH": "true",
+    "SEMIO_BUILD_GRAPH_PATH": "/private/store/snapshots/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+    "SEMIO_BUILD_GRAPH_DIGEST": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "cases": [
+    { "argv": ["--tool=semio", "inputs", "app:build"], "target": "app:build" },
+    { "argv": ["--lang=de", "inputs", "app:configured:dev", "--tool", "semio", "--graph-policy=current"], "target": "app:configured:dev" },
+    { "argv": ["inputs", "app:build"], "env": { "SEMIO_BUILD_TOOL": "semio" }, "target": "app:build" },
+    { "argv": ["inputs", "app:build"], "target": null },
+    { "argv": ["--tool=nx", "inputs", "app:build"], "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build", "--graph-policy=fresh"], "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build", "--", "--tool=nx"], "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build", "lib:build"], "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build", "--tool=semio"], "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build", "--workers=no"], "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build", "--help"], "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build"], "env": { "SEMIO_BUILD_REUSE_GRAPH": null }, "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build"], "env": { "SEMIO_BUILD_GRAPH_PATH": "relative" }, "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build"], "env": { "SEMIO_BUILD_GRAPH_DIGEST": "foreign" }, "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build"], "env": { "SEMIO_SCRIPT_PROCESS_INVOCATION": "{}" }, "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build"], "env": { "SEMIO_BUILD_GENERATION_PIN": "{}" }, "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build"], "env": { "SEMIO_MACHINE_STATE_DIRECTORY": "/another/checkout" }, "target": null },
+    { "argv": ["--tool=semio", "inputs", "app:build"], "env": { "SEMIO_HOST_CAPACITY_GRANT": "{}" }, "target": null }
+  ]
+}

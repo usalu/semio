@@ -2,7 +2,7 @@
 import json
 import os
 from pathlib import Path
-import subprocess
+from planner_workspace import run as run_planner
 import sys
 
 domain=Path("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file")
@@ -24,7 +24,7 @@ for language in ["en","de"]:
             environment={**os.environ,"SEMIO_REPO_PROFILE":"1"}
             if execution and index==1:
                 environment["SEMIO_SOURCE_SNAPSHOT_MODE"]="off"
-            result=subprocess.run([binary,"--repo",Path.cwd(),"test-file","--lang="+language,*args],capture_output=True,env=environment,timeout=30)
+            result=run_planner([binary,"--repo",Path.cwd(),"test-file","--lang="+language,*args],capture_output=True,env=environment,timeout=30)
             lines=result.stderr.decode().splitlines()
             served=any("\tcli.native.served\t" in line and line.endswith("\ttest-file") for line in lines)
             assert result.returncode==2 and not result.stdout and served==(index==0),lines[-7:]

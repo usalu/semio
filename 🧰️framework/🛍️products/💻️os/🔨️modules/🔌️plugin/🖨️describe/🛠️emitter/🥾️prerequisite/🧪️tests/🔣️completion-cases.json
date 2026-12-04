@@ -1,0 +1,37 @@
+[
+  {
+    "id": "published",
+    "states": [
+      "missing",
+      "missing"
+    ],
+    "failure": false,
+    "result": "built"
+  },
+  {
+    "id": "another-publisher",
+    "states": [
+      "missing",
+      "fresh"
+    ],
+    "failure": false,
+    "result": "fresh"
+  },
+  {
+    "id": "settled-failure",
+    "states": [
+      "missing",
+      "missing"
+    ],
+    "failure": true,
+    "result": null
+  },
+  {
+    "id": "already-fresh",
+    "states": [
+      "fresh"
+    ],
+    "failure": false,
+    "result": "fresh"
+  }
+]

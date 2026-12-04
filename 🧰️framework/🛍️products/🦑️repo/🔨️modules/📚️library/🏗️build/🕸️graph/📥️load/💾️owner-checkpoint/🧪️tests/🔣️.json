@@ -41,5 +41,18 @@
     "discovered": [
       1
     ]
+  },
+  "accumulation": {
+    "owners": 40,
+    "completedPerAttempt": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      4
+    ],
+    "refusedFirstPublish": true
   }
 }

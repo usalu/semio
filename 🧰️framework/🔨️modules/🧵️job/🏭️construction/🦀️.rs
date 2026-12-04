@@ -66,6 +66,17 @@ enum InterruptedConstruction { Retry, SettleCandidate }
 #[value(crate="::semio_framework_value")]
 pub struct OriginalConstructionAdmission{binding:Option<super::OriginalSourceBinding>,authority:Option<semio_framework_value_native_owned::native_decoding::OriginalEffectAuthority<ConstructionProducer>>,frame:semio_framework_value_native_owned::native_decoding::NativeReceivingEffect,source:Option<super::OriginalNativeReceivingOutcome>,child:Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>,deadline:Option<InterruptedConstruction>,failed_taken:bool,complete:bool}
 impl OriginalConstructionAdmission{
+ semio_framework_value::initialization::original_empty_fields!(EMPTY_METADATA_FIELDS,empty_metadata_demand,initialize_empty_metadata;
+  binding=None,authority=None,source=None,child=None,deadline=None,failed_taken=false,complete=false
+ );
+ /// 📏️ Number of independently initialized vacant admission fields.
+ pub const EMPTY_FIELD_COUNT:usize=semio_framework_value_native_owned::native_decoding::NativeReceivingEffect::<ValueError>::EMPTY_FIELD_COUNT+Self::EMPTY_METADATA_FIELDS;
+ /// 🧮️ Quotes one final-address vacant admission field.
+ pub fn empty_field_demand(index:usize)->Result<RetirementDemand,ValueError>{let n=semio_framework_value_native_owned::native_decoding::NativeReceivingEffect::<ValueError>::EMPTY_FIELD_COUNT;if index<n{semio_framework_value_native_owned::native_decoding::NativeReceivingEffect::<ValueError>::empty_field_demand(index)}else{Self::empty_metadata_demand(index-n)}}
+ /// 🌱️ Places one vacant field in exclusive, uninitialized final storage.
+ /// # Safety
+ /// Initialize every field exactly once before using or dropping the admission.
+ pub unsafe fn initialize_empty_field(target:*mut Self,index:usize,bytes:usize)->Result<(),ValueError>{let n=semio_framework_value_native_owned::native_decoding::NativeReceivingEffect::<ValueError>::EMPTY_FIELD_COUNT;if index<n{unsafe{semio_framework_value_native_owned::native_decoding::NativeReceivingEffect::<ValueError>::initialize_empty_field(std::ptr::addr_of_mut!((*target).frame),index,bytes)}}else{unsafe{Self::initialize_empty_metadata(target,index-n,0,bytes).map(|_|())}}}
  /// 🫆️ Refuses any caller or source other than the one that bound this construction, whatever state the owner is in.
  pub fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{cx.original_source_parent()?.validate_borrowed_context(cx)?;if self.binding.is_some_and(|binding|!binding.matches(cx)){return Err(ValueError::invariant("constructor changed its actual Source").into())}Ok(())}
  /// 🧾️ True while a born candidate still owns its unsettled Source outcome, which the next constructor call must settle before any reset.

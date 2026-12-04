@@ -1,0 +1,7 @@
+# Signed Capture Live Source Audit
+
+At this inspection the supervisor readiness patterns still match the Hub owner readiness line and s serve announcement. The Hub owner enters the local-session broker before printing readiness. The current browser runner resolves its Terrain acceptance module; Node resolves pngjs and Playwright from that module directory. The live source still includes the Home create-space and Space create-artifact keys, GIS Map Viewer app id, Map positions inspection key and TiledMapHost CSS class used by the runner. These checks do not prove a running session or compiled source cut.
+
+Current shell-first explicitly attempts map-only before the full Terrain journey. The Map-only script waits for a visible editor canvas, samples a bounded 10-second frame witness and writes gis-map-signed-editor-first.png when more than two quantized colors are seen; it emits map-editor-captured before entering later signed history. The first Viewer capture occurs only after those history steps and uses the same witness. This supersedes older notes claiming there is no separate map case or painted-frame check. A color witness does not establish semantic map correctness, and a missing capture may reflect unpainted or unavailable tiles. Match a capture event and document to the current run rather than trusting an existing PNG.
+
+No browser, compiler, service, network request or source edit was made.

@@ -3,6 +3,9 @@
 use super::*;
 
 //#region 🧵️GestureOperationJobs
+/// ⏱️ One step owns every unit a whole gesture costs: one per wire page of the largest owner, one for validation, one for dispatch and one for the completion.
+pub(super) const DRAWING_GESTURE_UNITS_PER_STEP: u64 = (DRAWING_GESTURE_RAW_BYTES / semio_framework_action_bus::TOOL_WIRE_PAGE_BYTES) as u64 + 3;
+
 type GestureRequest = semio_plugin::ArtifactOwnedToolJobRequest<semio_plugin::EditorApp<DrawingPlayApp>>;
 
 pub struct DrawingGestureOperationPayload {
@@ -70,8 +73,10 @@ impl DrawingGestureOperationJob {
         job
     }
 
+    /// 🔁️ Feeds every wire page, validates and dispatches inside ONE job step while the step loan still owns work units and the deadline holds; the step yields only when that loan is spent or the gesture awaits its geometry.
     pub(super) fn turn(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> semio_s_artifact_draw_drawing_host::outcome::DrawingJobTurn {
         use semio_s_artifact_draw_drawing_host::outcome::DrawingJobTurn;
+        loop {
         if self.outcomes.faulted() {
             return DrawingJobTurn::Fault;
         }
@@ -93,7 +98,7 @@ impl DrawingGestureOperationJob {
                 self.raw_page_cursor += 1;
                 self.raw_byte_cursor = 0;
                 context.consume_fuel(1);
-                return DrawingJobTurn::Yield;
+                continue;
             }
             let exact = self.decoder.as_ref().is_some_and(DrawingRetainedCommandDecoder::finish);
             if !exact {
@@ -101,7 +106,7 @@ impl DrawingGestureOperationJob {
             }
             self.raw_validated = true;
             context.consume_fuel(1);
-            return DrawingJobTurn::Yield;
+            continue;
         }
         if self.pending_completion_rejection.is_some() {
             return self.outcomes.fault("drawing.gesture-completion-rejected");
@@ -154,7 +159,8 @@ impl DrawingGestureOperationJob {
             self.completed = true;
             context.consume_fuel(context.fuel_remaining().min(1));
         }
-        DrawingJobTurn::Complete
+        return DrawingJobTurn::Complete;
+        }
     }
 
     pub(super) fn close_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
@@ -318,7 +324,7 @@ impl semio_framework::ToolJobFactory for DrawingGestureOperationJobFactory {
     }
 
     fn execution_contract(&self) -> semio_framework::ToolExecutionContract {
-        semio_framework::ToolExecutionContract::resumable(DRAWING_GESTURE_RAW_BYTES, 32, 1, 16_384, 7_500, 1, 1)
+        semio_framework::ToolExecutionContract::resumable(DRAWING_GESTURE_RAW_BYTES, 32, DRAWING_GESTURE_UNITS_PER_STEP, 16_384, 7_500, 1, 1)
     }
 
     semio_plugin::retained_command::typed_tool_job_factory_admission!(|operation, payload| Ok::<_, String>(DrawingGestureOperationJob::new(payload)));

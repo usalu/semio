@@ -9,9 +9,6 @@ use semio_ui_wgpu_light::tree_roving::{tree_key, tree_pointer, tree_selection, t
 /// 🎬️ The framework-owned verb a renderer dispatches to change a domain's selection (`INTERACTION_SELECT_ACTION_ID`, `🛂️manifest`).
 const INTERACTION_SELECT_VERB: &str = "interactionSelect";
 
-/// 👆️ The framework-owned verb a bound row answers pointer motion with; a row that carries it is a pick target (`INTERACTION_HOVER_ACTION_ID`).
-const INTERACTION_HOVER_VERB: &str = "interactionHover";
-
 /// 🧮️ Every authored item of the tree in order, folded rows included, with the granularity it picks under and whether it is selected —
 /// the order React ranges over (`getTreeItemOrderedIds`).
 pub(super) fn tree_ordered_items(spec: &semio_ui_declaration::ui::UiTreeNode) -> Vec<(TreeNavRow, Option<String>, bool)> {
@@ -186,25 +183,24 @@ impl EventRouter {
         }
     }
 
-    /// 🎬️ The `interactionSelect` intent of a pick on `row`: the row's own address, and the scope and version of the `interactionHover`
-    /// binding that makes it a domain-bound row; its input is React's `treePickIntentInputV1` (`merge`, `method: "pick"`, JSON `targets`).
+    /// 🎬️ Dispatch a pick through the tree's authored `interactionSelect` binding with its selection targets.
     fn tree_pick_command(&mut self, tree: &UiTree, row: NodeId, merge: &str, targets: &[(String, String)]) -> Option<UiCommand> {
         if targets.is_empty() {
             return None;
         }
-        let bindings = tree.node(row)?.intent.as_ref()?;
-        let hover = bindings.action_for(Trigger::HoverPreview).filter(|action| action.name.as_str() == INTERACTION_HOVER_VERB)?;
+        let owner = tree_row_owner(tree, row)?;
+        let bindings = tree.node(owner)?.intent.as_ref()?;
+        let action = bindings.action_for(Trigger::Activate).filter(|action| action.name.as_str() == INTERACTION_SELECT_VERB)?.clone();
         if intent_is_stale(bindings.address.revision, tree.document().map_or(0, |document| document.revision().0)) {
             return None;
         }
-        let action = ui_contract::ActionId::new(hover.scope.clone(), ui_contract::UiText::try_from_str(INTERACTION_SELECT_VERB)?, hover.version);
         let listed: Vec<String> = targets.iter().map(|(id, granularity)| format!("{{\"granularity\":{},\"id\":{}}}", json_string(granularity), json_string(id))).collect();
         let input = DslValue::Object(vec![
             ("merge".to_string(), DslValue::String(merge.to_string())),
             ("method".to_string(), DslValue::String("pick".to_string())),
             ("targets".to_string(), DslValue::String(format!("[{}]", listed.join(",")))),
         ]);
-        let args = bindings.args_for(Trigger::HoverPreview).cloned();
+        let args = bindings.args_for(Trigger::Activate).cloned();
         let address = bindings.address.clone();
         let seq = self.intents.next(&address.surface);
         Some(UiCommand::App { window_id: self.window_id.clone(), intent: UiIntentCommand { address, trigger: Trigger::Activate, action, args, input: Some(input), seq } })

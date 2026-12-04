@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """🧪 Verifies the remote native evidence contract against SQLite JSON fields."""
 
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import runpy
@@ -137,6 +139,23 @@ def main():
             assert GATE["native_verdict"](mesh, GATE["SUITES"]["mesh"], selected["mesh"])["nativeSource"]["source"] == identities["mesh"]
             if oracle == 0:
                 assert {k: v["nativeSource"]["source"] for k, v in GATE["verify"](destination, selected).items()} == identities
+        partial_status = "Section workers is incomplete: The reader did not answer within 5 s"
+        replies = iter((partial_status, ""))
+        def interrupted_fleet(command, **options):
+            if command[:3] == ["repo", "fleet", "status"]:
+                diagnostic = next(replies, None)
+                if diagnostic is not None:
+                    return SimpleNamespace(stdout='{"sections":{"workers":{"rows":[]}}}', stderr=diagnostic)
+            return fleet(command, **options)
+        case = settlements[0]
+        attempts.clear()
+        progress = StringIO()
+        with patch("subprocess.run", side_effect=interrupted_fleet), patch("time.sleep") as wait, redirect_stdout(progress):
+            assert GATE["run"]("windows", output / "incomplete-workers", selected) == case["controllerExit"]
+        assert attempts == case["attempts"] and len(wait.call_args_list) == 2
+        lines = progress.getvalue().splitlines()
+        assert lines[0] == "windows viewer readiness unavailable: " + partial_status, lines
+        assert lines[1] == "windows viewer waiting for workspace-ready worker", lines
     print("Native behavior and held-source verdicts matched seven SQLite vectors each. Scoped dispatch passed both routes.")
 
 

@@ -1,0 +1,20 @@
+{
+  "budget": {"maximumWork": 200000, "rows": 1024, "prefix": "shared-project-prefix-", "width": 4},
+  "abandon": {"source": "{\"z\":1,\"a\":2,\"ab\":3}", "phases": ["reserved", "published"], "maximumTurns": 1024},
+  "ordered": {"rows": 32, "maximumTurns": 8192},
+  "shortProbe": {"longRows": 96, "maximumLookupTurns": 16, "maximumTurns": 262144},
+  "replacements": [
+    {
+      "source": "{\"ab\":1,\"z\":2,\"\":3,\"a\":4,\"a\\u0000\":5,\"😀a\":6,\"a😀\":7,\"\\u0061\":8}",
+      "order": ["ab", "z", "", "a", "a\u0000", "😀a", "a😀"],
+      "duplicate": "a",
+      "duplicateToken": "\"\\u0061\""
+    },
+    {
+      "source": "{\"é\":1,\"é\":2,\"É\":3,\"\\u00e9\":4}",
+      "order": ["é", "é", "É"],
+      "duplicate": "é",
+      "duplicateToken": "\"\\u00e9\""
+    }
+  ]
+}

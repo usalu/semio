@@ -1,0 +1,20 @@
+{
+  "entry": "src/main",
+  "startingBytes": "first\n",
+  "replacementBytes": "other\n",
+  "link": "src/alias",
+  "linkTarget": "main",
+  "changedTarget": "./main",
+  "generatedLink": "dist/cache",
+  "mutations": [
+    { "kind": "bytes", "copy": true, "sameDigest": false },
+    { "kind": "executable", "copy": true, "sameDigest": false },
+    { "kind": "new-file", "copy": true, "sameDigest": false },
+    { "kind": "omission", "copy": true, "sameDigest": false },
+    { "kind": "link", "copy": true, "sameDigest": false },
+    { "kind": "selection", "copy": true, "sameDigest": true },
+    { "kind": "excluded-link", "copy": false, "sameDigest": true },
+    { "kind": "empty-directory", "copy": true, "sameDigest": true },
+    { "kind": "retained-extra", "copy": true, "sameDigest": true }
+  ]
+}

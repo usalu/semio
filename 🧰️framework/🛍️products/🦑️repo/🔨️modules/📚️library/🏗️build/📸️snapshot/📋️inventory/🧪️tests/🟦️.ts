@@ -1,5 +1,5 @@
 import {expect,test} from "bun:test";
-import {lstat,mkdir,mkdtemp,readFile,rm,symlink,writeFile} from "node:fs/promises";
+import {chmod,lstat,mkdir,mkdtemp,readFile,rm,symlink,writeFile} from "node:fs/promises";
 import {writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -27,6 +27,7 @@ async function scratch(run:(parent:string,root:string)=>Promise<void>){
    const path=join(root,name);
    await mkdir(dirname(path),{recursive:true});await writeFile(path,name);
   }
+  if(process.platform!=="win32")await chmod(join(root,"top.log"),0o645);
   for(const [name,target] of fixture.links){
    try{await symlink(target!,join(root,name!),name==="src/directory-link"?"dir":"file");}
    catch(error){if(process.platform!=="win32"||!["EPERM","EACCES"].includes((error as NodeJS.ErrnoException).code??""))throw error;}
@@ -39,8 +40,9 @@ test("native source inventory preserves exact closure and raw bigint lstat ident
  requirePython();
  const request={root,roots:fixture.roots,rustRoots:fixture.rustRoots,rootInputs:fixture.rootInputs,excludedSegments:fixture.excludedSegments,heavyMembers:fixture.heavyMembers};
  const ajv=new Ajv({strict:false}),contract=(member:string)=>ajv.compile({...schema,$ref:"#/definitions/"+member});
- expect(contract("Request")({version:1,...request})).toBe(true);
- const listed=Bun.spawnSync([worker!,protocol.argument],{stdin:Buffer.from(JSON.stringify({version:1,...request}))});
+ const version=schema.definitions.Request.properties.version.const;
+ expect(contract("Request")({version,...request})).toBe(true);
+ const listed=Bun.spawnSync([worker!,protocol.argument],{stdin:Buffer.from(JSON.stringify({version,...request}))});
  expect(listed.exitCode,listed.stderr.toString()).toBe(0);
  const [ready,...packets]=listed.stdout.toString().trimEnd().split("\n"),footer=JSON.parse(packets.pop()!),rows=packets.map(line=>JSON.parse(line));
  expect(ready).toBe(protocol.ready);
@@ -56,7 +58,7 @@ test("native source inventory preserves exact closure and raw bigint lstat ident
  expect(native).toEqual(javascript);
  expect([...native!.keys()].sort()).toEqual(expected.map((row:string[])=>row[0]).sort());
  if(process.platform!=="win32")expect(new Map(rows.map(row=>[row[0],row]))).toEqual(new Map(expected.map((row:string[])=>[row[0],row])));
- const escape=Bun.spawnSync([worker!,protocol.argument],{stdin:Buffer.from(JSON.stringify({version:1,...request,roots:["../"]}))});
+ const escape=Bun.spawnSync([worker!,protocol.argument],{stdin:Buffer.from(JSON.stringify({version,...request,roots:["../"]}))});
  expect(escape.exitCode).toBe(2);expect(escape.stdout.length).toBe(0);
 }));
 
@@ -119,13 +121,13 @@ test("whole-closure verdict observes additions, removals and cancellation throug
 
 test("native source delta emits only files that differ from a sealed cut",()=>scratch(async(parent,root)=>{
  requirePython();
- const request={version:1,root,roots:fixture.roots,rustRoots:fixture.rustRoots,rootInputs:fixture.rootInputs,excludedSegments:fixture.excludedSegments,heavyMembers:fixture.heavyMembers,cut:join(parent,"cut")};
+ const request={version:schema.definitions.Request.properties.version.const,root,roots:fixture.roots,rustRoots:fixture.rustRoots,rootInputs:fixture.rootInputs,excludedSegments:fixture.excludedSegments,heavyMembers:fixture.heavyMembers,cut:join(parent,"cut")};
  const expectedFixture=join(parent,"expected.json");
  await writeFile(expectedFixture,JSON.stringify({expected:[...fixture.expected,"src/new.ts"]}));
  const oracle=()=>{
   const process=Bun.spawnSync([python!,"-I",from("./🐍️.py"),root,expectedFixture]);
   expect(process.exitCode,process.stderr.toString()).toBe(0);
-  return new Map<string,string>(JSON.parse(process.stdout.toString()).map(([path,size,time,inode,link]:string[])=>[path,[size,time,inode,link??""].join(":")]));
+  return new Map<string,string>(JSON.parse(process.stdout.toString()).map(([path,size,time,inode,executable,link]:[string,string,string,string,boolean,string|null])=>[path,[size,time,inode,executable?"x":"-",link??""].join(":")]));
  };
  const before=oracle(),entries=Object.fromEntries([...before].map(([path,identity])=>[path,[identity,"content"]]));
  await writeFile(request.cut,JSON.stringify({version:1,open:false,entries}));

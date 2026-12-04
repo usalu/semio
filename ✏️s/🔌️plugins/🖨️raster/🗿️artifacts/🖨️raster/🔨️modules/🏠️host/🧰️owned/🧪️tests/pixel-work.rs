@@ -34,14 +34,14 @@ fn prepared_mutation(source:&RasterSnapshot,mutation:&RasterMutation)->RasterPre
 fn replay_candidate_uses_actual_original_control_and_refuses_foreign_caller(){
  use semio_plugin::artifact_app_laws::OriginalWorkFixture;
  let row:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/replay-source.json")).unwrap();let mut fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/pixel-work.json")).unwrap();fixture["source"]["width"]=1.into();fixture["source"]["height"]=1.into();let source=pixel_source(&fixture);
- let mutation=RasterMutation::RenameLayer(rename_layer::RenameLayer{layer_id:"paint".into(),new_name:row["renamed"].as_str().unwrap().into()});let context=store::os_store::ArtifactReplayPreparationContext{mode:store::os_store::ArtifactReplayPreparationMode::Prefix,operation_index:row["operationIndex"].as_u64().unwrap()as u32,generation:row["generation"].as_u64().unwrap(),base_revision:[row["revisionByte"].as_u64().unwrap()as u8;32]};let mut apply=RasterOneItemApply::new();let mut caller=OriginalWorkFixture::new();let mut foreign=OriginalWorkFixture::new();let mut prepared=None;
- for index in 0..10000{
+ let mutation=RasterMutation::RenameLayer(rename_layer::RenameLayer{layer_id:"paint".into(),new_name:row["renamed"].as_str().unwrap().into()});let context=store::os_store::ArtifactReplayPreparationContext{mode:store::os_store::ArtifactReplayPreparationMode::Prefix,operation_index:row["operationIndex"].as_u64().unwrap()as u32,generation:row["generation"].as_u64().unwrap(),base_revision:[row["revisionByte"].as_u64().unwrap()as u8;32]};let mut apply=RasterOneItemApply::new();let mut caller=OriginalWorkFixture::new();let mut foreign=OriginalWorkFixture::new();let mut prepared=None;let mut bound=false;let mut foreign_checked=false;
+ for _ in 0..10000{
   let d=apply.advance_demands(&source,&mutation,32768).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};
-  caller.work_turn(grant,256,|cx|{let issued=cx.retained_grant();let mut work=0;let mut stepped=None;let mut scope=None;if !cx.with_native_receiving(&mut scope,|control,_|{let turn=apply.advance_replay_controlled(&source,&mutation,context,grant,control);work=turn.work;stepped=Some(turn.result);Ok(())})?{return Ok(())}let result=stepped.expect("the opened original receiving scope ran its step");let receipt=result.as_ref().map(|(_,p)|*p).unwrap_or_else(|error|error.retained_progress());cx.consume_work(work);cx.consume_receiving_retained(issued,receipt)?;let(post,_)=result?;prepared=post;Ok(())}).unwrap();
-  if index==0{foreign.work_turn(grant,256,|cx|{let mut work=0;let mut refused=false;let mut scope=None;let ran=cx.with_native_receiving(&mut scope,|control,_|{let turn=apply.advance_replay_controlled(&source,&mutation,context,grant,control);work=turn.work;refused=turn.result.is_err();Ok(())});refused|=ran.is_err()||scope.as_ref().is_some_and(|scope|scope.source_refusal.is_some()||scope.call.is_err());cx.consume_work(work);let _=cx.settle_receiving_scope();assert_eq!(refused,row["foreignCallerRefused"].as_bool().unwrap());assert_eq!(work,0);Ok(())}).unwrap();}
+  caller.work_turn(test_wallet(),256,|cx|{let issued=cx.retained_grant();let mut work=0;let mut stepped=None;let mut scope=None;if !cx.with_native_receiving(&mut scope,|control,_|{let turn=apply.advance_replay_controlled(&source,&mutation,context,grant,control);work=turn.work;stepped=Some(turn.result);Ok(())})?{return Ok(())}let result=stepped.expect("the opened original receiving scope ran its step");let receipt=result.as_ref().map(|(_,p)|*p).unwrap_or_else(|error|error.retained_progress());cx.consume_work(work);cx.consume_receiving_retained(issued,receipt)?;let(post,_)=result?;bound|=work>0&&receipt.copied_items>0;prepared=post;Ok(())}).unwrap();
+  if bound&&!foreign_checked{foreign.work_turn(test_wallet(),256,|cx|{let mut work=0;let mut refused=false;let mut scope=None;let ran=cx.with_native_receiving(&mut scope,|control,_|{let turn=apply.advance_replay_controlled(&source,&mutation,context,grant,control);work=turn.work;refused=turn.result.is_err();Ok(())});refused|=ran.is_err()||scope.as_ref().is_some_and(|scope|scope.source_refusal.is_some()||scope.call.is_err());cx.consume_work(work);let _=cx.settle_receiving_scope();assert_eq!(refused,row["foreignCallerRefused"].as_bool().unwrap());assert_eq!(work,0);Ok(())}).unwrap();foreign_checked=true;}
   if prepared.is_some(){break}
  }
- assert!(apply.terminal_is_empty());let prepared=prepared.unwrap();assert_eq!(prepared.inverse.as_ref().unwrap().len(),row["inverseRows"].as_u64().unwrap()as usize);assert_eq!(semio_s_artifact_raster_raster_model::layer_name(prepared.snapshot.layers.last().unwrap()),row["renamed"].as_str().unwrap());caller.retire_owned(prepared,RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,..test_wallet()});caller.finish();foreign.finish();retire_raster_value_cold(source);retire_raster_value_cold(mutation);
+ assert!(foreign_checked);assert!(apply.terminal_is_empty());let prepared=prepared.unwrap();assert_eq!(prepared.inverse.as_ref().unwrap().len(),row["inverseRows"].as_u64().unwrap()as usize);assert_eq!(semio_s_artifact_raster_raster_model::layer_name(prepared.snapshot.layers.last().unwrap()),row["renamed"].as_str().unwrap());caller.retire_owned(prepared,RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,..test_wallet()});caller.finish();foreign.finish();retire_raster_value_cold(source);retire_raster_value_cold(mutation);
 }
 
 #[test]
@@ -83,11 +83,13 @@ fn maximum_stroke_points_are_copied_in_bounded_pages() {
     let RasterMutation::PaintStroke(stroke)=&mut mutation else {unreachable!()};
     stroke.points=(0..point_count).map(|index|paint_stroke::RasterStrokePoint{x:index as f64%1024.0+0.5,y:0.5}).collect();
     let mut work=RasterPixelComputeWork::new();
-    let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,..test_wallet()};
+    let page=fixture["strokePreparation"]["maximumPageBytes"].as_u64().unwrap() as usize;
+    assert!(point_count*fixture["strokePreparation"]["pointBytes"].as_u64().unwrap() as usize>=page*fixture["strokePreparation"]["minimumCopyPages"].as_u64().unwrap() as usize);
+    let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:page,..test_wallet()};
     let mut copied_points=0;
     for _ in 0..10_000 {
-        let demand=work.demands(&source,&mutation,32768).unwrap();
-        assert!(demand.copy_bytes<=32768);
+        let demand=work.demands(&source,&mutation,page).unwrap();
+        assert!(demand.copy_bytes<=page);
         let step=work.advance(&source,&mutation,grant).unwrap();
         assert!(step.progress().fits(grant));
         copied_points=work.copied_points().max(copied_points);
@@ -150,7 +152,7 @@ fn semantic_pixel_output_hashes_and_checks_destination_under_byte_grants() {
 #[test]
 fn canonical_pixel_destination_is_compared_before_reuse() {
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/pixel-work.json")).unwrap();
-    let mut source=pixel_source(&fixture);let mutation=pixel_route("apply-filter");
+    let source=pixel_source(&fixture);let mutation=pixel_route("apply-filter");
     let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,..test_wallet()};
     let mut first=RasterPixelResultWork::new();
     loop{if matches!(first.advance(&source,&mutation,grant).unwrap(),RetainedCloneStep::Complete(_)){break;}}
@@ -158,6 +160,7 @@ fn canonical_pixel_destination_is_compared_before_reuse() {
     for _ in 0..200_000{if first.terminal_is_empty(){break;}with_effect(exact_grant(first.close_demands(32768).unwrap()), 256, |effect| first.close_step(effect)).result.unwrap();}
     assert!(first.terminal_is_empty());
     for equal in [true,false]{
+        let mut source=pixel_source(&fixture);
         let image=if equal{prepared.image.as_ref().unwrap().clone()}else{semio_s_artifact_raster_raster_model::semio_image_from_rgba8(1,1,vec![0;4])};
         source.assets.insert(key.clone(),semio_s_artifact_raster_raster_model::mint_raster_image_child(&key,&image)).unwrap();
         let mut work=RasterPixelResultWork::new();let mut refused=false;let mut completed=false;
@@ -168,6 +171,7 @@ fn canonical_pixel_destination_is_compared_before_reuse() {
         assert_eq!(completed,equal);
         for _ in 0..200_000{if work.terminal_is_empty(){break;}with_effect(exact_grant(work.close_demands(32768).unwrap()), 256, |effect| work.close_step(effect)).result.unwrap();}
         assert!(work.terminal_is_empty());
+        retire_raster_value_cold(source);
     }
     retire_raster_value_cold(prepared);retire_raster_value_cold(source);retire_raster_value_cold(mutation);
 }
@@ -279,6 +283,13 @@ fn pixel_source_preparation_quotes_reservation_copies_and_cancelled_storage() {
         if cut.is_none() { assert!(turns >= fixture["minimumTurns"].as_u64().unwrap()); }
     }
     retire_raster_value_cold(source);
+}
+
+#[test]
+fn pixel_candidate_yields_after_an_allocating_step_and_resumes(){
+ let mut fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/pixel-work.json")).unwrap();fixture["source"]["width"]=2.into();fixture["source"]["height"]=2.into();let source=pixel_source(&fixture);let mutation=pixel_route("paint-stroke");let grant=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096};let mut work=RasterOneItemApply::new();let mut result=None;
+ for _ in 0..100_000{let turn=with_effect(grant,4096,|effect|work.advance_controlled(&source,&mutation,OperationId(754),semio_framework_job::Generation(1),effect,||false));assert!(turn.work<=4096);let (candidate,receipt)=turn.result.unwrap();assert!(receipt.fits(grant));if candidate.is_some(){result=candidate;break}}
+ let candidate=result.expect("pixel candidate must resume after each allocating turn");assert!(work.terminal_is_empty());retire_raster_value_cold(candidate);retire_raster_value_cold(source);retire_raster_value_cold(mutation);
 }
 
 #[test]

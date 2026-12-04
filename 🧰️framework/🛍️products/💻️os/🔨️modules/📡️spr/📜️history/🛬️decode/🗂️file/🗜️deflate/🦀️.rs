@@ -50,6 +50,3 @@ impl RetainedHistoryDeflateDecode{
  pub fn terminal_is_empty(&self)->bool{self.closed&&self.codec.is_none()&&self.payload.is_none()&&self.receipt.is_none()}
 }
 impl Drop for RetainedHistoryDeflateDecode{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original History Deflate abandoned codec or output custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.codec);ManuallyDrop::drop(&mut self.payload)}}}}
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;

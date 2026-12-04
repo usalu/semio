@@ -1,0 +1,9 @@
+# Linux ARM64 Release Execution
+
+The full release CLI linked from the same immutable c1cb3be21f14 checkout qualified on macOS. The pinned Rust toolchain built all required crates for aarch64-unknown-linux-musl in 3 min 46 s, using the retained ARM64 musl sysroot and LLVM linker. The build used the repository lock with frozen dependency resolution. Its 46,721,040-byte ELF has SHA-256 c0ccea5f122546f3ba7558499b86a3a3fdfc56ffebe59adab006f1c741293769.
+
+The actual binary booted under Linux 6.18.60-0-virt in an ARM64 virtual machine on the Mac. The probe ran root help, parsed five concurrency workloads, checked German incremental output, negotiated MCP and received 64 tools on its first page. The virtual machine exited 0 with the expected terminal marker. This independently covers the full executable’s public CLI and MCP smoke route on a Linux kernel. The cross-build did not exercise the registered Linux-native install or all Linux command families. [Build driver](qualify-linux-checkout.py) · [Guest runner](run-linux-guest.py)
+
+The same binary also ran inside the actual Ubuntu 24.04 devcontainer root filesystem under runc on that Linux kernel. The process ran as the vscode user, opened help and version, read the German incremental list and completed an MCP tools request. Both the container and the VM exited 0. The evidence includes the guest serial log and both terminal markers. The two generated boot layers were retired after hashing and checking for open readers. Their kernel, root filesystem, input binary and runner remain available.
+
+The initial devcontainer smoke image omitted the implementation version manifest. The CLI reported that omission while completing the other checks. The corrected image takes the declared version file directly from the immutable checkout. The repeated container run verified the exact localized implementation version line, the MCP response and clean terminal exits.

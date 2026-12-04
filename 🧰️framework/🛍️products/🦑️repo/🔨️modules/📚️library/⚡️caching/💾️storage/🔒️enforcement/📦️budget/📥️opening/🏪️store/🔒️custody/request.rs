@@ -1,0 +1,216 @@
+//! 📥️ Opens one existing graph store through its image, mapping and journal queues.
+
+use crate::{GraphReservationError,GraphStoreLeaseKeys,GraphStoreRead};
+use crate::reservation::Charge;
+use semio_framework_process_lease_transaction::{LeaseTransactionError,QueueRegistration,QueuedRead};
+use std::path::Path;
+use std::sync::atomic::{AtomicU64,Ordering};
+use std::time::{Duration,Instant};
+
+static SERIAL: AtomicU64 = AtomicU64::new(0);
+
+/// 💽️ Selects the declared native partition backend.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum GraphStoreBackend { Directory, Mounted }
+
+impl GraphStoreBackend {
+    fn observe(self, grants: &crate::GraphImageReadLeases<'_>, filesystem: u64, capacity: u64,
+        _deadline: Instant, cancelled: &dyn Fn() -> bool) -> Result<crate::GraphAttachment, GraphReservationError> {
+        match self {
+            Self::Directory => grants.observe_directory(filesystem, capacity, cancelled),
+            #[cfg(target_os = "macos")]
+            Self::Mounted => grants.observe_mounted(filesystem, capacity, _deadline, cancelled),
+            #[cfg(not(target_os = "macos"))]
+            Self::Mounted => Err(GraphReservationError::Unsupported),
+        }
+    }
+}
+
+/// 🧭️ The original partition location, machine lease namespace and graph storage policy.
+pub struct GraphStoreRequest<'a> {
+    pub backend: GraphStoreBackend,
+    pub image: &'a Path,
+    pub namespace: &'a Path,
+    pub filesystem_bytes: u64,
+    pub capacity_bytes: u64,
+    pub artifact_bytes: u64,
+}
+
+fn refusal(error: LeaseTransactionError) -> GraphReservationError {
+    match error {
+        LeaseTransactionError::Invalid => GraphReservationError::Invalid,
+        LeaseTransactionError::Cancelled => GraphReservationError::Cancelled,
+        LeaseTransactionError::Busy | LeaseTransactionError::Unavailable => GraphReservationError::Unavailable,
+    }
+}
+
+struct Queue<'a> {
+    directory: &'a Path,
+    owner: String,
+    cancelled: &'a dyn Fn()->bool,
+    progress: &'a dyn Fn(&str),
+}
+
+impl Queue<'_> {
+    fn wait(&self) -> Result<(),GraphReservationError> {
+        if (self.cancelled)() { return Err(GraphReservationError::Cancelled); }
+        std::thread::sleep(Duration::from_millis(10));
+        Ok(())
+    }
+
+    fn with_read<R>(&self, resource: &str, body: impl FnOnce(QueuedRead<'_>)->Result<R,GraphReservationError>) -> Result<R,GraphReservationError> {
+        (self.progress)(resource);
+        let mut registration = loop {
+            match QueueRegistration::try_publish_reader(self.directory,resource,&self.owner,self.cancelled) {
+                Ok(value) => break value,
+                Err(LeaseTransactionError::Busy) => self.wait()?,
+                Err(error) => return Err(refusal(error)),
+            }
+        };
+        let mut notice = Instant::now();
+        let result = loop {
+            match registration.try_grant(self.cancelled) {
+                Ok(Some(grant)) => break body(grant),
+                Ok(None) => {
+                    if notice.elapsed() >= Duration::from_secs(1) { (self.progress)(resource); notice = Instant::now(); }
+                    if let Err(error) = self.wait() { break Err(error); }
+                }
+                Err(error) => break Err(refusal(error)),
+            }
+        };
+        let closed = registration.close().map_err(refusal);
+        let value = result?;
+        closed?;
+        Ok(value)
+    }
+}
+
+pub(crate) fn with_content_read<T>(directory: &Path, resource: &str, cancelled: &dyn Fn() -> bool,
+    progress: &dyn Fn(&str), observe: impl FnOnce() -> Result<T, GraphReservationError>) -> Result<T, GraphReservationError> {
+    let queue = Queue { directory, owner: format!("graph-{}", SERIAL.fetch_add(1, Ordering::Relaxed)), cancelled, progress };
+    queue.with_read(resource, |grant| {
+        if !grant.covers(directory, resource) { return Err(GraphReservationError::Changed); }
+        let result = observe()?;
+        if !grant.covers(directory, resource) { return Err(GraphReservationError::Changed); }
+        Ok(result)
+    })
+}
+
+pub(crate) fn with_namespace_identity<R>(directory: &Path, cancelled: &dyn Fn() -> bool,
+    body: impl FnOnce() -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
+    let identity = || {
+        let entry = crate::named_entry(directory, cancelled)?;
+        if !entry.directory { return Err(GraphReservationError::Unavailable); }
+        Ok(entry.physical_identity())
+    };
+    if cancelled() { return Err(GraphReservationError::Cancelled); }
+    let anchor = semio_framework_filesystem_workspace::ObservedDirectory::open(directory).map_err(crate::observation_error)?;
+    let before = anchor.identity().map_err(crate::observation_error)?;
+    if identity()? != before { return Err(GraphReservationError::Changed); }
+    let value = body()?;
+    match identity() {
+        Ok(after) if after == before => Ok(value),
+        Err(GraphReservationError::Cancelled) => Err(GraphReservationError::Cancelled),
+        _ => Err(GraphReservationError::Changed),
+    }
+}
+
+impl GraphStoreRequest<'_> {
+    /// 🔏️ Runs a bounded observation with all three canonical queued reads alive through the callback.
+    pub fn read<R>(&self, deadline: Instant, cancelled: &dyn Fn()->bool, progress: &dyn Fn(&str),
+        body: impl FnOnce(&GraphStoreRead<'_>)->Result<R,GraphReservationError>) -> Result<R,GraphReservationError> {
+        self.read_charge(Charge::Graph,deadline,cancelled,progress,body)
+    }
+
+    fn read_charge<R>(&self, charge:Charge, deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str),
+        body: impl FnOnce(&GraphStoreRead<'_>)->Result<R,GraphReservationError>) -> Result<R,GraphReservationError> {
+        let cancelled = || cancelled() || Instant::now() >= deadline;
+        if cancelled() { return Err(GraphReservationError::Cancelled); }
+        if self.filesystem_bytes == 0 || self.artifact_bytes == 0 || self.filesystem_bytes > self.capacity_bytes || self.artifact_bytes > self.capacity_bytes {
+            return Err(GraphReservationError::Invalid);
+        }
+        let keys = GraphStoreLeaseKeys::for_image(self.image)?;
+        let queue = Queue { directory:self.namespace, owner:format!("graph-{}",SERIAL.fetch_add(1,Ordering::Relaxed)), cancelled:&cancelled, progress };
+        with_namespace_identity(self.namespace, &cancelled, || queue.with_read(keys.image(),|outer| queue.with_read(keys.mapping(),|inner| {
+            let grants = keys.bind(self.namespace,outer,inner)?;
+            let attachment = self.backend.observe(&grants, self.filesystem_bytes, self.capacity_bytes, deadline, &cancelled)?;
+            let resource = attachment.journal_resource().to_owned();
+            queue.with_read(&resource,|journal| {
+                let read = grants.recover_charge(attachment,journal,self.capacity_bytes,self.artifact_bytes,charge,&cancelled)?;
+                let value = body(&read)?;
+                read.recheck(&cancelled)?;
+                Ok(value)
+            })
+        })))
+    }
+}
+
+
+/// 🗝️ Opens the existing lease partition under its control queue for a nested store read.
+pub struct LeaseNamespaceRequest<'a> {
+    pub backend: GraphStoreBackend,
+    pub image: &'a Path,
+    pub control_directory: &'a Path,
+    pub filesystem_bytes: u64,
+    pub capacity_bytes: u64,
+}
+
+impl LeaseNamespaceRequest<'_> {
+    /// 📂️ Keeps the image transaction alive and checks its mapping on each side of the callback.
+    pub fn read<R>(&self, deadline: Instant, cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str),
+        body: impl FnOnce(&Path) -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
+        let cancelled = || cancelled() || Instant::now() >= deadline;
+        if cancelled() { return Err(GraphReservationError::Cancelled); }
+        if self.filesystem_bytes == 0 || self.filesystem_bytes > self.capacity_bytes { return Err(GraphReservationError::Invalid); }
+        let keys = GraphStoreLeaseKeys::for_image(self.image)?;
+        let queue = Queue { directory: self.control_directory, owner: format!("lease-{}", SERIAL.fetch_add(1, Ordering::Relaxed)), cancelled: &cancelled, progress };
+        with_namespace_identity(self.control_directory, &cancelled, || queue.with_read(keys.image(), |image| {
+            let attachment = queue.with_read(keys.mapping(), |mapping| {
+                let grants = keys.bind(self.control_directory, image.reborrow(), mapping)?;
+                self.backend.observe(&grants, self.filesystem_bytes, self.capacity_bytes, deadline, &cancelled)
+            })?;
+            let namespace = attachment.root().join("data");
+            with_namespace_identity(&namespace, &cancelled, || {
+                let value = body(&namespace)?;
+                if cancelled() { return Err(GraphReservationError::Cancelled); }
+                queue.with_read(keys.mapping(), |mapping| {
+                    let grants = keys.bind(self.control_directory, image.reborrow(), mapping)?;
+                    attachment.recheck(&cancelled)?;
+                    grants.recheck()?;
+                    Ok(value)
+                })
+            })
+        }))
+    }
+}
+
+/// 🗄️ Reads the existing graph using the partition sizes admitted by the repository ledger.
+pub(crate) fn read_budgeted_repository_charge<R>(budget: &semio_framework_repo_cache_budget::RepositoryBudget, charge:Charge,
+    budget_root: &Path, backend: GraphStoreBackend, deadline: Instant, cancelled: &dyn Fn() -> bool,
+    progress: &dyn Fn(&str), settled_boot: bool, body: impl FnOnce(&GraphStoreRead<'_>) -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
+    let partition = |id| {
+        let partition = budget.partitions.get(id).ok_or(GraphReservationError::Invalid)?;
+        let relative = Path::new(&partition.directory).strip_prefix(".cache/b").map_err(|_| GraphReservationError::Invalid)?;
+        Ok::<_, GraphReservationError>((budget_root.join(relative), partition))
+    };
+    let (lease_image, leases) = partition("leases")?;
+    let (graph_image, graph) = partition(charge.partition())?;
+    let control = budget_root.join("c");
+    let lease = LeaseNamespaceRequest { backend, image: &lease_image, control_directory: &control,
+        filesystem_bytes: leases.filesystem_bytes, capacity_bytes: leases.capacity_bytes };
+    lease.read(deadline, cancelled, progress, |namespace| {
+        let boot = if settled_boot { Some(crate::boot::BootAuthority::observe(namespace, cancelled)?) } else { None };
+        let artifact_bytes = if matches!(charge, Charge::Products) {
+            let schema = include_str!("../../../../../../../../../../../🔨️modules/🏃️process/💾️state/🧬️schema/🔣️.json");
+            let policy = semio_framework_schema_validator::parse_bounded_buffer(schema, semio_framework_schema_validator::JsonBufferBounds::for_bytes(schema.len()), cancelled)
+                .map_err(|_| if cancelled() { GraphReservationError::Cancelled } else { GraphReservationError::Invalid })?;
+            let charge = policy["definitions"]["Policy"]["const"]["chargeBytes"].as_u64().ok_or(GraphReservationError::Invalid)?;
+            graph.filesystem_bytes.checked_sub(charge).filter(|bytes| *bytes > 0).ok_or(GraphReservationError::Invalid)?
+        } else { graph.maximum_artifact_bytes };
+        let store = GraphStoreRequest { backend, image: &graph_image, namespace, filesystem_bytes: graph.filesystem_bytes,
+            capacity_bytes: graph.capacity_bytes, artifact_bytes };
+        let result = store.read_charge(charge, deadline, cancelled, progress, body)?;
+        if let Some(boot) = boot { boot.recheck(cancelled)?; }
+        Ok(result)
+    })
+}

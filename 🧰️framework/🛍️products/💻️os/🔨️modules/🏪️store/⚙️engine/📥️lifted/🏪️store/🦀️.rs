@@ -140,6 +140,12 @@ where
     /// 🪞️ Delegates to [`StoreDerived::begin_derived_operation`].
     #[inline] pub fn begin_derived_operation(&self,slot:&mut Option<semio_os_store_replay_operation::ArtifactDerivedOperation<P,Mutation>>,source:&ArtifactDerivedSnapshot<P>,input:&mut Option<semio_framework_value::retained_clone::RetainedOwnedProjection<Mutation>>,operation_index:u32,mode:semio_os_store_replay_operation::ArtifactDerivedOperationMode,grant:RetainedCloneGrant)->Result<Option<RetainedCloneProgress>,ValueError> { self.derived().begin_derived_operation(slot,source,input,operation_index,mode,grant) }
 
+    /// 🪞️ Delegates the funded final-address operation quote.
+    #[inline] pub fn derived_operation_boxed_birth_demand(&self,source:&ArtifactDerivedSnapshot<P>,birth:&ArtifactDerivedOperationBirth<P,Mutation>)->Result<semio_framework_value::RetirementDemand,ValueError>{self.derived().derived_operation_boxed_birth_demand(source,birth)}
+
+    /// 🪞️ Delegates construction into the original reserved operation backing.
+    #[inline] pub fn begin_derived_operation_boxed(&self,slot:&mut Option<ArtifactDerivedOperationBirth<P,Mutation>>,source:&ArtifactDerivedSnapshot<P>,input:&mut Option<semio_framework_value::retained_clone::RetainedOwnedProjection<Mutation>>,operation_index:u32,mode:semio_os_store_replay_operation::ArtifactDerivedOperationMode,grant:RetainedCloneGrant)->Result<Option<(Option<Box<semio_os_store_replay_operation::ArtifactDerivedOperation<P,Mutation>>>,RetainedCloneProgress)>,ValueError>{self.derived().begin_derived_operation_boxed(slot,source,input,operation_index,mode,grant)}
+
     /// 🪞️ Delegates to [`StoreDerived::derived_operation_demands`].
     #[inline] pub fn derived_operation_demands(&self,owner:&semio_os_store_replay_operation::ArtifactDerivedOperation<P,Mutation>,body:usize,maximum_work_units:u64)->Result<semio_framework_value::RetirementDemand,ValueError> { self.derived().derived_operation_demands(owner,body,maximum_work_units) }
 
@@ -240,4 +246,4 @@ impl<P, Mutation> ArtifactStore<P, Mutation> where P: semio_os_spr::StoreState, 
 
 }
 
-pub use semio_os_store_engine_derived::{CheckpointSource, StoreDerived};
+pub use semio_os_store_engine_derived::{ArtifactDerivedOperationBirth, CheckpointSource, StoreDerived};

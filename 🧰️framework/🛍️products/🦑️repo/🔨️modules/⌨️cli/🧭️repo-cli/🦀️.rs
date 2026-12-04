@@ -22,11 +22,35 @@ pub use run_and_projection::{command_paths, export_records_json, graphql_roundtr
 #[path = "🚪️entrypoint/🦀️.rs"]
 pub mod entrypoint;
 
+#[path = "../../📚️library/🏗️build/🔬️test-file/🏃️run/🐹️go/🚪️worker/🦀️.rs"]
+pub mod test_file_go;
+
 #[path = "📖️help/🦀️.rs"]
 pub mod help;
 
 #[path = "../../📚️library/🏗️build/🗂️queries/🦀️.rs"]
 pub mod build_queries;
+
+#[path = "../../📚️library/🏗️build/⌨️command/🛂️admission/🦀️.rs"]
+mod build_request;
+
+#[path = "../../📚️library/🏗️build/🧭️selection/👁️watch/🦀️.rs"]
+mod watch_request;
+
+#[path = "../../📚️library/🏗️build/🧭️selection/🏃️run-many/🚪️entry/🦀️.rs"]
+mod run_many_request;
+
+#[path = "../../📚️library/🏗️build/⌨️command/📦️dependencies/🦀️.rs"]
+mod dependency_request;
+
+#[path = "../../📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs"]
+mod cargo_request;
+
+/// 📡️ Runs a private graph worker with the native child cancellation observer.
+pub fn graph_projection_worker(args: &[std::ffi::OsString]) -> Option<i32> {
+    let observe = script_runtime::observe_cancellation();
+    semio_framework_repo_library_build_graph::worker::try_run(args, &|| observe.as_ref().is_some_and(|check| check()))
+}
 
 /// 🩺️ Handles the private worker before public CLI parsing or profiling.
 pub fn preflight_worker(args: &[std::ffi::OsString]) -> Option<i32> {
@@ -133,8 +157,14 @@ pub mod session;
 #[path = "../../../../../🔨️modules/📁️filesystem/🏷️file-claims/🦀️.rs"]
 mod file_claims;
 
-#[path = "../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🦀️.rs"]
-mod store_gate;
+mod store_gate {
+    pub(super) use semio_framework_store_gate::{deadline, probe, probe_observed, read_bounded, read_observed};
+
+    pub(super) fn skip(access: &str) -> serde_json::Value {
+        let text = |language| semio_framework_store_gate::skip_text(access, language);
+        serde_json::json!({"access":access,"en":text("en"),"de":text("de")})
+    }
+}
 
 #[path = "../../📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/🦀️.rs"]
 mod cache_status;
@@ -212,9 +242,12 @@ mod test_file_plan {
 }
 
 
+#[path = "📊️execution-status/🦀️.rs"]
+mod remote_execution_status;
+
 /// 📊️ Binds native remote-cache presentation to the scoped credentialed observation process.
 mod remote_cache_status {
-    use super::{entrypoint::build_operation_index, owned_child, script_runtime, version};
+    use super::{entrypoint::build_operation_index, machine_state, owned_child, script_runtime, version};
     use semio_framework_repo_remote_cache_status as status;
     use semio_framework_repo_profile as profile;
     use std::{io::{self, Write}, process::Command, time::{Duration, Instant}};
@@ -243,7 +276,7 @@ mod remote_cache_status {
             let env=|name:&str|std::env::var(name).ok();
             let registry=version::registry(root).ok()?;
             let protocol=version::language_protocol(root,&registry).ok()?;
-            version::language(&protocol,registry["languages"].as_array()?,argv,&env,version::system_languages).ok().map(str::to_owned)
+            version::language(&protocol,registry["languages"].as_array()?,argv,&env,Vec::new).ok().map(str::to_owned)
         })();
         let mut last=Instant::now();
         profile::mark("remote-cache.scan",None);
@@ -256,20 +289,32 @@ mod remote_cache_status {
             Err(error) if error.kind()==io::ErrorKind::Interrupted=>return Ok(130),
             Err(error)=>return Err(format!("Local remote-cache scan failed / Lokale Remote-Cache-Prüfung fehlgeschlagen: {error}")),
         };
+        let local=|name:&str|machine_state::path(root,[".cache","f",name],&|key|std::env::var(key).ok());
+        let build=helper.ancestors().nth(3).expect("remote-cache helper within build");
+        if status::local_only(&build.join("🔣️policy.json"),[&local("machine.json"),&local("cache-facts.json")],|name|std::env::var_os(name)) {
+            profile::mark("remote-cache.local-only",None);
+            return output(status::render(&status::unconfigured_report(store),&args,language.as_deref())?);
+        }
         let mut command=Command::new(std::env::current_exe().map_err(|error|error.to_string())?);
         command.arg("--repo").arg(root).arg(helper).current_dir(root).env_remove("SEMIO_REPO_PROFILE");
         profile::mark("remote-cache.observe",None);
         let (bytes,timeout)=status::observation_bounds();
         let mut heartbeat=Instant::now();
-        let evidence=owned_child::capture_output_scoped(command,timeout,bytes,Some(&stopped),|| {
+        let evidence=profile::phase("remote-cache.observe.wait",None,||owned_child::capture_output_scoped(command,timeout,bytes,Some(&stopped),|| {
             if heartbeat.elapsed()>=Duration::from_secs(1) { eprintln!("{}",status::progress(true,language.as_deref()));profile::mark("remote-cache.observe.progress",None);heartbeat=Instant::now(); }
-        });
+        }));
         if stopped() { return Ok(130); }
         let evidence=evidence.map_err(|_|"Remote-cache observation failed / Remote-Cache-Beobachtung fehlgeschlagen")?;
         if let Some(signal)=evidence.interruption { return Ok(128+signal); }
         if evidence.exit!=Some(0) || evidence.overflow { return Err("Remote-cache observation failed / Remote-Cache-Beobachtung fehlgeschlagen".into()); }
-        let document=status::report(&evidence.stdout,store).map_err(|_|"Invalid remote-cache observation / Ungültige Remote-Cache-Beobachtung")?;
-        io::stdout().lock().write_all(status::render(&document,&args,language.as_deref())?.as_bytes()).map_err(|error|error.to_string())?;
+        let document=profile::phase("remote-cache.report",None,||status::report(&evidence.stdout,store,&stopped));
+        if stopped() { return Ok(130); }
+        let document=document.map_err(|_|"Invalid remote-cache observation / Ungültige Remote-Cache-Beobachtung")?;
+        output(status::render(&document,&args,language.as_deref())?)
+    }
+
+    fn output(text:String)->Result<i32,String>{
+        io::stdout().lock().write_all(text.as_bytes()).map_err(|error|error.to_string())?;
         Ok(0)
     }
 }

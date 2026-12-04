@@ -194,7 +194,38 @@ test.skipIf(!executable)("whole graph assembly reconstructs the portable schema 
  }
 });
 
-test.skipIf(!executable)("cancelling the original after a member aborts whole graph assembly without partial output",async()=>{
+test.skipIf(!executable)("a sealed named project reads only its admitted scope and writes its exact bytes after validation",()=>{
+ const {assembly}=fixture,manifest=fixture.sealed.document,document=JSON.stringify(manifest),policy=assemblySchema.definitions.Policy.const;
+ const validate=new Ajv({strict:false}).compile(assemblySchema);
+ for(const {project,owners,members,valid} of assembly.projectScopes){
+  const scope={project,owners};
+  const begin={kind:"begin",identity:manifest.identity,generation:manifest.generation,sha256:createHash("sha256").update(document).digest("hex"),registry:assembly.expected.admission.registry,document,scope};
+  const tail={...assembly.tail,dependencies:[],unavailable:[]};
+  const rows=[begin,...members.map(index=>assembly.members[index]),tail];
+  if(valid)expect(rows.every(row=>validate(row)),JSON.stringify(validate.errors)).toBe(true);
+  const result=Bun.spawnSync([executable!,policy.projectArgument],{stdin:Buffer.from(rows.map(row=>JSON.stringify(row)+"\n").join("")),timeout:10000});
+  expect(result.exitCode,result.stderr.toString()).toBe(valid?0:2);
+  const record=assembly.members.find(row=>row.name===project)?.project;
+  expect(result.stdout.toString()).toBe(policy.projectReady+"\n"+(valid?JSON.stringify(record,null,2)+"\n":""));
+ }
+});
+
+test.skipIf(!executable)("native named selection from an admitted graph has exact keys and output bytes",()=>{
+ const accepts=new Ajv({strict:false}).compile(schema);
+ const projects=Object.fromEntries(fixture.assembly.members.map(({name,project})=>[name,project]));
+ for(const selection of fixture.assembly.projectSelections){
+  const {name,index}=selection;
+  const request={version:1,operation:"select-project",name,projects};
+  expect(accepts(request),JSON.stringify(accepts.errors)).toBe(true);
+  const result=Bun.spawnSync([executable!,schema.definitions.Worker.const.argument],{stdin:Buffer.from(JSON.stringify(request)),timeout:10000});
+  expect(result.exitCode,result.stderr.toString()).toBe(0);
+  const expected=Object.hasOwn(projects,name)?JSON.stringify(projects[name],null,2):null;
+  expect(expected).toBe(index===undefined?null:JSON.stringify(fixture.assembly.members[index]!.project,null,2));
+  expect(JSON.parse(result.stdout.toString())).toEqual({version:1,document:expected});
+ }
+});
+
+for(const scoped of [false,true])test.skipIf(!executable)(`cancelling the original aborts ${scoped?"scoped":"whole"} assembly without partial output`,async()=>{
  const previous={SEMIO_TOOL_REPO:process.env.SEMIO_TOOL_REPO,SEMIO_ADMITTED_GRAPH_WORKER:process.env.SEMIO_ADMITTED_GRAPH_WORKER};
  const controller=new AbortController(),manifest=fixture.sealed.document;
  const envelope=createScriptProcessEnvelope({version:1,owner:"test:cancel-native-assembly",maximumElapsedMilliseconds:10000},{},Date.now());
@@ -207,7 +238,8 @@ test.skipIf(!executable)("cancelling the original after a member aborts whole gr
    expect(assembly).toBeDefined();
    const document=JSON.stringify(manifest),[member]=fixture.assembly.members;
    await assembly!({witness:{document,sha256:createHash("sha256").update(document).digest("hex"),identity:manifest.identity,generation:manifest.generation},
-    owners:manifest.owners as any,registry:fixture.assembly.expected.admission.registry,namedInputs:fixture.assembly.tail.namedInputs,async read(consume){
+    owners:manifest.owners as any,registry:fixture.assembly.expected.admission.registry,namedInputs:fixture.assembly.tail.namedInputs,
+    scope:scoped?{project:member!.name,owners:[member!.name]}:undefined,async read(consume){
      await consume({[member!.name]:member!.project});memberSent=true;
      controller.abort(Error("abort the retained member stream"));
      controller.signal.throwIfAborted();

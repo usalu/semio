@@ -1,34 +1,31 @@
 """📗 Restore upstream XLSX XML schema archives into the ticket test workspace."""
 
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 root = Path(__file__).resolve().parent / "🗑️generated/xsd"
-ecma = "https://ecma-international.org/wp-content/uploads/"
-dublin = "https://www.dublincore.org/schemas/xmls/qdc/2003/04/02/"
-sources = {
-    "ECMA-376-1_5th_edition_december_2016.zip": ecma + "ECMA-376-1_5th_edition_december_2016.zip",
-    "ECMA-376-2_5th_edition_december_2021.zip": ecma + "ECMA-376-2_5th_edition_december_2021.zip",
-    "part4.zip": ecma + "ECMA-376-4_5th_edition_december_2016.zip",
-    **{f"metadata/{file}": dublin + file for file in ("dc.xsd", "dcterms.xsd", "dcmitype.xsd")},
-    "metadata/xml-2001-03.xsd": "https://www.w3.org/2001/03/xml.xsd",
-}
+sources = json.loads(Path(__file__).with_name("xlsx-schema-inputs.json").read_bytes())
 
 
 def fetch(entry):
-    """🔽 Publish one complete download for the schema validator to hash."""
-    filename, url = entry
+    """🔽 Verify the pinned content before reusing or publishing it."""
+    filename = entry["path"]
     destination = root / filename
-    if destination.exists():
+    if destination.is_file() and hashlib.sha256(destination.read_bytes()).hexdigest() == entry["sha256"]:
         return filename
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with urlopen(url, timeout=30) as response:
+    request = Request(entry["url"], headers={"User-Agent": "Mozilla/5.0"})
+    with urlopen(request, timeout=30) as response:
         payload = response.read(64 * 1024 * 1024 + 1)
     if len(payload) > 64 * 1024 * 1024:
         raise ValueError(f"Oversized schema download: {filename}")
+    if hashlib.sha256(payload).hexdigest() != entry["sha256"]:
+        raise ValueError(f"Schema digest mismatch: {filename}")
     with NamedTemporaryFile(dir=destination.parent, delete=False) as handle:
         temporary = Path(handle.name)
         try:
@@ -40,6 +37,7 @@ def fetch(entry):
     return filename
 
 
-with ThreadPoolExecutor(max_workers=4) as pool:
-    for name in pool.map(fetch, sources.items()):
-        print(name)
+if __name__ == "__main__":
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for name in pool.map(fetch, sources):
+            print(name)

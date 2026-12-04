@@ -1,0 +1,13 @@
+{
+  "symbol": "OriginalArtifactPairBirth",
+  "facades": [
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🦀️.rs",
+      "module": "pair"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🦀️.rs",
+      "module": "original_receiving"
+    }
+  ]
+}

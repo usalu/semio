@@ -40,7 +40,7 @@ fn describe<PA: PluginApp>(bundle: Result<Plugin<PA>, PluginAssemblyError>) -> P
     let bundle = bundle.unwrap_or_else(|error| panic!("outward component assembly rejected: {error:?}"));
     install_plugin_bundle_result(&runtime, Ok(bundle));
     let bytes = ::semio_framework_async::poll::resolve_ready(semio_plugin::describe::describe_plugin(&runtime));
-    semio_framework_value::FromValue::from_value(semio_os_kernel::pack_rt::decode_wire_value(&bytes).expect("descriptor bytes")).expect("strict descriptor")
+    semio_framework_value_intrinsic::FromValue::from_value(semio_os_kernel::pack_rt::decode_wire_value(&bytes).expect("descriptor bytes")).expect("strict descriptor")
 }
 
 /// 📦️ The stdio component and its ten family components.
@@ -181,7 +181,7 @@ fn every_stdio_kind_is_opened_by_exactly_one_package() {
 /// every json `set-node` was refused `stdio.snapshot-edit.schema-unregistered`. The JSON oracle is serde_json.
 #[semio_framework_async_macros::async_test]
 async fn the_shipped_assembly_publishes_every_editor_document_schema_and_a_json_node_edit_lands() {
-    use semio_framework_value::DslValue;
+    use semio_framework_value_intrinsic::DslValue;
     for package in packages() {
         for app in package.descriptor.manifest.apps.iter().filter(|app| app.role == AppRole::Editor) {
             let kind = app.id.split('@').next().expect("an app id names its artifact kind");

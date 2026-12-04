@@ -1,3 +1,4 @@
+import {withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {readFileSync} from "node:fs";
 import {mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
@@ -225,20 +226,26 @@ export function refreshFleetCacheFactsV1(options:FleetCacheRefreshOptionsV1):Pro
 export type AuthorisedRemoteCacheV1=Readonly<{resolution:RemoteCacheResolutionV1|undefined;refresh:FleetCacheRefreshV1|undefined;status:number|null;authorised:boolean}>;
 
 /** 🔐️ Resolves the remote cache the way a build needs it: refresh the facts (TTL, timeout; this also registers the identity of the machine in the group store), resolve, probe the Nx archive route once. A 401 or an unreachable endpoint with fleet facts at hand forces a refresh (a new identity may not be known to the server yet, another endpoint may answer) and tries once more. Never throws and never waits longer than a few probes, so a dead cache degrades to local. */
-export async function resolveAuthorisedRemoteCacheV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;probeMilliseconds?:number;timeoutMilliseconds?:number;fetch?:typeof fetch;now?:number;maximumResponseBytes?:number}>={}):Promise<AuthorisedRemoteCacheV1>{
+export async function resolveAuthorisedRemoteCacheV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;probeMilliseconds?:number;timeoutMilliseconds?:number;fetch?:typeof fetch;now?:number;maximumResponseBytes?:number;signal?:AbortSignal}>={}):Promise<AuthorisedRemoteCacheV1>{
  const root=options.root??fleetCacheRootV1(environment),ask=options.fetch??fetch,refreshOptions=(force:boolean)=>({root:root!,force,...(options.timeoutMilliseconds===undefined?{}:{timeoutMilliseconds:options.timeoutMilliseconds}),...(options.probeMilliseconds===undefined?{}:{probeMilliseconds:options.probeMilliseconds}),...(options.fetch===undefined?{}:{fetch:options.fetch}),...(options.now===undefined?{}:{now:options.now})});
  const probe=async(resolution:RemoteCacheResolutionV1):Promise<number|null>=>{
   try{
-   const response=await remoteCacheFetchV1({...environment,...resolution.environment},{...(root===undefined?{}:{root}),base:ask,...options.maximumResponseBytes===undefined?{}:{maximumResponseBytes:options.maximumResponseBytes}})(`${resolution.contract.endpoint}/${resolution.contract.instance}/v1/cache/semio-probe`,{signal:AbortSignal.timeout(options.probeMilliseconds??1500)});
-   await response.body?.cancel();return response.status;
-  }catch{return null;}
+   return await withDeadline(options.probeMilliseconds??1500,options.signal,async signal=>{
+    const response=await remoteCacheFetchV1({...environment,...resolution.environment},{...(root===undefined?{}:{root}),base:ask,...options.maximumResponseBytes===undefined?{}:{maximumResponseBytes:options.maximumResponseBytes}})(`${resolution.contract.endpoint}/${resolution.contract.instance}/v1/cache/semio-probe`,{signal});
+    await response.body?.cancel();return response.status;
+   });
+  }catch{options.signal?.throwIfAborted();return null;}
  };
  const accepted=(status:number|null):boolean=>status===200||status===404;
- let refresh=root===undefined?undefined:await refreshFleetCacheFactsV1(refreshOptions(false)),resolution=resolveRemoteCacheV1(environment,root===undefined?{}:{root});
+ options.signal?.throwIfAborted();
+ let refresh=root===undefined?undefined:await refreshFleetCacheFactsV1(refreshOptions(false));
+ options.signal?.throwIfAborted();
+ let resolution=resolveRemoteCacheV1(environment,root===undefined?{}:{root});
  if(resolution===undefined)return {resolution,refresh,status:null,authorised:false};
  let status=await probe(resolution);
  if(!accepted(status)&&root!==undefined&&refresh?.copy!==undefined&&(status===401||status===403||status===null)){
   refresh=await refreshFleetCacheFactsV1(refreshOptions(true));
+  options.signal?.throwIfAborted();
   const again=resolveRemoteCacheV1(environment,{root});
   if(again!==undefined&&(again.contract.endpoint!==resolution.contract.endpoint||again.token!==resolution.token||again.tokenFrom!==resolution.tokenFrom)){resolution=again;status=await probe(again);}
  }

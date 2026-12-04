@@ -110,18 +110,8 @@ def declared_list(document, edit, arguments, kind):
     return node
 
 
-def declared_get(document, kind, arguments):
-    """👁️ The current value of a declared set-field."""
-    edit, node, selectors = SETS[kind], document, iter(SETS[kind]["selectors"])
-    for segment in edit["path"].split(".")[:-1]:
-        node = node[segment[:-2] if segment.endswith("[]") else segment]
-        if segment.endswith("[]"):
-            node = declared_row(node, next(selectors), arguments, kind)
-    return node.get(edit["path"].rpartition(".")[2])
-
-
-def declared_set(document, kind, arguments):
-    """✏️ A declared set-field: the path's `[]` segments are consumed by the selectors, the last segment is the field written with the declared value argument."""
+def declared_parent(document, kind, arguments):
+    """📍 The record a declared set-field writes into: the path's `[]` segments are consumed by the selectors in order, the last segment is the field itself; `None` when the document does not carry the path."""
     edit, node, selectors = SETS[kind], document, iter(SETS[kind]["selectors"])
     for segment in edit["path"].split(".")[:-1]:
         name = segment[:-2] if segment.endswith("[]") else segment
@@ -130,14 +120,45 @@ def declared_set(document, kind, arguments):
         node = node[name]
         if segment.endswith("[]"):
             node = declared_row(node, next(selectors), arguments, kind)
-    field = edit["path"].rpartition(".")[2]
-    if not isinstance(node, dict) or edit["value"] not in arguments:
+    return node if isinstance(node, dict) else None
+
+
+def declared_siblings(parent, kind, arguments):
+    """👪 The `(argument, field)` pairs of the further `new<Field>` arguments a declared set-field kind carries: the rule names one field of its record, every other new-value argument writes the sibling field its name spells (`change-script-limits` is declared on `scriptLimits.timeoutMs` and also writes `maxSteps`); `None` when one names a field the record does not carry."""
+    pairs = [(argument, key_of(parent, named_field(argument))) for argument in new_value_arguments(arguments) if argument != SETS[kind]["value"]]
+    return None if any(key is None for _, key in pairs) else pairs
+
+
+def declared_get(document, kind, arguments):
+    """👁️ The current value of a declared set-field."""
+    return declared_parent(document, kind, arguments).get(SETS[kind]["path"].rpartition(".")[2])
+
+
+def declared_set(document, kind, arguments):
+    """✏️ A declared set-field: the declared value argument is written to the last path segment, every further new-value argument to its sibling field of the same record."""
+    edit, parent = SETS[kind], declared_parent(document, kind, arguments)
+    if parent is None or edit["value"] not in arguments:
         return None
+    siblings = declared_siblings(parent, kind, arguments)
+    if siblings is None:
+        return None
+    field = edit["path"].rpartition(".")[2]
     if arguments[edit["value"]] is None:
-        node.pop(field, None)
+        parent.pop(field, None)
     else:
-        node[field] = copy.deepcopy(arguments[edit["value"]])
+        parent[field] = copy.deepcopy(arguments[edit["value"]])
+    for argument, key in siblings:
+        parent[key] = copy.deepcopy(arguments[argument])
     return document
+
+
+def declared_restore(document, kind, arguments):
+    """↩️ The arguments of the declared set-field's own inverse: the declared value and every sibling argument carrying the value the base document holds."""
+    parent = declared_parent(document, kind, arguments)
+    restored = {**arguments, SETS[kind]["value"]: copy.deepcopy(parent.get(SETS[kind]["path"].rpartition(".")[2]))}
+    for argument, key in declared_siblings(parent, kind, arguments):
+        restored[argument] = copy.deepcopy(parent[key])
+    return restored
 
 
 def declared_address(edit, arguments):
@@ -169,7 +190,8 @@ def declared_apply(document, kind, arguments):
             raise Refused("%s carries no element to insert" % kind)
         if duplicated(items, element):
             raise Refused("%s inserts id %r, which this collection already holds" % (kind, element["id"]), "mutation.duplicate-id")
-        items.insert(min(arguments.get(edit["index"], len(items)), len(items)), copy.deepcopy(element))
+        at = arguments.get(edit["index"])
+        items.insert(len(items) if at is None else min(at, len(items)), copy.deepcopy(element))
     elif edit["rule"] == "remove-item":
         index = arguments.get(edit["index"])
         if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(items):
@@ -186,10 +208,10 @@ def declared_apply(document, kind, arguments):
     return document
 
 
-def declared_partner_kind(kind, prefix):
-    """🤝 The declared kind `prefix + <noun>` paired with `kind`, or `None`."""
-    partner = prefix + kind.split("-", 1)[1]
-    return partner if partner in DECLARED else None
+def declared_partner_kind(kind, verbs):
+    """🤝 The declared kind `<verb>-<noun>` paired with `kind`, over the verbs that undo it (`remove`/`retire` for an insert, `insert`/`add`/`introduce` for a removal), or `None`."""
+    noun = kind.split("-", 1)[1]
+    return next(("%s-%s" % (verb, noun) for verb in verbs if "%s-%s" % (verb, noun) in DECLARED), None)
 
 
 def declared_inverse(document, kind, arguments):
@@ -198,14 +220,15 @@ def declared_inverse(document, kind, arguments):
     items = declared_list(document, edit, arguments, kind)
     address = declared_address(edit, arguments)
     if edit["rule"] == "insert-item":
-        partner = declared_partner_kind(kind, "remove-")
+        partner = declared_partner_kind(kind, DROPS)
         element = arguments.get(edit["item"])
         if partner is None or not isinstance(element, dict):
             return []
-        at = min(arguments.get(edit["index"], len(items)), len(items))
+        requested = arguments.get(edit["index"])
+        at = len(items) if requested is None else min(requested, len(items))
         tail = DECLARED[partner]
         return [(partner, {**address, **({tail["index"]: at} if tail["rule"] == "remove-item" else {tail["id"]: element["id"]})})]
-    partner = declared_partner_kind(kind, "insert-")
+    partner = declared_partner_kind(kind, ADDS + ("insert",))
     if edit["rule"] == "remove-item":
         index = arguments.get(edit["index"])
         position = index if isinstance(index, int) and 0 <= index < len(items) else None
@@ -274,16 +297,40 @@ def optional_record(document, kind, name):
 
 
 def keyed_row(document, kind, arguments):
-    """🗝️ The `(rows, key, old)` of a keyed upsert `change-<member> {key, value}` inside the record an address descended into (`change-case-number {caseId, key, value}` writes the `numbers` row `key` of the
-    case `caseId`, which the descent has already selected); `None` when the kind is not of that shape. `value` is the new value, `null` removes the row."""
+    """🗝️ The `(rows, key, old, argument)` of a keyed upsert `change-<member> {key, value}` (the value argument may also spell `newValue`) inside the record an address descended into (`change-case-number {caseId, key, value}`
+    writes the `numbers` row `key` of the case `caseId`, which the descent has already selected). A member that is a map takes any one address argument for its key and any one new-value argument for the entry
+    (`change-part-number-input {key, newValue}`, `change-edition-profile {sheet, newChoice}`); `None` when the kind is not of that shape. `rows` is a list of `{id, value}` rows or a map, `old` the value it holds under
+    the key (`None` when absent), and a `null` value removes the entry."""
     segments = kind.split("-")[1:]
-    if kind.split("-")[0] != "change" or len(segments) != 1 or set(arguments) != {"key", "value"} or not isinstance(document, dict):
+    if kind.split("-")[0] != "change" or not segments or len(arguments) != 2 or not isinstance(document, dict):
         return None
-    member = key_of(document, plural(segments[0]))
+    noun = "-".join(segments)
+    member = key_of(document, plural(noun)) or (key_of(document, noun) if len(segments) > 1 else None)
+    updates = [name for name in arguments if normalised(name) == "value" or name in new_value_arguments(arguments)]
+    addresses = [name for name in arguments if name not in updates]
+    if len(updates) != 1 or len(addresses) != 1:
+        return None
+    argument, address = updates[0], addresses[0]
+    if member is not None and isinstance(document[member], dict):
+        return document[member], arguments[address], document[member].get(arguments[address]), argument
+    if address != "key" or normalised(argument) not in ("value", "newvalue"):
+        return None
     if member is None or not isinstance(document[member], list):
-        raise Refused("%s addresses a member list this document does not carry" % kind)
+        if len(segments) == 1:
+            raise Refused("%s addresses a member list this document does not carry" % kind)
+        return None
     rows = document[member]
-    return rows, arguments["key"], next((row for row in rows if row.get("id") == arguments["key"]), None)
+    return rows, arguments["key"], next((row["value"] for row in rows if row.get("id") == arguments["key"]), None), argument
+
+
+#: 🔁 The per-subset settlers: functions `(base, after) -> after` that bring state a subset's format derives from the mutated fields (a native record mirroring typed attributes) in line, once the generic mutation has been applied.
+SETTLERS = []
+
+
+def declare_settlers(settlers):
+    """🔁 Declares the subset's settlers; they run in order on every applied mutation."""
+    SETTLERS.clear()
+    SETTLERS.extend(settlers)
 
 
 def apply_mutation(base, kind, arguments, view=MISSING):
@@ -291,7 +338,10 @@ def apply_mutation(base, kind, arguments, view=MISSING):
     verb's addressing law cannot be satisfied — an out-of-range index, a field the document has no key
     for, or a composed child slot whose new identity is not derivable from the document alone. Any
     derived mirror the document keeps is rebuilt on the way out, never left stale."""
-    return rebuild_derived(derived_view(base) if view is MISSING else view, catalogued(base, apply_verb(copy.deepcopy(base), kind, arguments)) if CATALOGUE else apply_verb(copy.deepcopy(base), kind, arguments), base)
+    mutated = rebuild_derived(derived_view(base) if view is MISSING else view, catalogued(base, apply_verb(copy.deepcopy(base), kind, arguments)) if CATALOGUE else apply_verb(copy.deepcopy(base), kind, arguments), base)
+    for settle in SETTLERS:
+        mutated = settle(base, mutated)
+    return mutated
 
 
 def apply_verb(document, kind, arguments):
@@ -312,12 +362,19 @@ def apply_verb(document, kind, arguments):
 
     keyed = keyed_row(document, kind, arguments)
     if keyed is not None:
-        rows, row_key, old = keyed
-        value = arguments["value"]
-        if old is not None and value is None:
-            rows.remove(old)
-        elif old is not None:
-            old["value"] = copy.deepcopy(value)
+        rows, row_key, old, argument = keyed
+        value = arguments[argument]
+        if isinstance(rows, dict):
+            if value is None:
+                rows.pop(row_key, None)
+            else:
+                rows[row_key] = copy.deepcopy(value)
+            return document
+        row = next((row for row in rows if row.get("id") == row_key), None)
+        if row is not None and value is None:
+            rows.remove(row)
+        elif row is not None:
+            row["value"] = copy.deepcopy(value)
         elif value is not None:
             rows.append({"id": row_key, "value": copy.deepcopy(value)})
         return document
@@ -516,8 +573,7 @@ def inverse_mutation(kinds, document, kind, arguments):
     if kind in DECLARED:
         return declared_inverse(document, kind, arguments)
     if kind in SETS and declared_set(copy.deepcopy(document), kind, arguments) is not None:
-        old = declared_get(document, kind, arguments)
-        inverse = {**arguments, SETS[kind]["value"]: copy.deepcopy(old)}
+        inverse = declared_restore(document, kind, arguments)
         keys = [selector["key"] for selector in SETS[kind]["selectors"] if selector["kind"] == "id" and selector["key"] in arguments]
         if SETS[kind]["path"].rpartition(".")[2] == "id" and keys and SETS[kind]["value"] in arguments:
             inverse[keys[-1]] = arguments[SETS[kind]["value"]]
@@ -541,10 +597,10 @@ def inverse_mutation(kinds, document, kind, arguments):
 
     keyed = keyed_row(document, kind, arguments)
     if keyed is not None:
-        rows, row_key, old = keyed
-        if old is None and arguments["value"] is None:
+        rows, row_key, old, argument = keyed
+        if old is None and arguments[argument] is None:
             return []
-        return [(kind, {**arguments, "value": copy.deepcopy(old["value"]) if old is not None else None})]
+        return [(kind, {**arguments, argument: copy.deepcopy(old)})]
 
     if verb in ("change", "set", "specify", "update", "rename", "edit", "replace", "resize"):
         if not updates and replaces_whole(document, verb, arguments):

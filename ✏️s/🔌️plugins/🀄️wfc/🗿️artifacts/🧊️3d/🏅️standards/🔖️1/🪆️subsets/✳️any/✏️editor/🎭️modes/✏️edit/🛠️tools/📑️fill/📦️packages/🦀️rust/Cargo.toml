@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-s-artifact-wfc-3d-fill"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "3D WFC fill tool run: the graph collapse job and its tick payload"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-tool-run = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-plugin-wfc-engine = { workspace = true }
+semio-framework-async = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-ui-locale = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+semio-s-artifact-wfc-3d-inferences = { path = "../../../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+semio-s-artifact-wfc-3d-snapshot = { path = "../../../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-artifact-wfc-3d-transient = { path = "../../../../../../🫧️transient/📦️packages/🦀️rust" }

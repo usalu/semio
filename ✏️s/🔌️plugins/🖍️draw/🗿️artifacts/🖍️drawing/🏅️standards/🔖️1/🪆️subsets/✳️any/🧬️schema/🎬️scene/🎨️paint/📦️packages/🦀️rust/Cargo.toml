@@ -39,3 +39,4 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 tiny-skia = { workspace = true }
+i_overlay = { workspace = true }

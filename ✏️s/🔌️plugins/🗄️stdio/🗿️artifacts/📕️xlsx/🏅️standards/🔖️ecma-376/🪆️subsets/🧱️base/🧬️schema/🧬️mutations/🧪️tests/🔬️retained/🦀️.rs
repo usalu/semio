@@ -96,10 +96,10 @@ fn cell_node(cell:&str)->XmlNode{
     let XmlNode::Element{children,..}=&children[0]else{panic!("sheetData")};
     let XmlNode::Element{children,..}=&children[0]else{panic!("row")};children[0].clone()
 }
-fn run(authored:bool,unchanged:bool,retain_rows:bool,shared:bool){
-    let mut snapshot=build_minimal_xlsx(XlsxWorkbook{sheets:vec![XlsxSheet{name:"Sheet1".into(),cells:Vec::new()}],shared_strings:if shared{vec!["Hello".into()]}else{Vec::new()}});
+fn run(authored:bool,unchanged:bool,retain_rows:bool,shared:bool,old_shared:bool){
+    let mut snapshot=build_minimal_xlsx(XlsxWorkbook{sheets:vec![XlsxSheet{name:"Sheet1".into(),cells:Vec::new()}],shared_strings:if shared||old_shared{vec!["Hello".into()]}else{Vec::new()}});
     let path=snapshot.worksheet_part_paths().into_iter().next().unwrap();
-    let old="<c r=\"A1\"><v>7</v></c>";let new=if unchanged{old}else if shared{"<c r=\"A1\" t=\"s\"><v>0</v></c>"}else{"<c r=\"A1\"><v>9</v></c>"};
+    let old=if old_shared{"<c r=\"A1\" t=\"s\"><v>0</v></c>"}else{"<c r=\"A1\"><v>7</v></c>"};let new=if unchanged{old}else if shared{"<c r=\"A1\" t=\"s\"><v>0</v></c>"}else{"<c r=\"A1\"><v>9</v></c>"};
     snapshot.xml_part_mut(&path).unwrap().document=document(old);
     let address=xlsx_cell_address(&snapshot,"Sheet1",1,0).unwrap();
     let mut expected=snapshot.clone();expected.xml_part_mut(&path).unwrap().document=document(new);
@@ -130,7 +130,7 @@ fn run(authored:bool,unchanged:bool,retain_rows:bool,shared:bool){
         let rows=paid(&mut bank,&mut native,demand,1,|effect|{if !effect.performed(1)?{return Err(ValueError::invariant("inverse transfer lacks Work"));}Ok(owner.take_inverse())});
         if unchanged{assert!(rows.is_empty());}else{
             let [XlsxMutation::SetCell(inverse)]=rows.as_slice()else{panic!("one SetCell inverse")};
-            assert!(matches!(inverse.value,XlsxCellValue::Number(value) if value==7.0));assert_eq!(inverse.node.as_ref(),Some(&cell_node(old)));assert_eq!(inverse.address.revision,expected_revision);
+            if old_shared{assert_eq!(inverse.value,XlsxCellValue::SharedString(0));}else{assert!(matches!(inverse.value,XlsxCellValue::Number(value) if value==7.0));}assert_eq!(inverse.node.as_ref(),Some(&cell_node(old)));assert_eq!(inverse.address.revision,expected_revision);
         }
         let mut rows=Some(rows);retire(&mut bank,&mut native,&mut rows);
     }
@@ -145,10 +145,18 @@ fn run(authored:bool,unchanged:bool,retain_rows:bool,shared:bool){
     }
     panic!("replacement close did not finish")
 }
-#[test]fn authored_change_returns_exact_original(){run(true,false,false,false)}
-#[test]fn reconstructed_change_returns_exact_original(){run(false,false,false,false)}
-#[test]fn authored_noop_has_empty_inverse(){run(true,true,false,false)}
-#[test]fn reconstructed_noop_has_empty_inverse(){run(false,true,false,false)}
-#[test]fn unclaimed_inverse_uses_original_factory(){run(false,false,true,false)}
+#[test]fn authored_change_returns_exact_original(){run(true,false,false,false,false)}
+#[test]fn reconstructed_change_returns_exact_original(){run(false,false,false,false,false)}
+#[test]fn authored_noop_has_empty_inverse(){run(true,true,false,false,false)}
+#[test]fn reconstructed_noop_has_empty_inverse(){run(false,true,false,false,false)}
+#[test]fn unclaimed_inverse_uses_original_factory(){run(false,false,true,false,false)}
 
-#[test]fn authored_shared_string_revision_matches_independent_xml(){run(true,false,false,true)}
+#[test]fn authored_shared_string_revision_matches_independent_xml(){run(true,false,false,true,false)}
+
+#[test]fn authored_shared_original_restores_exact_index_and_xml(){run(true,false,false,false,true)}
+#[test]fn reconstructed_shared_original_restores_exact_index_and_xml(){run(false,false,false,false,true)}
+#[test]fn unclaimed_shared_inverse_uses_original_factory(){run(false,false,true,false,true)}
+#[test]fn routed_preparation_fits_original_body(){
+    use semio_s_artifact_stdio_xlsx_base_retained_store::RoutedXlsxPreparation;
+    assert!(size_of::<RoutedXlsxPreparation<XlsxMutation>>()<=BODY,"routed preparation exceeds the original Body budget");
+}

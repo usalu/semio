@@ -6,7 +6,8 @@ import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️proces
 import budgetPolicy from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
 import {CACHE_RUNTIME_V1,cacheAreaBudgetBytesV1,cacheLedgerV1,type CacheSizeLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {cacheArgumentsV1} from "../../⌨️command/🟦️.ts";
-import {launchBudgetSweepIfDueV1,type GraphCollectorPortsV1} from "../../🚀️launch/🟦️.ts";
+import type {GraphCollectorPortsV1} from "../../🚀️launch/🟦️.ts";
+import {launchBudgetSweepIfDueV1} from "../../🚀️launch/🧹️auxiliary/🟦️.ts";
 import {budgetSweepAreasV1,budgetSweepDecisionV1,overBudgetAreasV1,type BudgetSweepDecisionV1} from "../🟦️.ts";
 
 const ledger=cacheLedgerV1(),GIB=1024**3,MINUTE=60000,runtime=CACHE_RUNTIME_V1;
@@ -72,6 +73,6 @@ test("the launcher starts one detached gc of the due areas, honours the stamp, s
 
 test("every heavy command checks the sweep right after the products collector and the intervals are authored",()=>{
  const text=readFileSync(new URL("../../../⌨️command/🏃️task/🤝️shared/🟦️.ts",import.meta.url),"utf8");
- expect(text).toMatch(/profilePhaseV1\("products\.collect"[^\n]*\n\s*await profilePhaseV1\("budget\.sweep",async\(\)=>\{await\(await import\("\.\.\/\.\.\/\.\.\/🧹️cache-gc\/🚀️launch\/🟦️\.ts"\)\)\.launchBudgetSweepIfDueV1\(root\);\}\);/u);
+ expect(text).toMatch(/profilePhaseV1\("products\.collect"[^\n]*\n\s*await profilePhaseV1\("budget\.sweep",async\(\)=>\{await\(await import\("\.\.\/\.\.\/\.\.\/🧹️cache-gc\/🚀️launch\/🧹️auxiliary\/🟦️\.ts"\)\)\.launchBudgetSweepIfDueV1\(root\);\}\);/u);
  expect(runtime.sweepIntervalMs).toBeGreaterThan(runtime.overBudgetIntervalMs);expect(runtime.overBudgetIntervalMs).toBeGreaterThanOrEqual(MINUTE);
 });

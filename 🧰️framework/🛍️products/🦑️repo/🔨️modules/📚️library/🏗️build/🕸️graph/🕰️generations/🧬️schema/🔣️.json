@@ -11,6 +11,10 @@
         "pointer": "current.json",
         "manifests": "m",
         "fragments": "o",
+        "assemblySuffix": ".graph",
+        "maximumAssemblyBytes": 16777216,
+        "maximumAssemblyInventories": 4096,
+        "maximumAssemblyInventoryBytes": 16777216,
         "indexes": "x",
         "frontiers": "f",
         "envOwner": "@env",
@@ -402,6 +406,37 @@
         }
       }
     },
+    "ProjectFrame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["neighbors"],
+      "properties": {
+        "neighbors": {"type":"array","maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},
+        "offset": {"type":"integer","minimum":0,"maximum":16777216},
+        "length": {"type":"integer","minimum":1,"maximum":16777216}
+      }
+    },
+    "AssemblyReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "bytes", "registry", "registrySource"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "registry": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "registrySource": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "projectFrames": {"type":"object","maxProperties":65536,"additionalProperties":{"$ref":"#/definitions/ProjectFrame"}},
+        "bytes": {"type": "integer", "minimum": 1, "maximum": 16777216},
+        "inventories": {
+          "type": "array", "maxItems": 4096,
+          "items": {"type": "object", "additionalProperties": false, "required": ["namespace", "digest"],
+            "properties": {
+              "namespace": {"enum": ["build-input-closures", "build-lock-closures"]},
+              "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+            }
+          }
+        }
+      }
+    },
     "Manifest": {
       "type": "object",
       "additionalProperties": false,
@@ -421,6 +456,7 @@
       ],
       "properties": {
         "catalogueUnavailable": {"$ref": "#/definitions/CatalogueUnavailable"},
+        "assembly": {"$ref": "#/definitions/AssemblyReceipt"},
         "version": {
           "const": 1
         },

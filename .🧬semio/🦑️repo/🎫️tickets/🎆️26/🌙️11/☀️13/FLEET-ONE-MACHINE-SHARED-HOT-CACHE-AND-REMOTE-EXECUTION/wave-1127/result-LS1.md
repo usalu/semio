@@ -1,4 +1,4 @@
-ready to land: /Users/ueli/semio-wave-sp/1204/LS1/stage (queue line `LS1 <stage> LP1b`, head of the queue; N2b and G1 now also wait for LS1)
+ready to land: /Users/ueli/semio-wave-sp/1204/LS1/stage (id LS1b, queue head; N2c and G1 wait for LS1b)
 
 # LS1 (1204): a runner whose process is alive is never lost for being silent
 

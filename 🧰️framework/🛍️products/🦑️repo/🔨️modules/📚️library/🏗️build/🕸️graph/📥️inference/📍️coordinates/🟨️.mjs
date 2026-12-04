@@ -1,10 +1,11 @@
 /** 📍️ Names the graph library's paths, authored policy data and physical Source reads that every inference component shares. */
 import { componentModelDirectoryKeyV1 } from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/📦️model/📋️contract/🟦️.ts";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
 import { observedFs } from "../../../../🏗️build/👁️observation/🟨️.mjs";
+import {readPhysicalSource} from "./📖️physical/🟨️.mjs";
+export {readPhysicalSource,requirePhysicalSourceV1,readBuildOwnerRegistrySourceV1} from "./📖️physical/🟨️.mjs";
 import { repositoryBuildGraphWriterDirectoryV1 } from "../../../📥️inputs/💾️storage/🟨️.mjs";
-const { lstatSync, readFileSync } = observedFs;
+const { readFileSync } = observedFs;
 
 /** 🏷️ Names this component as its roster entry does. */
 export const component = "coordinates";
@@ -15,46 +16,11 @@ export function wire() {}
 export const PROJECT_BASENAME = "📋️project.json";
 export const SCRIPT_BASENAME = "📜️script.ts";
 export const DEFAULT_EXECUTOR = "repo:script";
-export const TARGET_EXECUTION_SCHEMA = "🏗️build/🏃️execution/🧬️schema/🔣️.json";
+import {LIBRARY_ROOT,TARGET_CACHE_SCHEMA,TARGET_EXECUTION_SCHEMA} from "./📋️paths/🟨️.mjs";
+export {TARGET_EXECUTION_SCHEMA,TARGET_CACHE_SCHEMA,LIBRARY_ROOT,LIBRARY_URL,RUNTIME_COMPONENT_MODULE,NATIVE_HOST_MODULE,COMPONENT_DEPLOYMENT_MODULE,INSTALLATION_IDENTITY_MODULE,INSTALLATION_IDENTITY_SCHEMA,BROWSER_SESSION_MODULE,PLAYGROUND_COMPOSITION_MODULE,SOURCE_INPUT_MODULE,COMMAND_INPUT_MODULE,OWNER_ARGUMENTS_MODULE,PROJECT_INPUT_MODULE,BUILD_MODE_MODULE,BUILD_MODE_API,OBSERVATION_MODULE,CARGO_EXECUTION_MODULE,CARGO_EXECUTION_SCHEMA,SCRIPT_PROVIDER_DESIGNATION,SCRIPT_PROVIDER_DESIGNATION_SCHEMA} from "./📋️paths/🟨️.mjs";
+
 export const targetExecutionSchema = JSON.parse(readFileSync(new URL(`../../../../${TARGET_EXECUTION_SCHEMA}`, import.meta.url), "utf8"));
-export const TARGET_CACHE_SCHEMA = "🏗️build/🏃️execution/🧬️schema/💾️cache.json";
 export const targetCacheSchema = JSON.parse(readFileSync(new URL(`../../../../${TARGET_CACHE_SCHEMA}`, import.meta.url), "utf8"));
-
-export const LIBRARY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
-export const LIBRARY_URL = pathToFileURL(join(LIBRARY_ROOT,"🟨️.mjs")).href;
-export const RUNTIME_COMPONENT_MODULE = "🕸️dependencies/🧩️runtime/🟨️.mjs";
-export const NATIVE_HOST_MODULE="🎮️playground/🖥️native-host/🟨️.mjs";
-export const COMPONENT_DEPLOYMENT_MODULE = "📇️catalog/🚚️deployment/🟨️.mjs";
-export const INSTALLATION_IDENTITY_MODULE = "../../../../🔨️modules/🪪️identity/📁️installation/🟨️.mjs";
-export const INSTALLATION_IDENTITY_SCHEMA = "../../../../🔨️modules/🪪️identity/📁️installation/🧬️schema/🔣️.json";
-export const BROWSER_SESSION_MODULE = "../../../💻️os/🔨️modules/🧑‍💻dev/⚙️engine/🧭️selection/🟨️.mjs";
-export const PLAYGROUND_COMPOSITION_MODULE = "../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧩️composition/🟨️.mjs";
-export const SOURCE_INPUT_MODULE = "🕸️dependencies/🟦️typescript/🟨️.mjs";
-export const COMMAND_INPUT_MODULE = "⚡️caching/📥️inference/🟨️.mjs";
-export const OWNER_ARGUMENTS_MODULE = "🏗️build/📤️arguments/🟨️.mjs";
-export const PROJECT_INPUT_MODULE = "🏗️build/📥️inputs/🟨️.mjs";
-export const BUILD_MODE_MODULE = "🏗️build/🎚️mode/🟨️.mjs";
-export const BUILD_MODE_API = "../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
-export const OBSERVATION_MODULE = "🏗️build/👁️observation/🟨️.mjs";
-export const CARGO_EXECUTION_MODULE="../../../../🔨️modules/🏃️process/🧪️testing/🦀️cargo/🏃️execution/🟦️.ts";
-export const CARGO_EXECUTION_SCHEMA="../../../../🔨️modules/🏃️process/🧪️testing/🦀️cargo/🏃️execution/🧬️schema/🔣️.json";
-export const SCRIPT_PROVIDER_DESIGNATION="🏃️process/🔌️providers/🔣️.json";
-export const SCRIPT_PROVIDER_DESIGNATION_SCHEMA="🏃️process/🔌️providers/🧬️schema/🔣️.json";
-
-/** 🏛️ Requires current real ancestors and a real leaf before an authority source is consumed. */
-export function requirePhysicalSourceV1(path) {
-  const ancestors = [];
-  for (let directory = dirname(path); ; directory = dirname(directory)) { ancestors.push(directory); if (directory === dirname(directory)) break; }
-  for (const directory of ancestors.reverse()) { const value = lstatSync(directory); if (!value.isDirectory() || value.isSymbolicLink()) throw Error(`Build inference requires real authority ancestry: ${directory}`); }
-  const value = lstatSync(path);
-  if (!value.isFile() || value.isSymbolicLink()) throw Error(`Build inference requires real authority file: ${path}`);
-}
-
-/** 📄️ Reads policy and implementation authority through current real ancestors and leaf. */
-export function readPhysicalSource(path) {
-  requirePhysicalSourceV1(path);
-  return readFileSync(path);
-}
 
 export const POLICY = JSON.parse(readPhysicalSource(join(LIBRARY_ROOT, "⚡️caching/🔣️policy.json")).toString("utf8"));
 /** 🗺️ Owns the workspace named inputs independently of cache and toolchain policy. */

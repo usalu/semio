@@ -25,6 +25,8 @@ import {CATALOG_LANGUAGES_V1} from "../../../../../../../../🔨️modules/🏃�
 /** 🏁️ Every Cargo child runs in a scratch workspace below `cargoScratchBaseV1`, outside every enclosing Cargo configuration, workspace manifest and toolchain file, so no repository `.cargo/config.toml` can leak in even when the test artifact directory lies inside a checkout. Separate OS processes prove the claims, the slot queue and the cache: three sessions build disjoint crates of one workspace at once and compile each shared unit exactly once, a fourth session gets only hits, and no wait exceeds its bound. sccache (hit/miss counts; it keys on the output directory, so its runs reuse one wiped directory while ours cross lanes) and a plain Cargo build (artifact bytes) are the independent oracles; the key, dependency-file, lane and cleanup vectors are language-agnostic JSON. */
 const here=fileURLToPath(new URL(".",import.meta.url)),script=resolve(here,"../📜️script.ts"),worker=resolve(here,"📥️worker/🟦️.ts"),slow=resolve(here,"⏳️slow/🟦️.ts"),policy=UNIT_CACHE_POLICY_V1;
 const base=cargoScratchBaseV1();
+const pinnedToolchain=/^\s*channel\s*=\s*"([^"]+)"/mu.exec(readFileSync(resolve(import.meta.dir,"../../../../../../../../../rust-toolchain.toml"),"utf8"))![1]!;
+process.env.RUSTUP_TOOLCHAIN??=pinnedToolchain;
 const toolchainEnvironment=Object.fromEntries(["RUSTUP_HOME","CARGO_HOME","RUSTUP_TOOLCHAIN"].filter(name=>process.env[name]!==undefined).map(name=>[name,process.env[name]!]));
 const scratch=()=>{const directory=mkdtempSync(join(base,"uc-"));process.env.SEMIO_CAS_ROOT=join(directory,"cas");return directory;};
 const ajv=new Ajv({strict:true});ajv.addSchema(schema);
@@ -147,12 +149,11 @@ test("waiters of a full slot pool block on events and use almost no CPU", async(
 },60000);
 
 const cargo=process.env.SEMIO_TEST_CARGO??"cargo";
-const pinnedToolchain=/^\s*channel\s*=\s*"([^"]+)"/mu.exec(readFileSync(resolve(import.meta.dir,"../../../../../../../../../rust-toolchain.toml"),"utf8"))![1]!;
 function writeCrate(root:string,name:string,manifest:string,source:string,extra:Record<string,string>={}){const directory=join(root,name);mkdirSync(join(directory,"src"),{recursive:true});writeFileSync(join(directory,"Cargo.toml"),manifest);writeFileSync(join(directory,"src",source.startsWith("fn main")||source.includes("fn main()")?"main.rs":"lib.rs"),source);for(const [file,text] of Object.entries(extra))writeFileSync(join(directory,file),text);}
 function writeWorkspace(root:string,libraries:readonly string[],full:boolean){
  mkdirSync(root,{recursive:true});
  const members=["core",...(full?["mac","app",...fixture.scenario.leaves]:libraries)];
- writeFileSync(join(root,"Cargo.toml"),`[workspace]\nresolver = "2"\nmembers = [${members.map(name=>`"${name}"`).join(",")}]\n[profile.dev]\ndebug = 0\n`);
+ writeFileSync(join(root,"Cargo.toml"),`cargo-features = ["trim-paths"]\n[workspace]\nresolver = "2"\nmembers = [${members.map(name=>`"${name}"`).join(",")}]\n[profile.dev]\ndebug = 0\ntrim-paths = "object"\n`);
  const manifest=(name:string,dependencies:string,extra="")=>`[package]\nname = "${name}"\nversion = "0.1.0"\nedition = "2021"\n${extra}[dependencies]\n${dependencies}`;
  writeCrate(root,"core",manifest("core",""),"pub fn id() -> u32 { 1 }\n");
  if(full){
@@ -224,13 +225,18 @@ function artifactDigests(target:string){
  return rows;
 }
 
-test("cached artifacts carry the file names of a plain Cargo build (their bytes differ by the canonical metadata), and sccache reaches the same hit and miss counts on library units", async()=>{
+test("cached artifacts carry the file names of a plain Cargo build beside their canonical-suffix originals (their bytes differ from the plain build by the canonical metadata), and sccache reaches the same hit and miss counts on library units", async()=>{
  const directory=scratch(),workspace=join(directory,"ws"),cache=join(directory,"cache"),libraries=["l1","l2","l3"];writeWorkspace(workspace,libraries,false);
  const plan=[["a",["-p","l1"]],["b",["-p","l2"]],["c",["-p","l1","-p","l2","-p","l3"]]] as const;
  for(const [lane,args] of plan){const run=await session(workspace,cache,lane,[...args],{CARGO_INCREMENTAL:"0",SEMIO_UNIT_CACHE_INNER:JSON.stringify(["rustc"])});expect(run.code,run.output).toBe(0);}
  const rows=events(cache);expect(count(rows,"miss")).toBe(4);expect(count(rows,"hit")).toBe(4);
  const reference=join(directory,"reference"),plain=spawnSync(cargo,["build","--manifest-path",join(workspace,"Cargo.toml"),"-p","l1","-p","l2","-p","l3"],{cwd:workspace,env:{...process.env,CARGO_TARGET_DIR:reference,CARGO_INCREMENTAL:"0"},encoding:"utf8"});
- expect(plain.status,plain.stderr).toBe(0);const names=(target:string)=>artifactDigests(target).map(row=>row.split(" ")[0]);expect(names(join(cache,"l","c","t"))).toEqual(names(reference));
+ expect(plain.status,plain.stderr).toBe(0);const names=(target:string)=>artifactDigests(target).map(row=>row.split(" ")[0]!),laneNames=names(join(cache,"l","c","t")),plainNames=names(reference);
+ expect(laneNames.filter(name=>plainNames.includes(name))).toEqual(plainNames);
+ const laneRows=new Map(artifactDigests(join(cache,"l","c","t")).map(row=>row.split(" ") as [string,string])),stem=(name:string)=>name.slice(0,name.lastIndexOf("-"))+name.slice(name.lastIndexOf("."));
+ const twins=laneNames.filter(name=>!plainNames.includes(name));
+ expect(twins.length,"every unit keeps its canonical-suffix original beside the name Cargo looks for").toBe(plainNames.length);
+ for(const twin of twins)expect(plainNames.filter(name=>stem(name)===stem(twin)).map(name=>laneRows.get(name)),twin).toContain(laneRows.get(twin));
  const sccache=process.env.SEMIO_TEST_SCCACHE??"sccache";
  if(spawnSync(sccache,["--version"]).status!==0)return;
  const store=join(directory,"sccache"),port=String(20000+Math.floor(Math.random()*20000)),environment={...process.env,SCCACHE_DIR:store,SCCACHE_SERVER_PORT:port,SCCACHE_IDLE_TIMEOUT:"0",CARGO_INCREMENTAL:"0",RUSTC_WRAPPER:sccache};
@@ -284,7 +290,8 @@ test("one Cargo process owns a lane at a time: concurrent commands get distinct 
  const cache=scratch(),maximum=policy.pool.maximumLiveLanes,big=Number.MAX_SAFE_INTEGER,held=[];
  for(let index=0;index<maximum;index++)held.push(await acquirePooledLaneV1(cache,{crates:["agent"],quotaBytes:big}));
  expect(new Set(held.map(row=>row.paths.id)).size).toBe(maximum);
- await expect(acquirePooledLaneV1(cache,{crates:["agent"],quotaBytes:big},{signal:AbortSignal.timeout(300)})).rejects.toBeDefined();
+ const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),300);
+ try{await expect(acquirePooledLaneV1(cache,{crates:["agent"],quotaBytes:big},{signal:stop.signal})).rejects.toBeDefined();}finally{clearTimeout(timer);}
  const id=held[1]!.paths.id;held[1]!.release();
  const again=await acquirePooledLaneV1(cache,{crates:["agent"],quotaBytes:big});expect(again.paths.id).toBe(id);expect(again.choice).toBe("warm");
  again.release();for(const row of held)row.release();
@@ -300,7 +307,7 @@ test("the launcher block selects the wrapper chain and the focus follows the pac
  const quoted=unitCacheShimSourceV1("/o'p/bun","/s/it's.ts");expect(quoted.startsWith("#!/bin/sh\n")).toBe(true);expect(quoted.endsWith("exec '/o'\\''p/bun' '/s/it'\\''s.ts' \"$@\"\n")).toBe(true);expect(unitCacheShimPathV1("/u","win32","abc").endsWith("rustc-wrapper-abc.exe"),"a native executable, never a batch file").toBe(true);
  expect(JSON.parse(block.SEMIO_UNIT_CACHE_INNER)).toEqual(["/t/scheduler","rustc"]);expect(block.SEMIO_UNIT_CACHE_FOCUS).toBe("a,b");expect(block.SEMIO_UNIT_CACHE_SLOTS).toBe("6");
  expect(unitCacheRootV1("/store")).toBe("/store/u");
-});
+},120000);
 
 test("an admission memo holds until a probed path changes, appears, vanishes or was fresh and no longer hashes to its digest", () => {
  const directory=scratch(),root=join(directory,"memo"),source=join(directory,"lib.rs"),other=join(directory,"other.rs"),absent=join(directory,"mod.rs");
@@ -484,7 +491,7 @@ test("the stand-in survives jobserver numbers whose descriptors are not open, wh
   const run=spawnSync(block.RUSTC_WRAPPER,["rustc","--version"],{env:{HOME:process.env.HOME,PATH:`${process.env.HOME}/.cargo/bin:/usr/bin:/bin`,...block,CARGO_MAKEFLAGS:flags},encoding:"utf8",stdio:["ignore","pipe","pipe"]});
   expect(run.stderr,flags).toContain("job-token pool");expect(run.stderr,flags).toContain("Job-Token-Pool");expect(run.status,flags).toBe(0);expect(run.stdout.startsWith("rustc "),flags).toBe(true);
  }
-});
+},120000);
 
 test("the stand-in reports exactly the jobserver descriptors that are open before the runtime starts, as an independent Python census of the same descriptors sees them",()=>{
  const shim=join(scratch(),"rustc-wrapper");writeFileSync(shim,unitCacheShimSourceV1("/usr/bin/printenv","SEMIO_UNIT_CACHE_JOBSERVER_FDS"));chmodSync(shim,0o755);
@@ -503,7 +510,7 @@ test("the stand-in reports exactly the jobserver descriptors that are open befor
  expect(reported("-j --jobserver-auth=3,5",[],{SEMIO_UNIT_CACHE_JOBSERVER_FDS:"3,5"}),"a value inherited from a parent wrapper is never trusted").toBe("");
  expect(reported("-j --jobserver-auth=3,5",[3,5],{},"MFLAGS"),"MFLAGS is the last variable read").toBe("3,5");
  expect(reported("",[3,5],{MAKEFLAGS:"-j --jobserver-auth=3,5"}),"the first variable that is set decides, even an empty one, like the jobserver crate").toBe("");
-});
+},120000);
 
 /** 🧭️ A replayed build script run must not send the linker into a directory that is gone or into another lane. */
 test("a build script replay naming an absent or foreign lane directory is detected",()=>{

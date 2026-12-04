@@ -101,6 +101,17 @@
       "prompt": "Get every feature of the PDF artifact editor working end to end: complete reconciled feature inventory (UI, actions, menus, shortcuts, routes, docs, tests), coverage matrix with reproducible end-to-end evidence through the real app, save/reopen persistence, independently validated exported PDFs, passing gates. Coordinate Opus with sonnet-worker/haiku-reader/haiku-worker agents; fall back to native tools when the fleet stalls.",
       "llm": "opus-5-5",
       "effort": "medium"
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-04 21:32:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Get pdf editor working end to end. Coordinate with Opus, Sonnet agents for execution, Haiku agents for exploration and audits; fall back to native tools when the fleet stalls. (repo MCP not connected: reopened by hand.)",
+      "llm": "opus-5-5",
+      "effort": "medium"
     }
   ]
 }

@@ -28,7 +28,7 @@ pub async fn decode_op(bytes: &[u8]) -> Result<RasterMutation, protocol::Protoco
 
 mod native_codec {
 use super::*;
-use crate::text::{RasterMutationDsl, raster_mutation_to_dsl, raster_mutation_from_dsl};
+use crate::text::{RasterMutationDsl, raster_mutation_to_dsl};
 
 impl OpBinary for RasterMutationDsl {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
@@ -41,14 +41,22 @@ impl OpBinary for RasterMutationDsl {
 
 impl OpBinary for RasterMutation {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
-        raster_mutation_to_dsl(self).encode_op()
+        let dsl = raster_mutation_to_dsl(self);
+        let encoded = dsl.encode_op();
+        let retired = semio_s_artifact_raster_raster_model::retire_raster_value_cold(dsl);
+        encoded.and_then(|bytes| retired.map(|()| bytes).map_err(|error| protocol::ProtocolError::Malformed {
+            what: "raster mutation",
+            offset: 0,
+            detail: error.to_string(),
+        }))
     }
 
     fn decode_op(bytes: &[u8]) -> Result<Self, protocol::ProtocolError> {
-        raster_mutation_from_dsl(RasterMutationDsl::decode_op(bytes)?).map_err(|error|protocol::ProtocolError::Malformed{what:"raster mutation",offset:0,detail:error.to_string()})
+        receive_decoded_mutation(RasterMutationDsl::decode_op(bytes)?).map_err(|error|protocol::ProtocolError::Malformed{what:"raster mutation",offset:0,detail:error.to_string()})
     }
 }
 }
 
 #[path="original.rs"]
 mod original;
+pub(crate) use original::receive_decoded_mutation;

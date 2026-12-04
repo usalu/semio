@@ -6,7 +6,7 @@ import { readVerifiedComponentInput } from "./exact-component-input.mjs";
 const [raw, sha, stage, scope] = process.argv.slice(2);
 assert.match(sha ?? "", /^[0-9a-f]{64}$/u);
 assert.match(stage ?? "", /^[a-z0-9-]+$/u);
-assert.ok(["stage-check", "interaction", "interaction-existing", "react-geometry-existing", "react-recovery-existing", "react-history-existing", "react-role-switch-existing", "react-palette-existing", "react-result-action-existing", "unissued-refusal-existing"].includes(scope));
+assert.ok(["stage-check", "interaction", "interaction-existing", "react-geometry-existing", "react-recovery-existing", "react-history-existing", "react-role-switch-existing", "react-palette-existing", "react-result-action-existing", "react-selection-policy-existing", "react-selection-mode-3d-existing", "react-3d-solve-failure-existing", "react-indexed-modes-existing", "unissued-refusal-existing"].includes(scope));
 const reuse = scope.endsWith("-existing");
 
 const emitter = process.env.FEM_DESCRIPTOR_EMITTER;
@@ -56,11 +56,16 @@ for (const port of [reactUpstream, recoveryUpstream, geometryProxy, recoveryProx
 }
 assert.notEqual(reactUpstream, geometryProxy);
 assert.notEqual(recoveryUpstream, recoveryProxy);
-const selectedRoutes = (scope === "react-recovery-existing" || scope === "react-palette-existing" || scope === "react-result-action-existing") ? [["2d", recoveryUpstream, recoveryProxy]] :
-  scope === "react-role-switch-existing" ? [["2d", recoveryUpstream, recoveryProxy], ["3d", reactUpstream, geometryProxy]] :
-  (scope === "react-geometry-existing" || scope === "react-history-existing") ? [["3d", reactUpstream, geometryProxy]] :
+const resultRoutes = [["2d", recoveryUpstream, recoveryProxy], ["3d", reactUpstream, geometryProxy]];
+const resultDimension = process.env.FEM_RESULT_ACTION_DIMENSION;
+const selectedRoutes = (scope === "react-recovery-existing" || scope === "react-palette-existing" || scope === "react-selection-policy-existing") ? [["2d", recoveryUpstream, recoveryProxy]] :
+  scope === "react-result-action-existing" ? resultRoutes.filter(([dimension]) => !resultDimension || resultDimension === dimension) :
+  scope === "react-role-switch-existing" ? resultRoutes :
+  (scope === "react-geometry-existing" || scope === "react-history-existing" || scope === "react-selection-mode-3d-existing" || scope === "react-3d-solve-failure-existing") ? [["3d", reactUpstream, geometryProxy]] :
+  scope === "react-indexed-modes-existing" ? [["2d", Number(process.env.FEM_STAGE_CHECK_UPSTREAM_PORT ?? recoveryUpstream), recoveryProxy], ["3d", reactUpstream, geometryProxy]] :
   scope === "stage-check" ? [["2d", Number(process.env.FEM_STAGE_CHECK_UPSTREAM_PORT ?? routes[0][1]), 6174]] :
   expectUnissuedRefusal ? routes.slice(0, 1) : routes;
+assert.ok(selectedRoutes.length > 0, "Select a published FEM result dimension");
 for (const [dimension, upstream, port] of selectedRoutes) {
   const origin = "http://127.0.0.1:" + port;
   const serve = run("./fem-preview.ts", ["serve", String(upstream), String(port)]);
@@ -97,9 +102,20 @@ for (const [dimension, upstream, port] of selectedRoutes) {
     const receipt = await fetch(new URL("./🧾️receipt.json", new URL(moduleRoute, origin)));
     assert.equal(receipt.status, 404);
     console.log(JSON.stringify({ dimension, origin, coreSha256, coreBytes, verifiedShimImports: shims.length }));
-    if (scope === "react-result-action-existing") {
-      const action = await run("./fem2d-palette-selection-workflow.mjs", [origin + "/?plugin=fem2d&role=editor", "--diagnostic-result-action"]).exited;
-      if (action !== 0) process.exitCode = 1;
+    if (scope === "react-3d-solve-failure-existing") {
+      const recovery = run("./fem-solve-failure.mjs", ["--url=" + origin + "/?plugin=fem3d&role=editor"]);
+      if (await recovery.exited !== 0) process.exitCode = 1;
+    } else if (scope === "react-selection-mode-3d-existing") {
+      const selection = run("../../../🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/matrix-v3/run.mjs", ["3d", "--url", origin + "/?plugin=fem3d&role=editor", "--only", "act.setSelectionMode", "--out", runner("./🗑️generated/" + stage + "-3d-selection-mode"), "--append"]);
+      if (await selection.exited !== 0) process.exitCode = 1;
+    } else if (scope === "react-selection-policy-existing") {
+      const selection = await run("./fem2d-palette-selection-workflow.mjs", [origin + "/?plugin=fem2d&role=editor", "--diagnostic-selection"]).exited;
+      if (selection !== 0) process.exitCode = 1;
+    } else if (scope === "react-result-action-existing") {
+      const action = dimension === "2d"
+        ? run("./fem2d-palette-selection-workflow.mjs", [origin + "/?plugin=fem2d&role=editor", "--diagnostic-result-action"])
+        : run("../../../🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/matrix-v3/run.mjs", ["3d", "--url", origin + "/?plugin=fem3d&role=editor", "--only", "act.setResultDisplay", "--out", runner("./🗑️generated/" + stage + "-3d-results-palette"), "--append"]);
+      if (await action.exited !== 0) process.exitCode = 1;
     } else if (scope === "react-palette-existing") {
       const response = await fetch(new URL("./🔣️.json", new URL(moduleRoute, origin)), { signal: AbortSignal.timeout(10000) });
       assert.equal(response.status, 200);
@@ -110,9 +126,9 @@ for (const [dimension, upstream, port] of selectedRoutes) {
       assert.ok(editor, "FEM 2D editor is present in the issued descriptor");
       const policy = Object.fromEntries(editor.utilities.map(utility => [utility.id, utility.allowsActionsWhileActive]));
       console.log(JSON.stringify({ dimension, editorUtilityActionPolicy: policy }));
+      assert.deepEqual(policy, { selectDirect: true, selectMarquee: true, selectLasso: true, transformMove: false, transform: false }, "Issued FEM 2D utility policy must already match the current editor");
       const palette = await run("./fem2d-palette-selection-workflow.mjs", [origin + "/?plugin=fem2d&role=editor"]).exited;
       assert.equal(palette, 0, "FEM 2D palette workflow requires a passing browser replay");
-      assert.deepEqual(policy, { selectDirect: true, selectMarquee: true, selectLasso: true, transformMove: false, transform: false });
     } else if (scope === "react-recovery-existing") {
       const result = await run("./fem-2d-solve-recovery.mjs", [], {
         FEM2D_URL: origin + "/?plugin=fem2d",
@@ -123,6 +139,16 @@ for (const [dimension, upstream, port] of selectedRoutes) {
       const role = await run("./fem-viewer-role-replay.mjs", [dimension, origin, stage + "-role-switch-" + dimension]).exited;
       const results = await run("./fem-result-source-return.mjs", [dimension, origin, stage + "-results-return-" + dimension]).exited;
       if (role !== 0 || results !== 0) process.exitCode = 1;
+    } else if (scope === "react-indexed-modes-existing") {
+      const modes = run("./fem3d-indexed-modes.mjs", [], {
+        FEM_INDEXED_MODES_URL: origin + "/?plugin=fem" + dimension + "&role=editor",
+        FEM_INDEXED_MODES_DIM: dimension,
+        FEM_INDEXED_MODES_CORE_SHA256: coreSha256, FEM_INDEXED_MODES_CORE_BYTES: String(coreBytes),
+        FEM_INDEXED_MODES_TAG: stage + "-" + dimension + "-indexed-modes",
+      });
+      const result = await modes.exited;
+      console.log(JSON.stringify({ dimension, modeCountReplayExit: result }));
+      if (result !== 0) process.exitCode = 1;
     } else if (scope === "react-history-existing") {
       const result = await run("./fem-live-history.mjs", ["fem3d", stage, origin, "axis-repaired-history"]).exited;
       if (result !== 0) process.exitCode = 1;

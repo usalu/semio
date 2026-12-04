@@ -56,6 +56,6 @@ export async function checkoutTestGateV1(input:Readonly<{mode:CheckoutTestModeV1
   else if(gate.reason==="local-slot"&&input.load!==undefined&&await input.load()==="offload")reason="host-load";
   else return{offload:false,reason:gate.reason};
  }
- const idle=await input.idle();
+ const idle=await input.idle().catch(()=>null);
  return idle!==null&&idle>0?{offload:true,reason}:{offload:false,reason:"no-idle-machine"};
 }

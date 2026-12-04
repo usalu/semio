@@ -18,134 +18,8 @@ import{closureMissingErrorV1}from"../../🩹️closure-repair/🟨️.mjs";
 import{prepareClosureRepairV1,readClosureRepairV1,recoverClosureRepairV1,verifyClosureRepairCandidateV1}from"../🩹️closure-repair/🟨️.mjs";
 import{runtimeCollectGarbageV1}from"../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 
-/** 🗣️ The bilingual texts of the graph generation; the schema file declares the same table and a law keeps both equal. */
-export const GENERATION_MESSAGES_V1=Object.freeze({
- en:Object.freeze({
-  current:"graph: serving generation {generation} without verification (graph policy current)",
-  verified:"graph: generation {generation} verified, {checked} facts checked",
-  waiting:"graph: waiting for the graph build of a peer ({seconds} s in the queue, generation {generation} was the newest when this command queued)",
-  covered:"graph: generation {generation} was sealed by a peer after this command began and already covers it, nothing is checked again",
-  pinned:"graph: generation {generation} pinned by the invoking build serves this command ({count} projects), no queue and no check of the live tree",
-  building:"graph: refreshing {dirty} projects (generation {generation})",
-  published:"graph: generation {generation} published, {computed} projects refreshed in {seconds} s ({carried} kept their edges)",
-  indexed:"graph: fact index of generation {generation}: {rows} facts of {owners} projects, {expanded} MB expanded ({percent} % of the {limit} MB limit), {packed} MB packed",
-  swept:"graph: {removed} superseded observation blocks removed ({megabytes} MB, {headers} records kept their blocks)",
-  closure:"graph: {count} projects of the closure verified, no other project read",
-  cold:"graph: no usable generation ({reason}), building the first one",
-  stale:"graph: serving generation {generation} built by another implementation (graph policy current)",
-  planned:"graph: {count} projects planned by a child process that has exited",
-  summary:"graph: {rows} stale facts ({kinds}) leave {projects} projects stale",
-  reason:"graph: {project} is stale: {why}",
-  reasonStamp:"the inference protocol of {inferrer} changed from {recorded} to {current}",
-  reasonInput:"the input file {path} changed",
-  reasonListing:"the entries of the directory {path} changed",
-  reasonData:"the declared data file {path} changed",
-  reasonAnalysis:"the source analysis of {path} changed",
-  reasonFact:"the recorded {kind} fact of {path} changed",
-  reasonDerived:"the derived result of {path} changed",
-  cutoff:"graph: {questions} derived results asked again after {rows} stale facts: {held} unchanged, {changed} changed",
-  reasonMembership:"the workspace file {path} was {change}",
-  reasonMore:"graph: {count} more stale inputs are not listed",
-  pendingCrate:"graph: the crate manifest {path} has no build project owner yet; it stays out of the graph and does not make the workspace stale until its owner row is registered (run {command})",
-  withheldDependency:"graph: {project} is withheld: {source} depends on projects that this graph snapshot does not contain ({target}), created or removed while the graph was built; run the command again to include them, or remove them from the native sources of {project}",
-  withheldSource:"graph: {project} is withheld: {source} could not be inferred (sha256 {sha}): {reason}; fix the cause and run the command again",
-  changeAdded:"added",
-  changeRemoved:"removed",
-  changeChanged:"changed",
-  merged:"graph: generation {generation} published, {computed} projects refreshed in {seconds} s ({carried} kept their edges) and merged onto the generation a peer published meanwhile ({theirs} projects of peers kept)",
-  restored:"graph: generation {generation} ({owners} projects) restored from the remote cache, {documents} documents ({megabytes} MB) downloaded in {seconds} s, from a state {age} min old with {stale} projects stale",
-  uploaded:"graph: generation {generation} ({owners} projects) uploaded to the remote cache, {documents} documents ({megabytes} MB) in {seconds} s",
-  restoredHead:"graph: restored fleet head origin={origin} producerGeneration={generation} scope={scope} manifest={manifest}",
-  uploadedHead:"graph: published fleet head origin={origin} producerGeneration={generation} scope={scope} manifest={manifest}",
-  exchangeFailed:"graph: the remote cache did not exchange the generation ({reason}), going on without it",
-  storing:"graph: all project results are in, storing {count} project fragments",
-  restamped:"graph: {count} projects kept their edges: no part of the environment they read moved, nothing derived again",
-  healing:"graph: {count} projects carry edges of an older environment, deriving them again under the published one",
-  indexing:"graph: fragments stored, merging the facts of {count} projects into the fact index",
-  resumed:"graph: generation {generation} ({owners} projects) was built by a command that was cut off and is published now; the tree is checked against it next",
-  resumedWaves:"graph: {done} of {total} projects were derived by a command that was cut off, deriving the rest",
-  journalsCollected:"graph: {groups} dead build journals ({files} files, {megabytes} MB) removed from the generation store, {kept} kept ({used} % of the volume in use)",
-  journalsWouldCollect:"graph: {groups} dead build journals ({files} files, {megabytes} MB) would be removed from the generation store, {kept} kept ({used} % of the volume in use)",
-  sealing:"graph: fact index merged, packing and publishing generation {generation}",
-  sealedAge:"graph: answering from sealed generation {generation} ({owners} projects), {age} old, without verification and without inference (graph policy current)",
-  projectNeverSealed:"graph: this machine holds no sealed generation of the workspace to answer {project} from, and a question about one project under graph policy current never starts the inference that would seal one. Start the whole read on purpose (repo graph --graph-policy fresh).",
-  neverSealed:"graph: this machine holds no sealed generation of the whole workspace, and a question about every project never starts the hours of inference it would need.{fleet} {progress} Ask about one project (repo show project <name>), or start the whole read on purpose (repo graph --graph-policy fresh).",
-  fleetHolds:" The fleet cache holds a sealed generation; the whole read fetches it first.",
-  progressRunning:"The whole read of this machine is at {phase}, {done} of {total}, running for {held}.",
-  progressIdle:"No whole read is running on this machine.",
-  overlay:"graph: a whole read of this machine holds the graph custody; this command refreshed {computed} projects for itself in {seconds} s on top of the sealed generation {generation} and published nothing, so it did not wait",
-  overlayFailed:"graph: the private refresh beside the whole read failed ({reason}); waiting for the custody as before",
- }),
- de:Object.freeze({
-  current:"Graph: Generation {generation} wird ohne Prüfung geliefert (Graph-Richtlinie current)",
-  verified:"Graph: Generation {generation} geprüft, {checked} Fakten kontrolliert",
-  waiting:"Graph: wartet auf den Graph-Aufbau eines anderen Prozesses ({seconds} s in der Warteschlange, Generation {generation} war beim Einreihen die neueste)",
-  covered:"Graph: Generation {generation} wurde von einem anderen Prozess nach dem Beginn dieses Befehls versiegelt und deckt ihn bereits ab, nichts wird erneut geprüft",
-  pinned:"Graph: die vom aufrufenden Build gepinnte Generation {generation} bedient diesen Befehl ({count} Projekte), ohne Warteschlange und ohne Prüfung des Arbeitsbaums",
-  building:"Graph: {dirty} Projekte werden erneuert (Generation {generation})",
-  published:"Graph: Generation {generation} veröffentlicht, {computed} Projekte in {seconds} s erneuert ({carried} behielten ihre Kanten)",
-  indexed:"Graph: Faktenindex der Generation {generation}: {rows} Fakten von {owners} Projekten, {expanded} MB entpackt ({percent} % der Grenze von {limit} MB), {packed} MB gepackt",
-  swept:"Graph: {removed} überholte Beobachtungsblöcke entfernt ({megabytes} MB, {headers} Aufzeichnungen behalten ihre Blöcke)",
-  closure:"Graph: {count} Projekte des Abschlusses geprüft, kein weiteres Projekt gelesen",
-  cold:"Graph: keine brauchbare Generation ({reason}), die erste wird aufgebaut",
-  stale:"Graph: Generation {generation} stammt von einer anderen Implementierung und wird geliefert (Graph-Richtlinie current)",
-  planned:"Graph: {count} Projekte von einem beendeten Kindprozess geplant",
-  summary:"Graph: {rows} veraltete Fakten ({kinds}) lassen {projects} Projekte veralten",
-  reason:"Graph: {project} ist veraltet: {why}",
-  reasonStamp:"das Inferenzprotokoll von {inferrer} wechselte von {recorded} zu {current}",
-  reasonInput:"die Eingabedatei {path} hat sich geändert",
-  reasonListing:"die Einträge des Verzeichnisses {path} haben sich geändert",
-  reasonData:"die deklarierte Datendatei {path} hat sich geändert",
-  reasonAnalysis:"die Quellanalyse von {path} hat sich geändert",
-  reasonFact:"der aufgezeichnete Fakt {kind} von {path} hat sich geändert",
-  reasonDerived:"das abgeleitete Ergebnis von {path} hat sich geändert",
-  cutoff:"Graph: {questions} abgeleitete Ergebnisse nach {rows} veralteten Fakten erneut abgefragt: {held} unverändert, {changed} verändert",
-  reasonMembership:"die Arbeitsbereichsdatei {path} wurde {change}",
-  reasonMore:"Graph: {count} weitere veraltete Eingaben werden nicht aufgelistet",
-  pendingCrate:"Graph: das Crate-Manifest {path} hat noch keinen Build-Projekt-Eigner; es bleibt außerhalb des Graphen und macht den Arbeitsbereich nicht veraltet, bis seine Eigner-Zeile eingetragen ist ({command} ausführen)",
-  withheldDependency:"Graph: {project} wird zurückgehalten: {source} hängt von Projekten ab, die dieser Graph-Schnappschuss nicht enthält ({target}); sie wurden während des Graph-Aufbaus angelegt oder entfernt; den Befehl erneut ausführen, um sie aufzunehmen, oder sie aus den nativen Quellen von {project} entfernen",
-  withheldSource:"Graph: {project} wird zurückgehalten: {source} konnte nicht abgeleitet werden (sha256 {sha}): {reason}; die Ursache beheben und den Befehl erneut ausführen",
-  changeAdded:"hinzugefügt",
-  changeRemoved:"entfernt",
-  changeChanged:"geändert",
-  merged:"Graph: Generation {generation} veröffentlicht, {computed} Projekte in {seconds} s erneuert ({carried} behielten ihre Kanten) und auf die Generation eines anderen Prozesses zusammengeführt ({theirs} Projekte anderer Prozesse übernommen)",
-  restored:"Graph: Generation {generation} ({owners} Projekte) aus dem Remote-Cache wiederhergestellt, {documents} Dokumente ({megabytes} MB) in {seconds} s geladen, von einem Stand von vor {age} Min. mit {stale} veralteten Projekten",
-  uploaded:"Graph: Generation {generation} ({owners} Projekte) in den Remote-Cache hochgeladen, {documents} Dokumente ({megabytes} MB) in {seconds} s",
-  restoredHead:"Graph: Flottenstand wiederhergestellt origin={origin} producerGeneration={generation} scope={scope} manifest={manifest}",
-  uploadedHead:"Graph: Flottenstand veröffentlicht origin={origin} producerGeneration={generation} scope={scope} manifest={manifest}",
-  exchangeFailed:"Graph: der Remote-Cache hat die Generation nicht ausgetauscht ({reason}), es geht ohne sie weiter",
-  storing:"Graph: alle Projektergebnisse liegen vor, {count} Projektfragmente werden gespeichert",
-  restamped:"Graph: {count} Projekte behalten ihre Kanten: kein Teil der Umgebung, den sie gelesen haben, hat sich bewegt, es wird nichts neu abgeleitet",
-  healing:"Graph: {count} Projekte tragen Kanten einer älteren Umgebung, sie werden unter der veröffentlichten Umgebung neu abgeleitet",
-  indexing:"Graph: Fragmente gespeichert, die Fakten von {count} Projekten werden in den Faktenindex eingefügt",
-  resumed:"Graph: Generation {generation} ({owners} Projekte) wurde von einem abgebrochenen Befehl aufgebaut und wird jetzt veröffentlicht; danach wird der Arbeitsbaum dagegen geprüft",
-  resumedWaves:"Graph: {done} von {total} Projekten wurden von einem abgebrochenen Befehl abgeleitet, der Rest wird abgeleitet",
-  journalsCollected:"Graph: {groups} tote Bau-Journale ({files} Dateien, {megabytes} MB) aus dem Generationsspeicher entfernt, {kept} behalten ({used} % des Volumens belegt)",
-  journalsWouldCollect:"Graph: {groups} tote Bau-Journale ({files} Dateien, {megabytes} MB) würden aus dem Generationsspeicher entfernt, {kept} behalten ({used} % des Volumens belegt)",
-  sealing:"Graph: Faktenindex zusammengeführt, Generation {generation} wird verpackt und veröffentlicht",
-  sealedAge:"Graph: Antwort aus der versiegelten Generation {generation} ({owners} Projekte), {age} alt, ohne Prüfung und ohne Ableitung (Graph-Richtlinie current)",
-  projectNeverSealed:"Graph: Diese Maschine hat keine versiegelte Generation des Arbeitsbereichs, aus der {project} beantwortet werden könnte, und eine Frage nach einem Projekt unter der Graph-Richtlinie current startet nie die Ableitung, die eine versiegelte Generation erzeugen würde. Starte das ganze Lesen absichtlich (repo graph --graph-policy fresh).",
-  neverSealed:"Graph: Diese Maschine hat keine versiegelte Generation des ganzen Arbeitsbereichs, und eine Frage über alle Projekte startet nie die stundenlange Ableitung, die sie bräuchte.{fleet} {progress} Frage nach einem Projekt (repo show project <Name>) oder starte das ganze Lesen absichtlich (repo graph --graph-policy fresh).",
-  fleetHolds:" Der Flotten-Cache hält eine versiegelte Generation; das ganze Lesen holt sie zuerst.",
-  progressRunning:"Das ganze Lesen dieser Maschine steht bei {phase}, {done} von {total}, seit {held}.",
-  progressIdle:"Auf dieser Maschine läuft kein ganzes Lesen.",
-  overlay:"Graph: ein ganzes Lesen dieser Maschine hält die Graph-Obhut; dieser Befehl hat {computed} Projekte für sich in {seconds} s auf der versiegelten Generation {generation} erneuert und nichts veröffentlicht, er hat also nicht gewartet",
-  overlayFailed:"Graph: die private Erneuerung neben dem ganzen Lesen ist fehlgeschlagen ({reason}); es wird wie bisher auf die Obhut gewartet",
- }),
-});
-
-/** 💬️ Renders one message in the language the caller resolved with the shared resolver. */
-export function renderGenerationMessageV1(key,fields,language){
- const template=GENERATION_MESSAGES_V1[language]?.[key];
- if(template===undefined)throw Error("Closed generation message required: "+key);
- return template.replace(/\{([a-z]+)\}/gu,(_token,name)=>String(fields[name]));
-}
-
-/** 🚧️ The fields of the message that words one withheld project: the project, its declaring source, the projects it waits for, the start of the digest of the observed bytes and the reason it recorded (a source that does not parse, a failure of the inference itself: the file bytes are only the identity of the withholding, never the diagnosis). */
-function withheldFieldsV1(row){return{project:row.project??row.root,source:row.source,target:row.missing?.join(", ")??"",sha:row.sha256.slice(0,12),reason:String(row.reason??"").replace(/\s+/gu," ")};}
-
-/** 🕸️ Words one withheld project in the language of the caller: the projects a test project waits for, or the source that does not parse. */
-export function describeUnavailableProjectV1(row,language){return renderGenerationMessageV1(row.missing?"withheldDependency":"withheldSource",withheldFieldsV1(row),language);}
+import {renderGenerationMessageV1,withheldFieldsV1,generationAgeTextV1,announceCurrentCatalogueV1} from "../🗣️messages/🟨️.mjs";
+export {GENERATION_MESSAGES_V1,renderGenerationMessageV1,describeUnavailableProjectV1,generationAgeTextV1} from "../🗣️messages/🟨️.mjs";
 
 /**
  * 🌐️ Withholds from one graph snapshot every test project that depends on a project the snapshot does not hold: its row (declaring file from `configs`, digest of that file from `digest`, English reason, the missing names) joins `unavailable` under the project root and the project leaves `projects`.
@@ -187,9 +61,12 @@ export function scopeImplementationRowsV1(rows){
  return{all,environment};
 }
 
+/** 🧾️ Extracts the classified implementation facts captured by the active graph host. */
+export function implementationFactsV1(rows){return rows.map(row=>[row.kind,row.path,row.kind==="stamp"?row.fact:row.fact.sha256]);}
+
 /** 🪪️ The digest that stamps a generation: the declared stamp of every inferrer and the bytes of every data file the implementation reads, never the bytes of code. */
 export function implementationDigestV1(rows){
- return createHash("sha256").update(canonicalJsonV1(rows.map(row=>[row.kind,row.path,row.kind==="stamp"?row.fact:row.fact.sha256]).sort((a,b)=>compareCodePointsV1(a[1],b[1])||compareCodePointsV1(String(a[2]),String(b[2]))))).digest("hex");
+ return createHash("sha256").update(canonicalJsonV1(implementationFactsV1(rows).sort((a,b)=>compareCodePointsV1(a[1],b[1])||compareCodePointsV1(String(a[2]),String(b[2]))))).digest("hex");
 }
 
 /** 🪆️ The tasks an orchestrating target launches as nested runs (`metadata.semio.execution` of kind `orchestration`): the nested runs read the generation the build pins, so a slice needs their closure too. */
@@ -380,13 +257,13 @@ export function custodyProgressV1(builder,emit){
 }
 
 export function createGenerationProgressV1(clock){
- const active=new Set(),seen=new Map();let chain=Promise.resolve(),reportedAt=-Infinity;
+ const active=new Set(),seen=new Map();let chain=Promise.resolve(),reportedAt=-Infinity,lastPhase;
  const apply=async({phase,done,total,running,decision})=>{
   if(running!==undefined){if(!active.has(phase))return;await clock.running?.(phase,running,decision);const at=performance.now();if(progressSinksV1.size&&at-reportedAt>=GENERATION_POLICY_V1.progressReportMilliseconds){reportedAt=at;for(const sink of progressSinksV1)try{sink({phase,done,total,running,...decision===undefined?{}:{decision}});}catch{}}return;}
   if(done===0||!active.has(phase)){if(active.has(phase))await clock.end(phase);await clock.begin(phase,total);active.add(phase);seen.set(phase,-1);}
   else if(done<seen.get(phase))return;
   seen.set(phase,done);await clock.advance(phase,done);
-  const at=performance.now();if(progressSinksV1.size&&(done>=total||at-reportedAt>=GENERATION_POLICY_V1.progressReportMilliseconds)){reportedAt=at;for(const sink of progressSinksV1)try{sink({phase,done,total});}catch{}}
+  const at=performance.now();if(progressSinksV1.size&&(phase!==lastPhase||done>=total||at-reportedAt>=GENERATION_POLICY_V1.progressReportMilliseconds)){reportedAt=at;lastPhase=phase;for(const sink of progressSinksV1)try{sink({phase,done,total});}catch{}}
   if(done>=total){await clock.end(phase);active.delete(phase);}
  };
  const handle=async event=>{
@@ -553,13 +430,6 @@ export function missingClosureOfV1(error,depth=4){
  if(match&&(error.code==="ENOENT"||/ENOENT|closure-missing/u.test(String(error.message))))return match[1]??match[2];
  return missingClosureOfV1(error.cause,depth-1);
 }
-/** ⏳️ Words an age in seconds as days, hours and minutes (`3 d 4 h 12 min`, `45 s` below one minute); the units read the same in English and German. */
-export function generationAgeTextV1(seconds){
- const total=Math.max(0,Math.floor(seconds)),days=Math.floor(total/86400),hours=Math.floor(total%86400/3600),minutes=Math.floor(total%3600/60);
- if(total<60)return total+" s";
- return[days?days+" d":"",days||hours?hours+" h":"",minutes+" min"].filter(Boolean).join(" ");
-}
-
 /** 🕰️ Reads the publication time through the retained port for the selected immutable manifest. */
 export async function generationAgeSecondsV1(fs,root,digest,nowMs){
  if(!/^[a-f0-9]{64}$/u.test(digest))return undefined;
@@ -658,12 +528,25 @@ async function smallPlanFromRecordsV1(host,{implementation,load,roots}){
  }
 }
 
+/** ⚡️ Projects an unscoped current catalogue using a worker that owns registry and generation custody. */
+export async function serveNativeCurrentCatalogueV1(host,render){
+ await profilePhaseV1("graph.current.preflight",()=>host.preflight());
+ host.assertFormat();
+ const input=await profilePhaseV1("graph.current.implementation",()=>host.implementation());
+ host.signal?.throwIfAborted();
+ const native=await render(input);
+ host.signal?.throwIfAborted();
+ if(native===undefined)return undefined;
+ announceCurrentCatalogueV1(native,(key,fields)=>host.say(key,fields));
+ return native.graph;
+}
+
 /** 🕰️ Loads the all-workspace graph (a command whose front door offered a yield ticket and that only waits for a peer's build ends instead of waiting: see `../🛌️yield`), the closure of some projects, or the slice of a selected scope (tasks or literal owners) from the newest sealed generation; `lean` answers only project and target names. A shared reader verifies and serves it without ever taking a writer; only a stale or missing generation enters the builder custody, where a holder that finds the work done by a peer serves that generation. Complete derived answers stay within this load and store root; each fresh attempt rechecks their support and compares them to its current rows.
  * `host` binds the repository: `release()` (optional: drops the in-process caches a construction filled, called once the graph is assembled so a process that goes on to run for hours keeps only the graph), `identity()`, `implementationRows()`, `withShared(body)`, `withBuilder(body)`, `storeOptions(store, control)`, `membership(previous, signal)`, `discoverPart(spec, signal)`, `expand(projects, control)`, `expansionLimits`, `readGraph(value)`, `readLean(value)`, `clock(control)`, `say(key, fields)` and the constants `workspaceRoot`, `namedInputs`, `registryDigest`, `signal`.
  */
 export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedOnly=false,selection,slice,lean,pin,catalogue,project,assembleCurrent,headOnly=false,externalInputs=[],rowsOnly=false,seed,overlayOnly=false}={}){
- const catalogueRead=policy==="current"&&lean&&catalogue!==undefined;
- const currentPhase=(name,body)=>catalogueRead?profilePhaseV1("graph.current."+name,body):body();
+ const currentRead=policy==="current"&&(lean&&catalogue!==undefined||sealedOnly&&project!==undefined);
+ const currentPhase=(name,body)=>currentRead?profilePhaseV1("graph.current."+name,body):body();
  if(overlayOnly){
   const tasks=selection?.kind==="tasks"&&Array.isArray(selection.tasks)?selection.tasks:[],valid=tasks.length>0&&tasks.every(task=>task&&typeof task.project==="string"&&task.project&&typeof task.target==="string"&&task.target);
   const roots=valid?[...new Set(tasks.map(task=>task.project))].sort(compareCodePointsV1):[];
@@ -672,13 +555,14 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
  let initial;
  try{
   externalInputs=readGenerationExternalInputsV1(externalInputs);await currentPhase("preflight",()=>host.preflight?.());
-  const requestedAt=graphQueueRequestedAtV1()??Date.now(),identity=await currentPhase("identity",()=>host.identity()),roots=slice?[...new Set(slice.roots)]:closure?[...new Set(closure)]:undefined,rows=pin===undefined?await currentPhase("implementation",()=>host.implementationRows()):[],implementation=implementationDigestV1(rows),scoped=scopeImplementationRowsV1(rows),limits=host.expansionLimits??{maximumProjects:GENERATION_POLICY_V1.expansionMaximumProjects,maximumBytes:GENERATION_POLICY_V1.expansionMaximumBytes},wholeCurrent=policy==="current"&&roots===undefined&&pin===undefined;
-  if(assembleCurrent&&(!wholeCurrent||lean||selection!==undefined||headOnly||rowsOnly||overlayOnly||externalInputs.length))throw Error("Whole current generation assembly required");
+  const requestedAt=graphQueueRequestedAtV1()??Date.now(),identity=await currentPhase("identity",()=>host.identity()),roots=slice?[...new Set(slice.roots)]:closure?[...new Set(closure)]:undefined,rows=pin===undefined?await currentPhase("implementation",()=>host.implementationRows()):[],scoped=scopeImplementationRowsV1(rows),limits=host.expansionLimits??{maximumProjects:GENERATION_POLICY_V1.expansionMaximumProjects,maximumBytes:GENERATION_POLICY_V1.expansionMaximumBytes},wholeCurrent=policy==="current"&&roots===undefined&&pin===undefined;
+  if(assembleCurrent&&(!(wholeCurrent||sealedOnly&&roots?.length===1)||lean||selection!==undefined||headOnly||rowsOnly||overlayOnly||externalInputs.length))throw Error("Current generation assembly required");
   if(headOnly&&(!wholeCurrent||lean||project!==undefined||selection!==undefined||rowsOnly||overlayOnly||externalInputs.length))throw Error("Whole current generation head required");
   if(sealedOnly&&(policy!=="current"||closure===undefined||slice!==undefined||pin!==undefined))throw Error("A current unpinned generation closure is required");
-  host.scope?.(roots===undefined&&pin===undefined);initial={requestedAt,identity,roots,rows,implementation,scoped,limits,wholeCurrent};
+  host.scope?.(roots===undefined&&pin===undefined);initial={requestedAt,identity,roots,rows,scoped,limits,wholeCurrent};
  }catch(error){if(overlayOnly)try{await host.release?.();}finally{throw error;}throw error;}
- const{requestedAt,identity,roots,rows,implementation,scoped,limits,wholeCurrent}=initial;
+ const{requestedAt,identity,roots,rows,scoped,limits,wholeCurrent}=initial;
+ let implementation;
  const answersByRoot=new Map(),deniedRepairs=new Set();let pointer,published=false,repairs=0,carried,sealedAgeSeconds,fetchOnly=false;
  const attempt=async(builder,store,control,expectedHead,repair,localHead,overlay=false)=>{
   const options=host.storeOptions(store,control),writer=builder&&!fetchOnly;
@@ -689,7 +573,8 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   }
   if(!localHead&&!sealedOnly&&!overlayOnly&&!builder&&host.exchange?.ahead&&pin===undefined&&!wholeCurrent&&await host.exchange.ahead({root:options.root,fs:options.fs??createNodeFilePortV1(),signal:host.signal,implementation}).catch(()=>false))return{needsBuild:true,pending:{generation:-1,dirty:[],roots:{},structural:true},generation:-1};
   let answers=answersByRoot.get(options.root);if(!answers)answersByRoot.set(options.root,answers=createAnswersV1({root:options.root,fs:options.fs,durable:options.durableAnswers!==false,workspaceRoot:host.workspaceRoot}));
-  const records=createOwnerRecordsWiringV1({fs:options.fs??createNodeFilePortV1(),root:options.root,implementation,language:host.language,...overlayOnly?{}:fleetOfHostV1(host,options)}),engine=records.wrap(createGenerationStoreV1({...options,answers,workspaceRoot:host.workspaceRoot,onWave:overlayOnly?undefined:records.onWave,liveParts:records.liveParts,say:(key,fields)=>host.say(key,fields)})),progress=custodyProgressV1(builder,createGenerationProgressV1(host.clock(control)));
+  const assemblyAuthority=writer&&!overlay&&roots===undefined&&host.assemblyAuthority?{...host.assemblyAuthority,expand:projects=>host.expand(projects,control),batches:(nodes,expand,consume)=>expandStreamV1(nodes,expand,limits,consume)}:undefined;
+  const records=createOwnerRecordsWiringV1({fs:options.fs??createNodeFilePortV1(),root:options.root,implementation,language:host.language,...overlayOnly?{}:fleetOfHostV1(host,options)}),engine=records.wrap(createGenerationStoreV1({...options,answers,workspaceRoot:host.workspaceRoot,onWave:overlayOnly?undefined:records.onWave,liveParts:records.liveParts,assemblyAuthority,say:(key,fields)=>host.say(key,fields)})),progress=custodyProgressV1(builder,createGenerationProgressV1(host.clock(control)));
    const closeStore={root:options.root,fs:options.fs??createNodeFilePortV1(),signal:host.signal,progress:(done,total)=>done%64===0||done===total?progress({phase:"closures",done,total}):undefined},verifyClosure=host.verifyClosure?.bind(host);
    let stagedDelta;
    const prepare=async(expected,missing)=>{
@@ -723,7 +608,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   }
   const ownerProgress=typeof builder==="object"&&typeof builder.progress==="function"?async(done,total,phase="inference")=>{try{await builder.progress({phase,done,total});}catch{}}:undefined;
   let reached=0;const owners=(done,total,more)=>progress({phase:"owners",done:reached=Math.max(reached,done),total,...more});
-  const compute=writer?async(spec,signal)=>{announceGenerationBuildV1(host,spec,rows);const wanted=spec.owners.length+spec.discover.length,before=spec.done??0,overall=(spec.total??spec.owners.length)+spec.discover.length;let inferred=0;if(wanted)await owners(before,overall);const cutAt=Date.now();await host.releaseCutoff?.();const cutMs=Date.now()-cutAt;const discover=active=>host.discoverPart(spec,active,control,()=>{if(wanted&&inferred<wanted-1)owners(before+ ++inferred,overall).catch(()=>undefined);},(running,decision)=>owners(before+inferred,overall,{running,decision}).catch(()=>undefined),ownerProgress);const part=spec.cold&&builder?.handover?await discoverWithCustodyV1(builder,signal,discover):await discover(signal);if(wanted)await owners(before+wanted,overall);announceWithheldProjectsV1(host,part);const releaseAt=Date.now();await host.release?.({more:spec.more===true});const shaped=shapeComputeResultV1({workspaceRoot:host.workspaceRoot,separator:host.separator,part,stubs:spec.stubs,implementation:scoped});return{...shaped,phases:{...shaped.phases,cutoff:cutMs,release:Date.now()-releaseAt}};}:async()=>{throw Error("A shared graph reader never computes");};
+  const compute=writer?async(spec,signal)=>{announceGenerationBuildV1(host,spec,rows);const wanted=spec.owners.length+spec.discover.length,before=spec.done??0,overall=(spec.total??spec.owners.length)+spec.discover.length;let inferred=0;if(wanted)await owners(before,overall);const cutAt=Date.now();await host.releaseCutoff?.();const cutMs=Date.now()-cutAt;const discover=active=>host.discoverPart(spec,active,control,()=>{if(wanted&&inferred<wanted-1)owners(before+ ++inferred,overall).catch(()=>undefined);},(running,decision)=>owners(before+inferred,overall,{running,decision}).catch(()=>undefined),ownerProgress);const part=spec.cold&&builder?.handover?await discoverWithCustodyV1(builder,signal,discover):await discover(signal);if(wanted)await owners(before+wanted,overall);await progress({phase:"shaping",done:0,total:1});announceWithheldProjectsV1(host,part);const releaseAt=Date.now();await host.release?.({more:spec.more===true});const shaped=shapeComputeResultV1({workspaceRoot:host.workspaceRoot,separator:host.separator,part,stubs:spec.stubs,implementation:scoped});await progress({phase:"shaping",done:1,total:1});return{...shaped,phases:{...shaped.phases,cutoff:cutMs,release:Date.now()-releaseAt}};}:async()=>{throw Error("A shared graph reader never computes");};
   pointer=join(options.root,GENERATION_POLICY_V1.pointer);
    let delta,quarantined=false;
    if(writer&&verifyClosure!==undefined){
@@ -744,7 +629,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
    let result;
    try{
     if(sealed){
-     const names=sealedOnly?await engine.closureOf(sealed,roots,{signal:host.signal}):undefined;
+     const names=sealedOnly?await currentPhase("closure",()=>engine.closureOf(sealed,roots,{signal:host.signal})):undefined;
      result={current:sealed,served:"current",built:false,published:false,computed:0,names};
     }else if(pin!==undefined)result=await readPinnedGenerationV1({engine,pin,identity,roots,closure:closeFn,signal:host.signal});
     else result=roots?await engine.refreshClosure({...base,roots,closure:closeFn}):await engine.refresh(base);
@@ -778,7 +663,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
    if(lean){const listing=await currentPhase("catalogue",()=>engine.catalog(result.current,{signal:host.signal}));if(catalogue)return{graph:await catalogue(listing,control),result};return{graph:host.readLean({version:1,lean:true,projects:Object.fromEntries(listing.projects.map(row=>[row.name,{name:row.name,root:row.root,targets:Object.fromEntries(row.targets.map(target=>[target,{}]))}])),dependencies:[],...(listing.unavailable.length?{unavailable:listing.unavailable}:{})}),result};}
   const prepareStream=()=>engine.assembleStream(result.current,{names:result.names&&[...result.names],externalInputs,compare:(a,b)=>a.localeCompare(b),signal:host.signal,progress});
   const retain=()=>{if(!sealedOnly&&!overlayOnly&&!result.ephemeral&&host.sealed){const manifest=result.current.manifest,owners=Object.keys(manifest.owners).sort(compareCodePointsV1);host.sealed({generation:manifest.generation,manifest:result.current.pointer.manifest,owners,covered:pin!==undefined?decodeVerifiedScopeV1(owners,pin.covered):result.names,atMs:pin!==undefined?pin.covered.atMs:requestedAt});}};
-  if(assembleCurrent){
+  if(assembleCurrent&&(!sealedOnly||result.current.manifest.owners[roots[0]]?.kind==="project")){
    const witness=engine.witness(result.current);
    if(witness){
     const read=async accept=>{
@@ -787,7 +672,8 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
      catch(error){const missing=missingClosureOfV1(error);if(missing===undefined||error.code==="closure-missing")throw error;throw closureMissingErrorV1({namespace:error.missingNamespace??"build-input-closures",key:missing,projects:error.missingProjects??[],cause:error});}
      return stream.finish();
     };
-    const accepted=await assembleCurrent({witness,owners:result.current.manifest.owners,registry:host.registryDigest,namedInputs:host.namedInputs,read},control);
+    const scope=sealedOnly?{project:roots[0],owners:[...result.names]}:undefined;
+    const accepted=await assembleCurrent({witness,owners:result.current.manifest.owners,registry:host.registryDigest,namedInputs:host.namedInputs,scope,read},control);
     if(accepted){retain();return{graph:undefined,result,stats:generationLoadStatsV1(result,Date.now()-started)};}
    }
   }
@@ -809,11 +695,11 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   return{graph:project?await project(graph,control):graph,result,stats:generationLoadStatsV1(result,Date.now()-started)};
  };
   const readerAt=Date.now(),readShared=local=>currentPhase("shared",()=>host.withShared((store,control)=>{
-   if(catalogueRead)profileMarkV1("graph.current.shared-open");
+   if(currentRead)profileMarkV1("graph.current.shared-open");
    return attempt(false,store,control,undefined,undefined,local);
   }));
  let first;
- try{first=await readShared();}catch(error){if(overlayOnly)try{await host.release?.();}finally{throw error;}throw error;}
+ try{implementation=implementationDigestV1(rows);first=await readShared();}catch(error){if(overlayOnly)try{await host.release?.();}finally{throw error;}throw error;}
  carriedStagesV1["start.reader"]=(carriedStagesV1["start.reader"]??0)+Date.now()-readerAt;
  if(overlayOnly){
   try{

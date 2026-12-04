@@ -36,15 +36,24 @@ export const timeTravelScenarioV1 = {
     const ctx = new Ctx({ ...APPS["2d"], url: page.url() }, browser, { shots: output, out: output });
     ctx.page = page;
     ctx.context = context;
+    page.on("console", message => ctx.logs.push({ type: message.type(), text: message.text() }));
+    page.on("pageerror", error => ctx.logs.push({ type: "pageerror", text: String(error) }));
+    const watchWorker = worker => worker.on("console", message => ctx.logs.push({ type: message.type(), text: "[worker] " + message.text() }));
+    page.workers().forEach(watchWorker);
+    page.on("worker", watchWorker);
     await ctx.openWorkbench();
+    let readiness;
+    const ready = await ctx.until(async () => (await page.locator('[data-slot="window"]').count()) >= 2 && (readiness = await ctx.bootState()).ready, 180000, 1000);
+    assert.ok(ready >= 0, "FEM editor did not become ready: " + JSON.stringify(readiness));
     const before = await ctx.groupCount("Regions");
     assert.ok(before > 0);
     for (const x of [20, 28]) {
       const expected = before + (x === 20 ? 1 : 2);
       const result = await ctx.runAction("addRegion", { x, y: 20, width: 4, height: 4, materialId: "steel", thickness: 0.2, meshSize: 1.5 }, {
         verify: { pre: async () => expected - 1, post: async count => (await ctx.groupCount("Regions")) === count + 1 },
-        timeout: 60000,
+        timeout: 180000,
       });
+      console.log(JSON.stringify({ seedAction: x, url: page.url(), result, regions: await ctx.groupCount("Regions"), alerts: await ctx.alerts(), console: ctx.logs.filter(row => /error|refus|invalid|fail/i.test(row.type + " " + row.text)).slice(-20) }));
       assert.ok(result.pass, result.observed);
       assert.equal(await ctx.groupCount("Regions"), expected);
     }

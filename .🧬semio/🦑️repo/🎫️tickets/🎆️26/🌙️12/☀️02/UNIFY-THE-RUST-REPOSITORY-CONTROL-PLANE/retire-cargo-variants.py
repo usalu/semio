@@ -10,7 +10,10 @@ import subprocess
 import time
 
 generated = Path(__file__).resolve().parent / "🗑️generated"
-age = time.time() - 3600
+import sys
+pressure = '--pressure' in sys.argv
+age = time.time() - (900 if pressure else 3600)
+keep = 1 if pressure else 3
 live = set(subprocess.check_output(["ps", "-axo", "comm="], text=True).splitlines())
 for profile in (generated / "entry/debug", generated / "optimized/release"):
     groups = defaultdict(list)
@@ -22,13 +25,18 @@ for profile in (generated / "entry/debug", generated / "optimized/release"):
         except BlockingIOError:
             print(profile.name, "active compiler owns artifacts", flush=True)
             continue
-        for file in (profile / "deps").iterdir():
+        dependencies = profile / "deps"
+        if not dependencies.exists():
+            continue
+        if dependencies.resolve() != dependencies or not dependencies.is_dir():
+            raise ValueError(dependencies)
+        for file in dependencies.iterdir():
             match = re.fullmatch(r"((?:lib)?semio_[a-z0-9_]+|repo)-[a-f0-9]{16}(\.rlib|\.rmeta|)", file.name)
             if match:
                 groups[match.groups()].append((file.lstat().st_mtime, file))
         freed = 0
         for variants in groups.values():
-            for modified, file in sorted(variants, reverse=True)[3:]:
+            for modified, file in sorted(variants, reverse=True)[keep:]:
                 info = file.lstat()
                 if modified < age and info.st_nlink == 1 and stat.S_ISREG(info.st_mode) and str(file) not in live:
                     file.unlink()

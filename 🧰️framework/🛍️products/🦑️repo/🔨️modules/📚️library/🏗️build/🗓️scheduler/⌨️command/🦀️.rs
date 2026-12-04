@@ -129,7 +129,7 @@ pub fn try_run(args: &[String]) -> Option<i32> {
     let check = || if cancelled() { Err(io::Error::from(io::ErrorKind::Interrupted)) } else { Ok(()) };
     let record = record();
     let waiting = |key: &str, values: &Value| {
-        let values: Vec<(&str, String)> = ["pid", "operation", "seconds", "position"].into_iter()
+        let values: Vec<(&str, String)> = ["pid", "operation", "command", "seconds", "position"].into_iter()
             .map(|name| (name, values[name].as_str().map_or_else(|| values[name].to_string(), str::to_owned))).collect();
         eprintln!("{}", snapshot::say(language, key, &values));
     };
@@ -159,7 +159,7 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Err(error) if error.kind() == io::ErrorKind::Interrupted => output(record, 130, Vec::new(), false),
         Err(error) if error.get_ref().is_some_and(|inner| inner.is::<writer::queue::Silent>()) => {
             let silent = error.get_ref().and_then(|inner| inner.downcast_ref::<writer::queue::Silent>()).map(|silent| &silent.values).unwrap();
-            let values: Vec<(&str, String)> = ["pid", "operation", "seconds"].into_iter()
+            let values: Vec<(&str, String)> = ["pid", "operation", "command", "seconds"].into_iter()
                 .map(|name| (name, silent[name].as_str().map_or_else(|| silent[name].to_string(), str::to_owned))).collect();
             output(record, 1, vec![snapshot::say(language, "lockHolderSilent", &values)], true)
         }

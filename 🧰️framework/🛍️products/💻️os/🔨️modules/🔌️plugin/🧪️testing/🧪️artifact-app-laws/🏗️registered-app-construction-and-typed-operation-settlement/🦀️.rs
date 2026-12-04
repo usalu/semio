@@ -310,9 +310,26 @@ pub async fn settle_registered_typed_operation_within<P: PluginApp>(app: &mut P,
     Ok((receipt, turns))
 }
 
+fn fixture_worker_census_bucket(diagnostic:&str)->usize{
+ let Some(line)=diagnostic.split("; ").find(|line|line.contains("\u{27}import-natural-source\u{27}")) else{return 0};
+ if !line.contains(" Worker "){return 5}
+ if line.contains(" sem=true"){1}else if line.contains(" out=true"){2}else if line.contains(" res=true"){3}else{4}
+}
+struct FixtureWorkerCensus{turns:[usize;6],work:[u128;6],copied:[usize;6],regressions:usize}
+impl FixtureWorkerCensus{
+ fn record(&mut self,bucket:usize,before_work:u128,after_work:u128,before_copy:usize,after_copy:usize){
+  self.turns[bucket]+=1;match(after_work.checked_sub(before_work),after_copy.checked_sub(before_copy)){(Some(work),Some(copy))=>{self.work[bucket]=self.work[bucket].saturating_add(work);self.copied[bucket]=self.copied[bucket].saturating_add(copy)},_=>self.regressions+=1}
+ }
+}
+impl Drop for FixtureWorkerCensus{fn drop(&mut self){eprintln!("fixture worker census: buckets=[absent,semantic,outcome,resume,worker,other] turns={:?} work={:?} copied={:?} regressions={}",self.turns,self.work,self.copied,self.regressions)}}
+#[cfg(test)]
+#[test]
+fn fixture_worker_census_matches_neutral_vectors(){let cases:serde_json::Value=serde_json::from_str(include_str!("worker-census.json")).unwrap();for case in cases["cases"].as_array().unwrap(){assert_eq!(fixture_worker_census_bucket(case["text"].as_str().unwrap()),case["bucket"].as_u64().unwrap() as usize)}let budget=&cases["budget"];assert_eq!(OriginalFixtureCaller::maximum_turns(),budget["maximumTurns"].as_u64().unwrap() as usize);assert_eq!(OriginalFixtureCaller::maximum_idle_turns(),budget["maximumIdleTurns"].as_u64().unwrap() as usize);assert_eq!(OriginalFixtureCaller::turn_fuel(),budget["turnFuel"].as_u64().unwrap())}
+
 /// ⏳️ Advances the registered fixture up to a turn limit and returns its partial receipt on yield.
 pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P, receiver: u32, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>, maximum_turns: usize) -> Result<(TypedOperationFixtureReceipt, usize, bool), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
     let mut turns=0;
+    let mut census=std::env::var_os("SEMIO_PDF_INSTITUTION_CENSUS").map(|_|FixtureWorkerCensus{turns:[0;6],work:[0;6],copied:[0;6],regressions:0});
     let mut receipt = TypedOperationFixtureReceipt { downloads: Vec::new(), ownership_receipts: Vec::new(), lanes: Vec::new(), effects: Vec::new(), events: Vec::new(), ui_scope: None, ui_scopes: Vec::new(), completions: 0, completion_operations: Vec::new(), revisions: Vec::new(), history_patches: Vec::new(), resume_outcomes: Vec::new(), composed: Vec::new() };
     let (fresh_fuel,fresh_grant)=(OriginalFixtureCaller::turn_fuel(),cx.retained_grant());let(mut idle,maximum_idle)=(0usize,OriginalFixtureCaller::maximum_idle_turns());
     crate::artifact_app_laws::ensure_fixture_cancellation_issuer(app,cx)?;
@@ -323,6 +340,7 @@ pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P
             return Ok((receipt, turns, false));
         }
         turns += 1;
+        let census_before=census.as_ref().map(|_|(fixture_worker_census_bucket(&app.typed_operation_diagnostic()),cx.original_work_units_spent(),cx.retained_progress().copied_bytes));
         let before=(cx.retained_progress(),receipt.ownership_receipts.len()+receipt.lanes.len()+receipt.effects.len()+receipt.events.len()+receipt.completions+receipt.resume_outcomes.len()+receipt.composed.len()+receipt.history_patches.len());
         if !app.maintenance_terminal_is_empty() {
             use semio_plugin_mounted_owner::{MountedOwnerIdentityV1, MountedOwnerTurnV1};
@@ -408,6 +426,7 @@ pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P
             }
         }
         let after=(cx.retained_progress(),receipt.ownership_receipts.len()+receipt.lanes.len()+receipt.effects.len()+receipt.events.len()+receipt.completions+receipt.resume_outcomes.len()+receipt.composed.len()+receipt.history_patches.len());
+        if let (Some(census),Some((bucket,work,copy)))=(&mut census,census_before){census.record(bucket,work,cx.original_work_units_spent(),copy,cx.retained_progress().copied_bytes)}
         idle=if after==before&&!reserved_completed{idle+1}else{0};
         if idle >= maximum_idle {
             return Err(typed_operation_settlement_refusal(app, cx, mounted_policy.maintenance, turns));

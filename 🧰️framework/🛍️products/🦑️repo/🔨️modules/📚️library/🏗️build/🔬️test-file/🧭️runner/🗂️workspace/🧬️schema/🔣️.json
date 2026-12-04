@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "EvidenceBounds": {
+      "const": {
+        "manifests": 4096,
+        "sources": 16384,
+        "bytes": 134217728,
+        "moduleDepth": 32,
+        "modulesPerTarget": 256
+      }
+    }
+  },
+  "type":"object",
+  "additionalProperties": false,
+  "required":["version","files","cases"],
+  "properties":{
+    "version":{"const":1},
+    "files":{"type":"object","additionalProperties":{"type":"string"}},
+    "cases":{
+      "type":"array",
+      "items":{
+        "type":"object",
+        "additionalProperties":false,
+        "required":["file"],
+        "oneOf":[{"required":["crate","kind","target"]},{"required":["refusal"]}],
+        "properties":{
+          "file":{"type":"string"},
+          "crate":{"type":"string"},
+          "kind":{"enum":["test","lib"]},
+          "target":{"type":["string","null"]},
+          "refusal":{"enum":["runner.cargo-conditional","runner.cargo-ambiguous","runner.cargo-target"]},
+          "targets":{"type":"string"}
+        }
+      }
+    }
+  }
+}

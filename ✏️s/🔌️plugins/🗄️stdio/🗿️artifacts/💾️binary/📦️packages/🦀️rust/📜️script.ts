@@ -12,4 +12,4 @@ class OriginalBinaryReceivingScript extends BundleScript {
 }
 
 const router = new ScriptRouter(import.meta.dir).register("test-original-receiving", OriginalBinaryReceivingScript);
-await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-stdio-binary", { packages: ["semio-s-artifact-stdio-binary", "semio-s-artifact-stdio-binary-io-registry", "semio-s-artifact-stdio-binary-mutations", "semio-s-artifact-stdio-binary-schema", "semio-s-artifact-stdio-binary-snapshot"], commands: router, snapshotSqliteTests: ["../../🏅️standards/🔖️raw/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"] });
+await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-stdio-binary", { packages: ["semio-s-artifact-stdio-binary", "semio-s-artifact-stdio-binary-io-registry", "semio-s-artifact-stdio-binary-mutations", "semio-s-artifact-stdio-binary-editor", "semio-s-artifact-stdio-binary-schema", "semio-s-artifact-stdio-binary-snapshot"], commands: router, snapshotSqliteTests: ["../../🏅️standards/🔖️raw/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"] });

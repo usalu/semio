@@ -1,0 +1,16 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.solid.boolean-difference",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Boolean Difference", "de": "Boolesche Differenz" },
+    "reuse": { "en": "Boolean Difference", "de": "Boolesche Differenz" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by solid.booleanDifference.", "de": "Typologie, die von solid.booleanDifference erzeugt wird." },
+    "reuse": { "en": "Typology produced by solid.booleanDifference.", "de": "Typologie, die von solid.booleanDifference erzeugt wird." }
+  },
+  "actions": ["command.addSelection"],
+  "interactions": ["solid.booleanDifference"],
+  "primitiveKinds": ["solid"]
+}

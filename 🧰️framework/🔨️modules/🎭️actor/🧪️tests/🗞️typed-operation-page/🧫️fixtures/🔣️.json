@@ -117,6 +117,12 @@
         "appFrameTag": 0
       },
       {
+        "name": "completed-diagnostic",
+        "kind": "page",
+        "lane": 15,
+        "payload": "\u0000\u0000\u0000\u0000\u0001done"
+      },
+      {
         "name": "terminal",
         "kind": "page",
         "lane": 10,
@@ -131,11 +137,12 @@
     ],
     "expect": {
       "appFrames": 2,
-      "pages": 3,
-      "acknowledgements": 3,
+      "pages": 4,
+      "acknowledgements": 4,
       "terminal": true,
       "faults": 0,
-      "why": "`foreign-instance-frame` is addressed at another instance, so instance 1's demux owes it nothing: two app frames, not three."
+      "why": "`foreign-instance-frame` is addressed at another instance, so instance 1's demux owes it nothing: two app frames, not three.",
+      "diagnosticFragments": 1
     }
   }
 }

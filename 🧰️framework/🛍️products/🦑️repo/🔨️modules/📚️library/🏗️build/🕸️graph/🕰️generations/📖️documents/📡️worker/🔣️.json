@@ -1,0 +1,450 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 4,
+        "argument": "--project-current-catalogue",
+        "environment": "SEMIO_ADMITTED_CURRENT_CATALOGUE",
+        "workspaceEnvironment": "SEMIO_VERIFIES_CURRENT_CATALOGUE_SOURCE",
+        "preflightEnvironment": "SEMIO_VERIFIES_CURRENT_CATALOGUE_PREFLIGHT",
+        "projectEnvironment": "SEMIO_READS_CURRENT_PROJECT_SOURCE",
+        "projectProtocol": 4,
+        "maximumProjectInventoryBytes": 1048576,
+        "maximumProjectInventoryTotalBytes": 2097152,
+        "maximumProjectInventories": 16,
+        "maximumProjectExpandedInputEntries": 65536,
+        "maximumProjectExpandedInputBytes": 4194304,
+        "maximumProjectPackedBytes": 262144,
+        "maximumProjectExpandedBytes": 1048576,
+        "maximumProjectMembers": 12,
+        "maximumProjectRounds": 4,
+        "maximumProjectTransferBytes": 2097152,
+        "maximumInputBytes": 65536,
+        "maximumOutputBytes": 16777216,
+        "maximumMilliseconds": 8000,
+        "maximumRetainedInputBytes": 8192
+      }
+    },
+    "Ingress": {
+      "const": {
+        "operation": "show",
+        "graphOperation": "graph",
+        "projectSubject": "project",
+        "reportOption": "--file",
+        "subjects": ["projects", "targets"],
+        "backends": ["nx", "semio"],
+        "options": {
+          "--lang": ["en", "de"],
+          "--graph-policy": ["current"],
+          "--workers": ["on", "off"]
+        },
+        "decliningEnvironment": [
+          "SEMIO_SCRIPT_PROCESS_INVOCATION", "SEMIO_SOURCE_SNAPSHOT", "SEMIO_SOURCE_SNAPSHOT_USED",
+          "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT", "SEMIO_BUILD_GRAPH_PATH", "SEMIO_BUILD_GRAPH_DIGEST", "SEMIO_BUILD_GENERATION_PIN",
+          "SEMIO_HOST_CAPACITY_GRANT", "SEMIO_HOST_CAPACITY_PLAN", "SEMIO_BUILD_GRAPH_VERIFY",
+          "SEMIO_NATIVE_STORAGE_REQUIRE", "SEMIO_NATIVE_STORAGE_PREFER"
+        ],
+        "storageSchema": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json"
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 4
+        },
+        "subject": {
+          "enum": [
+            "projects",
+            "targets",
+            "project"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "witness": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "selectMembers": {"$ref": "#/definitions/ProjectMembers"},
+        "attestMembers": {"$ref": "#/definitions/ProjectMembers"},
+        "selectInputs": {"$ref": "#/definitions/ProjectInputs"},
+        "attestInputs": {"$ref": "#/definitions/ProjectInputs"},
+        "presentation": {
+          "enum": [
+            "names",
+            "text",
+            "json"
+          ]
+        },
+        "backend": {
+          "enum": [
+            "directory",
+            "mounted"
+          ]
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "capacityBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "artifactBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "filesystemBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "workspace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "implementation": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": { "enum": ["workspace", "workspace-preflight"] }
+              },
+              "required": ["mode"]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "const": "retained"
+                },
+                "rows": {
+                  "type": "array",
+                  "maxItems": 2048,
+                  "items": {
+                    "description": "Classified source facts as kind, workspace path and stamp or content SHA-256, in original capture order.",
+                    "oneOf": [
+                      {
+                        "type": "array",
+                        "minItems": 3,
+                        "maxItems": 3,
+                        "additionalItems": false,
+                        "items": [
+                          {
+                            "const": "stamp"
+                          },
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "array",
+                        "minItems": 3,
+                        "maxItems": 3,
+                        "additionalItems": false,
+                        "items": [
+                          {
+                            "const": "digest"
+                          },
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "mode",
+                "rows"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "const": "captured"
+                },
+                "schemaSha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "sources": {
+                  "type": "array",
+                  "maxItems": 2048,
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "additionalItems": false,
+                    "items": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    ]
+                  }
+                },
+                "derived": {
+                  "type": "array",
+                  "maxItems": 64,
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "additionalItems": false,
+                    "items": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      {
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 256
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "mode",
+                "schemaSha256",
+                "sources",
+                "derived"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "subject",
+        "presentation",
+        "backend",
+        "image",
+        "namespace",
+        "capacityBytes",
+        "artifactBytes",
+        "filesystemBytes",
+        "workspace",
+        "implementation"
+      ],
+      "oneOf": [
+        {
+          "properties": {"subject": {"enum": ["projects", "targets"]}, "name": false, "witness": false, "selectMembers": false, "attestMembers": false, "selectInputs": false, "attestInputs": false}
+        },
+        {
+          "properties": {
+            "subject": {"const": "project"},
+            "name": {},
+            "witness": {},
+            "presentation": {"const": "names"},
+            "implementation": {"type": "object", "properties": {"mode": {"const": "workspace"}}}
+          },
+          "required": ["name"],
+          "oneOf": [
+            {"properties": {"witness": false, "selectMembers": false, "attestMembers": false, "selectInputs": false, "attestInputs": false}},
+            {"properties": {"witness": {}, "selectMembers": {}, "attestMembers": false, "selectInputs": false, "attestInputs": false}, "required": ["witness", "selectMembers"]},
+            {"properties": {"witness": {}, "selectMembers": false, "attestMembers": false, "selectInputs": {}, "attestInputs": false}, "required": ["witness", "selectInputs"]},
+            {"properties": {"witness": {}, "selectMembers": false, "attestMembers": {}, "selectInputs": false, "attestInputs": {}}, "required": ["witness"]}
+          ]
+        }
+      ]
+    },
+    "ProjectMembers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "maxLength": 256}
+    },
+    "ProjectInventoryNamespace": {"enum": ["build-input-closures", "build-lock-closures"]},
+    "ProjectInputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "namespace": {"$ref": "#/definitions/ProjectInventoryNamespace"},
+          "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        },
+        "required": ["namespace", "digest"]
+      }
+    },
+    "ProjectInventorySources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "namespace": {"$ref": "#/definitions/ProjectInventoryNamespace"},
+          "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "base64": {"type": "string", "minLength": 4, "maxLength": 1398104}
+        },
+        "required": ["namespace", "digest", "base64"]
+      }
+    },
+    "ProjectSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "root": {"type": "string", "minLength": 1},
+        "membership": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "member": {"$ref": "#/definitions/ProjectFragment"},
+        "global": {"$ref": "#/definitions/ProjectFragment"}
+      },
+      "required": ["root", "membership", "member", "global"]
+    },
+    "ProjectMemberSources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 256},
+          "root": {"type": "string", "minLength": 1},
+          "member": {"$ref": "#/definitions/ProjectFragment"}
+        },
+        "required": ["name", "root", "member"]
+      }
+    },
+    "ProjectFragment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "base64": {"type": "string", "minLength": 4, "maxLength": 349528}
+      },
+      "required": ["sha256", "base64"]
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 4
+        },
+        "current": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "catalogue": {
+              "type": "object"
+            },
+            "projectSource": {"$ref": "#/definitions/ProjectSource"},
+            "memberSources": {"$ref": "#/definitions/ProjectMemberSources"},
+            "inventorySources": {"$ref": "#/definitions/ProjectInventorySources"},
+            "witness": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "generation": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "owners": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "modifiedMs": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "stale": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "generation",
+            "owners",
+            "modifiedMs"
+          ],
+          "oneOf": [
+            {
+              "properties": {"catalogue": {}, "stale": {}, "witness": false, "projectSource": false, "memberSources": false, "inventorySources": false},
+              "required": ["catalogue", "stale"]
+            },
+            {
+              "properties": {"projectSource": {}, "witness": {}, "stale": false, "catalogue": false, "memberSources": false, "inventorySources": false},
+              "required": ["projectSource", "witness"]
+            },
+            {
+              "properties": {"memberSources": {}, "witness": {}, "stale": false, "catalogue": false, "projectSource": false, "inventorySources": false},
+              "required": ["memberSources", "witness"]
+            },
+            {
+              "properties": {"inventorySources": {}, "witness": {}, "stale": false, "catalogue": false, "projectSource": false, "memberSources": false},
+              "required": ["inventorySources", "witness"]
+            },
+            {
+              "properties": {"witness": {}, "stale": {}, "projectSource": false, "catalogue": false, "memberSources": false, "inventorySources": false},
+              "required": ["witness", "stale"]
+            }
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "current"
+      ]
+    }
+  }
+}

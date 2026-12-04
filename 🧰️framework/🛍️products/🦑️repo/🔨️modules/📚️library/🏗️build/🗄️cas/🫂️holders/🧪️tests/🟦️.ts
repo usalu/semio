@@ -7,9 +7,12 @@ import {fileURLToPath} from "node:url";
 import {join} from "node:path";
 import {afterAll,expect,test} from "bun:test";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {UnitEvictionEvidenceV1} from "../eviction.ts";
+import {readEvictionsV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🟦️.ts";
+import unitSchema from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json" with {type:"json"};
 import {collectCasV1,formatCasCollectionV1} from "../../🧹️collector/🟦️.ts";
 import {createCasGuardV1} from "../../🚦️guard/🟦️.ts";
-import {casHoldersUsageV1,planCasHolderEvictionV1,readCasHeldV1,keepCasObjectsSyncV1,readCasHoldersV1,reconcileCasKeepersV1,registerCasHolderSyncV1,resetCasHeldCacheV1,type CasHolderPlanBlobV1,type CasHolderPlanEntryV1} from "../🟦️.ts";
+import {casHoldersUsageV1,recordCasHolderEvictionV1,planCasHolderEvictionV1,readCasHeldV1,keepCasObjectsSyncV1,readCasHoldersV1,reconcileCasKeepersV1,registerCasHolderSyncV1,resetCasHeldCacheV1,type CasHolderPlanBlobV1,type CasHolderPlanEntryV1} from "../🟦️.ts";
 import {reclaimCasObjectsV1} from "../../🪦️reclaim/🟦️.ts";
 import {createCasStoreV1} from "../../🗃️store/🟦️.ts";
 import {CasCapRefusalV1,resetCasGuardsV1} from "../../🚦️guard/🟦️.ts";
@@ -79,8 +82,8 @@ test("when only held objects remain over the cap the least recently used entries
  expect((await w.store.has(hashes)).map(Boolean)).toEqual([...Array(6).fill(false),...Array(6).fill(true),false,false]);
  for(const file of files.filter(existsSync)){const entry=JSON.parse(readFileSync(file,"utf8")) as {outputs:{sha256:string}[]};expect((await w.store.has(entry.outputs.map(row=>row.sha256))).every(Boolean)).toBe(true);}
  const logA=readFileSync(a.log,"utf8").trim().split("\n").map(line=>JSON.parse(line));
- expect(logA).toHaveLength(1);expect(logA[0]).toMatchObject({version:1,capacity:2,capacityBytes:4*MIB,reason:"capacity"});
- expect(JSON.parse(readFileSync(b.log,"utf8").trim())).toMatchObject({capacity:1,capacityBytes:2*MIB,reason:"capacity"});
+ expect(logA).toHaveLength(1);expect(logA[0]).toMatchObject({version:1,capacity:2,capacityBytes:4*MIB,reason:"capacity",unitKeys:[sha("ae0"),sha("ae2")].sort(),omittedUnitKeys:0});
+ expect(JSON.parse(readFileSync(b.log,"utf8").trim())).toMatchObject({capacity:1,capacityBytes:2*MIB,reason:"capacity",unitKeys:[sha("be1")],omittedUnitKeys:0});
  const dry=await collectCasV1({root:w.root,policy:{...policy,capBytes:4*MIB},dryRun:true,now:()=>w.clock.value});
  expect(dry.holders!.evictedEntries).toBeGreaterThan(0);expect(files.filter(existsSync)).toHaveLength(3);
 });
@@ -95,6 +98,8 @@ test("a shared object stays while a live entry references it: the older entry le
  expect(result.holders).toMatchObject({evictedEntries:1,evictedBlobs:1,freedBytes:MIB});
  expect([existsSync(old),existsSync(young)]).toEqual([false,true]);
  expect((await w.store.has(hashes)).map(Boolean)).toEqual([false,true,true]);
+ expect(JSON.parse(readFileSync(a.log,"utf8").trim())).toMatchObject({capacity:1,capacityBytes:MIB,unitKeys:[sha("aold")],omittedUnitKeys:0});
+ expect(existsSync(b.log)).toBe(false);
 });
 
 test("an entry published while the collector scans is alive, not dead: the capacity stage never removes a unit whose objects are on disk, even when the need cannot be met",async()=>{
@@ -110,6 +115,7 @@ test("an entry published while the collector scans is alive, not dead: the capac
  expect(result.holders!.evictedEntries).toBe(3);
  expect(old.map(file=>existsSync(file))).toEqual([false,false,false]);
  expect((await w.store.has(hashes)).map(Boolean)).toEqual([false,false,false,false,true,false,false]);
+ expect(JSON.parse(readFileSync(a.log,"utf8").trim())).toMatchObject({capacity:3,capacityBytes:5*MIB,unitKeys:[sha("ae0"),sha("ae1"),sha("ae2")].sort(),omittedUnitKeys:0});
 });
 
 test("a holder that is not renewed or whose root vanished ages out, and its objects are plain candidates again",async()=>{
@@ -245,4 +251,41 @@ test("gc --unreferenced removes only objects nothing references and never a held
  expect((await w.store.has(hashes)).map(Boolean)).toEqual([...Array(7).fill(true),...Array(9).fill(false)]);
  expect(existsSync(file)).toBe(true);
  expect(formatCasCollectionV1(preview,policy,"en")).toContain("held entries evicted: 0");expect(formatCasCollectionV1(preview,policy,"de")).toContain("verdrängte gehaltene Einträge: 0");
+});
+
+
+test("bounded unit eviction evidence matches neutral cases and an independent Python oracle",()=>{
+ const corpus=JSON.parse(readFileSync(new URL("./🔣️evictions.json",import.meta.url),"utf8")) as {cases:{name:string;dryRun:boolean;attempts:{key:string;result:string}[];keys:string[];omitted:number}[]};
+ const python=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./🐍️evictions.py",import.meta.url))],{input:JSON.stringify(corpus),encoding:"utf8"});
+ expect(python.status,python.stderr).toBe(0);
+ const expected=JSON.parse(python.stdout) as {unitKeys:string[];omittedUnitKeys:number}[],root=scratch("evidence"),holder={version:1 as const,holder:"a",kind:"unit-cache",root,renewedAtMs:1,expiresAtMs:2,indexes:[{directory:join(root,"e"),references:[]}],evictionLog:join(root,"y","evictions.jsonl")};
+ for(const [index,row] of corpus.cases.entries()){
+  const evidence=new UnitEvictionEvidenceV1();
+  if(!row.dryRun)for(const attempt of row.attempts)if(attempt.result==="removed")evidence.observe(holder,join(root,"e",attempt.key.slice(0,2),attempt.key,"000000000000001-aaaaaa.json"));
+  expect(evidence.fields(),row.name).toEqual(expected[index]!);
+  expect(expected[index]!,row.name).toEqual({unitKeys:row.keys,omittedUnitKeys:row.omitted});
+ }
+ const evidence=new UnitEvictionEvidenceV1(),key=sha("foreign");
+ evidence.observe({...holder,kind:"other"},join(root,"e",key.slice(0,2),key,"000000000000001-aaaaaa.json"));
+ evidence.observe(holder,join(root,"e","ff",key,"000000000000001-aaaaaa.json"));
+ evidence.observe(holder,join(root,"outside",key.slice(0,2),key,"000000000000001-aaaaaa.json"));
+ expect(evidence.fields()).toEqual({unitKeys:[],omittedUnitKeys:0});
+});
+
+
+test("holder eviction history rotates on a physical directory and Cargo reads both segments",async()=>{
+ const policy:CasPolicyV1={...CAS_POLICY_V1,areas:[]},w=world("eviction-rotation",policy),owner=w.holder("rotation");
+ owner.declare(w.clock.value);
+ const holder=(await readCasHoldersV1(w.root,w.clock.value))[0]!;
+ const limit=unitSchema.definitions.Policy.const.lookups.maximumFileBytes,head=JSON.stringify({version:1,atMs:10,pid:1,capacity:1,capacityBytes:2,pad:""});
+ const fill=JSON.stringify({version:1,atMs:10,pid:1,capacity:1,capacityBytes:2,pad:"x".repeat(limit-Buffer.byteLength(head)-1)})+"\n";
+ expect(Buffer.byteLength(fill)).toBe(limit);
+ mkdirSync(join(owner.dir,"y"),{recursive:true});writeFileSync(owner.log,fill);
+ const key=sha("rotation");
+ await recordCasHolderEvictionV1(holder,{entries:1,bytes:5,unitKeys:[key],omittedUnitKeys:0},20,"collector");
+ await recordCasHolderEvictionV1(holder,{entries:1,bytes:7,unitKeys:[key],omittedUnitKeys:0},30,"collector");
+ const previous=join(owner.dir,"y","evictions.1.jsonl"),now=readFileSync(owner.log,"utf8").trim().split("\n").map(line=>JSON.parse(line));
+ expect(existsSync(previous)).toBe(true);expect(lstatSync(previous).size).toBe(limit);expect(lstatSync(owner.log).size).toBeLessThanOrEqual(limit);
+ expect(now).toHaveLength(2);expect(now.map(row=>row.unitKeys)).toEqual([[key],[key]]);
+ expect(readEvictionsV1(owner.dir)).toMatchObject({records:3,totals:{capacity:3,capacityBytes:14},firstMs:10,lastMs:30});
 });

@@ -25,7 +25,7 @@ import type {TestFileRemoteOutcomeV1,TestFileRemoteV1} from "../🌐️remote/�
 import type {TestFileCapacityExpiredV1,TestFileCapacityV1} from "../🛂️capacity/🟦️.ts";
 
 /** 🎛️ What a run touches besides the checkout: the clock, the notices, the policy, the suite tables and the host warden ensure (a local run holds a capacity grant of the `capacity` port for its whole child tree and waits for it at most `capacityWaitMs`, else the policy bound, and a file that gets no grant in that time is reported not run (capacity), neither passed nor failed; so the warden never meets a tree without one, and each route makes sure the warden runs; `capacityQueuedSinceMs` is when the caller first queued, so the files of one gate keep their place in the line, and `capacitySignal` cancels a wait for a grant, which reports the file not run); tests replace them. */
-export type TestFileRunPortsV1=Readonly<{now?:()=>number;notice?:(line:string)=>void;policy?:TestFilePolicyV1;tables?:ReadonlyMap<string,ProcessTestTableV1>;ensureWarden?:()=>void;capacity?:TestFileCapacityV1;capacityWaitMs?:number;capacityQueuedSinceMs?:number;capacitySignal?:AbortSignal;remote?:TestFileRemoteV1;needs?:TestFileNeedsPortsV1;schedule?:typeof import("../../🧭️invocation/🗓️schedule/🟦️.ts").runScheduledInvocationV1;runSelection?:typeof runSelectionV1;bootstrap?:typeof createBuildBootstrapCapabilitiesV1;cargoFingerprint?:typeof import("../../🧭️invocation/🗓️schedule/🟦️.ts").cargoFingerprintV1;provisionalCargoReceipt?:(file:string,receipt:import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts").CargoReceiptReplyV1)=>Promise<void>}>;
+export type TestFileRunPortsV1=Readonly<{now?:()=>number;notice?:(line:string)=>void;policy?:TestFilePolicyV1;tables?:ReadonlyMap<string,ProcessTestTableV1>;ensureWarden?:()=>void;capacity?:TestFileCapacityV1;capacityWaitMs?:number;capacityQueuedSinceMs?:number;capacitySignal?:AbortSignal;remote?:TestFileRemoteV1;needs?:TestFileNeedsPortsV1;schedule?:typeof import("../../🧭️invocation/🗓️schedule/🟦️.ts").runScheduledInvocationV1;runSelection?:typeof runSelectionV1;bootstrap?:typeof createBuildBootstrapCapabilitiesV1;cargoFingerprint?:(...input:Parameters<typeof import("../../🧭️invocation/🗓️schedule/🦀️fingerprint/🟦️.ts").cargoFingerprintInWorkerV1>)=>string|Promise<string>;provisionalCargoReceipt?:(file:string,receipt:import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts").CargoReceiptReplyV1)=>Promise<void>}>;
 
 const ensureWardenV1=():void=>{void import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts").then(module=>module.ensureHostWardenV1()).catch(()=>undefined);};
 
@@ -192,8 +192,19 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
      for(let at=rows.length-1;at>=0;at--)if(rows[at]!.file===route.file)rows.splice(at,1);
      if(outcome.output!=="")process.stderr.write(outcome.output.endsWith("\n")?outcome.output:outcome.output+"\n");
      notice(testFileTextV1(options.language,"run.remote-done",{file:route.file,origin:outcome.origin,seconds:outcome.seconds}));
-     for(const row of outcome.result.files)rows.push({...row,ranOn:outcome.origin});
-     if(outcome.result.status==="failed"&&options.bail)stopped=true;
+     const remoteRows:TestFileRowV1[]=outcome.result.files.map(row=>{
+      if(!options.remoteOnly||row.status==="failed"||row.status==="passed"&&!row.unverified?.length)return {...row,ranOn:outcome.origin};
+      const reason=row.error??(row.status==="passed"?"unverified remote receipt":`remote receipt ${row.status}`);
+      return {...row,status:"failed" as const,error:testFileTextV1(options.language,"run.remote-required",{file:row.file,reason}),ranOn:outcome.origin};
+     });
+     if(options.remoteOnly)for(const expected of routes.filter(item=>item.file===route.file)){
+      if(!remoteRows.some(row=>row.file===expected.file&&row.mode===expected.mode&&row.table===expected.table&&row.suite===expected.suite)){
+       const error=testFileTextV1(options.language,"run.remote-required",{file:expected.file,reason:"missing remote receipt"});
+       remoteRows.push({file:expected.file,mode:expected.mode,table:expected.table,suite:expected.suite,status:"failed",seconds:0,error,ranOn:outcome.origin});
+      }
+     }
+     rows.push(...remoteRows);
+     if((outcome.result.status==="failed"||remoteRows.some(row=>row.status==="failed"))&&options.bail)stopped=true;
      continue;
     }
     if(options.remoteOnly){const reason=outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,rules.limits.errorCharacters));remoted.set(route.file,"refused");localBecause.set(route.file,reason);const error=testFileTextV1(options.language,"run.remote-required",{file:route.file,reason});notice(error);rows.push({...identity,status:"failed",seconds:0,error});if(options.bail)stopped=true;continue;}
@@ -257,8 +268,23 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
     });
     },nestedArguments,{milliseconds:bound,...ports.capacityQueuedSinceMs===undefined?{}:{queuedSinceMs:ports.capacityQueuedSinceMs},...signal||ports.capacitySignal?{signal:signal&&ports.capacitySignal?AbortSignal.any([signal,ports.capacitySignal]):signal??ports.capacitySignal}:{}});};
     if(route.mode==="cargo"&&route.selection?.program==="repo"){scheduled=true;
-     const {runScheduledInvocationV1,cargoFingerprintV1}=await import("../../🧭️invocation/🗓️schedule/🟦️.ts"),{createCapacityControlV1}=await import("../../🌡️host-capacity/🎛️control/🟦️.ts"),waiting=createCapacityControlV1(),args=[...route.selection.arguments],booking=(await import("../🛂️capacity/🟦️.ts")).prepareTestFileCapacityV1(row.id,environment,args),fingerprint=(ports.cargoFingerprint??cargoFingerprintV1)(checkout,checkout,args,environment);
-     try{const outcome=await (ports.schedule??runScheduledInvocationV1)({args:["test-file",route.file,...args],fingerprint,workspace:checkout,environment,...booking===undefined?{}:{estimate:{class:"test-file:"+row.id,floorMegabytes:booking.request.minimumMegabytes,limitMegabytes:booking.request.fixedMegabytes}},signal:waiting.control.signal,write:notice,work:async context=>{if(fingerprint.startsWith("unresolved:")||(ports.cargoFingerprint??cargoFingerprintV1)(checkout,checkout,args,environment)!==fingerprint)throw Error("Cargo test-file source identity changed before admission");await run(context.signal);const counts=tee.cargoCounts();if(counts===undefined||counts.pass+counts.fail===0)throw Error(testFileTextV1(options.language,"run.no-tests",{file:route.file}));}});shared=outcome.shared;if(shared)schedulerAt=now();if(outcome.exit==="cancelled")throw Object.assign(refuseTestFileV1("failed","run.cancelled"),{schedulerCancelled:true});if(outcome.exit!=="ok")throw Error("Scheduled test-file "+outcome.exit);}finally{waiting.dispose();}
+     const {runScheduledInvocationV1}=await import("../../🧭️invocation/🗓️schedule/🟦️.ts");
+     const {cargoFingerprintInWorkerV1}=await import("../../🧭️invocation/🗓️schedule/🦀️fingerprint/🟦️.ts");
+     const {createCapacityControlV1}=await import("../../🌡️host-capacity/🎛️control/🟦️.ts"),waiting=createCapacityControlV1();
+     const args=[...route.selection.arguments],measure=ports.cargoFingerprint??cargoFingerprintInWorkerV1;
+     const measurementSignal=(signal:AbortSignal)=>ports.capacitySignal?AbortSignal.any([signal,ports.capacitySignal]):signal;
+     try{
+      const booking=(await import("../🛂️capacity/🟦️.ts")).prepareTestFileCapacityV1(row.id,environment,args);
+      const fingerprint=await measure(checkout,checkout,args,environment,measurementSignal(waiting.control.signal));
+      const outcome=await (ports.schedule??runScheduledInvocationV1)({args:["test-file",route.file,...args],fingerprint,workspace:checkout,environment,...booking===undefined?{}:{estimate:{class:"test-file:"+row.id,floorMegabytes:booking.request.minimumMegabytes,limitMegabytes:booking.request.fixedMegabytes}},signal:waiting.control.signal,write:notice,work:async context=>{
+       if(fingerprint.startsWith("unresolved:")||await measure(checkout,checkout,args,environment,measurementSignal(context.signal))!==fingerprint)throw Error("Cargo test-file source identity changed before admission");
+       await run(context.signal);
+       const counts=tee.cargoCounts();if(counts===undefined||counts.pass+counts.fail===0)throw Error(testFileTextV1(options.language,"run.no-tests",{file:route.file}));
+      }});
+      shared=outcome.shared;if(shared)schedulerAt=now();
+      if(outcome.exit==="cancelled")throw Object.assign(refuseTestFileV1("failed","run.cancelled"),{schedulerCancelled:true});
+      if(outcome.exit!=="ok")throw Error("Scheduled test-file "+outcome.exit);
+     }finally{waiting.dispose();}
     }else await run();
    }catch(error){
     if((error as {schedulerCancelled?:boolean}|null)?.schedulerCancelled===true)throw error;

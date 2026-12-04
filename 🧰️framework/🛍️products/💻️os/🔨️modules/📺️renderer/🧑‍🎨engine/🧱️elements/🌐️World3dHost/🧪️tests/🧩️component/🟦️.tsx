@@ -20,11 +20,18 @@ import {createShellScope, ShellScopeProvider, disposeShellI18nInstance} from "@s
 import { base64UrlEncode } from "@semio-tech/framework/io/base64";
 import { encodeToolRunTraceDelta, toolRunIdentityFromJson, toolRunTraceOpFromJson, ToolRunTraceStore, type ToolRunTraceCursor, type ToolRunTraceSubject } from "@semio-tech/framework/tool-run";
 
-const recorded = vi.hoisted(() => ({ instanced: [] as { mesh: InstancedMesh; live: boolean }[], geometries: [] as BufferGeometry[], dashed: 0, frames: [] as ((state: unknown, delta: number) => void)[], camera: null as PerspectiveCamera | null, gumball: null as UnifiedGumballProps | null, onCamera: undefined as ((pose: WorldCameraState) => void) | undefined }));
+const recorded = vi.hoisted(() => ({ instanced: [] as { mesh: InstancedMesh; live: boolean }[], geometries: [] as BufferGeometry[], dashed: 0, frames: [] as ((state: unknown, delta: number) => void)[], camera: null as PerspectiveCamera | null, canvas: null as EventTarget | null, revealOnHover: false, gumball: null as UnifiedGumballProps | null, onCamera: undefined as ((pose: WorldCameraState) => void) | undefined }));
 
 vi.mock("@semio-tech/ui-react", async (importOriginal) => {
   const actual = (await importOriginal()) as typeof import("@semio-tech/ui-react");
-  return { ...actual, UnifiedGumball: (props: UnifiedGumballProps) => { recorded.gumball = props; return null; } };
+  return {
+    ...actual,
+    UnifiedGumball: (props: UnifiedGumballProps) => { recorded.gumball = props; return createElement("span", { "data-testid": "unified-gumball" }); },
+    useUiDriver: () => {
+      const driver = actual.useUiDriver();
+      return recorded.revealOnHover ? { ...driver, gumball: "hover" as const } : driver;
+    },
+  };
 });
 
 vi.mock("three", async (importOriginal) => {
@@ -61,7 +68,9 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld(true);
   recorded.camera = camera;
-  const state = { camera, gl: { domElement: { clientWidth: 800, clientHeight: 800 } }, scene: new three.Scene(), size: { width: 800, height: 800 }, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 } };
+  const canvas = Object.assign(new EventTarget(), { clientWidth: 800, clientHeight: 800 });
+  recorded.canvas = canvas;
+  const state = { camera, gl: { domElement: canvas }, scene: new three.Scene(), size: { width: 800, height: 800 }, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 } };
   return {
     ...actual,
     useFrame: (callback: (value: typeof state, delta: number) => void) => void recorded.frames.push(callback as never),
@@ -173,6 +182,32 @@ describe("🎬️ world 3d host tool run trace mount", () => {
     vi.restoreAllMocks();
   });
 
+  it("keeps passive scenes navigable without publishing hover or selection", async () => {
+    const law = (await import("../🧫️fixtures/👁️passive-world.json")).default;
+    expect(new Ajv2020().validate({ type: "object", required: ["selection", "expectedActions"], properties: { selection: { type: "object", required: ["interactive"], properties: { interactive: { const: false } } }, expectedActions: { type: "array", maxItems: 0 } } }, law)).toBe(true);
+    const actions: { action: string; args?: Record<string, unknown> }[] = [];
+    const view = render(sceneNode(null, { selectionJson: JSON.stringify(law.selection), referencesJson: "[]" }, async (action) => { actions.push(action); }));
+    try {
+      runFrames();
+      const world = view.container.querySelector(".semio-world-3d-host")!;
+      const mesh = [...view.container.querySelectorAll("mesh")].map(element => {
+        const key = Object.keys(element).find(name => name.startsWith("__reactProps$"));
+        return key ? (element as unknown as Record<string, unknown>)[key] as { onPointerMove?: (event: unknown) => void; onClick?: (event: unknown) => void } : undefined;
+      }).find(props => props?.onPointerMove && props.onClick);
+      expect(mesh).toBeDefined();
+      const hit = { faceIndex: 0, buttons: 0, shiftKey: false, ctrlKey: false, metaKey: false, stopPropagation: vi.fn() };
+      await act(async () => { mesh!.onPointerMove!(hit); mesh!.onClick!(hit); });
+      act(() => {
+        world.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
+        world.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, button: 0, clientX: 80, clientY: 80 }));
+        world.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, button: 0, clientX: 80, clientY: 80 }));
+        recorded.onCamera!(cameraSyncFixture.pose as unknown as WorldCameraState);
+      });
+      expect(JSON.parse(world.getAttribute("data-viewport-camera-json")!).position).toEqual(cameraSyncFixture.pose.position);
+      expect(actions).toEqual(law.expectedActions);
+    } finally { view.unmount(); }
+  });
+
   it.each(cameraSyncFixture.cases)("keeps the camera local and syncs only to declared poses for $app.id", ({ app, publications }) => {
     vi.useFakeTimers();
     try {
@@ -259,6 +294,31 @@ describe("exact analytic component interaction targets", () => {
     recorded.geometries.length = 0;
     recorded.frames.length = 0;
   });
+  it("keeps a hover-only gumball mounted through pointer leave until release", async () => {
+    const source = (await import("../🧫️fixtures/🎯️analytic-component-target.json")).default;
+    const fixture = (await import("../🧫️fixtures/🛠️gumball-component-events.json")).default;
+    recorded.revealOnHover = true;
+    const view = render(sceneNode(null, {
+      meshesJson: JSON.stringify(source.meshes), instancesJson: JSON.stringify(source.instances), referencesJson: "[]",
+      selectionJson: JSON.stringify({ ids: [fixture.owner], gumballActive: true, gumballTarget: fixture.positions[0], transformMode: "move" }),
+    }));
+    const mountedGumball = () => view.container.querySelector('[data-testid="unified-gumball"]');
+    try {
+      expect(mountedGumball()).toBeNull();
+      await act(async () => { recorded.canvas!.dispatchEvent(new Event("pointerenter")); });
+      expect(mountedGumball()).not.toBeNull();
+      await act(async () => {
+        recorded.gumball!.onDraggingChanged?.(true);
+        recorded.canvas!.dispatchEvent(new Event("pointerleave"));
+      });
+      expect(mountedGumball()).not.toBeNull();
+      await act(async () => { recorded.gumball!.onDraggingChanged?.(false); });
+      expect(mountedGumball()).toBeNull();
+    } finally {
+      view.unmount();
+      recorded.revealOnHover = false;
+    }
+  });
   it("pins live component gumball targets and waits for guest completion before the next stream", async () => {
     const fixture = (await import("../🧫️fixtures/🛠️gumball-component-events.json")).default;
     const source = (await import("../🧫️fixtures/🎯️analytic-component-target.json")).default;
@@ -306,6 +366,49 @@ describe("exact analytic component interaction targets", () => {
         expect(getWorldGumballTransformPreview("trace-app")).toBeNull();
       } finally {
         completeFirst();
+        view.unmount();
+      }
+    }
+  });
+  it("clears the local preview and serializes a live abort after its in-flight stream", async () => {
+    const fixture = (await import("../🧫️fixtures/🛠️gumball-component-events.json")).default;
+    const source = (await import("../🧫️fixtures/🎯️analytic-component-target.json")).default;
+    const target = fixture.targets[0]!;
+    const pose = (position: number[]) => ({ position: position as [number, number, number], quaternion: [0, 0, 0, 1] as const, scale: [1, 1, 1] as const });
+    for (const live of [false, true]) {
+      recorded.gumball = null;
+      const actions: Record<string, unknown>[] = [];
+      let completeStream!: () => void;
+      const firstStream = new Promise<void>(resolve => { completeStream = resolve; });
+      const view = render(sceneNode(null, {
+        meshesJson: JSON.stringify(source.meshes), instancesJson: JSON.stringify(source.instances), referencesJson: "[]",
+        selectionJson: JSON.stringify({ ids: [fixture.owner], selectionMode: target.mode, gumballSelectionIds: target.ids, gumballActive: true, gumballTarget: fixture.positions[0], gumballLiveDispatch: live, transformMode: "move" }),
+      }, action => {
+        if (action.action !== "translateSelection") return Promise.resolve();
+        actions.push(action.args!);
+        return actions.length === 1 ? firstStream : Promise.resolve();
+      }));
+      try {
+        expect(recorded.gumball?.onDragCancel).toBeTypeOf("function");
+        await act(async () => {
+          recorded.gumball!.onDraggingChanged?.(true);
+          recorded.gumball!.onDragStart?.("moveX", pose(fixture.positions[0]!));
+          recorded.gumball!.onDrag?.("moveX", pose(fixture.positions[1]!));
+        });
+        if (!live) expect(getWorldGumballTransformPreview("trace-app")).not.toBeNull();
+        await act(async () => {
+          recorded.gumball!.onDrag?.("moveX", pose(fixture.positions[2]!));
+          recorded.gumball!.onDraggingChanged?.(false);
+          recorded.gumball!.onDragCancel?.("captureLost");
+        });
+        expect(actions).toHaveLength(live ? 1 : 0);
+        expect(getWorldGumballTransformPreview("trace-app")).toBeNull();
+        await act(async () => { completeStream(); });
+        expect(actions).toEqual(live ? fixture.cancelDispatches.map(delta => ({
+          surfaceId: "trace-window", windowId: "trace-window:1", mode: target.mode, ids: target.ids, ...delta,
+        })) : []);
+      } finally {
+        completeStream();
         view.unmount();
       }
     }

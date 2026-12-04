@@ -108,6 +108,38 @@ test("a write that never settles is abandoned after its deadline, so the newest 
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
+test("an expired private write cannot hold newer readiness records behind its cleanup",async()=>{
+ const root=scratch(),file=join(root,"ready.json"),began=gate(),resume=gate(),cleanup=gate(),cleaned=gate(),db=new Database(":memory:");
+ const earlier="stale preparation",later="newest readiness";
+ let stale:string|undefined;
+ try{
+  db.run("CREATE TABLE ready (sequence INTEGER, text TEXT)");
+  db.query("INSERT INTO ready VALUES (1,?),(2,?)").run(earlier,later);
+  const expected=db.query("SELECT text FROM ready ORDER BY sequence DESC LIMIT 1").values()[0]?.[0];
+  const writer=createReadyStoreWriterV1({
+   deadlineMilliseconds:60,
+   write:async(path,text)=>{
+    if(text===earlier){stale=path;began.open();await resume.opened;}
+    writeFileSync(path,text);
+   },
+   remove:async path=>{
+    if(path===stale)await cleanup.opened;
+    rmSync(path,{force:true});
+    if(path===stale)cleaned.open();
+   },
+  });
+  writer.write(file,earlier);
+  expect(await Promise.race([began.opened.then(()=>true),Bun.sleep(250).then(()=>false)])).toBe(true);
+  writer.write(file,later);
+  expect(await Promise.race([writer.flush().then(()=>true),Bun.sleep(750).then(()=>false)])).toBe(true);
+  expect(readFileSync(file,"utf8")).toBe(expected);
+  resume.open();cleanup.open();
+  await cleaned.opened;
+  expect(readFileSync(file,"utf8")).toBe(expected);
+  expect(readdirSync(root)).toEqual(["ready.json"]);
+ }finally{resume.open();cleanup.open();db.close();rmSync(root,{recursive:true,force:true});}
+});
+
 test("a late store rename or refusal cannot replace a newer readiness record",async()=>{
  const root=scratch(),db=new Database(":memory:");
  try{

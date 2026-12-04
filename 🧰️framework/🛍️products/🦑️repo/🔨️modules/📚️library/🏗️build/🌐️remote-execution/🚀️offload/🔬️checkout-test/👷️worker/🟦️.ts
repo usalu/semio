@@ -53,7 +53,7 @@ export function createCheckoutTestsV1(input:Readonly<{root:string;replica:Checko
    if(!checkoutTestPathIsV1(request.file))return fail("file");
    const overlay=request.overlay;
    if(overlay!==undefined&&!(overlay.entries.every(row=>checkoutTestPathIsV1(row.path)&&(row.op==="write")===(row.after!==undefined))&&overlay.gate.paths.every(checkoutTestPathIsV1)))return fail("overlay paths");
-   const ready=await input.replica.ready();
+   const ready=await input.replica.ready(signal);
    if(!ready.ready)return{kind:"refuse",reason:"not-ready",message:checkoutTestBothV1("refusal.not-ready",{detail:ready.detail})};
    if(overlay!==undefined&&(input.overlay===undefined||inputs===undefined))return fail("overlay");
    const held=await awaitCheckoutRevisionV1({replica:input.replica,need:request.cut,file:request.file,fileSha256:request.fileSha256,...overlay===undefined?{}:{bases:overlay.entries.map(row=>({file:row.path,sha256:row.base}))},signal,...input.waitMilliseconds===undefined?{}:{waitMilliseconds:input.waitMilliseconds},...input.pollMilliseconds===undefined?{}:{pollMilliseconds:input.pollMilliseconds},...input.now?{now:input.now}:{},...input.sleep?{sleep:input.sleep}:{}});
@@ -61,11 +61,11 @@ export function createCheckoutTestsV1(input:Readonly<{root:string;replica:Checko
    if(request.needs!==undefined){
     const outcome=await (input.needs??((need,abort)=>ensureTestFileNeedsV1(need,machineTestFileNeedsPortsV1({root:input.root,repo:input.repo,environment:input.environment}),abort)))({file:request.file,...request.needs},signal);
     if(!outcome.met){
-     const at=(await input.replica.cut())??request.cut,text=(language:"en"|"de")=>checkoutTestTextV1(language,"unmet.message",{needs:testFileUnmetTextV1(language,outcome.unmet)}),answer={version:1,origin:input.replica.origin,cut:at,unmet:outcome.unmet,message:{en:text("en"),de:text("de")}};
+     const at=(await input.replica.cut(signal))??request.cut,text=(language:"en"|"de")=>checkoutTestTextV1(language,"unmet.message",{needs:testFileUnmetTextV1(language,outcome.unmet)}),answer={version:1,origin:input.replica.origin,cut:at,unmet:outcome.unmet,message:{en:text("en"),de:text("de")}};
      return{kind:"run",argv:[],cwd:input.root,env:{},nonce:request.nonce,origin:input.replica.origin,answer:{exitCode:0,stderr:new Uint8Array(0),stdout:new TextEncoder().encode(JSON.stringify(answer))},dispose(){},async finish(streams){return streams;}};
     }
    }
-   const cut=(await input.replica.cut())??request.cut;
+   const cut=(await input.replica.cut(signal))??request.cut;
    if(overlay!==undefined){
     let built:Awaited<ReturnType<CheckoutTestOverlayPortV1>>;
     try{built=await input.overlay!({nonce:request.nonce,entries:overlay.entries,read:after=>inputs!(checkoutTestOverlayInputV1(after))});}

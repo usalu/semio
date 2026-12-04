@@ -149,7 +149,14 @@ export function laneFlavourV1(sharedBuild:string):string|undefined{const name=ba
 
 /** ⏳️ Holds a lane for the command that replaces the one using it (a pass the host killed a unit of restarts in the lane it compiled in, which keeps the Cargo fingerprints, incremental state and identity stamps of every unit the pass finished): until `restartHoldMilliseconds` have passed the lane is retained (see `laneRetainedV1`), and the next entry into the lane clears the hold. Best effort and silent for a lane without metadata. */
 export function holdLaneV1(root:string,id:string,nowMs:number):boolean{
- try{const before=readLaneV1(root,id);if(before===undefined)return false;writeAtomicV1(lanePathsV1(root,id).metadata,JSON.stringify({...before,holdUntilMs:nowMs+policy.pool.restartHoldMilliseconds}));return true;}catch{return false;}
+ try{
+  const paths=lanePathsV1(root,id),claim=tryClaimV1(join(root,layout.locks),"lane-"+id);
+  if(!claim&&!laneLiveV1(paths,nowMs))return false;
+  try{
+   const before=readLaneV1(root,id);if(before===undefined)return false;
+   writeAtomicV1(paths.metadata,JSON.stringify({...before,holdUntilMs:Math.max(before.holdUntilMs??0,nowMs+policy.pool.restartHoldMilliseconds)}));return true;
+  }finally{claim?.release();}
+ }catch{return false;}
 }
 
 /** ⏳️ Holds the pooled lane whose build directory is `buildDirectory` under `cacheRoot` (see `holdLaneV1`); `false` for any other directory, such as the default lane's or a fresh generation's. */
@@ -162,11 +169,12 @@ export function holdLaneOfBuildDirectoryV1(cacheRoot:string,buildDirectory:strin
 export function laneIdsV1(root:string):string[]{try{return readdirSync(join(root,layout.lanes)).filter(name=>idPattern.test(name)).sort();}catch{return[];}}
 
 /** 🔭️ Measures every lane of a cache root for the garbage collector (logical bytes; reflinked files count in full, which only makes collection earlier) and records each size beside the lane, where the pool reads it. */
-export function listLanesV1(root:string,nowMs:number):{id:string;bytes:number;incrementalBytes:number;temporariesBytes:number;lastUsedMs:number;live:boolean;retained:boolean}[]{
+export function listLanesV1(root:string,nowMs:number):{id:string;bytes:number;incrementalBytes:number;temporariesBytes:number;lastUsedMs:number;live:boolean;retained:boolean;held?:true}[]{
  const base=join(root,layout.lanes);let ids:string[];try{ids=readdirSync(base).filter(name=>idPattern.test(name)&&!policy.pool.reserved.includes(name));}catch{return[];}
  return ids.map(id=>{const paths=lanePathsV1(root,id),limit={files:2_000_000},lastUsedMs=laneUsedMsV1(root,id);
   const incrementalBytes=incrementalDirectoriesV1(paths.build).reduce((sum,path)=>sum+treeBytes(path,limit),0),temporariesBytes=treeBytes(paths.temporaries,limit),bytes=temporariesBytes+treeBytes(paths.base,limit,paths.temporaries);recordLaneSizeV1(root,id,bytes,incrementalBytes,nowMs,temporariesBytes);
-  return{id,bytes,incrementalBytes,temporariesBytes,lastUsedMs,live:laneLiveV1(paths,nowMs),retained:laneRetainedV1(id,lastUsedMs,nowMs,readLaneV1(root,id)?.holdUntilMs)||laneRecentV1(readLaneV1(root,id)?.flavour,lastUsedMs,nowMs)};});
+  const record=readLaneV1(root,id),held=(record?.holdUntilMs??0)>nowMs;
+  return{id,bytes,incrementalBytes,temporariesBytes,lastUsedMs,live:laneLiveV1(paths,nowMs),retained:laneRetainedV1(id,lastUsedMs,nowMs,record?.holdUntilMs)||laneRecentV1(record?.flavour,lastUsedMs,nowMs),...held?{held:true as const}:{}};});
 }
 
 /** 📐️ The logical bytes a lane holds right now, measured with the same bound as the collector's measurement; `0` for a lane that does not exist. */
@@ -179,11 +187,23 @@ function removeLaneTreeV1(base:string):void{
  removeInImageV1(()=>{for(const name of readdirSync(base))if(!layout.volumeMetadata.includes(name))rmSync(join(base,name),{recursive:true,force:true});});
 }
 
-/** 🗑️ Removes a whole lane or only its incremental directories. It takes the lane's own claim first, so it can never race an acquirer, and refuses while the claim is held or a live marker exists; `beforeRemoval` runs for a whole lane under that claim, once the lane is known to be idle and before anything is deleted (the retention of what a holder that is gone left behind). */
+/** ⌛ Reports an active restart hold independently of lane liveness. */
+export function laneRestartHeldV1(root:string,id:string,nowMs:number):boolean{return (readLaneV1(root,id)?.holdUntilMs??0)>nowMs;}
+
+/** 🔏 Claims idle lane storage for collection and rechecks restart hold and liveness under the same claim as a lane acquirer. */
+export function claimLaneCollectionV1(root:string,id:string,nowMs:number):Readonly<{release():void}>|undefined{
+ const claim=tryClaimV1(join(root,layout.locks),"lane-"+id);
+ if(!claim)return undefined;
+ if(!laneLiveV1(lanePathsV1(root,id),nowMs)&&!laneRestartHeldV1(root,id,nowMs))return claim;
+ claim.release();
+ return undefined;
+}
+
+/** 🗑️ Removes a whole lane or its incremental directories under its collection claim. */
 export function removeLaneV1(root:string,id:string,scope:"lane"|"incremental",nowMs:number,beforeRemoval?:(paths:ReturnType<typeof lanePathsV1>)=>boolean|void):boolean{
- const paths=lanePathsV1(root,id),claim=tryClaimV1(join(root,layout.locks),"lane-"+id);if(!claim)return false;
+ const claim=claimLaneCollectionV1(root,id,nowMs);if(!claim)return false;
  try{
-  if(laneLiveV1(paths,nowMs))return false;
+  const paths=lanePathsV1(root,id);
   if(scope==="lane"){if(beforeRemoval?.(paths)===false)return false;removeLaneTreeV1(paths.base);}else for(const directory of incrementalDirectoriesV1(paths.build))rmSync(directory,{recursive:true,force:true});
   return true;
  }finally{claim.release();}

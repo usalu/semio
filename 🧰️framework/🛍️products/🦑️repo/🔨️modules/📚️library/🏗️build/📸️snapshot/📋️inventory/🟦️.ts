@@ -5,6 +5,7 @@ import {StringDecoder} from "node:string_decoder";
 import transport from "./🔣️.json" with {type:"json"};
 import {snapshotLinkFingerprintV1} from "../🧮️digest/📁️files/🔗️link/🟦️.ts";
 import {profileMarkV1,profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
+import {snapshotExecutableV1,snapshotFingerprintExecutableV1,snapshotIdentityV1} from "./🪪️fingerprint/🟦️.ts";
 
 const protocol=transport.definitions.Protocol.const;
 const unsigned=/^(?:0|[1-9][0-9]{0,19})$/u,mtime=/^(?:0|-?[1-9][0-9]{0,23})$/u;
@@ -22,7 +23,7 @@ type MaterializedEntryV1=readonly [fingerprint:string,digest:string|null];
 export function snapshotEntryMaterializedV1(directory:string,path:string,[fingerprint,digest]:MaterializedEntryV1):boolean{
  const file=join(directory,path),info=lstatSync(file,{throwIfNoEntry:false});
  if(digest?.startsWith("link:"))return info?.isSymbolicLink()===true&&snapshotLinkFingerprintV1(directory,readlinkSync(file))===digest;
- return info?.isFile()===true&&String(info.size)===fingerprint.slice(0,fingerprint.indexOf(":"));
+ return info?.isFile()===true&&String(info.size)===fingerprint.slice(0,fingerprint.indexOf(":"))&&snapshotExecutableV1(info.mode)===snapshotFingerprintExecutableV1(fingerprint);
 }
 
 /** 🧩️ Finds absent or incomplete files before an existing manifest can be reused. */
@@ -39,7 +40,7 @@ export async function snapshotUnmaterializedEntriesV1(directory:string,entries:R
 
 async function observe(request:RequestV1,executable:string,signal:AbortSignal|undefined,compare:((relative:string)=>string|undefined)|undefined,cut?:string,adjustments?:SnapshotAdjustmentsV1):Promise<{entries:Map<string,string>;removed:string[]}|undefined>{
  signal?.throwIfAborted();
- const input=JSON.stringify({version:1,...request,cut,...adjustments?.size?{adjustments:[...adjustments]}:{}});
+ const input=JSON.stringify({version:transport.definitions.Request.properties.version.const,...request,cut,...adjustments?.size?{adjustments:[...adjustments]}:{}});
  if(Buffer.byteLength(input)>protocol.maximumRequestBytes)return undefined;
  const deadline=new AbortController(),timeout=setTimeout(()=>deadline.abort(Error("source-snapshot-enumeration-timeout")),protocol.maximumMilliseconds);
  const active=signal?AbortSignal.any([signal,deadline.signal]):deadline.signal;
@@ -62,11 +63,11 @@ async function observe(request:RequestV1,executable:string,signal:AbortSignal|un
   }
   if(++rows>protocol.maximumRows)throw invalid();
   if(cut&&row.length===2&&typeof row[0]==="string"&&relative(row[0])&&row[1]===null){removed.push(row[0]);return;}
-  if(row.length!==5)throw invalid();
-  const [path,size,modified,inode,link]=row;
+  if(row.length!==6)throw invalid();
+  const [path,size,modified,inode,executable,link]=row;
   if(typeof path!=="string"||!relative(path)||typeof size!=="string"||!unsigned.test(size)||typeof modified!=="string"||!mtime.test(modified)
-    ||typeof inode!=="string"||!unsigned.test(inode)||(link!==null&&typeof link!=="string"))throw invalid();
-  const identity=`${size}:${modified}:${inode}:${link??""}`;
+    ||typeof inode!=="string"||!unsigned.test(inode)||typeof executable!=="boolean"||(link!==null&&typeof link!=="string"))throw invalid();
+  const identity=snapshotIdentityV1(size,modified,inode,executable,link);
   if(compare&&(checked<16||link!==null)){checked++;if(compare(path)!==identity)mismatch=true;}
   entries.set(path,identity);
  }

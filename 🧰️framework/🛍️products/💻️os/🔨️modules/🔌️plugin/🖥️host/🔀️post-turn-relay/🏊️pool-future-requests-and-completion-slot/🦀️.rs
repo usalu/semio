@@ -6,6 +6,15 @@ use super::*;
 /// ⛽️ See `README.md`.
 pub const RELAY_JOB_BUDGET: JobBudget = JobBudget { fuel: semio_framework_job::USER_VISIBLE_LANE_FUEL, deadline_ms: (semio_framework_job::USER_VISIBLE_LANE_WALL_US / 1_000) as u32 };
 
+/// 🎞️ Wall budget of one Step attempt: the interactive step ceiling minus one user-visible crossing slice, so a crossing started inside the budget still ends below the ceiling.
+pub(super) const GUEST_RELAY_ATTEMPT_WALL_US: u64 = semio_framework_job::INTERACTIVE_STEP_CEILING_US - semio_framework_job::USER_VISIBLE_LANE_WALL_US;
+
+/// ⏱️ Whether one more full crossing slice still fits the attempt that began at `started_us`; an unbound clock admits no further crossing.
+pub(super) fn relay_attempt_admits_crossing(started_us: Option<u64>) -> bool {
+    let (Some(started), Some(now)) = (started_us, semio_framework_job::default_now_us()) else { return false };
+    now.saturating_sub(started).saturating_add(semio_framework_job::USER_VISIBLE_LANE_WALL_US) <= GUEST_RELAY_ATTEMPT_WALL_US
+}
+
 /// 🧮️ See `README.md`.
 pub(super) const RELAY_JOB_WORK_FUEL: u64 = 1 << 24;
 

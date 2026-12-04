@@ -1,0 +1,13 @@
+# Derive Root Dependency Probe
+
+Hub manifests refer to `semio-framework-value-derive-root` at `🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust`, currently absent. A Python `tomllib` read-only scan of `🌎️hub/🧩️compositions` found 26 path dependencies on that crate, all missing, including sourcing; every scanned manifest parsed. Hub sources use its `RetireOwned` and `CanonicalJsonTree` derives and its `ToValue` trait. Existing `✨️derive` is a proc-macro crate that exports the derives but cannot export the trait; replacing paths with that package alone is incorrect.
+
+The peer-owned canonical implementation is F2ab, a normal leaf-based crate exporting derive macros and value trait namespaces. See `../FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/wave-1127/result-F2.md` and `../FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/wave-1127/result-RS3.md` (both under the November 13 ticket, not this folder). The latter records F2ab released for landing and 223 framework crates passing in the staged chain. The documented stage `/Users/ueli/semio-wave-sp/1203/F2/stage-a` does not exist on this machine, so the exact verified files are unavailable locally. A live package was subsequently created at the coordinator request; coordinate the pending peer landing. No Hub build was started.
+
+## Live repair and verification
+
+At the coordinator request, created the missing normal Rust crate at the path above, with a Cargo manifest, package source, and project metadata; added it to `🧰️framework/Cargo.toml` members. It exports the existing derive macros and their intrinsic, retained-clone, and retirement trait owners. A repeated Python `tomllib` probe found all 26 Hub paths and all four direct leaf dependency paths exist. Managed `repo cargo ... metadata --no-deps --locked --offline` waited at edit-health for unrelated g1-m08 scheduler test edits and was cancelled; compilation and Cargo metadata remain unverified. This resolves the specific missing-manifest condition, not any subsequent Cargo or compiler failures. F2ab is a peer-owned pending implementation of the same crate and its owner must coordinate before landing to avoid conflict.
+
+## Live repair and verification
+
+Created the derive-root package manifest, Rust source and project metadata and added the workspace member in `🧰️framework/Cargo.toml`. A repeated `tomllib` probe found all 26 Hub paths and all four direct leaf paths exist. Managed Cargo metadata was held at edit-health by unrelated g1-m08 scheduler test edits and cancelled. Cargo and compiler validation remain outstanding; the peer F2ab owner must coordinate the overlapping package landing.

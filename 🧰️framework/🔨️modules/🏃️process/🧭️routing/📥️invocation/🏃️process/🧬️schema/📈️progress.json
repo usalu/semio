@@ -283,6 +283,26 @@
             "prefetch": {
               "label": "Preparing stale projects",
               "units": "projects"
+            },
+            "shaping": {
+              "label": "Shaping graph results",
+              "units": "steps"
+            },
+            "fragments": {
+              "label": "Storing owner fragments",
+              "units": "fragments"
+            },
+            "patching": {
+              "label": "Patching graph facts",
+              "units": "steps"
+            },
+            "packing": {
+              "label": "Packing graph facts",
+              "units": "steps"
+            },
+            "publishing": {
+              "label": "Publishing graph generation",
+              "units": "steps"
             }
           },
           "owner": "{name} ({kind}, {seconds} s, {rows} rows)",
@@ -337,6 +357,26 @@
             "prefetch": {
               "label": "Veraltete Projekte vorbereiten",
               "units": "Projekte"
+            },
+            "shaping": {
+              "label": "Graph-Ergebnisse aufbereiten",
+              "units": "Schritte"
+            },
+            "fragments": {
+              "label": "Eigentümer-Fragmente speichern",
+              "units": "Fragmente"
+            },
+            "patching": {
+              "label": "Graph-Fakten aktualisieren",
+              "units": "Schritte"
+            },
+            "packing": {
+              "label": "Graph-Fakten packen",
+              "units": "Schritte"
+            },
+            "publishing": {
+              "label": "Graph-Generation veröffentlichen",
+              "units": "Schritte"
             }
           },
           "owner": "{name} ({kind}, {seconds} s, {rows} Zeilen)",

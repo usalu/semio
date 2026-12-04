@@ -1,0 +1,36 @@
+[package]
+name = "semio-framework-repo-graph-generation-reader"
+version = "0.1.0"
+edition = "2021"
+workspace = "../../../../../../../../../../.."
+rust-version.workspace = true
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-graph-generation-reader"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-process-stdio = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust" }
+semio-framework-repo-cache-store = { path = "../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📦️packages/🦀️rust" }
+semio-framework-io-base64 = { path = "../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-framework-repo-graph-registry = { path = "../../../../🚪️admission/📇️registry/📦️packages/🦀️rust" }
+semio-framework-hash = { workspace = true }
+semio-framework-schema-validator = { workspace = true }
+
+serde_json = { workspace = true }
+
+[[example]]
+name = "current-catalogue-interop"
+path = "../../🧪️tests/worker.rs"

@@ -65,7 +65,7 @@ fn text_edit_requires_an_explicit_change_set_and_allows_intentional_empty_bytes(
 /// corpus's `replace-byte-range` per touched byte run (last first), or refused; applying them lands on the bytes the digits mean.
 #[test]
 fn an_applied_change_set_is_exactly_the_corpus_byte_ranges() {
-    let corpus: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/✂️hex-splices/🔣️.json")).expect("hex-splices corpus");
+    let corpus: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/✂️hex-splices/🔣️.json")).expect("hex-splices corpus");
     for case in corpus["cases"].as_array().expect("cases") {
         let id = case["id"].as_str().expect("id");
         let source = BinarySnapshot { bytes: parse_hex_dump(case["before"].as_str().expect("before")).expect("corpus hex"), ..BinarySnapshot::default() };
@@ -121,7 +121,7 @@ fn a_document_details_edit_is_one_byte_splice() {
     assert_eq!((range(&moved, 0), range(&moved, 1)), ((0, 1, vec![]), (2, 0, vec![0xde])));
 }
 
-semio_plugin::history_edit_acceptance_law!("stdio", crate::editor::binary::BinaryEditor, || semio_plugin::App { definition: crate::editor::binary::create_binary_editor(), examples: Vec::new() }, "../../../..");
+semio_plugin::history_edit_acceptance_law!("stdio", crate::editor::binary::BinaryEditor, || semio_plugin::App { definition: crate::editor::binary::create_binary_editor(), examples: Vec::new() }, "../../..");
 
 #[semio_framework_async_macros::async_test]
 async fn natural_binary_files_are_the_exact_bytes_and_survive_a_byte_edit() {

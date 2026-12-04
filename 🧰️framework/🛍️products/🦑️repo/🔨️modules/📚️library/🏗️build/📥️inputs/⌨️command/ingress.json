@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/build/inputs/command/ingress.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["target", "pin"],
+  "properties": {
+    "target": { "type": "string", "maxLength": 512, "pattern": "^[^:\\s]+:[^:\\s]+(?::[^:\\s]+)?$" },
+    "pin": { "$ref": "../../🧬️schema/📥️pin.json" }
+  },
+  "definitions": {
+    "Policy": {
+      "const": {
+        "operation": "inputs",
+        "backend": "semio",
+        "reuse": "SEMIO_BUILD_REUSE_GRAPH",
+        "path": "SEMIO_BUILD_GRAPH_PATH",
+        "digest": "SEMIO_BUILD_GRAPH_DIGEST",
+        "decliningEnvironment": [
+          "SEMIO_SCRIPT_PROCESS_INVOCATION",
+          "SEMIO_SCRIPT_PROCESS_OWNER",
+          "SEMIO_BUILD_GENERATION_PIN",
+          "SEMIO_SOURCE_SNAPSHOT",
+          "SEMIO_SOURCE_SNAPSHOT_USED",
+          "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT",
+          "SEMIO_MACHINE_STATE_DIRECTORY",
+          "SEMIO_HOST_CAPACITY_GRANT",
+          "SEMIO_HOST_CAPACITY_PLAN",
+          "SEMIO_NATIVE_STORAGE_REQUIRE",
+          "SEMIO_NATIVE_STORAGE_PREFER",
+          "SEMIO_BUILD_PLAN_REPLY"
+        ]
+      }
+    }
+  }
+}

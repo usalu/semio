@@ -37,14 +37,20 @@ const hashes = (paths = inputs) => Object.fromEntries(paths.map(path => [
   path, createHash("sha256").update(readFileSync(join(workspace, path))).digest("hex"),
 ]));
 const operation = process.argv[2] ?? "build";
-if (process.argv.length > 3 || !["capture", "locks", "refresh-stdio-route", "refresh-receipt-alias", "refresh-compiler-growth", "refresh-compiler-lto", "refresh-browser-canvas", "refresh-puzzle-store", "retire-previous-capture", "build", "release-verify", "release-export", "test-release"].includes(operation)) {
-  throw Error("Expected capture, locks, refresh-stdio-route, refresh-receipt-alias, refresh-compiler-growth, refresh-compiler-lto, refresh-browser-canvas, refresh-puzzle-store, retire-previous-capture, build, release-verify, release-export or test-release");
+if (process.argv.length > 3 || !["capture", "locks", "refresh-stdio-route", "refresh-receipt-alias", "refresh-compiler-growth", "refresh-compiler-lto", "refresh-browser-canvas", "refresh-puzzle-store", "refresh-lean-wasi", "retire-previous-capture", "build", "release-verify", "release-export", "test-release"].includes(operation)) {
+  throw Error("Expected capture, locks, refresh-stdio-route, refresh-receipt-alias, refresh-compiler-growth, refresh-compiler-lto, refresh-browser-canvas, refresh-puzzle-store, refresh-lean-wasi, retire-previous-capture, build, release-verify, release-export or test-release");
 }
 
 const currentOverlays = new Map([
   ["refresh-compiler-lto", "compiler-lto-overlay"],
   ["refresh-browser-canvas", "browser-canvas-overlay"],
   ["refresh-puzzle-store", "puzzle-store-overlay"],
+  ["refresh-lean-wasi", "lean-wasi-overlay"],
+]);
+const leanWasiSources = new Set([
+  "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs",
+  "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs",
+  "🌎️hub/🧩️compositions/🗄️stdio/🤖️generated/🧩️composition/🦀️.rs",
 ]);
 const currentOverlay = currentOverlays.get(operation);
 if (operation.startsWith("refresh-") && lane !== (currentOverlay ? "n" : "r")) throw Error("Source overlay does not belong to this capture");
@@ -204,13 +210,14 @@ if (operation === "capture") {
       );
       const segment = /^[a-f0-9]{64}$/u;
       if (!Array.isArray(edits) || edits.length === 0 || edits.length > 32 ||
+          overlay === "lean-wasi-overlay" && edits.length !== leanWasiSources.size ||
           new Set(edits.map(row => row[0])).size !== edits.length ||
           edits.some(row => !Array.isArray(row) || row.length < 3 || row.length > 4 || typeof row[0] !== "string" ||
-            !row[0].startsWith("🧰️framework/") || row[0].includes("\\") ||
+            !(overlay === "lean-wasi-overlay" ? leanWasiSources.has(row[0]) : row[0].startsWith("🧰️framework/")) || row[0].includes("\\") ||
             row[0].split("/").some(part => part === "" || part === "." || part === "..") ||
             !segment.test(row[1]) || !segment.test(row[2]) || row[1] === row[2] ||
             (row[3] !== undefined && (!row[3].startsWith(overlay + "-") || !/^[a-z-]+[0-9]+\.(?:json|ts|rs)$/u.test(row[3]))))) {
-        throw Error("Expected a bounded set of reviewed framework source changes");
+        throw Error("Expected a bounded set of reviewed source changes");
       }
       const verified = edits.map(([path, oldHash, newHash, staged]) => {
         const prior = readFileSync(join(workspace, path));
@@ -262,10 +269,18 @@ if (operation === "capture") {
       SEMIO_TOOL_WASM_PACK:join(output, "wasm-pack-0.15.0"),
     };
     const exportArgs = operation === "release-export" ? ["--", join(live, "🏢️semio-tech/🎡️play/dist/cdn")] : [];
-    const child = Bun.spawn([process.execPath, join(workspace, repo, "🚪️door/📜️script.ts"),
-      "repo", "--tool=semio", "run", "@semio-tech/semio-tech-play:" + operation,
-      "--configuration=release", "--exclude-dependencies", "--lang=en", ...exportArgs],
-      {cwd:workspace, env:environment, stdio:["inherit", "inherit", "inherit"]});
+    const door = join(workspace, repo, "🚪️door/📜️script.ts");
+    const command = [process.execPath, door, "repo", "--tool=semio", "run",
+      "@semio-tech/semio-tech-play:" + operation, "--configuration=release",
+      "--exclude-dependencies", "--lang=en", ...exportArgs];
+    const memory = process.env.SEMIO_PLAY_PINNED_CAPACITY_MB;
+    if (memory !== undefined && !/^[1-9][0-9]{2,4}$/u.test(memory)) {
+      throw Error("Play capture capacity must be a positive whole number of megabytes");
+    }
+    const launch = memory === undefined ? command : [process.execPath, door, "repo",
+      "capacity", "run", "--memory=" + memory, "--cpu=1", "--", ...command];
+    const child = Bun.spawn(launch, {cwd:workspace, env:environment,
+      stdio:["inherit", "inherit", "inherit"]});
     const stop = () => child.kill("SIGTERM");
     process.once("SIGTERM", stop);
     process.once("SIGINT", stop);

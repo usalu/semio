@@ -1,0 +1,22 @@
+# Relay Crossing Batching (2026-12-04)
+
+R = `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay`.
+
+## Design
+1. One Step attempt runs consecutive guest crossings (`R/📡️relay-attempts-and-publication/🦀️.rs`, `step_guest_crossings`, L76). It keeps the gate permit and lease and loops `step_guest_job` while the guest returns Running, the caller has not cancelled and `relay_attempt_admits_crossing` holds. Each crossing still builds its own fresh 2 ms / 6M-instruction `JobFunds`, so the guest contract is unchanged. Only the latest `Some` progress of the attempt is returned (a later empty crossing does not erase it). Done/Failed/fault/cancel end the attempt at that crossing; a terminal result supersedes pending progress.
+2. Attempt budget (`R/🏊️pool-future-requests-and-completion-slot/🦀️.rs` L10-16): `GUEST_RELAY_ATTEMPT_WALL_US = INTERACTIVE_STEP_CEILING_US (8 ms) - USER_VISIBLE_LANE_WALL_US (2 ms) = 6 ms`. Another crossing starts only if `elapsed + 2 ms <= 6 ms`, so the attempt ends below the 8 ms ceiling (the 4-in-a-row quarantine ledger) with one slice of margin for host work. Clock: `semio_framework_job::default_now_us` (native and wasm32); an unbound clock allows exactly one crossing. The loop takes the admission predicate as a closure so tests are deterministic.
+3. `GuestColdRelayJob::step_callback` (`R/🥶️cold-relay-job/🦀️.rs` L61-): a loop instead of one action per turn. After a taken completion (Started, Running{None}, Running{Some} -> publication) it continues in the same turn; after submit it loops back and calls `try_take` once (inline first poll); publication phases and retirement loop while `!context.should_yield()`. Required yields are kept: slot not ready, terminal-delivered, cancel handshakes, and every returned outcome borrow. A no-progress guard (`turn_balance`: retained grant + fuel unchanged) prevents a spin when a phase cannot spend.
+4. `GuestRelayPublication::step` was split into `advance` (one phase, returns "sealed") and `admit` (L189, L234) so the borrowed outcome is only created on the path that returns it (borrow checker) and phases can loop.
+5. Unit mix-up (`R/../🧪️tests/🔬️wasmtime-runtime/🦀️.rs` L81): it compared `GUEST_JOB_WATCHDOG_MS` (ms) with `deadline_ms * 1_000` (us) and printed both as ms. Both sides are now microseconds with an explicit factor 1000.
+
+## Tests
+- `R/../🧪️tests/🔬️guest-cold-relay/⏩️crossing-batching/🦀️.rs` (new, included from `🦀️.rs`): several crossings per attempt (3 admissions, one lease), progress coalesced (`p1`, not erased by an empty crossing, unreached script untouched), Done ends the attempt, cancel stops within one crossing, a fault stops at the failing crossing and leaves cleanup pending, budget constant relation to the 8 ms ceiling.
+- Existing relay tests script only `Done` steps and pass unchanged in design (pending-guest test: submit-then-try_take admits the step in the first turn; still one admission).
+
+## Turns per crossing (expected)
+Before: submit, not-ready/take, publication (init, append, retire source, seal, admit, retire writer = 6) -> about 3 turns for a quiet crossing and about 9 with Preview, each turn a scheduler hop (about 16 ms cadence measured) -> one crossing per about 16 ms.
+After: a quiet crossing costs 0 extra turns (submit, inline poll, take, resubmit in one turn); an attempt holds up to about 3 crossings (6 ms budget) per Step request, and a Preview publication runs in the same turn while the 2 ms turn budget remains, so about 1 turn per attempt of 2-3 crossings: roughly 3x fewer publications and 5-9x fewer turns per crossing. Not measured.
+
+## Test commands and results
+- `SEMIO_LANGUAGE=en repo cargo --store=shared --configuration=prototype -- test -p semio-plugin-host-post-turn-relay --features testkit --lib` (relay unit tests incl. guest-cold-relay) and the same with `-p semio-plugin-host-guest-laws` (wasmtime-runtime watchdog test).
+- NOT RUN TO COMPLETION: the gate cloned its source snapshot (351 s), then sat in `door.capacity` (queued at position 1) for over 20 minutes without compiling; log `🗑️generated/relay-test.log`. Plain `cargo` is refused by the repo compiler-ingress guard ("requires the repository launcher and authentic enforcing store"), so there was no fallback. The code is therefore NOT compiled or tested; first action for the next run is the commands above, then fix any borrow/type errors (most likely spots: `GuestRelayPublication::advance` reborrows and `GuestColdRelayJob::step_callback` loop lifetimes).

@@ -102,7 +102,7 @@ mod filesystem {
         let sandbox = Sandbox::new();
         let declarations = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors()
             .find(|path| path.join(version::REGISTRY_PATH).is_file()).unwrap();
-        let classification = |root: &Path| namespace::classify(root, declarations, &|_| None);
+        let classification = |root: &Path| namespace::observe(root, declarations, |relative| crate::repo_cli::machine_state::path(root, [relative], &|_| None), &|| false).unwrap();
         let contents = fs::symlink_metadata(&sandbox.0).unwrap().modified().unwrap();
         assert_eq!(classification(&sandbox.0), Some(Namespace::Cold));
         assert_eq!(fs::symlink_metadata(&sandbox.0).unwrap().modified().unwrap(), contents);

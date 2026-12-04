@@ -49,7 +49,7 @@ def main():
         environment = dict(base, **(overrides or {}))
         if profile:
             environment["SEMIO_REPO_PROFILE"] = profile
-        return subprocess.run([binary, "--repo", root, *arguments], cwd=root, env=environment,
+        return subprocess.run([binary, "--repo", root, *arguments], cwd=Path.cwd(), env=environment,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=12, check=False)
 
     def compare_rows(old, new):
@@ -111,7 +111,9 @@ def main():
         if not compare_rows(old, new):
             row = {"variant": name, "arguments": arguments, "previousCode": old.returncode, "candidateCode": new.returncode,
                    "stdout": summarize_difference(old.stdout, new.stdout), "stderr": summarize_difference(old.stderr, new.stderr)}
-            verified = name in {"default-root", "implicit-help"} and any(documented_change(old, new, language, "root") for language in snapshots)
+            pages = {"default-root": ("de", "root"), "implicit-help": ("en", "root"),
+                     "equals-flags-and-short-aliases": ("en", "run-many")}
+            verified = name in pages and documented_change(old, new, *pages[name])
             (catalogue_changes if verified else differences).append(row)
 
     targets = ["root", "run", "test-file", "show projects", "tools exec", "cache verify", "fleet status", "conformance plan"]

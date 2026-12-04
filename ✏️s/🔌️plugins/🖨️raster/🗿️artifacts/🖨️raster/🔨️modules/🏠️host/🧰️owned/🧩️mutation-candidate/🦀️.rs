@@ -444,7 +444,7 @@ impl RasterMutationCandidateAuthority {
         }
         if cx.should_yield()||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0{return Ok(false);}
         if pixel.terminal_is_empty(){let bytes=size_of::<RasterRetainedMutationWork>();let demand=semio_framework_value::RetirementDemand{release_bytes:bytes,depth:1,..Default::default()};if raster_short(cx.retained_grant(),demand){return Ok(false);}cx.consume_fuel(1);drop(self.pixel.take());cx.consume_retained(RetainedCloneProgress{copied_items:1,released_bytes:bytes,..Default::default()}).map_err(|_|"raster-store.pixel-frame-release")?;self.phase=RasterMutationCandidatePhase::Drain;return Ok(false);}
-        let demand=pixel.close_demands(cx.retained_grant().maximum_copy_bytes).map_err(|_|"raster-store.pixel-close-demand")?;if cx.retained_grant().maximum_depth<demand.depth||raster_short(cx.retained_grant(),demand){return Ok(false);}let step=match cx.close_owned(&mut |effect| pixel.close_step(effect)){Ok(step)=>step,Err(error)=>{cx.consume_retained(error.retained_progress()).map_err(|_|"raster-store.pixel-close-error-receipt")?;return Err("raster-store.pixel-close");}};cx.consume_retained(step.progress()).map_err(|_|"raster-store.pixel-close-receipt")?;
+        let demand=pixel.close_demands(cx.retained_grant().maximum_copy_bytes).map_err(|_|"raster-store.pixel-close-demand")?;if cx.retained_grant().maximum_depth<demand.depth||raster_short(cx.retained_grant(),demand){return Ok(false);}let step=match cx.close_owned(&mut |effect| pixel.close_step(effect)){Ok(step)=>step,Err(error)=>{if semio_framework_job::runtime_diagnostics_enabled(){eprintln!("raster pixel close refusal: {error:?}; demand={demand:?}; grant={:?}; work={:?}",cx.retained_grant(),pixel.close_work_demand(cx.retained_grant().maximum_copy_bytes));}cx.consume_retained(error.retained_progress()).map_err(|_|"raster-store.pixel-close-error-receipt")?;return Err("raster-store.pixel-close");}};cx.consume_retained(step.progress()).map_err(|_|"raster-store.pixel-close-receipt")?;
         Ok(false)
     }
 
@@ -702,7 +702,7 @@ impl RasterOneItemApply {
                 let before_work=work.work;let before_spent=work.spent;
                 match candidate.step(base,operation,&mut work){
                     Ok(true)=>{let post=candidate.take();let inverse=candidate.inverse.take();drop(self.candidate.take());return Ok((post.map(|snapshot|RasterPreparedMutation{snapshot,inverse}),work.spent));},
-                    Ok(false)if work.work==before_work&&work.spent==before_spent||work.should_yield()||spins==0=>return Ok((None,work.spent)),
+                    Ok(false)if work.work==before_work&&work.spent==before_spent||work.effect.actual().is_some()||work.should_yield()||spins==0=>return Ok((None,work.spent)),
                     Ok(false)=>spins-=1,
                     Err(code)=>return Err(invariant(code)),
                 }

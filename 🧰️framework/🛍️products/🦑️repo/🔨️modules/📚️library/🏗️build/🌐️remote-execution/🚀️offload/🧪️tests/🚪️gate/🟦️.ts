@@ -1,3 +1,6 @@
+import Ajv from "ajv";
+import headroomSchema from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json" with {type:"json"};
+import {readBrokerHeadroomV1} from "../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️broker/🟦️.ts";
 import { afterAll, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -6,7 +9,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { OFFLOAD_POLICY_V1, offloadGateModeV1 } from "../../📐️policy/🟦️.ts";
-import { offloadGateV1, readOffloadOverheadV1, worthARoundTripV1, writeOffloadOverheadV1, writeUnitCostV1 } from "../../🚦️admission/🟦️.ts";
+import { finalPreviewMegabytesV1, offloadGateV1, readOffloadOverheadV1, worthARoundTripV1, writeOffloadOverheadV1, writeUnitCostV1 } from "../../🚦️admission/🟦️.ts";
 import vectors from "./🔣️.json" with { type: "json" };
 
 const roots: string[] = [], fresh = (): string => { const root = mkdtempSync(join(tmpdir(), "semio-gate-")); roots.push(root); return root; };
@@ -71,4 +74,16 @@ test("final-only keeps strict fleet-required admission and the existing final fa
  expect(await offloadGateV1({...common,fleetRequired:true})).toEqual({offload:true,queue:true,reason:"fleet-required"});
  expect(await offloadGateV1(common)).toEqual({offload:false,queue:false,reason:"final-wait"});
  expect(await offloadGateV1({...common,beyondHost:()=>true})).toEqual({offload:true,queue:true,reason:"final-beyond-host"});
+});
+
+test("explicit finals use a positive broker preview without treating it as measured peak",async()=>{
+ const {Database}=await import("bun:sqlite"),fixture=await import("./📊️final-preview.json",{with:{type:"json"}}),db=new Database(":memory:");
+ const validate=new Ajv({strict:true}).addSchema(headroomSchema).getSchema(`${headroomSchema.$id}#/definitions/HeadroomV1`)!;
+ try{
+  const model=db.query<{selected:number;reason:string},[number,number,number|null,number,number]>("select case when ?1=1 and ?2=1 and ?3>0 and ?3=cast(?3 as integer) and ?3<=?5*1048576 then 1 else 0 end selected, case when ?1=1 and ?2=1 and ?3>0 and ?3=cast(?3 as integer) and ?3<=?5*1048576 then case when ?4=1 then 'final' else 'final-wait' end else 'local-slot' end reason");
+  for(const row of fixture.default.cases){const expected=model.get(Number(row.finals),Number(row.wait),row.bytes,Number(row.fits),OFFLOAD_POLICY_V1.peak.maximumMegabytes)!;const reservation=finalPreviewMegabytesV1(row.finals,true,row.wait,row.bytes??undefined);expect(reservation!==undefined,row.id).toBe(expected.selected===1);if(reservation!==undefined)expect(reservation,row.id).toBe(Math.ceil(row.bytes!/1048576));const answer=await offloadGateV1({mode:"distribute",door:false,priorityFinal:async()=>reservation!==undefined,expensive:()=>false,workerFits:async()=>row.fits,localSlot:async()=>true,worth:()=>row.worth as "cheap"|"unmeasured",slotQueueMilliseconds:()=>0,host:async()=>"admit",broker:async()=>"admit"});expect(answer.reason,row.id).toBe(row.expected);expect(answer.reason,row.id).toBe(expected.reason);}
+  expect(finalPreviewMegabytesV1(true,false,true,4294967296)).toBeUndefined();
+  expect(finalPreviewMegabytesV1(true,true,true,4294967297)).toBe(4097);
+  for(const row of fixture.default.headroom){const reply={v:1,op:"headroom",wait:true,predictedBytes:row.value};expect(validate(reply),JSON.stringify(row)).toBe(row.valid);expect(readBrokerHeadroomV1(reply)!==undefined,JSON.stringify(row)).toBe(row.valid);}
+ }finally{db.close();}
 });

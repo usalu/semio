@@ -7,10 +7,11 @@ import Ajv from "ajv";
 import fixture from "./🔣️.json";
 import nativeSchema from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧬️schema/🔣️.json";
 import {cargoExecutionSchemaV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️execution/🟦️.ts";
-import {createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {BundleScript,ScriptRouter,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {renderRepoErrorV1,isRepoErrorV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {createNativeBuildCallerCapabilitiesV1,issueBuildTaskEnvironmentV1} from "../../🟦️.ts";
 import {readNativeCallerAuthorityV1,requireNativeCallerCheckoutV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {nativeOwnerWorkspaceEnvironmentV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/🌱️environment/🟦️.ts";
 
 const base=realpathSync(mkdtempSync(join(tmpdir(),"owner-original-root-"))),roots:Record<string,string>={live:join(base,"live"),snapshot:join(base,"lane"),other:join(base,"other")};
 for(const path of Object.values(roots)){mkdirSync(path,{recursive:true});writeFileSync(join(path,"Cargo.toml"),'[package]\nname="owner"\nversion="0.0.0"\n');}
@@ -37,4 +38,28 @@ test("the native owner command of a snapshot caller carries its original checkou
    }
   });
  }
+});
+
+test("an issued live owner command routed from a pinned implementation uses its original workspace",async()=>{
+ const root=roots.live!,lane=roots.snapshot!,environment:Record<string,string>={SEMIO_BUILD_MODE:"prototype"};
+ const caller=createNativeBuildCallerCapabilitiesV1(root,["run","shell:typegen"],"nx",environment);
+ const parent=createScriptProcessEnvelope({version:1,owner:"owner-pinned-script",maximumElapsedMilliseconds:60000},caller,Date.now());
+ const saved=process.env.SEMIO_WORKSPACE_ROOT;
+ try{
+  const envelope=await withScriptProcessEnvelope(parent,async invocation=>{
+   const command={...fixture.command,arguments:[join(lane,"shell","📜️script.ts"),"typegen"]};
+   const wire=issueBuildTaskEnvironmentV1(root,invocation,{nativeOwnerCommand:command} as never,[],environment);
+   return JSON.parse(wire.SEMIO_SCRIPT_PROCESS_INVOCATION!);
+  });
+  const childEnvironment=nativeOwnerWorkspaceEnvironmentV1(envelope.capabilities,root,{SEMIO_WORKSPACE_ROOT:lane,EXAMPLE:"kept"});
+  expect(childEnvironment).toEqual({SEMIO_WORKSPACE_ROOT:root,EXAMPLE:"kept"});
+  expect(()=>nativeOwnerWorkspaceEnvironmentV1(envelope.capabilities,roots.other!,{})).toThrow("Original native caller workspace required");
+  process.env.SEMIO_WORKSPACE_ROOT=childEnvironment.SEMIO_WORKSPACE_ROOT;
+  await withScriptProcessEnvelope(envelope,async child=>{
+   let observed="";
+   class Probe extends BundleScript{run(){observed=this.repoRoot;requireNativeCallerCheckoutV1(readNativeCallerAuthorityV1(this.invocation.capabilities),observed,"orchestration.cargo-network-workspace-refused");}}
+   await new ScriptRouter(join(lane,"shell"),lane).register("typegen",Probe).run(["typegen"],child);
+   expect(observed).toBe(root);
+  });
+ }finally{if(saved===undefined)delete process.env.SEMIO_WORKSPACE_ROOT;else process.env.SEMIO_WORKSPACE_ROOT=saved;}
 });

@@ -25,7 +25,7 @@ export function nativeSourceMaterializerV1(root:string, environment:Readonly<Rec
 export async function withNativeSourceSnapshotV1(executable:string, inventory:SourceInventoryV1, original:ScriptInvocation, control:ResourceLeaseControl, use:(snapshot:Readonly<{file:string;sha256:string;bytes:number}>)=>Promise<void>):Promise<boolean>{
  requireIssuedResourceControlInvocationV1(control,original);
  checkResourceLeaseControl(control);
- const directory=await mkdtemp(join(await realpath(tmpdir()),"semio-source-")),file=join(directory,"snapshot.json");
+ const directory=await mkdtemp(join(await realpath(tmpdir()),`semio-source-${process.pid}-`)),file=join(directory,"snapshot.json");
  let failed=false;
  try{
   checkResourceLeaseControl(control);

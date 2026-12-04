@@ -1,0 +1,7 @@
+{
+  "resource": "native-fixed-image:/image",
+  "ticket": "0000000000-0000001-a-b_C.Z",
+  "queue": "43060265f297ebc6f3df5c7458c5853024b0d53f9229163c7e92f966cb4f867b.queue",
+  "claim": "queued-original:43060265f297ebc6f3df5c7458c5853024b0d53f9229163c7e92f966cb4f867b:0000000000-0000001-a-b_C.Z",
+  "database": "02b597ecf33c63126da04e919b70fda195cdd751ef4da43afd973c59e8d990c3.sqlite"
+}

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { createRequestActorTimerOwner } from "./request-timers.ts";
 import { deliverActorTimerTurn } from "./actor-timers.ts";
 import ingressCases from "./🧫️command-ingress.json";
+import refreshPollCase from "./🧫️refresh-poll.json";
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 5));
 const arm = (actor: string, id: bigint) => deliverActorTimerTurn(actor, { effects: [{ tag: "set-timer", val: { id, afterMs: 0, repeat: false } }] } as never);
@@ -102,4 +103,27 @@ test("a failing beside-ingress operation settles its own caller and releases the
     expect(await recovery).toBe("recovered");
     expect(runBesideCommandIngressV1(actor, async () => "idle")).toBeNull();
   }
+});
+
+
+test("a queued operation poll runs before a requeued refresh while user input retains priority", async () => {
+  const { serializeCommandIngressForActor } = await import("./🟦️.ts");
+  const actor = "refresh-poll-fairness";
+  const order: string[] = [];
+  const ready = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const first = serializeCommandIngressForActor(actor, async () => { order.push("refresh-1"); ready.resolve(); await release.promise; }, "UserVisible");
+  await ready.promise;
+  const poll = serializeCommandIngressForActor(actor, async () => { order.push("poll"); }, "UserVisible");
+  const refresh = serializeCommandIngressForActor(actor, async () => { order.push("refresh-2"); }, "UserVisible");
+  const input = serializeCommandIngressForActor(actor, async () => { order.push("input"); });
+  release.resolve();
+  await Promise.all([first, poll, refresh, input]);
+  expect(order).toEqual(refreshPollCase.expected);
+});
+
+
+test("refresh poll fixture agrees with a stable priority reference", async () => {
+  const { default: sortBy } = await import("lodash/sortBy");
+  expect(["refresh-1", ...sortBy(refreshPollCase.queued, "priority").map(row => row.name)]).toEqual(refreshPollCase.expected);
 });

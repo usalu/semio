@@ -77,3 +77,13 @@ The managed `dev-raster-react-prototype --exclude-dependencies` target started V
 After Vite started, HTTP GET `/🔌️plugin-modules/🖨️raster/🧾️receipt.json` returned 200 with the exact promoted WASI hash above, confirming the served instance module. The 60-second control exited 0; strict browser acceptance remains blocked by termination of Raster browser children.
 
 A further headless-shell diagnostic configured `SEMIO_KILL_LEDGER` inside the ticket and reproduced page closure and exit 143; no kill ledger was produced. This excludes only writers inheriting that ledger, not external signal senders. Run-registry durations were 21.748, 16.506, 3.976 and 6.690 seconds across prior failures; a fixed short wrapper deadline does not fit.
+
+The strict Playwright browser termination was attributed later to the host-capacity warden: its `alarms.jsonl` records PID 52535 canceled at 09:26:07.858 UTC as an unadmitted headless browser, RSS 1603 MB at warn pressure, and a matching cancellation receipt. macOS proc_exit followed at 09:26:07.921. Future headless retries require the endorsed browser-tree reservation; the desktop IAB observations were separate.
+
+The authorized React serve was stopped on 2026-12-04 to release its capacity lease. Its owning repo PTY received Ctrl-C and reported cancellation with leases released. Diagnostic proxies 6070, 6071 and 6073 were stopped after their listener commands were verified; generated evidence was retained. The successful already-activated restart from the workspace root was:
+
+```sh
+SEMIO_PLUGIN_CATALOG="$PWD/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated" SEMIO_EDIT_HEALTH=off SEMIO_SOURCE_SNAPSHOT_MODE=off SEMIO_BUILD_MODE=prototype SEMIO_LANGUAGE=en SEMIO_UNIT_CACHE_REMOTE=off SEMIO_OFFLOAD=never SEMIO_PLUGIN=raster SEMIO_RENDERER=react S_OS_PORT=6060 S_DATA_DIR="$PWD/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/🗑️generated/react-data" repo run "@semio-tech/framework-os-dev:dev-raster-react-prototype" --exclude-dependencies
+```
+
+This used the previously admitted component and the official activated owner target; a future run must verify its current served receipt and source state.

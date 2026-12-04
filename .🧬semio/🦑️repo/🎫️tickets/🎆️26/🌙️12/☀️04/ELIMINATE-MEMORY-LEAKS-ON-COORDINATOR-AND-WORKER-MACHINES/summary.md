@@ -17,6 +17,7 @@ Survey: `measurement.md`. Per-area reports: `cache-server-leak.md`, `replica-sup
 | Slice-pool workers | Orphans after a killed service, late reaping, worker memory never reported | Worker ends with its pool connection, reaping on every finished load, computed limit for samples |
 | Reaper | Unbounded registration table | Drops dead registrations once over 64 entries |
 | OS renderer media import | `VideoDecoder` left open on configure/decode/flush failure; Tier 2 `<video>` kept its source | Decoder closed on every outcome (state-guarded); `<video>` drops `src` and reloads after the task |
+| Readiness supervisor watchdog (g1-m05 silent since 09:50) | A store write that hangs on the network share (temp file written, rename never settles) keeps that file's slot in `createReadyStoreWriterV1` forever, so `ready.json`, `memory.json` and `sidecar-code.json` stop; the beat thread and event loop stay alive, so the launcher and agent judged the child `busy` and never restarted it, leaving its 9.4 GB `dependencies` stage unwatched | `readyRestartDecisionV1` restarts a busy child whose record stayed silent for `wedgedPublishMilliseconds` (15 min, schema) while the store answered the watcher's own read, with a bilingual `wedged` notice; fixture `📋️wedged-publish.json` checked against the Python oracle (`🐍️.py --decide`) |
 
 ## Live verification (coordinator, 04:17–05:30)
 
@@ -45,13 +46,29 @@ Scripts: `fleet-snapshot.py` (one row per machine from the warden mirrors), `fle
 - Coordinator `--eval` spikes (up to 17 GB) are the evaluated child of `repo show projects`, one graph-building command that runs > 20 min with a 1–17 GB sawtooth: a heavy command, not a retained leak; it ends with the command.
 - g1-m05 (Windows) bun groups 2.7 → 6.0 GB in steps, one 45 GB sample at 09:27: not attributable, because the warden's Windows process walk had no command lines (only `bun.exe`), so no repo process was classified there and the mirror had no `tree`. Fixed: the walk now reads each command line through `NtQueryInformationProcess(ProcessCommandLineInformation)` (layout in the native-memory schema, fake-kernel test against the Python struct oracle), `HostProcessRowV1` carries `command`, and the warden classifies Windows rows by it. Takes effect when g1-m05 reloads the warden.
 - g1-m09 has not reported since 2026-11-14 (offline); g1-m18 reports again.
-- g1-m05 stopped publishing `memory.json` at 09:50: its sidecar `ready` (pid 73716, the mirror writer `createReadyMemoryMirrorV1`) last wrote at 09:50:19 (ready.json on attempt 200 of the failing `dependencies` stage; its `memory.json.73716-15c.tmp` is stranded), so its series values after 09:50 are stale, not flat.
+- g1-m05 stopped publishing `memory.json` at 09:50: its sidecar `ready` (pid 73716, the mirror writer `createReadyMemoryMirrorV1`) last wrote at 09:50:19 (ready.json on attempt 200 of the failing `dependencies` stage; its `memory.json.73716-15c.tmp` is stranded), so its series values after 09:50 are stale, not flat. Still stale at 11:36 after a 1 h wait: the sidecar did not recover on its own.
+
+## Second series (all reporting machines, 13:02–15:57, every 5 min, 36 samples)
+
+- With the first series this is about 6 h of 5-minute evidence on every reporting machine. Again no repo process grows monotonically: replica, service hosts, unit cache and slice pools saw-tooth with restarts (slice pools 0.3–5.8 GB within one load, ended with the load).
+- Coordinator fseventsd 6 MB throughout (restarted 06:40; ~9 h flat). Coordinator cache sidecar 2.5–6.3 GB RSS swinging within a minute and returning (transfer buffers above its 2 GiB heap bound), not growing.
+- Coordinator (`g1-server`) "service host" peaks 5–20 GB are the `--eval` child of `repo show projects`, started every 15–20 min; each child ends with its command and the next starts at ~0.2–1 GB. Heavy, not retained.
+- Worker fseventsd still rises and falls (g1-m07 4385 → 1134 MB, g1-m12 5041 → 2824 MB, g1-m16 901 → 4291 → 2934 MB): buffering, still worth a root restart per worker.
+- g1-m05 (Windows) is attributed: once its supervisor came back (records at 14:56) the warden tree carried command lines. The bun group is the Codex desktop app's own bun runtime (`…\Packages\OpenAI.Codex_…\semio\runtimes\bun\…`) running dev servers with Vite/esbuild children (1851, 1080, 798, 708 MB): per-session agent dev servers on that machine, not repo daemons. Level `calm`, 18.5 of 64 GB available.
+- The wedged-publish fix ran live on g1-m05: `ready-wedge.json` at 15:54 says, in both languages, that supervisor 14524 was ended because its store writes were wedged although the store answered. Store writes from g1-m05 keep wedging (stranded `.tmp` from pids 54868, 69624, 64332 between 14:01 and 14:56): that machine's link to the share hangs repeatedly; the supervisor is now restarted instead of staying silent.
+
+- Swap at 16:00: g1-m02 33 GB → 2.6 GB (released as processes restarted); g1-m03 last reported 1.0 GB (its mirror is stale since ~09:37). Higher now on g1-m07 (21 GB), g1-m16 (18 GB), g1-m13 (6.7 GB, level `danger`): on these 16 GB workers the largest holders are not repo processes (ChatGPT 8.4 GB on g1-m13, 5.4 GB on g1-m16; 11–14 GB of other non-repo apps per machine); repo processes there are 0.4–1.9 GB each and flat over both series.
+
+## g1-m03 back (21:00–21:30, 7 samples)
+
+- g1-m03 was off from ~09:35 and published again at 21:00 (`wait-offline-machines.sh 600`). Level `calm`, swap 221 MB, 6.9 of 16 GB available. Repo processes bounded: replica 0.9–1.6 GB (restarted), service host 0.3–0.8 GB (restarted), unit cache 35–40 MB, boot shell 1.4–2.1 GB fluctuating, slice pool 0.5–3.5 GB within one load. git fsmonitor reached 307 MB and was gone at the next check (256 MB bound working). Largest non-repo holder: ChatGPT 1.9 GB.
 
 ## Open
 
 - fseventsd on the macOS workers (0.75–7 GB, fluctuating): a root restart (`sudo killall fseventsd`) on each worker resets what accumulated before the watch-policy change; the coordinator is done.
 - Service hosts started from old captured snapshots (up to 4500 min old on workers, 300–550 MB each, steady) keep running until ended or rebooted; new ones exit when idle.
-- Worker swap (g1-m02 33 GB, g1-m03 25 GB): pages swapped out during the former leaks are released only as the holding processes restart; the coordinator went 49.8 → 4.3 GB.
-- g1-m05: its sidecar `ready` must come back (it publishes the warden mirror); then re-read it per process once its warden runs the command-line walk (`python3 fleet-snapshot.py`, `tree` now present on Windows).
+- Worker swap: g1-m02 released on its own (33 → 2.6 GB); current pressure on g1-m07, g1-m13 and g1-m16 comes from non-repo desktop apps (ChatGPT and others), which their users must close.
+- g1-m05: its share writes hang every few minutes to an hour (network or SMB on that machine); the supervisor now recovers by restart, but the link itself needs a look at that machine.
+- g1-m09: offline since 2026-11-14; not checkable until it is switched on (then rerun `sh wait-offline-machines.sh 180`).
 - Pre-existing warden test failures (not from this ticket): 3 swap/compressed-depth decision tests in `🛡️warden/🧪️tests` disagree with their fixture and Python oracle.
 - Tests not runnable here: suites importing the shared test-suites module fail to load (pinned Bun resolves into the vanished `~/.l/3f08/boot-LP1`); file-event tests fail because FSEvents is saturated; some suites time out under load 60–100 and pass with longer limits.

@@ -1,0 +1,7 @@
+# Remote Test Edit Health Audit
+
+The active remote-only log reports the 120-second edit-health wait for g1-m05. Its record was updated at 11:47:38 UTC, broken since 11:37:38, and reports TS2352 for an async stub asserted as `typeof fetch` without Bun’s `preconnect`. The live offload test still contains the same cast at line 73, though the record names line 74. No new typecheck was run; matching text does not prove a current compiler reproduction.
+
+`repo fleet status --origin=g1-m05 --section=workers` showed a fresh machine beat but approximately three-hour-old readiness/memory records and a lagging replica with 151 differing files versus another origin. Thus the fresh health record cannot by itself prove the Windows worker checked the current exact source. The error concerns the offload test’s TypeScript, not the selected PDF result.
+
+The shared edit-health implementation waits at most 120 seconds and then continues; it does not permanently block this test-file run. `test-file --remote-only` requests remote execution and marks unavailable/refused remote routes failed rather than silently falling back. Wait for the actual source-bound terminal result. If no compatible remote worker completes it, the honest equivalent is the normal managed exact test-file or formal Cargo gate after the active compiler slot is free; neither a readiness record nor a remote refusal is a pass, and the formal acceptance gate still needs its own receipt. No health state or process was changed.

@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { hostWardenDirectoryV1, wardenProcessStartV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
+import { hostWardenDirectoryV1, wardenProcessStartV1, readHostWardenGrantsV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import { wardenSubjectIdV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 
 export function previewRetryMetadata(url: string) {
@@ -27,6 +27,15 @@ export function previewRetryMetadata(url: string) {
       pid = Number(parent.stdout.trim());
     }
     if (listeners().join() !== String(found[0]) || chain.some(row => wardenProcessStartV1(row.pid) !== row.start)) return null;
-    return { version: 1, capturedAt: new Date().toISOString(), url, endpoint: `ws://${parsed.host}/semio-stream-mux`, journal: join(hostWardenDirectoryV1(), "alarms.jsonl"), listener: chain[0], ancestors: chain.slice(1) };
+    const directory = hostWardenDirectoryV1();
+    const grants = readHostWardenGrantsV1(directory).filter(grant => chain.some(row => row.pid === grant.pid) && typeof grant.startMs === "number");
+    const active = grants.filter(grant => {
+      const row = chain.find(item => item.pid === grant.pid)!;
+      const started = Date.parse(row.start);
+      return Number.isFinite(started) && Math.abs(started - grant.startMs!) <= 5000;
+    }).map(grant => ({ ...grant, subject: chain.find(row => row.pid === grant.pid)!.id }));
+    if (listeners().join() !== String(found[0]) || chain.some(row => wardenProcessStartV1(row.pid) !== row.start)) return null;
+    return { version: 1, capturedAt: new Date().toISOString(), url, endpoint: `ws://${parsed.host}/semio-stream-mux`, journal: join(directory, "alarms.jsonl"), listener: chain[0], ancestors: chain.slice(1), grants: active };
+
   } catch { return null; }
 }

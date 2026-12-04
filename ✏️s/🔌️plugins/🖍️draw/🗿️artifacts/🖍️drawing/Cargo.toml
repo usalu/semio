@@ -290,6 +290,10 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️
 [workspace.dependencies.semio-s-artifact-draw-drawing-write]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust"
 
+[workspace.dependencies.i_overlay]
+version = "4.0.7"
+default-features = false
+
 [workspace.dependencies.tiny-skia]
 version = "0.11.4"
 

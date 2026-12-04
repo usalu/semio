@@ -79,10 +79,11 @@ fn a_real_trap_keeps_its_whole_source_chain_not_its_first_line() {
 /// crossing.
 #[test]
 fn the_host_watchdog_is_not_the_guests_cooperative_grant() {
-    assert_eq!(RELAY_JOB_BUDGET.deadline_ms as u64, semio_framework_job::USER_VISIBLE_LANE_WALL_US / 1_000, "the guest's grant stays the cooperative slice it always was");
+    let grant_us = semio_framework_job::USER_VISIBLE_LANE_WALL_US;
+    let watchdog_us = GUEST_JOB_WATCHDOG_MS * 1_000;
+    assert_eq!(RELAY_JOB_BUDGET.deadline_ms as u64 * 1_000, grant_us, "the guest's grant stays the cooperative slice it always was");
     assert!(
-        GUEST_JOB_WATCHDOG_MS >= RELAY_JOB_BUDGET.deadline_ms as u64 * 1_000,
-        "the host's wedged watchdog ({GUEST_JOB_WATCHDOG_MS} ms) must be orders of magnitude above the guest's own step slice ({} ms), never equal to it",
-        RELAY_JOB_BUDGET.deadline_ms,
+        watchdog_us >= grant_us * 1_000,
+        "the host's wedged watchdog ({watchdog_us} us) must be orders of magnitude above the guest's own step slice ({grant_us} us), never equal to it",
     );
 }

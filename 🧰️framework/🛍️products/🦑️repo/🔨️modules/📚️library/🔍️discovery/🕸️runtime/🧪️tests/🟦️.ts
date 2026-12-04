@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
 const repository=await privateRepositoryWorkspaceV1();
 type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
 import type { RuntimeBuildResourceObservationV1, RuntimeCargoObservationV1 } from "../🧬️schema/🟦️.ts";
-import { readFileSync, mkdirSync, readdirSync, writeFileSync, existsSync, mkdtempSync } from "node:fs";
+import { readFileSync, mkdirSync, readdirSync, writeFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import ts from "typescript";
@@ -292,7 +292,15 @@ test("a large completed invocation is published as an interned receipt that the 
   await writeCompletedCargoInvocationProvenanceV1(receipt, { manifest, cwd: root, command: "cargo", args: ["build", "--manifest-path", manifest], buildDirectory: build, builtAtMs: Date.now() - 1000, status: 0, cancelled: false, units, buildScripts: [] }, new Map(), cargoHome, () => new CurrentPhysicalOwnerV1(root, control()));
   const text = readFileSync(receipt, "utf8"), [observation] = runtimeCargoProvenanceV1(text), context = { root, cwd: root, outDirectory: "", buildDirectory: build, cargoHome };
   expect(observation!.units.length).toBe(6); expect(observation!.units[5]!.inputs.length).toBe(300); expect(text.length).toBeLessThan(1_000_000);
-  expect(await runtimeCargoObservationCurrentV1(observation!, { ...context, physical: new CurrentPhysicalOwnerV1(root, control()) })).toBe(true);
+  const selectedLock = join(root, "Cargo.lock"), config = join(root, ".cargo", "config");
+  const selected = { ...observation!, invocationInputs: observation!.invocationInputs!.filter(input => !input.path.endsWith("Cargo.lock") || input.path === selectedLock) };
+  const coverage = JSON.parse(readFileSync(join(owner, "🧪️tests/🔣️lock-coverage.json"), "utf8")) as { case: string; current: boolean }[];
+  for (const row of coverage) {
+    const current = row.case === "wrong-lock" ? { ...selected, invocationInputs: [...selected.invocationInputs.filter(input => input.path !== selectedLock), { path: join(root, "other", "Cargo.lock"), sha256: null }] } : selected;
+    if (row.case === "created-config") { mkdirSync(dirname(config), { recursive: true }); writeFileSync(config, "[build]\n"); }
+    expect(await runtimeCargoObservationCurrentV1(current, { ...context, physical: new CurrentPhysicalOwnerV1(root, control()) }), row.case).toBe(row.current);
+    if (row.case === "created-config") rmSync(config);
+  }
   writeFileSync(files[150]!.path, files[150]!.bytes.toString("utf8").replace("V150", "W150"));
   expect(await runtimeCargoObservationCurrentV1(observation!, { ...context, physical: new CurrentPhysicalOwnerV1(root, control()) })).toBe(false);
 }, 120_000);

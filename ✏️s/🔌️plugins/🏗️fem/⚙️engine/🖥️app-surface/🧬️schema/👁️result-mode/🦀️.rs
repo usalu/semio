@@ -13,6 +13,12 @@ pub enum ResultMode {
     Buckling,
 }
 
+/// 🎯️ Projects a stored index onto the modes supported by the current document.
+pub fn supported_mode_index(mode: ResultMode, index: u32, modal_count: usize, buckling_count: usize) -> u32 {
+    let count = match mode { ResultMode::Static => return index, ResultMode::Modal => modal_count, ResultMode::Buckling => buckling_count };
+    (index as usize).min(count.saturating_sub(1)) as u32
+}
+
 impl TryFrom<&str> for ResultMode {
     type Error = &'static str;
     fn try_from(value: &str) -> Result<Self, Self::Error> {

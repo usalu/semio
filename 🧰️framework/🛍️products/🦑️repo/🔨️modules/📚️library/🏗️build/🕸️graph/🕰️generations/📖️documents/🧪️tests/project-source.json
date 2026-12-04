@@ -1,0 +1,21 @@
+{
+  "name": "leaf",
+  "root": "pkg/leaf",
+  "member": {
+    "sha256": "d18648d4197628ba699ebf74acdd8a15573393bc7c51b7529734b7c3ec7724d9",
+    "base64": "G4sAgIzTFfcjaJtNBuW21C+UYcsmYe+CwkRtax2Wrr46uR3wgPrt8DyRyGOOco5hiV5kYV14By26fmBrTOJmfnBWGKMrwltCgOm7Cvqjnqg/5KGHPkGgDg=="
+  },
+  "global": {
+    "sha256": "8ab2803dfd20b211e8bc031b63a78e103a2fbf0a103c36f6f42bd78feb765a0f",
+    "base64": "G0UAQCyPdxWfULlxcNGcmMPgj1DpLbK3FbPK6kKnRbrm+hRLX5K5vbWIU9kZxzjQAXnA6wZbBrIrYClMxtFjgBLkuKJhuFlnaQ=="
+  },
+  "expected": {
+    "name": "leaf",
+    "root": "pkg/leaf",
+    "targets": {}
+  },
+  "dependency": {
+    "sha256": "b25c5117bb5753191b428c3751b8652d4595f55feb677ee697ccb9ebe94b9829",
+    "base64": "G6MAGIzTFfcjnGwyKLelfnkgtiwmNxYMCiZ5Viw6OrkdMED9diiP8xtEHlFucCJBFrS9zxGuegtndnRDPojXB9Gb3J1NGIfWSR3H9zTo4peqMsIzHsdkYhU="
+  }
+}

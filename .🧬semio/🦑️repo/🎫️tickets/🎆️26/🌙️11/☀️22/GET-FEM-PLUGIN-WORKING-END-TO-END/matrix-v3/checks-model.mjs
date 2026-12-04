@@ -261,14 +261,27 @@ export function modelChecks(a) {
   xform("translateSelection", "Translate Selection", d === 2 ? { dx: 0.5, dy: 0 } : { dx: 0.5, dy: 0, dz: 0 }, n(106, 110));
   xform("rotateSelection", "Rotate Selection", d === 2 ? { angle: 3 } : { ax: 0, ay: 0, az: 1, angle: 3 }, n(106, 111));
   xform("scaleSelection", "Scale Selection", d === 2 ? { sx: 1.1, sy: 1.1 } : { sx: 1.1, sy: 1.1, sz: 1.1 }, n(106, 112));
-  add("act.setResultDisplay", "actions", "Results window palette: Set Result Display (second load case)", "The action is declared by the Results window, not Model; Source shows the second load case and the Results image changes", { 2: [108], 3: [113] }, async x => {
-    const id = await x.refId("Load Cases", 1); await x.panel("Results", true); const source = async () => (await x.page.getByRole("combobox", { name: "Source", exact: true }).first().textContent().catch(() => "?"))?.trim();
-    const name = await source(); await x.openPalette("model"); const inModel = await x.modelPanel().getByRole("button", { name: x.actionLabel("setResultDisplay") }).count();
-    const h0 = await x.hash(a.resultsClip);
-    const r = await x.runAction("setResultDisplay", { "sourceId|source": id }, { win: "results", verify: { pre: async () => 0, post: async () => (await source()) !== name }, timeout: 60000 });
-    const src = await source(); const ms = await x.changed(h0, null, 40000, a.resultsClip);
-    return { pass: inModel === 0 && r.pass && src !== name && ms >= 0, observed: `modelPaletteHasIt=${inModel}; ${r.observed}; Source "${name}" -> "${src}" (id ${id}); imageChanged after ${ms} ms caption=${JSON.stringify(await x.caption())}` };
-  }, { timeout: 200000 });
+  add("act.setResultDisplay", "actions", "Results window palette: Set Result Display (second load case)", "Only the Results window declares the action. Its Source, converged result and image change to the second load case", { 2: [108], 3: [113] }, async x => {
+    const id = await x.refId("Load Cases", 1);
+    await x.panel("Results", true);
+    const sourceControl = x.page.getByRole("combobox", { name: "Source", exact: true });
+    const source = async () => (await sourceControl.textContent({ timeout: 5000 }))?.trim();
+    const initialSolved = await x.solved(60000);
+    const initialCaption = await x.caption();
+    const name = await source();
+    await x.openPalette("model");
+    const inModel = await x.modelPanel().getByRole("button", { name: x.actionLabel("setResultDisplay") }).count();
+    const before = await x.hash(a.resultsClip);
+    const action = await x.runAction("setResultDisplay", { sourceId: id }, { win: "results", verify: { pre: async () => 0, post: async () => (await source()) !== name }, timeout: 60000 });
+    let caption;
+    const elapsed = await x.until(async () => {
+      caption = await x.caption();
+      return d === 2 ? /^Converged\b/u.test(caption) && caption !== initialCaption : caption.toLowerCase() === `case: ${id}`.toLowerCase();
+    }, 90000, 600);
+    const selected = await source();
+    const finalImage = await x.hash(a.resultsClip);
+    return { pass: initialSolved >= 0 && inModel === 0 && action.pass && selected !== name && elapsed >= 0 && finalImage !== before, observed: `modelPaletteHasIt=${inModel}; ${action.observed}; Source "${name}" -> "${selected}" (id ${id}); settled after ${elapsed} ms from ${JSON.stringify(initialCaption)} to ${JSON.stringify(caption)}; settledImageChanged=${finalImage !== before}` };
+  }, { timeout: 260000 });
   const other = d === 2 ? "Demo" : "House", home = "Demo";
   add("act.setActiveExample", "actions", `Palette Set Active Example (${other}, then ${home})`, `Only declared examples are chosen (${d === 2 ? "No example, Demo" : "No example, Demo, Concrete Forest, House"}, the same rows as the Artifact panel combobox): the model is replaced, then Demo is restored`, { 2: [109], 3: [114] }, async x => {
     const rb = await x.runAction("setActiveExample", { "example|exampleId|id": home }, { verify: { pre: async () => 0, post: async () => { await sleep(8000); return true; } }, timeout: 400000 });

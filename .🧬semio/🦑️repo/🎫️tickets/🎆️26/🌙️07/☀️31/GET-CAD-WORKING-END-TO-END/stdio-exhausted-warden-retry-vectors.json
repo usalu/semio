@@ -1,0 +1,112 @@
+[
+  {
+    "exit": 1,
+    "alarms": [
+      6767
+    ],
+    "owner": 6767,
+    "exhausted": true,
+    "bindings": 1,
+    "captures": 1,
+    "assertion": false,
+    "accepted": true
+  },
+  {
+    "exit": 1,
+    "alarms": [
+      31184,
+      6767
+    ],
+    "owner": 6767,
+    "exhausted": true,
+    "bindings": 1,
+    "captures": 1,
+    "assertion": false,
+    "accepted": true
+  },
+  {
+    "exit": 1,
+    "alarms": [
+      6767
+    ],
+    "owner": 6768,
+    "exhausted": true,
+    "bindings": 1,
+    "captures": 1,
+    "assertion": false,
+    "accepted": false
+  },
+  {
+    "exit": 1,
+    "alarms": [
+      6767,
+      6767
+    ],
+    "owner": 6767,
+    "exhausted": true,
+    "bindings": 1,
+    "captures": 1,
+    "assertion": false,
+    "accepted": false
+  },
+  {
+    "exit": 1,
+    "alarms": [
+      6767
+    ],
+    "owner": 6767,
+    "exhausted": false,
+    "bindings": 1,
+    "captures": 1,
+    "assertion": false,
+    "accepted": false
+  },
+  {
+    "exit": 1,
+    "alarms": [
+      6767
+    ],
+    "owner": 6767,
+    "exhausted": true,
+    "bindings": 2,
+    "captures": 1,
+    "assertion": false,
+    "accepted": false
+  },
+  {
+    "exit": 1,
+    "alarms": [
+      6767
+    ],
+    "owner": 6767,
+    "exhausted": true,
+    "bindings": 1,
+    "captures": 2,
+    "assertion": false,
+    "accepted": false
+  },
+  {
+    "exit": 1,
+    "alarms": [
+      6767
+    ],
+    "owner": 6767,
+    "exhausted": true,
+    "bindings": 1,
+    "captures": 1,
+    "assertion": true,
+    "accepted": false
+  },
+  {
+    "exit": 2,
+    "alarms": [
+      6767
+    ],
+    "owner": 6767,
+    "exhausted": true,
+    "bindings": 1,
+    "captures": 1,
+    "assertion": false,
+    "accepted": false
+  }
+]

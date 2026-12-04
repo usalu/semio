@@ -60,6 +60,6 @@ for index, fixture in enumerate(json.loads(fixtures.read_text(encoding="utf-8"))
         else:
             assert any(row["name"] == (expected["target"] or expected["crate"]) and Path(row["src_path"]) == file for row in targets), targets
     else:
-        assert not any(Path(row["src_path"]) == file for row in targets), targets
+        assert not any(Path(row["src_path"]) == file and row["test"] for row in targets), targets
         assert route.returncode == 2 and "ließ sich kein Cargo-Testziel nachweisen" in route.stderr.decode(), route.stderr.decode()
     print(index, source, route.returncode, "native" if native else "owned", flush=True)

@@ -1,7 +1,8 @@
-/** 🔬️ Contract: a type error is refused only when it is new relative to the live tree (keyed by file, code and normalized message, so moved lines still match), whichever files the stage touches; an error the live tree has too lands as a bilingual warning recorded in the ledger of the live reds; the live diagnostics of a file are computed once per live revision of its inputs; and a result that cannot be read completely excuses nothing.
+/** 🔬️ Contract: a type error is refused only when it is new relative to the live tree (keyed by file, code and the whitespace-normalized content of the line, so a moved line and a changed message still match, and an error on a line the stage edited never does), whichever files the stage touches; an error the live tree has too lands as a bilingual warning recorded in the ledger of the live reds; the live diagnostics of a file are computed once per live revision of its inputs; and a result that cannot be read completely excuses nothing.
  * @see ../../🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
+import ts from "typescript";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
@@ -16,7 +17,7 @@ import {landRunV1,type LandFlowPortsV1} from "../../../🧭️flow/🟦️.ts";
 import {runLandBaselineV1} from "../../⌨️command/🟦️.ts";
 import {LAND_BASELINE_POLICY_V1,landBaselineLedgerPathV1} from "../../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
-import {landTypecheckBaselineV1,landTypecheckClassifyV1,landTypecheckKeyV1,landTypecheckLedgerV1,landTypecheckMeasureV1,landTypecheckNormalizeV1,landTypecheckParseV1,type LandTypecheckKnownV1,type LandTypecheckRunV1,type LandTypecheckVerdictV1} from "../../🔬️typecheck/🟦️.ts";
+import {landTypecheckAnchorV1,landTypecheckBaselineV1,landTypecheckClassifyV1,landTypecheckKeyV1,landTypecheckLedgerV1,landTypecheckMeasureV1,landTypecheckNormalizeV1,landTypecheckParseV1,type LandTypecheckKnownV1,type LandTypecheckRunV1,type LandTypecheckVerdictV1} from "../../🔬️typecheck/🟦️.ts";
 import fixture from "./🔣️.json";
 
 const here=import.meta.dir,python=testPythonV1(),checkout=(()=>{let directory=here;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
@@ -62,9 +63,9 @@ const ledger=(root:string)=>JSON.parse(readFileSync(landBaselineLedgerPathV1(roo
 
 test("verdicts, ledger and cases satisfy the closed schema under both validators and mutations are rejected by both",()=>{
  const diagnostic={code:"TS2322",message:"Type 'a' is not assignable."},row={file:"lib/b.ts",key:"a".repeat(64),diagnostics:[diagnostic],at:5},red={file:"lib/b.ts",key:"a".repeat(64),diagnostics:[diagnostic],since:1,checkedAt:5};
- const documents:[string,unknown][]=[["Policy",LAND_BASELINE_POLICY_V1],["Diagnostic",diagnostic],["TypecheckRow",row],["TypecheckVerdicts",{version:1,rows:[row]}],["TypecheckRed",red],["Ledger",{version:1,at:9,reds:[],typecheck:[red]}],...fixture.cases.map(value=>["TypecheckCase",value] as [string,unknown]),...fixture.normalize.map(value=>["NormalizeCase",value] as [string,unknown]),...fixture.measure.map(value=>["MeasureCase",value] as [string,unknown])];
+ const documents:[string,unknown][]=[["Policy",LAND_BASELINE_POLICY_V1],["Diagnostic",diagnostic],["Diagnostic",{...diagnostic,anchor:"export const a:string=1;"}],["TypecheckRow",row],["TypecheckVerdicts",{version:1,rows:[row]}],["TypecheckRed",red],["Ledger",{version:1,at:9,reds:[],typecheck:[red]}],...fixture.cases.map(value=>["TypecheckCase",value] as [string,unknown]),...fixture.normalize.map(value=>["NormalizeCase",value] as [string,unknown]),...fixture.programs.map(value=>["ProgramCase",value] as [string,unknown]),...fixture.anchor.map(value=>["AnchorCase",value] as [string,unknown]),...fixture.measure.map(value=>["MeasureCase",value] as [string,unknown])];
  for(const [name,value] of documents){expect(inRepo(name,value),name).toEqual([]);expect(compile(name)(value),name).toBe(true);}
- const mutations:[string,unknown][]=[["Diagnostic",{...diagnostic,code:"E1"}],["Diagnostic",{...diagnostic,message:""}],["Diagnostic",{...diagnostic,line:1}],["TypecheckRow",{...row,key:"xyz"}],["TypecheckRow",{...row,extra:1}],["TypecheckVerdicts",{version:2,rows:[]}],["TypecheckRed",{...red,since:"1"}],["Ledger",{version:1,at:9,reds:[],typecheck:[{...red,extra:1}]}],["TypecheckCase",{...fixture.cases[0],verdicts:["maybe"]}],["TypecheckCase",{...fixture.cases[0],live:{"lib/b.ts":"x"}}],["NormalizeCase",{...fixture.normalize[0],roots:[""]}]];
+ const mutations:[string,unknown][]=[["Diagnostic",{...diagnostic,code:"E1"}],["Diagnostic",{...diagnostic,message:""}],["Diagnostic",{...diagnostic,line:1}],["Diagnostic",{...diagnostic,anchor:""}],["Diagnostic",{...diagnostic,anchor:"x".repeat(401)}],["ProgramCase",{...fixture.programs[0],verdicts:["maybe"]}],["AnchorCase",{...fixture.anchor[0],line:"1"}],["TypecheckRow",{...row,key:"xyz"}],["TypecheckRow",{...row,extra:1}],["TypecheckVerdicts",{version:2,rows:[]}],["TypecheckRed",{...red,since:"1"}],["Ledger",{version:1,at:9,reds:[],typecheck:[{...red,extra:1}]}],["TypecheckCase",{...fixture.cases[0],verdicts:["maybe"]}],["TypecheckCase",{...fixture.cases[0],live:{"lib/b.ts":"x"}}],["NormalizeCase",{...fixture.normalize[0],roots:[""]}]];
  for(const [name,value] of mutations){expect(compile(name)(value),JSON.stringify(value)).toBe(false);expect(inRepo(name,value).length,JSON.stringify(value)).toBeGreaterThan(0);}
  const texts=schema.definitions.Texts.const as Record<string,{en:string;de:string}>,names=(value:string)=>[...value.matchAll(/\{(\w+)\}/gu)].map(match=>match[1]!).sort();
  for(const key of Object.keys(texts).filter(key=>key.startsWith("typecheck.")||key.startsWith("list.typecheck."))){expect(texts[key]!.en.length,key).toBeGreaterThan(0);expect(names(texts[key]!.de),key).toEqual(names(texts[key]!.en));}
@@ -75,12 +76,39 @@ test("the verdict on each error row, the message normalization: the rule, the la
  expect(fixture.cases.map(row=>landTypecheckClassifyV1({rows:row.rows,live:row.live as Record<string,LandTypecheckKnownV1[]|null>}))).toEqual(expected);
  expect(fixture.normalize.map(row=>landTypecheckNormalizeV1(row.message,roots(row)))).toEqual(fixture.normalize.map(row=>row.expected));
  expect(python,"python3 is required for the independent model").toBeTruthy();
- const run=spawnSync(python!,["-I",join(here,"🐍️.py")],{input:JSON.stringify(fixture),encoding:"utf8"});
+ const run=spawnSync(python!,["-I",join(here,"🐍️.py")],{input:JSON.stringify({...fixture,programs:[]}),encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
- const model=JSON.parse(run.stdout) as {cases:unknown[];measure:string[][];normalize:string[]};
+ const model=JSON.parse(run.stdout) as {cases:unknown[];measure:string[][];normalize:string[];anchor:unknown[];programs:unknown[]};
+ expect(fixture.anchor.map(row=>landTypecheckAnchorV1(row.source??undefined,row.line)??null)).toEqual(fixture.anchor.map(row=>row.expected));expect(model.anchor).toEqual(fixture.anchor.map(row=>row.expected));
  expect(model.cases).toEqual(expected);
  const measured=fixture.measure.map(row=>row.measured);expect(fixture.measure.map(row=>landTypecheckMeasureV1({files:row.files,limit:row.limit}))).toEqual(measured);expect(model.measure).toEqual(measured);expect(model.normalize).toEqual(fixture.normalize.map(row=>row.expected));
- expect(landTypecheckKeyV1("f.ts","TS1","a  b")).toBe(landTypecheckKeyV1("f.ts","TS1","a b"));expect(landTypecheckKeyV1("f.ts","TS1","a")).not.toBe(landTypecheckKeyV1("g.ts","TS1","a"));
+ expect(landTypecheckKeyV1("f.ts","TS1",undefined,"a  b")).toBe(landTypecheckKeyV1("f.ts","TS1",undefined,"a b"));expect(landTypecheckKeyV1("f.ts","TS1",undefined,"a")).not.toBe(landTypecheckKeyV1("g.ts","TS1",undefined,"a"));
+ expect(landTypecheckKeyV1("f.ts","TS1","x;","one")).toBe(landTypecheckKeyV1("f.ts","TS1","x;","another"));expect(landTypecheckKeyV1("f.ts","TS1","x;","one")).not.toBe(landTypecheckKeyV1("f.ts","TS1","y;","one"));expect(landTypecheckKeyV1("f.ts","TS1","x;","one")).not.toBe(landTypecheckKeyV1("f.ts","TS1",undefined,"x;"));
+});
+
+const compileProgram=(files:Record<string,string>)=>{
+ const directory=mkdtempSync(join(tmpdir(),"semio-tcprog-"));
+ try{
+  for(const [file,text] of Object.entries(files))write(directory,file,text);
+  const program=ts.createProgram(Object.keys(files).map(file=>join(directory,file)),{target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,strict:true,noEmit:true,skipLibCheck:true,types:[],allowImportingTsExtensions:true});
+  return ts.getPreEmitDiagnostics(program).filter(row=>row.file!==undefined).map(row=>({file:row.file!.fileName.slice(directory.length+1),line:row.file!.getLineAndCharacterOfPosition(row.start!).line+1,code:`TS${row.code}`,message:ts.flattenDiagnosticMessageText(row.messageText," ")}));
+ }finally{rmSync(directory,{recursive:true,force:true});}
+};
+
+test("the TypeScript compiler on whole programs: a changed message, a reordered union and a line shift keep the identity, an error on a line the stage edited or beyond the live count is new, and the independent Python model agrees",()=>{
+ const rows=fixture.programs.map(found=>{const row:{name:string;live:Record<string,string>;stage:Record<string,string>;verdicts:string[];messageChanged:boolean}=found;return {row,live:compileProgram(row.live),stage:compileProgram(row.stage)};});
+ const verdicts=rows.map(({row,live,stage})=>{
+  expect(live.length+stage.length,row.name).toBeGreaterThan(0);
+  expect(stage.some(found=>!live.some(known=>known.message===found.message)),row.name).toBe(row.messageChanged);
+  const known:Record<string,LandTypecheckKnownV1[]>={};
+  for(const file of Object.keys(row.live))known[file]=live.filter(found=>found.file===file).map(found=>{const anchor=landTypecheckAnchorV1(row.live[found.file],found.line);return {code:found.code,message:found.message,...anchor===undefined?{}:{anchor}};});
+  return landTypecheckClassifyV1({rows:stage.map(found=>({...found,anchor:landTypecheckAnchorV1(row.stage[found.file],found.line)})),live:known});
+ });
+ expect(verdicts).toEqual(fixture.programs.map(row=>row.verdicts as LandTypecheckVerdictV1[]));
+ const run=spawnSync(python!,["-I",join(here,"🐍️.py")],{input:JSON.stringify({...fixture,programs:rows.map(({row,live,stage})=>({...row,liveDiagnostics:live,stageDiagnostics:stage}))}),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);expect((JSON.parse(run.stdout) as {programs:unknown[]}).programs).toEqual(fixture.programs.map(row=>row.verdicts));
+ const naive=rows.map(({live,stage})=>stage.map(found=>live.some(known=>known.file===found.file&&known.code===found.code&&known.message===found.message)?"live-red":"new"));
+ expect(naive.flat().filter((verdict,index)=>verdict!==fixture.programs.flatMap(row=>row.verdicts)[index]).length,"the message identity of the old gate is refused by these programs").toBeGreaterThan(0);
 });
 
 test("the rendered result of `repo typecheck` is read back in both languages, and a result without its totals or with a different row count is not complete",()=>{
@@ -116,10 +144,24 @@ test("a new error the stage causes in a file the stage does not touch is refused
 }));
 
 test("an error in a file the stage touches is judged by identity: the same one on the live tree lands and is asked there, a new one is refused",scratch(async directory=>{
- const env=mini(directory),calls:string[]=[],same=await land(env,render([{...RED,file:"lib/a.ts"}]),[{...RED,file:"lib/a.ts"}],BODY,"en",{},calls);
+ const env=mini(directory),calls:string[]=[],same=await land(env,render([{...RED,file:"lib/a.ts",line:2}]),[{...RED,file:"lib/a.ts",line:2}],BODY,"en",{},calls);
  expect(same.gate.status,same.text).toBe("passed");expect(calls).toEqual(["lib/a.ts"]);expect(same.text).toContain("lib/a.ts: 1 type error(s) on the live tree too (TS2741)");
- const other=mini(join(directory,"n")),fresh=await land(other,render([{...RED,file:"lib/a.ts",message:"Another."}]),[{...RED,file:"lib/a.ts"}],BODY);
- expect(fresh.gate.status).toBe("failed");expect(fresh.text).toContain("Another. [not on the live tree: caused by this stage]");
+ const other=mini(join(directory,"n")),fresh=await land(other,render([{...RED,file:"lib/a.ts",line:2,code:"TS2322"}]),[{...RED,file:"lib/a.ts",line:2}],BODY);
+ expect(fresh.gate.status).toBe("failed");expect(fresh.text).toContain("error TS2322");expect(fresh.text).toContain("[not on the live tree: caused by this stage]");
+}));
+
+const B1="import {a} from \"./a.ts\";\nexport const b:string=a;\n";
+test("an error on the live tree whose message changed with the stage, or whose line moved, still lands; an error on a line the stage edited is refused",scratch(async directory=>{
+ const base:Row={file:"lib/b.ts",code:"TS2322",message:"Type 'number' is not assignable to type 'string'.",line:2},changed:Row={...base,message:"Type '{ a: number; z: number; }' is not assignable to type 'string'."};
+ const put=(name:string)=>{const env=mini(join(directory,name));write(env.root,"lib/b.ts",B1);return env;};
+ const message=await land(put("m"),render([changed]),[base],BODY);
+ expect(message.gate.status,message.text).toBe("passed");expect(message.text).toContain("lib/b.ts: 1 type error(s) on the live tree too (TS2322)");
+ const moved=await land(put("s"),render([{...changed,line:5}]),[base],{...BODY,"lib/b.ts":"// one\n// two\n// three\n"+B1});
+ expect(moved.gate.status,moved.text).toBe("passed");
+ const edited=await land(put("e"),render([{...changed,line:2}]),[base],{...BODY,"lib/b.ts":B1.replace("b:string=a","b:string=a+1")});
+ expect(edited.gate.status).toBe("failed");expect(edited.text).toContain("[not on the live tree: caused by this stage]");
+ const added=await land(put("n"),render([changed,{...changed,line:3}]),[base],{...BODY,"lib/b.ts":B1+"export const c:string=a;\n"});
+ expect(added.gate.status).toBe("failed");expect(added.text.match(/\[not on the live tree: caused by this stage\]/gu)?.length).toBe(1);
 }));
 
 test("an error in an importer of a changed declaration is judged by identity too: the live tree has it and it lands, a new one is refused",scratch(async directory=>{

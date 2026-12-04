@@ -44,6 +44,26 @@
     "prefetch": {
      "label": "Preparing stale projects",
      "units": "projects"
+    },
+    "shaping": {
+     "label": "Shaping graph results",
+     "units": "steps"
+    },
+    "fragments": {
+     "label": "Storing owner fragments",
+     "units": "fragments"
+    },
+    "patching": {
+     "label": "Patching graph facts",
+     "units": "steps"
+    },
+    "packing": {
+     "label": "Packing graph facts",
+     "units": "steps"
+    },
+    "publishing": {
+     "label": "Publishing graph generation",
+     "units": "steps"
     }
    },
    "owner": "{name} ({kind}, {seconds} s, {rows} rows)",
@@ -98,6 +118,26 @@
     "prefetch": {
      "label": "Veraltete Projekte vorbereiten",
      "units": "Projekte"
+    },
+    "shaping": {
+     "label": "Graph-Ergebnisse aufbereiten",
+     "units": "Schritte"
+    },
+    "fragments": {
+     "label": "Eigentümer-Fragmente speichern",
+     "units": "Fragmente"
+    },
+    "patching": {
+     "label": "Graph-Fakten aktualisieren",
+     "units": "Schritte"
+    },
+    "packing": {
+     "label": "Graph-Fakten packen",
+     "units": "Schritte"
+    },
+    "publishing": {
+     "label": "Graph-Generation veröffentlichen",
+     "units": "Schritte"
     }
    },
    "owner": "{name} ({kind}, {seconds} s, {rows} Zeilen)",
@@ -308,6 +348,116 @@
    "mode": "shared",
    "elapsedMs": 0,
    "expected": "build:projects · Inferring projects: 0 of 703 projects · 1 running, longest 5 s: x (project, 5 s, 0 rows) · waiting for memory headroom (900 of 1100 MB reserved)"
+  },
+  {
+   "name": "en-shaping-start",
+   "environment": {
+    "LANG": "en_US.UTF-8"
+   },
+   "command": "build:projects",
+   "resource": "build:graph-phase:shaping:0:1",
+   "mode": "shared",
+   "elapsedMs": 0,
+   "expected": "build:projects · Shaping graph results: 0 of 1 steps"
+  },
+  {
+   "name": "en-fragments-start",
+   "environment": {
+    "LANG": "en_US.UTF-8"
+   },
+   "command": "build:projects",
+   "resource": "build:graph-phase:fragments:0:1",
+   "mode": "shared",
+   "elapsedMs": 0,
+   "expected": "build:projects · Storing owner fragments: 0 of 1 fragments"
+  },
+  {
+   "name": "en-patching-start",
+   "environment": {
+    "LANG": "en_US.UTF-8"
+   },
+   "command": "build:projects",
+   "resource": "build:graph-phase:patching:0:1",
+   "mode": "shared",
+   "elapsedMs": 0,
+   "expected": "build:projects · Patching graph facts: 0 of 1 steps"
+  },
+  {
+   "name": "en-packing-start",
+   "environment": {
+    "LANG": "en_US.UTF-8"
+   },
+   "command": "build:projects",
+   "resource": "build:graph-phase:packing:0:1",
+   "mode": "shared",
+   "elapsedMs": 0,
+   "expected": "build:projects · Packing graph facts: 0 of 1 steps"
+  },
+  {
+   "name": "en-publishing-start",
+   "environment": {
+    "LANG": "en_US.UTF-8"
+   },
+   "command": "build:projects",
+   "resource": "build:graph-phase:publishing:0:1",
+   "mode": "shared",
+   "elapsedMs": 0,
+   "expected": "build:projects · Publishing graph generation: 0 of 1 steps"
+  },
+  {
+   "name": "de-shaping-start",
+   "environment": {
+    "LANG": "de_DE.UTF-8"
+   },
+   "command": "build:projects",
+   "resource": "build:graph-phase:shaping:0:1",
+   "mode": "shared",
+   "elapsedMs": 0,
+   "expected": "build:projects · Graph-Ergebnisse aufbereiten: 0 von 1 Schritte"
+  },
+  {
+   "name": "de-fragments-start",
+   "environment": {
+    "LANG": "de_DE.UTF-8"
+   },
+   "command": "build:projects",
+   "resource": "build:graph-phase:fragments:0:1",
+   "mode": "shared",
+   "elapsedMs": 0,
+   "expected": "build:projects · Eigentümer-Fragmente speichern: 0 von 1 Fragmente"
+  },
+  {
+   "name": "de-patching-start",
+   "environment": {
+    "LANG": "de_DE.UTF-8"
+   },
+   "command": "build:projects",
+   "resource": "build:graph-phase:patching:0:1",
+   "mode": "shared",
+   "elapsedMs": 0,
+   "expected": "build:projects · Graph-Fakten aktualisieren: 0 von 1 Schritte"
+  },
+  {
+   "name": "de-packing-start",
+   "environment": {
+    "LANG": "de_DE.UTF-8"
+   },
+   "command": "build:projects",
+   "resource": "build:graph-phase:packing:0:1",
+   "mode": "shared",
+   "elapsedMs": 0,
+   "expected": "build:projects · Graph-Fakten packen: 0 von 1 Schritte"
+  },
+  {
+   "name": "de-publishing-start",
+   "environment": {
+    "LANG": "de_DE.UTF-8"
+   },
+   "command": "build:projects",
+   "resource": "build:graph-phase:publishing:0:1",
+   "mode": "shared",
+   "elapsedMs": 0,
+   "expected": "build:projects · Graph-Generation veröffentlichen: 0 von 1 Schritte"
   }
  ],
  "rejected": [
@@ -327,7 +477,7 @@
     "LANG": "en_US.UTF-8"
    },
    "command": "build:projects",
-   "resource": "build:graph-phase:publishing:1:2",
+   "resource": "build:graph-phase:unlisted:1:2",
    "mode": "shared",
    "elapsedMs": 0
   },

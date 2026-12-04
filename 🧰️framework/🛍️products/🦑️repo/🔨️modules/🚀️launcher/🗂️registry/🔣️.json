@@ -211,6 +211,14 @@
    "en": "The download was redirected to {url}, which is neither https nor on this machine; nothing was installed.",
    "de": "Der Download wurde auf {url} umgeleitet, das weder https noch auf diesem Rechner ist; es wurde nichts installiert."
   },
+  "runtimeObservationTimeout": {
+   "en": "The runtime store did not answer in time. Retry when the store is available.",
+   "de": "Der Laufzeitspeicher hat nicht rechtzeitig geantwortet. Versuche es erneut, sobald der Speicher verfügbar ist."
+  },
+  "workspaceObservationTimeout": {
+   "en": "The workspace dependency store did not answer in time. Retry when the store is available.",
+   "de": "Der Abhängigkeitsspeicher des Arbeitsbereichs hat nicht rechtzeitig geantwortet. Versuche es erneut, sobald der Speicher verfügbar ist."
+  },
   "unexpected": {
    "en": "Unexpected error: {reason}",
    "de": "Unerwarteter Fehler: {reason}"

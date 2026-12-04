@@ -8,6 +8,7 @@
       "{workspaceRoot}/🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust/**/*",
       "{workspaceRoot}/🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust/**/*",
       "{workspaceRoot}/🧰️framework/🔨️modules/🚪️io/**/*",
+      "{workspaceRoot}/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/🧪️tests/**/*.json",
       "{workspaceRoot}/🧰️framework/🔨️modules/🧵️job/👷️worker/📦️packages/🦀️rust/**/*",
       "{workspaceRoot}/🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust/**/*",
       "{workspaceRoot}/🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust/**/*",

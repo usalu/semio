@@ -1,0 +1,78 @@
+[
+  {
+    "args": [
+      "update",
+      "--offline"
+    ],
+    "lock": true,
+    "frozen": true
+  },
+  {
+    "args": [
+      "+stable",
+      "--config",
+      "net.retry=1",
+      "generate-lockfile",
+      "--frozen"
+    ],
+    "lock": true,
+    "frozen": true
+  },
+  {
+    "args": [
+      "update"
+    ],
+    "lock": true,
+    "frozen": false
+  },
+  {
+    "args": [
+      "build",
+      "--offline"
+    ],
+    "lock": false,
+    "frozen": false
+  },
+  {
+    "args": [
+      "update",
+      "--",
+      "--offline"
+    ],
+    "lock": true,
+    "frozen": false
+  },
+  {
+    "args": [
+      "update",
+      "--manifest-path",
+      "--offline"
+    ],
+    "lock": true,
+    "frozen": false
+  },
+  {
+    "args": [
+      "--config",
+      "update",
+      "build",
+      "--frozen"
+    ],
+    "lock": false,
+    "frozen": false
+  },
+  {
+    "args": [
+      "--config=net.retry=1",
+      "generate-lockfile",
+      "--offline"
+    ],
+    "lock": true,
+    "frozen": true
+  },
+  {
+    "args": [],
+    "lock": false,
+    "frozen": false
+  }
+]

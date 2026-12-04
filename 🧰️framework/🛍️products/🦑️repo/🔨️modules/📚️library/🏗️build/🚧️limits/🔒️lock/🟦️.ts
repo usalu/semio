@@ -70,7 +70,7 @@ type Lock=Readonly<{packages:readonly Table[];byName:ReadonlyMap<string,readonly
 const entryName=(entry:string):string=>entry.split(" ")[0]!;
 const entryVersion=(entry:string):string|undefined=>entry.split(" ")[1]?.replace(/^\(.*/u,"")||undefined;
 
-/** 🔒️ Compares every changed `Cargo.toml` with the `Cargo.lock` of its workspace without cargo, network or build: the lock must hold the package at its version, list exactly its declared dependencies (dev, build and target tables, `workspace = true` inherited, renames resolved) and hold a version that satisfies every registry requirement. A manifest that holds a `[workspace]` is checked for every member it lists. Nothing is written: the findings name the manifest, the item and the regeneration command. */
+/** 🔒️ Compares every changed `Cargo.toml` with the `Cargo.lock` of its workspace without cargo, network or build: the lock must hold the package at its version, list exactly its declared dependencies (dev, build and target tables, `workspace = true` inherited, renames resolved) and hold a version that satisfies every registry requirement. A manifest that holds a `[workspace]` is checked for every member it lists. A workspace below an `untracked` package folder keeps its lock out of version control (`.gitignore`: nested workspace locks are never committed), so a missing lock there is no finding while an existing one is still checked. Nothing is written: the findings name the manifest, the item and the regeneration command. */
 export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPortsV1={}):readonly LockFindingV1[]{
  const parse=ports.toml??bunToml,findings:LockFindingV1[]=[],parsedFiles=new Map<string,Table|null>(),locks=new Map<string,Lock|null>(),reported=new Set<string>();
  const readPhysical=(file:string):unknown=>{
@@ -116,11 +116,12 @@ export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPo
   }
   return out.filter(directory=>!excluded.has(directory)&&existsSync(join(root,directory,rules.manifest))).slice(0,rules.maximumMembers);
  };
+ const untracked=(workspace:string):boolean=>workspace.split("/").includes(rules.untracked);
  const check=(file:string,manifest:Table,workspace:string,space:Table|undefined):void=>{
   const pack=table(manifest.package);
   if(pack===undefined)return;
   const lock=lockOf(workspace),lockFile=posix.join(workspace,rules.lock);
-  if(lock===undefined){if(!reported.has(lockFile)){reported.add(lockFile);findings.push({code:"missing",file,item:workspace,detail:{lock:lockFile,command:command(workspace)}});}return;}
+  if(lock===undefined){if(!untracked(workspace)&&!reported.has(lockFile)){reported.add(lockFile);findings.push({code:"missing",file,item:workspace,detail:{lock:lockFile,command:command(workspace)}});}return;}
   const inherited=table(table(space?.workspace)?.package),name=String(pack.name),declared=table(pack.version)?.workspace===true?text(inherited?.version):text(pack.version);
   const candidates=(lock.byName.get(name)??[]).filter(one=>one.source===undefined),entry=candidates.find(one=>one.version===declared)??candidates[0];
   if(entry===undefined){findings.push({code:"member",file,item:name,detail:{version:declared??"?",lock:lockFile,command:command(workspace)}});return;}

@@ -105,17 +105,18 @@ pub(super) struct Process<'a> {
 }
 
 impl Process<'_> {
-    pub fn run(&self, args: &[String], environment: &BTreeMap<String, String>, context: &Context, timeout: Option<Duration>, mut progress: impl FnMut(&str)) -> io::Result<Outcome> {
+    pub fn run(&self, args: &[String], environment: &BTreeMap<String, String>, context: &Context, timeout: Option<Duration>, mut progress: impl FnMut(Option<&str>)) -> io::Result<Outcome> {
         if context.is_cancelled() { return Err(io::ErrorKind::Interrupted.into()); }
         let mut command = Command::new(self.binary);
         command.args(args).current_dir(self.root).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         for key in &self.policy.strip { command.env_remove(key); }
         command.envs(&self.policy.set).envs(environment).env("SEMIO_WORKSPACE_ROOT", self.root).env("REPO_ROOT", self.root);
         let mut tree = ProcessTree::spawn(&mut command)?;
+        progress(None);
         let (send, receive) = mpsc::sync_channel(8);
         drain(tree.child.stdout.take().unwrap(), false, send.clone());
         drain(tree.child.stderr.take().unwrap(), true, send);
-        let result = self.collect(&mut tree, receive, context, timeout, &mut progress);
+        let result = self.collect(&mut tree, receive, context, timeout, &mut |line| progress(Some(line)));
         if result.is_err() { tree.signal(true); let _ = tree.child.wait(); }
         result
     }

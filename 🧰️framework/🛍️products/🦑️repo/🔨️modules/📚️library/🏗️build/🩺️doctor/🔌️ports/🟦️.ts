@@ -19,7 +19,7 @@ const OPTIONAL:Readonly<Record<DoctorOptionalModuleV1,string>>={
 export type DoctorPortsV1=Readonly<{
  root:string;environment:Readonly<Record<string,string|undefined>>;platform:"darwin"|"linux"|"win32";signal:AbortSignal;
  now():number;alive(pid:number):boolean;progress(stage:string):void;
- processes():Promise<readonly ProcessFactsV1[]>;command(program:string,args:readonly string[]):Promise<string>;
+ processes():Promise<readonly ProcessFactsV1[]>;command(program:string,args:readonly string[],observation?:Readonly<{signal:AbortSignal;maximumBytes:number}>):Promise<string>;
  optional(name:DoctorOptionalModuleV1):Promise<Readonly<Record<string,unknown>>|undefined>;
 }>;
 
@@ -62,14 +62,18 @@ export function parseWindowsProcessListingV1(text:string,nowMs:number):readonly 
  return rows;
 }
 
-const run=(program:string,args:readonly string[],environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal,timeout:number):Promise<string>=>new Promise((resolve,reject)=>{
- execFile(program,[...args],{env:{...environment,LC_ALL:process.platform==="darwin"?"en_US.UTF-8":"C.UTF-8"} as NodeJS.ProcessEnv,maxBuffer:64*1048576,timeout,signal,windowsHide:true,encoding:"utf8"},(error,stdout)=>error?reject(error):resolve(stdout));
+const run=(program:string,args:readonly string[],environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal,timeout:number,observation?:Readonly<{signal:AbortSignal;maximumBytes:number}>):Promise<string>=>new Promise((resolve,reject)=>{
+ let publish:(()=>void)|undefined,closed=false;
+ const child=execFile(program,[...args],{env:{...environment,LC_ALL:process.platform==="darwin"?"en_US.UTF-8":"C.UTF-8"} as NodeJS.ProcessEnv,
+  maxBuffer:observation?.maximumBytes??64*1048576,timeout,signal:observation?.signal??signal,windowsHide:true,encoding:"utf8",...observation?{killSignal:"SIGKILL" as const}:{}},
+  (error,stdout)=>{publish=()=>error?reject(error):resolve(stdout);if(closed||observation===undefined)publish();});
+ if(observation!==undefined)child.once("close",()=>{closed=true;publish?.();});
 });
 
 /** 🏭️ Completes the ports with the portable defaults: the listing of processes comes from `ps` (POSIX) or CIM (Windows), optional modules from their files. */
 export function doctorPortsV1(root:string,overrides:Partial<DoctorPortsV1>&Pick<DoctorPortsV1,"signal">):DoctorPortsV1{
  const environment=overrides.environment??process.env,platform=overrides.platform??(process.platform==="win32"?"win32":process.platform==="darwin"?"darwin":"linux"),now=overrides.now??Date.now,signal=overrides.signal;
- const command=overrides.command??((program,args)=>run(program,args,environment,signal,15000));
+ const command=overrides.command??((program,args,observation)=>run(program,args,environment,signal,15000,observation));
  return Object.freeze({
   root,environment,platform,now,alive:doctorPidAliveV1,progress:()=>{},command,
   processes:async()=>platform==="win32"?parseWindowsProcessListingV1(await command("powershell",["-NoProfile","-NonInteractive","-Command","Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CreationDate,WorkingSetSize,CommandLine,Name | ConvertTo-Json -Compress"]),now()):parsePosixProcessListingV1(await command("ps",["-axo","pid=,ppid=,etime=,rss=,pcpu=,command="])),

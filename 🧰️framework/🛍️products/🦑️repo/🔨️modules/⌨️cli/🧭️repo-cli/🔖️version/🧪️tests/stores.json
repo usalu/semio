@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "warm": true,
+      "tools": true,
+      "user": true,
+      "expected": "user"
+    },
+    {
+      "warm": true,
+      "tools": false,
+      "user": true,
+      "expected": "user"
+    },
+    {
+      "warm": false,
+      "tools": true,
+      "user": true,
+      "expected": "platform"
+    },
+    {
+      "warm": true,
+      "tools": true,
+      "user": false,
+      "expected": "toolsOnUnix"
+    },
+    {
+      "warm": true,
+      "tools": false,
+      "user": false,
+      "expected": null
+    },
+    {
+      "warm": true,
+      "tools": "oversized",
+      "user": false,
+      "expected": null
+    },
+    {
+      "warm": false,
+      "tools": "oversized",
+      "user": false,
+      "expected": null
+    }
+  ]
+}

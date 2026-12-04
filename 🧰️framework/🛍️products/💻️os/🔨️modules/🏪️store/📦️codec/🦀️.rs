@@ -277,6 +277,15 @@ pub async fn lane_schema_from_spr(spr: &[u8]) -> Option<String> {
     semio_os_spr::decode_history(spr, &semio_os_spr::DecodeOptions::default()).await.ok().map(|log| log.schema).filter(|schema| !schema.is_empty())
 }
 
+/// 🧾️ Reads the ids of every edit an encoded `.spr` history log records, in persisted order; `None` when the bytes are not a history log.
+/// @see lane_schema_from_spr — the schema half of the same read
+pub async fn lane_edit_ids_from_spr(spr: &[u8]) -> Option<Vec<String>> {
+    if spr.is_empty() {
+        return Some(Vec::new());
+    }
+    semio_os_spr::decode_history(spr, &semio_os_spr::DecodeOptions::default()).await.ok().map(|log| log.edits.iter().map(|edit| edit.id.clone()).collect())
+}
+
 /// 🧬️ One registered lossy/lossless pack-bytes transform between two dialects of the SAME
 /// artifact kind (`from.artifact_kind == to.artifact_kind` is a convention this registry doesn't
 /// itself enforce — callers key by the exact `(from, to)` pair they registered). `migrate_pack` is

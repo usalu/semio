@@ -169,7 +169,8 @@ def decide(policy, host, subjects, previous):
     overage = sum((s["megabytes"] - (s["ceiling"]["megabytes"] if over(s) else cap_of(s))) if cap_crossed(s) else excess(s) for s in crossed)
     acute = swap_worked and pressure >= 1 and avail < resume
     severe = avail < danger or (headroom is not None and headroom < head_danger) or (depth == 2 and avail < guard) or acute or pressure == 2
-    roomy = pressure < 2 and avail >= guard and (headroom is None or headroom >= head_danger) and depth < 2
+    spared = avail >= guard and (headroom is None or headroom >= head_danger)
+    roomy = pressure < 2 and spared and depth < 2
     if severe or pressure == 2 or comp == 2:
         level = "danger"
     elif avail < guard or (headroom is not None and headroom < head_guard) or pressure >= 1 or comp >= 1 or ((swap_worked or growing or depth >= 1) and avail < resume):
@@ -251,7 +252,7 @@ def decide(policy, host, subjects, previous):
 
     overdue = sorted([s for s in subjects if s["suspended"] and s["suspendedSeconds"] >= (policy["heavySuspendMaximumSeconds"] if heavy(s) else policy["suspendMaximumSeconds"]) and s["id"] not in acted], key=order_key)
     cancelled = []
-    for s in sorted([x for x in subjects if x.get("unadmitted") is not None and x["canCancel"] and x["megabytes"] >= policy["unadmittedCancelMinimumMegabytes"] and x["id"] not in acted and (x["unadmitted"] == "refused" or level == "danger")], key=lambda x: (x["elapsedSeconds"], -x["megabytes"], x["pid"])):
+    for s in sorted([x for x in subjects if x.get("unadmitted") is not None and x["canCancel"] and x["megabytes"] >= policy["unadmittedCancelMinimumMegabytes"] and x["id"] not in acted and (level == "danger" or (level == "guard" and x["unadmitted"] == "refused"))], key=lambda x: (x["elapsedSeconds"], -x["megabytes"], x["pid"])):
         if count("cancel") >= policy["maximumCancelsPerTick"]:
             break
         actions.append({"action": "cancel", "id": s["id"], "reason": "unadmitted"})
@@ -293,7 +294,7 @@ def decide(policy, host, subjects, previous):
             continue
         shortage = page_in(s) > initial_room
         pressure_cancel = level != "calm" and not quiet and (not s.get("capCritical") or severe)
-        if kills(s) and not cured(s) and (not sheltered(s) or (level == "danger" and severe)) and (shortage or pressure_cancel) and count("cancel") < policy["maximumCancelsPerTick"]:
+        if kills(s) and not cured(s) and (not sheltered(s) or (level == "danger" and severe and not spared)) and (shortage or pressure_cancel) and count("cancel") < policy["maximumCancelsPerTick"]:
             actions.append({"action": "cancel", "id": s["id"], "reason": "overdue"})
             acted.add(s["id"])
             cancelled.append(s)
@@ -315,7 +316,7 @@ def decide(policy, host, subjects, previous):
         deficit = deficit_all
         freed = capped + sum(s["megabytes"] for s in cancelled)
         work_done = all(s.get("infrastructure") or not s["canCancel"] or s["suspended"] or s["id"] in acted for s in subjects)
-        candidates = [s for s in subjects if kills(s) and s["id"] not in acted and not s.get("held") and not (roomy and sheltered(s)) and not (tier(s) == 2 and s["suspended"] and s["suspendedSeconds"] < policy["pauseDeadlineSeconds"]) and (not s.get("infrastructure") or work_done)]
+        candidates = [s for s in subjects if kills(s) and s["id"] not in acted and not s.get("held") and not (spared and sheltered(s)) and not (tier(s) == 2 and s["suspended"] and s["suspendedSeconds"] < policy["pauseDeadlineSeconds"]) and (not s.get("infrastructure") or work_done)]
         candidates.sort(key=lambda s: (1 if s.get("lastResort") else 0, tier(s), -excess(s), -s["megabytes"], 0 if s["suspended"] else 1) + order_key(s))
         for s in candidates:
             if freed >= deficit or count("cancel") == policy["maximumCancelsPerTick"]:

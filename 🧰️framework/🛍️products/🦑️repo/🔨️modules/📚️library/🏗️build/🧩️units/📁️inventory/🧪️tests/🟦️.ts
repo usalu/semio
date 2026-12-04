@@ -1,3 +1,5 @@
+import {verifyFiniteInputV1} from "../../../../../../../../🔨️modules/🏃️process/🔌️stdio/🧪️tests/input.ts";
+import inputCases from "./input-transport.json" with {type:"json"};
 import {expect, test} from "bun:test";
 import Ajv from "ajv";
 import {mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
@@ -57,3 +59,15 @@ test.skipIf(!binary || !artifacts)("public units plan inventories a Git-less roo
     expect(JSON.parse(fallback.stdout.toString())).toEqual(graph);
   } finally {rmSync(box, {recursive: true, force: true});}
 }, 60_000);
+
+verifyFiniteInputV1(worker,transport.definitions.Worker.const,inputCases);
+
+test.skipIf(!worker)("rejects an oversized request with a valid JSON prefix", () => {
+  const port = transport.definitions.Worker.const;
+  const prefix = JSON.stringify({version: 1, language: "go"}).padEnd(port.maximumRequestBytes);
+  const result = Bun.spawnSync([worker!, port.argument], {
+    stdin: Buffer.from(prefix + "x"), stdout: "pipe", stderr: "pipe",
+  });
+  expect(result.exitCode).toBe(2);
+  expect(result.stdout.length).toBe(0);
+});

@@ -1,6 +1,10 @@
 /** 🧪️ Contract: the volume floor frees the derivable classes no cache store accounts for (the compiled Wasmtime cache and the staging directories of the shared store), oldest first, before any content, store or image collector; their limits are the ones the plugin host applies at engine start, and the TypeScript selector judges the plugin host's own fixture. */
-import {afterAll,expect,test} from "bun:test";
+import {afterAll,expect,spyOn,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import * as partition from "../../../../🗄️cas/🌡️partition/🟦️.ts";
+import {CAS_POLICY_V1} from "../../../../🗄️cas/🧬️schema/🟦️.ts";
 import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import * as filesystem from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import engineFixture from "../../../../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔧️engine/🧹️cache-retirement/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
@@ -108,4 +112,47 @@ test("the machine relief reads the volume of the store root and runs the floor c
  aged(join(cache,"aa","expired-again.cwasm"),10,30*day,now);
  await relieveMachineVolumeV1({workspace:home,home,tmp:home,uid:501,environment:{},now:()=>now},{root:home,targetFreeBytes:1});
  expect(existsSync(join(cache,"aa","expired-again.cwasm"))).toBe(true);
+});
+
+
+test("the machine floor measures the backing disk deficit of a growth-limited cache volume",async()=>{
+ const workspace=fresh(),root=join(workspace,"cache-image"),GiB=2**30,logs:string[]=[];
+ const volume={partition:"/test-image",totalBytes:83*GiB,freeBytes:65*GiB},backing={totalBytes:926*GiB,freeBytes:GiB};
+ const image=partition.casOwnedVolumePartitionV1(volume,backing,"cache-host"),inner=partition.casReserveBytesV1(CAS_POLICY_V1,image);
+ const outer=partition.casReserveBytesV1(CAS_POLICY_V1,{totalBytes:backing.totalBytes,role:"cache-host"}),target=inner+2*GiB;
+ const measure=spyOn(partition,"measureCasPartitionV1").mockReturnValue(image);
+ try{
+  await relieveMachineVolumeV1({workspace,home:workspace,tmp:workspace,uid:501,environment:{},dryRun:true,report:line=>logs.push(line)},{root,targetFreeBytes:target});
+  using db=new Database(":memory:");
+  const expected=db.query("select (1.0 * (?1 + max(0, ?2 - ?3))) / ?4 as gib").get(outer,target,inner,GiB) as {gib:number};
+  expect(logs[0]).toContain("has 1 GiB free");
+  expect(logs[0]).toContain(expected.gib.toFixed(2)+" GiB");
+  logs.length=0;
+  measure.mockReturnValue(partition.casOwnedVolumePartitionV1({...volume,freeBytes:GiB},{...backing,freeBytes:500*GiB},"cache-host"));
+  await relieveMachineVolumeV1({workspace,home:workspace,tmp:workspace,uid:501,environment:{},dryRun:true,report:line=>logs.push(line)},{root,targetFreeBytes:target});
+  expect(logs).toEqual([]);
+ }finally{measure.mockRestore();}
+});
+
+
+test("backing recovery escalates only to measured age-bounded roots after the ordinary floor",async()=>{
+ const workspace=fresh(),root=join(workspace,"cache-image"),GiB=2**30,logs:string[]=[];
+ mkdirSync(root);
+ mkdirSync(join(workspace,".cache","f","runs"),{recursive:true});
+ const otherDevice=join(workspace,".l");
+ mkdirSync(otherDevice);
+ const volume={partition:"/test-image",totalBytes:83*GiB,freeBytes:65*GiB},backing={totalBytes:926*GiB,freeBytes:GiB};
+ const image=partition.casOwnedVolumePartitionV1(volume,backing,"cache-host"),target=partition.casReserveBytesV1(CAS_POLICY_V1,image)+2*GiB;
+ const measure=spyOn(partition,"measureCasPartitionV1").mockReturnValue(image),stat=filesystem.statSync;
+ const device=spyOn(filesystem,"statSync").mockImplementation(((path,options)=>{
+  if(path===otherDevice)return{...stat(otherDevice),dev:stat(root).dev+1};
+  return stat(path,options);
+ }) as typeof stat);
+ try{
+  await relieveMachineVolumeV1({workspace,home:workspace,tmp:workspace,uid:501,environment:{},dryRun:true,report:line=>logs.push(line)},{root,targetFreeBytes:target});
+  const ordinary=logs.findIndex(line=>line.includes("fleet-store-staging")),fallback=logs.findIndex(line=>line.includes("run-records"));
+  expect(ordinary).toBeGreaterThanOrEqual(0);
+  expect(fallback).toBeGreaterThan(ordinary);
+  expect(logs.some(line=>line.includes("land-overlays")||line.includes("replica-store")||line.includes("cas-lru"))).toBe(false);
+ }finally{device.mockRestore();measure.mockRestore();}
 });

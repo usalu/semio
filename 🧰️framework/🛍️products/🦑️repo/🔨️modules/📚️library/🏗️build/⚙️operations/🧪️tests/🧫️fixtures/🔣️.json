@@ -9,6 +9,19 @@
     "project": "app",
     "target": "build"
   },
+  "execSelection": {
+    "owners": {"app":{"root":"apps/web","tags":["ui"]},"lib":{"root":"libs/api","tags":["core"]},"old":{"root":"apps/old","tags":["ui"]}},
+    "cases": [
+      {"projects":["tag:ui","!directory:apps/old","name:lib"],"exclude":[],"expected":["app","lib"]},
+      {"projects":["!name:old"],"exclude":["directory:libs/*"],"expected":["app"]},
+      {"projects":[],"exclude":[],"expected":["app","lib","old"]},
+      {"projects":["absent"],"exclude":[],"expected":[]}
+    ]
+  },
+  "concurrentExec": {
+    "project":"app","root":"apps/web","declaredProgram":"declared",
+    "commands":[["first","one argument","--dry-run"],["second","--","three"]]
+  },
   "execProjects": ["app", "lib"],
   "cacheStatus": { "version": 1, "tool": "nx", "available": true, "directory": "/cache/nx/artifacts", "entries": 3, "bytes": 23 },
   "cacheClear": { "version": 1, "tool": "nx", "cleared": true, "removedEntries": 3, "removedBytes": 23 },

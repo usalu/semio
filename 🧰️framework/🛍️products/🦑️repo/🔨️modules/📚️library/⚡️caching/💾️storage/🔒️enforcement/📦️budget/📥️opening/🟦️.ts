@@ -91,6 +91,26 @@ export async function openRepositoryCachePartitionAttemptV1(workspace:string,id:
 /** 🧵️ Runs one command's custody work with the command's own open lease image shared by every partition it opens and with physical rechecks reusing a verification younger than the declared window, so a command opens the lease image once instead of once per partition; the partition owners never close the shared image, its opener does. */
 export function withRepositoryCommandCustodyV1<T>(workspace:string,leases:NativeImageStorageV1,body:()=>Promise<T>):Promise<T>{return ambientLeases.run(Object.freeze({workspace,image:leases}),()=>withNativeRecheckWindowV1(body));}
 const ambientLeases=new AsyncLocalStorage<Readonly<{workspace:string;image:NativeImageStorageV1}>>();
+
+/** 🗝️ Retains the current command's actual lease-image namespace for one already opened partition read. */
+export async function withExistingRepositoryLeaseNamespaceV1<T>(workspace:string,control:ResourceLeaseControl,body:(directory:string)=>Promise<T>):Promise<T|undefined>{
+ const retained=ambientLeases.getStore();
+ if(retained?.workspace!==workspace||partitionFrames.getStore()?.live)return undefined;
+ checkResourceLeaseControl(control);
+ const directory=repositoryLeaseDirectoryV1(workspace);
+ await retained.image.recheck(control);
+ requireNativeStoragePathV1(retained.image.root,directory);
+ const observed=()=>lstatSync(directory,{bigint:true,throwIfNoEntry:false});
+ const before=observed();
+ if(!before?.isDirectory()||before.isSymbolicLink())return undefined;
+ const value=await body(directory);
+ checkResourceLeaseControl(control);
+ await retained.image.recheck(control);
+ const after=observed();
+ if(!after?.isDirectory()||after.isSymbolicLink()||before.dev!==after.dev||before.ino!==after.ino)throw Error("Original command lease namespace changed");
+ return value;
+}
+
 type PartitionOutcome={sequence:number;failed:boolean;error:unknown};
 type PartitionOwner={id:RepositoryCachePartitionIdV1;image:NativeImageStorageV1;leases:NativeImageStorageV1;sharedLeases:boolean;control:ResourceLeaseControl;live:boolean;accepting:boolean;failed:boolean;sequence:number;pending:Set<Promise<unknown>>;outcomes:Set<PartitionOutcome>;roots:number;waiters:Set<()=>void>;closing?:Promise<void>};
 type PartitionFrame={scope:PartitionOwner;control:ResourceLeaseControl;live:boolean;accepting:boolean;pending:Set<Promise<unknown>>;outcomes:Set<PartitionOutcome>;parent?:PartitionFrame};

@@ -70,7 +70,7 @@ fn the_session_selection_clips_only_fills_on_its_own_layer_and_target() {
     let selected = RasterConfig { pixel_selection: Some(RasterPixelSelection { layer_id: "ink".into(), target: "pixels".into(), width: 4, height: 3, spans: receive_persistent_fixture(vec![semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterSelectionSpan { start: 1, length: 2, coverage: 255 }, semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterSelectionSpan { start: 6, length: 3, coverage: 128 }].to_value(),OriginalWorkFixture::stock()) }), ..config("pixels") };
     let built = leaf(fill_region_leaf(&click("ink", 1.0, 0.0), &document, &selected).expect("the clipped fill fills"));
     assert_eq!(built.selection.as_ref().map(|selection|selection.iter().copied().collect::<Vec<_>>()), Some(vec![RasterSelectionSpan { start: 1, length: 2, coverage: 255 }, RasterSelectionSpan { start: 6, length: 3, coverage: 128 }]));
-    assert!(std::ptr::eq(built.selection.as_ref().unwrap().get(0).unwrap(),selected.pixel_selection.as_ref().unwrap().spans.get(0).unwrap()));
+    assert!(!std::ptr::eq(built.selection.as_ref().unwrap().get(0).unwrap(),selected.pixel_selection.as_ref().unwrap().spans.get(0).unwrap()));
     let mut caller=OriginalWorkFixture::new();caller.retire_owned((built,selected),OriginalWorkFixture::stock());caller.finish();
     retire(document);
 }
@@ -98,7 +98,7 @@ fn a_click_the_layer_cannot_take_is_refused() {
 fn the_handler_publishes_one_edit_stamped_with_the_bucket_transaction() {
     let document = document(false, true);
     let history = HistoryView::empty();
-    let operation = AppOperationContext { app_instance_id: 1, parent_document_id: "raster-fill".into(), operation_id: 1, generation: 0, canonical_base_revision: [0; 32], authoring_seed: "authoring-seed-fill".into() };
+    let operation = AppOperationContext { app_instance_id: 1, parent_document_id: "raster-fill".into(), operation_id: 1, generation: 0, canonical_base_revision: [0; 32], retained: semio_plugin::artifact_app_laws::OriginalWorkFixture::stock(), authoring_seed: "authoring-seed-fill".into() };
     let doc = ArtifactView::with_operation(&document, &history, operation);
     let session = config("pixels");
     let cfg = ConfigView { snapshot: &session, window: None };

@@ -52,26 +52,61 @@ export function buildWalkDescendsV1():(name:string,path:string,parent:string)=>b
 }
 
 
-/** 📥️ Expands private input compaction into portable source declarations; a closure leaf that no longer exists drops its memo and fails with the typed `closure-missing` error (never ENOENT; the key and the projects that name it), which the generation load answers by obtaining the leaf or re-deriving those projects; the closures it names are pinned in the host store while this process lives, so a collection keeps them. */
-export function portableInputs(root:string,value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl):unknown|Promise<unknown> {
-  const token=(item:unknown)=>{
+export type PortableGraphInputTokenV1=Readonly<{key:string;digest:string;directory:"build-input-closures"|"build-lock-closures"}>;
+
+/** 🧬️ Recognizes the exact one-field portable input token produced by the graph writer. */
+export function portableGraphInputTokenV1(item:unknown):PortableGraphInputTokenV1|undefined{
     if(!item||typeof item!=="object"||Array.isArray(item))return undefined;
     const object=item as Record<string,unknown>;if(Object.keys(object).length!==1||typeof object.env!=="string")return undefined;
     const match=/^SEMIO_(SOURCE_CLOSURE|CARGO_LOCK)_([a-f0-9]{64})$/u.exec(object.env);
     return match?{key:object.env,digest:match[2]!,directory:match[1]==="SOURCE_CLOSURE"?"build-input-closures":"build-lock-closures"}:undefined;
-  };
-  captureInferenceInventoryReferencesV1(value);
-  const pending:unknown[]=[value],seen=new WeakSet<object>(),tokens=new Map<string,NonNullable<ReturnType<typeof token>>>();let visited=0;
+}
+
+/** 📋️ Collects distinct portable inventory references from admitted graph values. */
+export function collectPortableGraphInputsV1(value:unknown,check:()=>void):Map<string,PortableGraphInputTokenV1>{
+  const pending:unknown[]=[value],seen=new WeakSet<object>(),tokens=new Map<string,NonNullable<ReturnType<typeof portableGraphInputTokenV1>>>();let visited=0;
   while(pending.length){
-    if(invocation&&visited++%GRAPH_LIMITS_V1.invocationCheckStride===0)checkScriptInvocation(invocation);
+    if(visited++%GRAPH_LIMITS_V1.invocationCheckStride===0)check();
     const item=pending.pop();if(!item||typeof item!=="object"||seen.has(item))continue;seen.add(item);
-    const compact=token(item);if(compact)tokens.set(compact.key,compact);else for(const child of Object.values(item))if(child&&typeof child==="object")pending.push(child);
+    const compact=portableGraphInputTokenV1(item);if(compact)tokens.set(compact.key,compact);else for(const child of Object.values(item))if(child&&typeof child==="object")pending.push(child);
   }
+  return tokens;
+}
+
+/** 📌️ Protects the source inventories read by the graph result for this process. */
+export async function pinPortableGraphInputsV1(entries:readonly PortableGraphInputTokenV1[]):Promise<void>{
+  const pinned=entries.filter(entry=>entry.directory==="build-input-closures").map(entry=>entry.digest);
+  if(pinned.length)await import("../../🗄️cas/📂️areas/🟦️.ts").then(module=>module.casPinClosuresV1(pinned)).catch(()=>undefined);
+}
+
+/** 🧺️ Expands already validated inventory values in the exact portable graph positions. */
+export function expandPortableGraphInputsV1(value:unknown,expanded:ReadonlyMap<string,readonly string[]>,check:()=>void,charge?:(files:readonly string[])=>void):unknown{
+    const copies=new WeakMap<object,unknown>();let visited=0;
+    const transform=(item:unknown):unknown=>{
+      if(visited++%GRAPH_LIMITS_V1.invocationCheckStride===0)check();
+      if(!item||typeof item!=="object")return item;
+      const compact=portableGraphInputTokenV1(item);if(compact){const files=expanded.get(compact.key);if(files===undefined)throw Error("Held portable graph inventory required");charge?.(files);return files;}
+      if(copies.has(item))return copies.get(item);
+      if(Array.isArray(item)){
+        let result:unknown[]|undefined;
+        for(let index=0;index<item.length;index++){const child=item[index],next=transform(child),flatten=portableGraphInputTokenV1(child)!==undefined;if(!result&&(flatten||next!==child))result=item.slice(0,index);if(result){if(flatten)for(const entry of next as unknown[])result.push(entry);else result.push(next);}}
+        copies.set(item,result??item);return result??item;
+      }
+      let result:Record<string,unknown>|undefined;
+      for(const[key,child]of Object.entries(item)){const next=transform(child);if(next!==child&&!result)result={...item};if(result)result[key]=next;}
+      copies.set(item,result??item);return result??item;
+    };
+    return transform(value);
+}
+
+/** 📥️ Expands private input compaction into portable source declarations; a closure leaf that no longer exists drops its memo and fails with the typed `closure-missing` error (never ENOENT; the key and the projects that name it), which the generation load answers by obtaining the leaf or re-deriving those projects; the closures it names are pinned in the host store while this process lives, so a collection keeps them. */
+export function portableInputs(root:string,value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl):unknown|Promise<unknown> {
+  captureInferenceInventoryReferencesV1(value);
+  const tokens=collectPortableGraphInputsV1(value,()=>{if(invocation)checkScriptInvocation(invocation);});
   if(!tokens.size)return value;
   const expand=async()=>{
     const entries=[...tokens.values()],expanded=new Map<string,string[]>();
-    const pinned=entries.filter(entry=>entry.directory==="build-input-closures").map(entry=>entry.digest);
-    if(pinned.length)await import("../../🗄️cas/📂️areas/🟦️.ts").then(module=>module.casPinClosuresV1(pinned)).catch(()=>undefined);
+    await pinPortableGraphInputsV1(entries);
     await withRepositoryBuildGraphConsumerV1(root,control,async(store,actual)=>{
       const clock=createGraphPhaseClockV1({publish:resource=>actual.publish({resource,mode:"shared",elapsedMs:0}),write:writeGraphPhaseRowV1});
       let bytes=0,readRecords=0;const cadence=exactSourceReadPolicyV1.maximumInventoryRecordsPerYield;
@@ -97,22 +132,8 @@ export function portableInputs(root:string,value:unknown,invocation:ScriptInvoca
       }
       await store.recheck();checkResourceLeaseControl(actual);await clock.advance("expansion",readRecords);await clock.end("expansion",{records:readRecords,bytes});
     });
-    const copies=new WeakMap<object,unknown>();visited=0;
-    const transform=(item:unknown):unknown=>{
-      if(invocation&&visited++%GRAPH_LIMITS_V1.invocationCheckStride===0)checkScriptInvocation(invocation);
-      if(!item||typeof item!=="object")return item;
-      const compact=token(item);if(compact)return expanded.get(compact.key)!;
-      if(copies.has(item))return copies.get(item);
-      if(Array.isArray(item)){
-        let result:unknown[]|undefined;
-        for(let index=0;index<item.length;index++){const child=item[index],next=transform(child),flatten=token(child)!==undefined;if(!result&&(flatten||next!==child))result=item.slice(0,index);if(result){if(flatten)for(const entry of next as unknown[])result.push(entry);else result.push(next);}}
-        copies.set(item,result??item);return result??item;
-      }
-      let result:Record<string,unknown>|undefined;
-      for(const[key,child]of Object.entries(item)){const next=transform(child);if(next!==child&&!result)result={...item};if(result)result[key]=next;}
-      copies.set(item,result??item);return result??item;
-    };
-    const result=transform(value);if(invocation)await advanceScriptInvocation(invocation,"build:portable-inputs","complete");return result;
+    const result=expandPortableGraphInputsV1(value,expanded,()=>{if(invocation)checkScriptInvocation(invocation);});
+    if(invocation)await advanceScriptInvocation(invocation,"build:portable-inputs","complete");return result;
   };
   return expand();
 }

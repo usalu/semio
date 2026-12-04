@@ -1,7 +1,7 @@
 use crate::{prepare_space_document_sources, SpaceDocumentCodec, SpaceDocumentFormat, SpaceDocumentSource};
 
 /// 🧬️ Decodes the selected artifact's declared source format through its owned snapshot codec.
-fn decode<S: pack::snapshot::ArtifactDsl + semio_framework_value::ToValue + semio_framework_value::FromValue>(format: SpaceDocumentFormat, text: &str) -> Result<String, String> {
+fn decode<S: pack::snapshot::ArtifactDsl + semio_framework_value_intrinsic::ToValue + semio_framework_value_intrinsic::FromValue>(format: SpaceDocumentFormat, text: &str) -> Result<String, String> {
     let snapshot = match format {
         SpaceDocumentFormat::Dsl => <S as pack::snapshot::ArtifactDsl>::parse_dsl(text).map_err(|error| error.to_string())?,
         SpaceDocumentFormat::Json => semio_framework_pack_json::from_json_str::<S>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?,

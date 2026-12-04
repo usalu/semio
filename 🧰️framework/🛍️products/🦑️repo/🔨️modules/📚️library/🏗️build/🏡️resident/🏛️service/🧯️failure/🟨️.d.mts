@@ -33,3 +33,6 @@ export function planRefusalOfV1(error: unknown, depth?: number): Readonly<Record
 export function relativeCallDivergenceV1(error: unknown, options?: Readonly<{inspect?:(path:string)=>unknown}>): Readonly<{place:string;reads:number;found:string}>|undefined;
 /** 🪓️ The words of a request that ended because its process was ended from outside, `undefined` for every other failure. */
 export function externalTerminationOfV1(error: unknown, depth?: number): string|undefined;
+
+/** 💰️ The words of a closure the admission refused over its declared budget (`scope-budget-exceeded`): the verdict of the refusal, or, when it crossed a process boundary as text, the first line of its English message; `undefined` for every other failure. @see ../../../🕸️graph/🚪️admission/💰️budget/🟦️.ts */
+export function budgetRefusalOfV1(error: unknown, depth?: number): Readonly<{target:string;owners:string;limit:string;over:string;kinds:string;heavy:string}>|undefined;

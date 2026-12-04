@@ -18,10 +18,11 @@ import type {TestFileNeedsOutcomeV1} from "../../../../🔬️test-file/🧰️n
 import {checkoutTestFaultOfV1,checkoutTestUnmetOfV1,followCheckoutTestChunksV1,offloadCheckoutTestV1} from "../🔌️client/🟦️.ts";
 import {checkoutTestGateV1,checkoutTestLoadPerCoreV1,checkoutTestLoadVerdictV1,readCheckoutTestMeasuresV1,recordCheckoutTestMeasureV1} from "../🚦️gate/🟦️.ts";
 import {checkoutTestForwardedV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestCoversV1,checkoutTestModeV1,checkoutTestPathIsV1,checkoutTestPlatformV1,checkoutTestProblemV1,checkoutTestTextV1,validateCheckoutTestActionV1,checkoutTestChunkKeyV1,decodeCheckoutTestChunkV1,encodeCheckoutTestChunkV1,type CheckoutTestChunkV1,type CheckoutTestCutV1} from "../📐️policy/🟦️.ts";
-import {awaitCheckoutRevisionV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
+import {awaitCheckoutRevisionV1,fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
 import {checkoutTestFaultV1,createCheckoutTestChunkWriterV1,createCheckoutTestsV1,type CheckoutTestOverlayPortV1} from "../👷️worker/🟦️.ts";
 import {checkoutTestOverlayInputV1,type CheckoutTestOverlayEntryV1,type CheckoutTestUnmetV1} from "../📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import observationCases from "./replica-observation.json" with {type:"json"};
 import vectors from "./🔣️.json" with {type:"json"};
 
 const scratch:string[]=[];
@@ -690,4 +691,39 @@ test("the action declares the need of its file: the megabytes of its budget row,
  expect(sized.log.properties).toContainEqual({name:"semio-need-class",value:"test-file"});
  expect((await plain.ask("a/ok.ts")).kind).toBe("done");
  expect(plain.log.properties).toContainEqual({name:"semio-peak-mb",value:"2304"});
+});
+
+test("an outstanding replica observation respects its deadline and caller cancellation",async()=>{
+ for(const row of observationCases){
+  const controller=new AbortController();
+  let observed:AbortSignal|undefined;
+  const waiting=awaitCheckoutRevisionV1({replica:replica({origin:"g1-test",cut:async(signal?:AbortSignal)=>{
+   observed=signal;
+   if(row.stop==="caller")queueMicrotask(()=>controller.abort());
+   return new Promise<never>(()=>{});
+  }}),file:"f.ts",fileSha256:sha("file"),need:cut(1,1),signal:controller.signal,waitMilliseconds:30});
+  const result=await Promise.race([waiting.then(value=>value.held?"held":value.reason,()=>controller.signal.aborted?"cancelled":"error"),Bun.sleep(500).then(()=>"hung")]);
+  expect(result,row.stop).toBe(row.result);
+  expect(observed?.aborted).toBe(true);
+ }
+});
+
+test.skipIf(!process.env.SEMIO_TEST_FLEET_READER)("checkout selection reads the native readiness snapshot of its own store",async()=>{
+ const root=temporary(),store=join(root,"store"),now=Date.now(),machine=join(root,".cache","f");
+ mkdirSync(machine,{recursive:true});
+ writeFileSync(join(machine,"machine.json"),JSON.stringify({originId:"g1-self",groupId:"g1",storeRoot:store}));
+ for(const [name,platform,ready] of [["g1-self","windows",true],["g1-peer","windows",true],["g1-other","linux",true],["g1-busy","windows",false]] as const){
+  const directory=join(store,"v1","origins",name);
+  mkdirSync(directory,{recursive:true});
+  writeFileSync(join(directory,"ready.json"),JSON.stringify({origin:name,platform,ready,state:ready?"ready":"running",updatedMs:now,stage:"tools"}));
+ }
+ const view=fleetCheckoutReplicaV1(root,()=>now,process.env.SEMIO_TEST_FLEET_READER)!;
+ expect(await view.ready()).toEqual({ready:true,detail:"ready"});
+ expect(await view.peers!("win32-x64")).toEqual(["g1-peer"]);
+ expect(await view.peers!("linux-x64")).toEqual(["g1-other"]);
+});
+
+test("an unavailable worker observation keeps the requested test local",async()=>{
+ const gate=await checkoutTestGateV1({mode:"always",host:async()=>"admit",idle:async()=>{throw Error("store unavailable");}});
+ expect(gate).toEqual({offload:false,reason:"no-idle-machine"});
 });

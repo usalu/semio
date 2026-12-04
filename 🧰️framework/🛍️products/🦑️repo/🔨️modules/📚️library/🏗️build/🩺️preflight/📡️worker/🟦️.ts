@@ -110,7 +110,7 @@ export async function nativeGraphCyclesV1(reader:NonNullable<ReturnType<typeof n
  const nodes=[...new Set(edges.flatMap(edge=>[edge.from,edge.to]))].sort(),index=new Map(nodes.map((name,at)=>[name,at]));
  const reported=await reader("cycles",{nodes:nodes.length,edges:edges.map(edge=>[index.get(edge.from)!,index.get(edge.to)!])});
  return reported.map(cycle=>{
-  const component=cycle.component.map(at=>nodes[at]),chain=cycle.edges.map(at=>edges[at]);
+  const component=cycle.component.map((at):string|undefined=>nodes[at]),chain=cycle.edges.map(at=>edges[at]);
   const members=new Set(component);
   if(component.includes(undefined)||members.size!==component.length||chain.some((edge,at)=>!edge||!members.has(edge.from)||edge.to!==chain[(at+1)%chain.length]?.from))throw Error("Invalid graph cycle observation / Ungültige Graphzyklusbeobachtung");
   return {component:component as string[],edges:chain as GraphLawEdgeV1[]};

@@ -62,8 +62,18 @@ dashboard_labels! {
     nav_mode: "dashboard", "Übersicht";
     title_fleet: "Fleet", "Flotte";
     action_show_fleet: "show fleet monitoring", "Flottenüberwachung anzeigen";
+    agent_jobs_title: "Agent activity · read only", "Agent-Aktivität · nur Lesen";
+    agent_job_line: "{tool} · {agent} · {status} · {updates} updates", "{tool} · {agent} · {status} · {updates} Meldungen";
+    agent_job_unseen: "awaiting a fresh observation", "warte auf neue Beobachtung";
+    agent_job_unsettled: "outcome unavailable", "Ergebnis nicht verfügbar";
+    agent_job_failed_start: "could not start", "Start fehlgeschlagen";
+    agent_job_cancelled: "cancelled by owner", "vom Eigentümer abgebrochen";
+    agent_job_owner_controls: "The agent client owns this task's controls.", "Der Agent-Client steuert diese Aufgabe.";
+    action_test_on_worker: "test on worker", "Auf Worker testen";
+    fleet_test_unavailable: "The workspace does not currently have a worker test command.", "Für den Arbeitsbereich ist derzeit kein Worker-Testbefehl verfügbar.";
     action_filter_rows: "filter list", "Liste filtern";
-    filter_tasks: "Filter by task or status", "Nach Aufgabe oder Status filtern";
+    filter_tasks: "Filter task, status, worker=…", "Aufgabe, Status, worker=… filtern";
+    task_requested_worker: "requested worker {worker}", "gewählter Worker {worker}";
     filter_fleet: "Filter by origin or readiness", "Nach Herkunft oder Bereitschaft filtern";
     filter_no_matches: "No matches", "Keine Treffer";
     fleet_summary: "Fleet · range {range} · sort {sort} · columns {columns}", "Flotte · Zeitraum {range} · Sortierung {sort} · Spalten {columns}";
@@ -318,6 +328,7 @@ dashboard_labels! {
     start_requeued: "the daemon connection dropped; the start is kept and sent again on reconnect", "Die Verbindung zum Dienst brach ab; der Start bleibt erhalten und wird nach dem Verbinden gesendet";
     start_expired: "The daemon can no longer confirm this start. Select the task and start it again if needed.", "Der Dienst kann diesen Start nicht mehr bestätigen. Bei Bedarf die Aufgabe erneut auswählen und starten.";
     start_withdrawn: "Start retry withdrawn. Reconnect to see whether the task started.", "Startwiederholung zurückgenommen. Nach dem Wiederverbinden ist sichtbar, ob die Aufgabe gestartet wurde.";
+    launch_stop_waiting: "Stop queued for this launch.", "Stopp für diesen Start vorgemerkt.";
     cli_daemon_usage: "usage: repo dashboard daemon start|stop|status|attach|serve", "Verwendung: repo dashboard daemon start|stop|status|attach|serve";
     cli_daemon_serve_failed: "daemon serve failed: {error}", "Der Dienst konnte nicht laufen: {error}";
     cli_daemon_ready: "workspace dashboard daemon ready at pid {pid}", "Dashboard-Dienst des Arbeitsbereichs bereit unter pid {pid}";
@@ -464,7 +475,7 @@ impl DashboardLabels {
             "create-file"=>self.action_create_file,"create-directory"=>self.action_create_directory,"rename-entry"=>self.action_rename_entry,"retain-entry"=>self.action_retain_entry,
             "show-files" => self.action_show_files, "save-document" => self.action_save_document, "reload-document" => self.action_reload_document, "discard-document" => self.action_discard_document, "cancel-source" => self.action_cancel_source,
             "new-task" => self.action_new_task, "show-tasks" => self.action_show_tasks, "show-diagnostics" => self.diagnostics_title,
-            "show-fleet" => self.action_show_fleet, "show-settings" => self.action_show_settings, "show-help" => self.action_show_help,
+            "show-fleet" => self.action_show_fleet, "test-on-worker" => self.action_test_on_worker, "show-settings" => self.action_show_settings, "show-help" => self.action_show_help,
             "show-hidden-tasks" => self.action_show_hidden_tasks, "refresh-commands" => self.action_refresh_commands, "cancel-discovery" => self.action_cancel_discovery,
             "filter-rows" => self.action_filter_rows, "search-output" => self.action_search_output, "restart-task" => self.action_restart_task, "stop-task" => self.action_stop_task, "stop-group" => self.action_stop_group, "kill-task" => self.action_kill_task, "copy-selection" => self.action_copy_selection,
             "open-ready" => self.action_open_ready, "cancel-open-ready" => self.action_cancel_open_ready,
@@ -508,7 +519,17 @@ fn cap(budget: usize) -> u16 { u16::try_from(budget).unwrap_or(u16::MAX) }
 pub fn tab_text(label: &TaskLabel, locale: Locale, budget: usize) -> String {
     let verb = verb_text(&label.verb, locale);
     let members = if label.members > 0 { format!(" ×{}", label.members) } else { String::new() };
-    let join = |subject: &str, qualifier: &str| format!("{verb} {subject}{}{qualifier}{members}", if qualifier.is_empty() { "" } else { " " });
+    let join = |subject: &str, qualifier: &str| {
+        let mut text = String::with_capacity(verb.len() + subject.len() + qualifier.len() + members.len() + 2);
+        text.push_str(verb);
+        text.push(' ');
+        text.push_str(subject);
+        if !qualifier.is_empty() { text.push(' '); text.push_str(qualifier); }
+        text.push_str(&members);
+        text
+    };
+    let bytes = verb.len() + 1 + label.subject.len() + usize::from(!label.qualifier.is_empty()) + label.qualifier.len() + members.len();
+    if bytes <= budget { return join(&label.subject, &label.qualifier); }
     let fixed = cells(verb) + 1 + cells(&members);
     let qualified = if label.qualifier.is_empty() { 0 } else { 1 + cells(&label.qualifier) };
     if fixed + cells(&label.subject) + qualified <= budget { return join(&label.subject, &label.qualifier); }
@@ -523,10 +544,14 @@ pub fn tab_text(label: &TaskLabel, locale: Locale, budget: usize) -> String {
 /// 🧮️ The tab texts of tasks in creation order: a text an earlier task already shows gets ` ·2`,
 /// ` ·3`, … and stays within the budget.
 pub fn tab_texts(labels: &[&TaskLabel], locale: Locale, budget: usize) -> Vec<String> {
-    let plain: Vec<String> = labels.iter().map(|label| tab_text(label, locale, budget)).collect();
-    plain.iter().enumerate().map(|(index, text)| match plain[..index].iter().filter(|earlier| *earlier == text).count() {
-        0 => text.clone(),
-        earlier => { let suffix = format!(" ·{}", earlier + 1); format!("{}{suffix}", tab_text(labels[index], locale, budget.saturating_sub(cells(&suffix)))) }
+    let mut counts = std::collections::HashMap::with_capacity(labels.len());
+    labels.iter().map(|label| {
+        let text = tab_text(label, locale, budget);
+        let count = counts.entry(text.clone()).or_insert(0usize);
+        *count += 1;
+        if *count == 1 { return text; }
+        let suffix = format!(" ·{count}");
+        format!("{}{suffix}", tab_text(label, locale, budget.saturating_sub(cells(&suffix))))
     }).collect()
 }
 

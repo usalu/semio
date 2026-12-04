@@ -2,7 +2,7 @@ use semio_plugin::artifact_app_laws::{assert_editor_and_viewer_share_dialect, as
 
 #[test]
 fn jack_activation_matches_both_registered_surface_ids() {
-    use semio_framework_value::serde_json;
+    use serde_json::{self};
     use semio_plugin::kernel::ActivationEvent;
 
     let plugin = super::plugin().expect("registered Trinity plugin");
@@ -43,7 +43,7 @@ async fn trinity_rewriting_editor_and_viewer_share_dialect() {
 /// 📏️ The closed app fleet holds its largest variant inline, so it stays within the shared recorded size budget.
 #[test]
 fn trinity_apps_enum_stays_within_the_recorded_size_budget() {
-    use semio_framework_value::serde_json;
+    use serde_json::{self};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧫️fixtures/📏️mounted-app-size/🔣️.json")).expect("size budget fixture");
     let ceiling = fixture["stackCeilingBytes"].as_u64().expect("stack ceiling") as usize;
     let budget = fixture["budgets"].as_array().expect("budgets").iter().find(|row| row["id"] == "trinityApps").expect("trinityApps has a recorded budget")["maxBytes"].as_u64().expect("budget bytes") as usize;

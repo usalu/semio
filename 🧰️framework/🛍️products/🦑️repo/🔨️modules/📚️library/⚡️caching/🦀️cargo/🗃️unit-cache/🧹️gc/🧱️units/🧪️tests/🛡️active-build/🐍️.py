@@ -14,7 +14,7 @@ def lane(profile):
 def covered(unit, holder, profile):
     if holder == "none":
         return False
-    if holder == "lane-marker":
+    if holder in ("lane-marker", "restart-hold"):
         return lane(unit["profile"]) == lane(profile)
     return unit["profile"] == profile
 

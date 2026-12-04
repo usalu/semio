@@ -6,7 +6,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {readHostCapacityPolicyV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
-import {withRootCommandCapacityV1} from "../../🟦️.ts";
+import {createGrantGrowthPortV1,withRootCommandCapacityV1} from "../../🟦️.ts";
+import {residentBuildReservationV1} from "../../🛰️resident-servers/🟦️.ts";
 import admissionCases from "./🦺️admission.json" with {type:"json"};
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"rootcmd-"));roots.push(root);return root;};
@@ -14,6 +15,24 @@ afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});}
 const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
 const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:245760,attachedImages:0});
 const grants=(directory:string)=>{try{return readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json")).map(name=>JSON.parse(readFileSync(join(directory,"grants",name),"utf8")));}catch{return[];}};
+
+test("build resident roots authenticate growth and release all bookings",async()=>{
+ for(const args of [["dev","playground","gis3d"],["dev","hub"]]){
+  const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"},sample=async()=>({host:host(9000),swappedOutMegabytes:0});let started=false;
+  await withRootCommandCapacityV1("root:"+args.join(" "),async(_initial,pending)=>{
+   started=true;const admitted=await pending,child:NodeJS.ProcessEnv={...environment,...admitted,SEMIO_HOST_CAPACITY_PHASE_MARKS:"off"},parent=grants(directory)[0];
+   expect(parent).toMatchObject({id:child.SEMIO_HOST_CAPACITY_GRANT,retainReservation:true});expect(parent.rebuildScope).toBeTruthy();
+   const ask={unit:"compiler",extraMegabytes:256,signal:new AbortController().signal,waitMilliseconds:5000,write:()=>{}};
+   const forged=createGrantGrowthPortV1({environment:{...child,SEMIO_HOST_CAPACITY_PLAN:undefined},directory,policy,sample});expect((await forged.acquire(ask)).granted).toBe(false);
+   const answer=await createGrantGrowthPortV1({environment:child,directory,policy,sample}).acquire(ask);expect(answer.granted).toBe(true);
+   try{expect(grants(directory)).toHaveLength(2);expect(grants(directory).find(row=>row.id===parent.id).rebuildBookedAtMs).toBeNumber();}finally{if(answer.granted)answer.release();}
+   for(let i=0;i<200&&grants(directory).length!==1;i++)await Bun.sleep(10);
+   expect(grants(directory)).toHaveLength(1);
+  },{environment,directory,policy,sample,write:()=>undefined,background:true,retainReservation:residentBuildReservationV1(args)});
+  expect(started).toBe(true);expect(grants(directory)).toEqual([]);
+ }
+ for(const args of [["dev","mcp","stdio"],["dev","storybook"],["os","run","--watch"],["dev","hubris"]])expect(residentBuildReservationV1(args)).toBe(false);
+},20000);
 
 test("the command holds a labelled grant of this process while its body runs and releases it after, also when the body fails",async()=>{
  const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"} as NodeJS.ProcessEnv,sample=async()=>({host:host(9000),swappedOutMegabytes:0});
@@ -114,4 +133,29 @@ test("managed artifact producer captures the live resident grant after admission
  const code=ts.transpileModule(declaration.getText(syntax).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,build=new Function(...Object.keys(bindings),code+";return buildRepositoryCargoArtifacts;")(...Object.values(bindings));
  const run=withRootCommandCapacityV1("root:dev playground",async(admitted,pending)=>{started=true;await withScriptProcessEnvelope(createScriptProcessEnvelope(readScriptPolicy({version:1,owner:"artifact-capacity",maximumElapsedMilliseconds:0}),{},Date.now()),invocation=>withScriptInvocationCapacityV1(invocation,admitted,()=>build("manifest",[],"root",{invocation,environment,control:{}}),pending));},{environment,directory,policy,background:true,write:()=>undefined,sample:async()=>{await gate;return {host:host(9000),swappedOutMegabytes:0};}});
  await Promise.resolve();expect(started).toBe(true);expect(captured).toBeUndefined();expect(produced).toBe(false);release();await run;expect(produced).toBe(true);expect(captured?.SEMIO_HOST_CAPACITY_GRANT).toBeTruthy();expect(grants(directory)).toEqual([]);
+});
+
+
+test("root owner observations use the real tree unless explicitly injected",async()=>{
+ const cases=JSON.parse(readFileSync(new URL("./🔣️observation.json",import.meta.url),"utf8")) as {mode:string;minimumMegabytes?:number;megabytes?:number}[];
+ for(const row of cases){
+  const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"},sample=async()=>({host:host(9000),swappedOutMegabytes:0});
+  await withRootCommandCapacityV1("root:dev hub",async()=>{
+   let observed:number|null=null;
+   for(let i=0;i<200;i++){observed=grants(directory)[0]?.observedMegabytes??null;if(observed!==null)break;await Bun.sleep(10);}
+   if(row.mode==="default")expect(observed).toBeGreaterThanOrEqual(row.minimumMegabytes!);
+   else expect(observed).toBe(row.megabytes!);
+  },{environment,directory,policy,sample,retainReservation:true,write:()=>undefined,...row.mode==="injected"?{observe:async()=>row.megabytes!}:{}});
+ }
+},15000);
+
+
+test("the root reservation delegates its default observer to the gate",async()=>{
+ const ts=(await import("typescript")).default,source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),syntax=ts.createSourceFile("capacity.ts",source,ts.ScriptTarget.Latest,true),declaration=syntax.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="reserveRootCommandCapacityV1");
+ if(!declaration)throw Error("Root reservation required");
+ let call:import("typescript").CallExpression|undefined;
+ const visit=(node:import("typescript").Node)=>{if(ts.isCallExpression(node)&&node.expression.getText(syntax)==="withHostCapacityV1")call=node;ts.forEachChild(node,visit);};visit(declaration);
+ const options=call?.arguments[0];if(!options||!ts.isObjectLiteralExpression(options))throw Error("Gate options required");
+ expect(options.properties.some(node=>ts.isPropertyAssignment(node)&&node.name.getText(syntax)==="observe")).toBe(false);
+ expect(options.properties.some(node=>ts.isSpreadAssignment(node)&&node.expression.getText(syntax)==="input")).toBe(true);
 });

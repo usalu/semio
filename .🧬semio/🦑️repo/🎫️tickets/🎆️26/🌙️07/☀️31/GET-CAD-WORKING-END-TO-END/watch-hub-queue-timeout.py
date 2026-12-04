@@ -7,6 +7,7 @@ TICKET=Path(__file__).resolve().parent
 RUNNER=runpy.run_path(str(TICKET/"watch-cad-managed-after-warm.py"))
 ROOT=RUNNER["ROOT"];OUT=RUNNER["OUTPUT"]
 PHASE,COMMAND=RUNNER["PHASES"][0]
+ARCHIVED_COMMAND=tuple(json.loads((TICKET/"hub-archived-command.json").read_text(encoding="utf-8")))
 JOB="f8d871cc-7148-4c62-905b-b5b9b5101099"
 KEY="run os-hub-ts:two-client-e2e#e3b4e680aabe@7239fcbc6de7eb9b"
 OWNER=58751;WATCH=60321
@@ -27,7 +28,7 @@ def original_terminal(lines):
     """🧾 Require a single timeout and the original exact selected phase."""
     starts=[line for line in lines if line.startswith("Starting "+PHASE+": ")]
     terms=[line for line in lines if re.fullmatch(r"hub-authenticated exit -?[0-9]+",line)]
-    return starts==["Starting "+PHASE+": "+json.dumps(COMMAND,ensure_ascii=False)] and terms==["hub-authenticated exit 124"]
+    return starts==["Starting "+PHASE+": "+json.dumps(ARCHIVED_COMMAND,ensure_ascii=False)] and terms==["hub-authenticated exit 124"]
 
 def stable_read(directory):
     """📚️ Read an unchanged checkpoint around one complete journal sample."""
@@ -60,7 +61,7 @@ def main():
             if not confirmed_alive(OWNER) or not confirmed_alive(WATCH):raise ValueError("original owner is not live")
             snap,journal=stable_read(directory);state=snap["state"];job=state["jobs"][JOB];tickets=job["tickets"]
             if job["status"]!="queued" or job["key"]!=KEY or job.get("runner") is not None or job.get("startedAt") is not None or state["ticketJob"].get(JOB)!=JOB or set(tickets)!={JOB} or tickets[JOB]["state"]!="live" or tickets[JOB]["workspace"]!=str(ROOT) or tickets[JOB].get("process",{}).get("pid")!=OWNER:raise ValueError("initial queued ticket identity differs")
-            expected_start="Starting "+PHASE+": "+json.dumps(COMMAND,ensure_ascii=False)
+            expected_start="Starting "+PHASE+": "+json.dumps(ARCHIVED_COMMAND,ensure_ascii=False)
             history=(OUT/(PREVIOUS+"-watch.log")).read_text().splitlines()
             if [x for x in history if x.startswith("Starting "+PHASE+": ")]!=[expected_start]:raise ValueError("original command differs")
             initial={"version":1,"checkpoint":snap["n"],"job":job,"snapshotSha256":hashlib.sha256(json.dumps(snap,sort_keys=True,separators=(",",":")).encode()).hexdigest()}
@@ -95,7 +96,7 @@ def main():
             policy=json.loads(RUNNER["GRAPH_POLICY"].read_text());minimum=policy["definitions"]["OptionalQuota"]["definitions"]["DefaultPolicy"]["const"]["minimumAvailableBytes"]
             if not RUNNER["wait_ready"]([],warden,minimum,deadline,say):raise ValueError("resource gate did not clear")
             status=json.loads(subprocess.run(["repo","scheduler","status","--json","--lang=en"],cwd=ROOT,check=True,capture_output=True,text=True,timeout=30).stdout)
-            if any(str(job.get("key","")).startswith("run os-hub-ts:two-client-e2e") for job in status.get("running",[])+status.get("queued",[])):raise ValueError("an existing Hub phase remains queued or running")
+            if any(str(job.get("key","")).startswith(("run os-hub-ts:two-client-e2e","run os-hub-ts:test-authenticated-cad")) for job in status.get("running",[])+status.get("queued",[])):raise ValueError("an existing Hub phase remains queued or running")
             if alive(OWNER) or any(alive(pid) for pid in PRIORITY):raise ValueError("priority owner returned")
             say("Exact timeout, no-start journal and retired priorities verified; dispatching only authenticated Hub phase")
             return RUNNER["execute"](PHASE,COMMAND,say,LABEL)

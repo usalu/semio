@@ -113,9 +113,29 @@ fn every_palette_document_obeys_the_remedy_law() {
     documents.extend(dsl_assets().into_iter().filter(|(id, _)| FIXTURE_ONLY.contains(&id.as_str())));
     let mut findings = Vec::new();
     for (id, text) in documents {
-        findings.extend(semio_s_plugin_norm_app_surface::remedy_law_findings(&id, &decode(&id, &text), report_of, |path| crate::field_meta::en1992_field_meta(path).and_then(|spec| spec.range).map(|range| (range.min, range.max))));
+        let initial = std::cell::Cell::new(true);
+        findings.extend(semio_s_plugin_norm_app_surface::remedy_law_findings(&id, &decode(&id, &text), |document| {
+            if initial.replace(false) { report_of(document) } else { semio_s_artifact_norm_en1992_inferences::evaluate_without_remedies(document) }
+        }, |path| crate::field_meta::en1992_field_meta(path).and_then(|spec| spec.range).map(|range| (range.min, range.max))));
     }
     assert!(findings.is_empty(), "{} remedy law findings:\n{}", findings.len(), findings.join("\n"));
+}
+
+/// 🔍️ The fast post-edit report preserves the check ordering and exact verdicts used by the remedy law.
+#[test]
+fn remedy_law_post_edit_reports_preserve_check_verdicts() {
+    let mut member_edit = En1992Snapshot::failing_under_reinforced();
+    member_edit.members.first_mut().expect("member fixture").height *= 1.01;
+    let mut anchor_edit = En1992Snapshot::liquid_retaining_fem_anchor();
+    anchor_edit.anchors.first_mut().expect("anchor fixture").h_ef *= 1.01;
+    for document in [member_edit, anchor_edit] {
+        let full = report_of(&document);
+        let fast = semio_s_artifact_norm_en1992_inferences::evaluate_without_remedies(&document);
+        assert_eq!(full.checks.len(), fast.checks.len());
+        for (a, b) in full.checks.iter().zip(&fast.checks) {
+            assert_eq!((&a.id, &a.status, a.utilization.to_bits()), (&b.id, &b.status, b.utilization.to_bits()));
+        }
+    }
 }
 
 /// 🎬️ Every bundled document evaluates, projects the live and the full scene, and obeys the scene, diagram and handle laws.

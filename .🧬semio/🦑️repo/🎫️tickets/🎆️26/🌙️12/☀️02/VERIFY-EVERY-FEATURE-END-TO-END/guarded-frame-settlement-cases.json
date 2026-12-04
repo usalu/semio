@@ -1,0 +1,90 @@
+{
+  "operations": [
+    "admit",
+    "tick",
+    "output-ack",
+    "asset-decode",
+    "succession",
+    "close-frame",
+    "close-context"
+  ],
+  "cases": [
+    {
+      "name": "yield without accounted receipt",
+      "pending": true,
+      "handback": false,
+      "continuation": false,
+      "sameSource": true,
+      "revision": false,
+      "ack": false,
+      "kernel": false,
+      "outcome": "held"
+    },
+    {
+      "name": "handed back but no continuation",
+      "pending": false,
+      "handback": true,
+      "continuation": false,
+      "sameSource": true,
+      "revision": true,
+      "ack": true,
+      "kernel": true,
+      "outcome": "held"
+    },
+    {
+      "name": "wrong source",
+      "pending": false,
+      "handback": true,
+      "continuation": true,
+      "sameSource": false,
+      "revision": true,
+      "ack": true,
+      "kernel": true,
+      "outcome": "refused"
+    },
+    {
+      "name": "replayed revision",
+      "pending": false,
+      "handback": true,
+      "continuation": true,
+      "sameSource": true,
+      "revision": false,
+      "ack": true,
+      "kernel": true,
+      "outcome": "refused"
+    },
+    {
+      "name": "no acknowledgement",
+      "pending": false,
+      "handback": true,
+      "continuation": true,
+      "sameSource": true,
+      "revision": true,
+      "ack": false,
+      "kernel": true,
+      "outcome": "refused"
+    },
+    {
+      "name": "kernel rejects",
+      "pending": false,
+      "handback": true,
+      "continuation": true,
+      "sameSource": true,
+      "revision": true,
+      "ack": true,
+      "kernel": false,
+      "outcome": "refused"
+    },
+    {
+      "name": "accepted in order",
+      "pending": false,
+      "handback": true,
+      "continuation": true,
+      "sameSource": true,
+      "revision": true,
+      "ack": true,
+      "kernel": true,
+      "outcome": "committed"
+    }
+  ]
+}

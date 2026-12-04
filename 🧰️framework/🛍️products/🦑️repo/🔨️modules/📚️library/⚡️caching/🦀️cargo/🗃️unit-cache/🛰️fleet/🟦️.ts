@@ -288,11 +288,11 @@ export function unsharedReasonV1(unit:FleetUnitV1):string{
 }
 
 /** 📮️ After a successful compile that was published locally: queues the unit for upload (also while the breaker is open: the worker holds the job until the fleet cache answers or the job is too old) and starts the worker; the claim, if held, is handed over (the worker keeps it alive and the server drops it when the result arrives). Never waits for the network. */
-export function shareFleetUnitV1(unit:FleetUnitV1,input:Readonly<{claimed:FleetHoldV1|undefined;costMs:number;hint?:Readonly<{neutralKey:string;kinds:readonly string[]}>}>):boolean{
+export function shareFleetUnitV1(unit:FleetUnitV1,input:Readonly<{claimed:FleetHoldV1|undefined;costMs:number|undefined;hint?:Readonly<{neutralKey:string;kinds:readonly string[]}>}>):boolean{
  try{
-  rememberCostV1(unit,input.costMs);
+  if(input.costMs!==undefined)rememberCostV1(unit,input.costMs);
   if(!unit.client.settings.upload)return false;
-  const queued=enqueueUploadV1(unit.root,{version:1,key:unit.key,localKey:unit.localKey,slot:unit.slot,crate:unit.crate,cwd:unit.cwd,workspace:unit.workspace??null,laneRoot:unit.laneRoot??null,owner:unit.owner,claimed:input.claimed!==undefined&&!input.claimed.lost(),costMs:Math.round(input.costMs),platform:unit.platform,queuedMs:Date.now(),...jobExtras(unit),...input.hint===undefined?{}:{hint:{neutralKey:input.hint.neutralKey,kinds:[...input.hint.kinds]}}});
+  const queued=enqueueUploadV1(unit.root,{version:1,key:unit.key,localKey:unit.localKey,slot:unit.slot,crate:unit.crate,cwd:unit.cwd,workspace:unit.workspace??null,laneRoot:unit.laneRoot??null,owner:unit.owner,claimed:input.claimed!==undefined&&!input.claimed.lost(),costMs:Math.round(input.costMs??0),platform:unit.platform,queuedMs:Date.now(),...jobExtras(unit),...input.hint===undefined?{}:{hint:{neutralKey:input.hint.neutralKey,kinds:[...input.hint.kinds]}}});
   if(queued){input.claimed?.stop();startUploaderV1(unit.root,unit.environment);}
   return queued;
  }catch{return false;}

@@ -6,7 +6,7 @@
 
 use super::launcher::{LauncherCatalogue, LauncherState};
 use super::panes::Pane;
-use super::sessions::Link;
+use super::sessions::{Link, Sessions};
 use dashboard_inventory::{Job, Phase};
 use dashboard_labels::{labels, DashboardLabels};
 use dashboard_launch::TaskLabel;
@@ -14,7 +14,7 @@ use dashboard_preferences::keymap::Keymap;
 use dashboard_preferences::Preferences;
 use dashboard_registry::Registry;
 use dashboard_wire::ipc::{ClientMsg, SessionInfo, SessionStatus};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use ui_locale::Locale;
@@ -126,7 +126,12 @@ pub struct Dashboard {
     pub state: LinkState,
     pub notice: Option<String>,
     pub diagnostics: dashboard_feedback::History,
-    pub sessions: BTreeMap<String, SessionInfo>,
+    pub sessions: Sessions,
+    pub agent_scope: String,
+    pub agent_jobs: Vec<dashboard_wire::agent_jobs::Observed>,
+    pub agent_jobs_current: bool,
+    pub agent_jobs_revision: u64,
+    pub agent_jobs_aged: usize,
     pub hidden: HashSet<String>,
     pub shutdown_since: Option<std::time::Instant>,
     pub effects: Vec<Effect>,
@@ -152,8 +157,8 @@ impl Dashboard {
         let (keymap, _) = preferences.keymap();
         let light = preferences.appearance == "light";
         let mut dashboard = Self {
-            root, source: Default::default(), source_effects: Vec::new(), registry: None, catalogue: None, inventory: None, phase: None, last_progress: 0, preferences, preference_path, shared_preferences, saving_preferences: None, opening_url: None, keymap, locale, light, layout, shell, windows: Vec::new(), next_serial: 2, armed: false, armed_at: None, input_mode: false, restore_focus: false,
-            link: Link::default(), state: LinkState::Connecting, notice: None, diagnostics: Default::default(), sessions: BTreeMap::new(), hidden: HashSet::new(), shutdown_since: None, effects: Vec::new(), quit_requested: false, last_focus: std::cell::Cell::new(0), menu: None, glyphs: GlyphSet::Unicode, waker: None, fleet: Default::default(),
+            agent_scope: dashboard_wire::ipc::workspace_key(&root), root, source: Default::default(), source_effects: Vec::new(), registry: None, catalogue: None, inventory: None, phase: None, last_progress: 0, preferences, preference_path, shared_preferences, saving_preferences: None, opening_url: None, keymap, locale, light, layout, shell, windows: Vec::new(), next_serial: 2, armed: false, armed_at: None, input_mode: false, restore_focus: false,
+            link: Link::default(), state: LinkState::Connecting, notice: None, diagnostics: Default::default(), sessions: Sessions::default(), agent_jobs: Vec::new(), agent_jobs_current: false, agent_jobs_revision: 0, agent_jobs_aged: 0, hidden: HashSet::new(), shutdown_since: None, effects: Vec::new(), quit_requested: false, last_focus: std::cell::Cell::new(0), menu: None, glyphs: GlyphSet::Unicode, waker: None, fleet: Default::default(),
         };
         let (id, chrome) = dashboard.shell.windows[0].clone();
         let window = dashboard.build_window(tui, id, chrome, Kind::Overview, None);

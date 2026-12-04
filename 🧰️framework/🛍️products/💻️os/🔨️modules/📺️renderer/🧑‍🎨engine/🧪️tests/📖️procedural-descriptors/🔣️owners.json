@@ -1,0 +1,33 @@
+[
+  {
+    "appId": "s.procedural.generation3d@1/*#editor",
+    "actions": [
+      {"id": "setActiveExample", "kind": "mutation", "windowKind": null},
+      {"id": "removeWidget", "kind": "mutation", "windowKind": null},
+      {"id": "deleteSelection", "kind": "mutation", "windowKind": null},
+      {"id": "addGeneration", "kind": "mutation", "windowKind": "generation3d-generations"},
+      {"id": "selectGeneration", "kind": "view", "windowKind": "generation3d-generations"},
+      {"id": "renameGeneration", "kind": "mutation", "windowKind": "generation3d-generations"},
+      {"id": "removeGeneration", "kind": "mutation", "windowKind": "generation3d-generations"},
+      {"id": "updateGenerationValues", "kind": "mutation", "windowKind": "generation3d-generate-form"}
+    ]
+  },
+  {
+    "appId": "s.procedural.generation2d@1/*#editor",
+    "actions": [
+      {"id": "setActiveExample", "kind": "mutation", "windowKind": null},
+      {"id": "removeWidget", "kind": "mutation", "windowKind": null},
+      {"id": "addGeneration", "kind": "mutation", "windowKind": "generation2d-generations"},
+      {"id": "selectGeneration", "kind": "view", "windowKind": "generation2d-generations"},
+      {"id": "renameGeneration", "kind": "mutation", "windowKind": "generation2d-generations"},
+      {"id": "removeGeneration", "kind": "mutation", "windowKind": "generation2d-generations"},
+      {"id": "updateGenerationValues", "kind": "mutation", "windowKind": "generation2d-generate-form"}
+    ]
+  },
+  {
+    "appId": "s.procedural.generation3d@1/*#viewer",
+    "actions": [
+      {"id": "setActiveExample", "kind": "view", "windowKind": null}
+    ]
+  }
+]

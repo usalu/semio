@@ -1,6 +1,7 @@
 /** 📸️ Host scheduler inputs remain on the broker's source when the component sources are frozen. */
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
+import {dirname,join,relative} from "node:path";
 import {Database} from "bun:sqlite";
 import { nativeBuildSchedulerInputRequestV1, nativeBuildSchedulerSelectionV1, requireNativeBuildSchedulerCompatibilityV1 } from "../../🟦️.ts";
 import { requireAdmissionSchemaAtManifestV1, schedulerCargoSelectionV1 } from "../../../🎟️admission/🟦️.ts";
@@ -39,4 +40,20 @@ test("schema drift fails before the emitter or at the retained late guard",()=>{
     expect(reads.length).toBe(emitter+1);if(reads.length===2)expect(reads[0]).toBe(reads[1]);
   }
   db.close();
+});
+
+test("an explicitly prepared scheduler uses the same cut for preflight, input admission and wrapper selection",()=>{
+ const db=new Database(":memory:");
+ try{
+  const cwd=process.cwd(),cut=join(cwd,...fixture.preparedCut.root),live=schedulerCargoSelectionV1(false,"prototype"),manifest=join(cut,relative(cwd,live.manifest)),schemaPath=join(dirname(manifest),"..","..","🧬️schema","🔣️.json");
+  const environment={SEMIO_BUILD_MODE:"prototype"},control={} as Parameters<typeof nativeBuildSchedulerInputRequestV1>[0]["control"];
+  const options={cwd:cut,originCwd:cwd,schedulerFromPreparedCut:true as const,environment};
+  const read=(path:string)=>path===schemaPath?JSON.stringify(admissionSchema):"{}";
+  const first=requireNativeBuildSchedulerCompatibilityV1(options,read),request=nativeBuildSchedulerInputRequestV1({...options,build:join(cwd,"out","build"),target:join(cwd,"out","target"),control}),late=requireNativeBuildSchedulerCompatibilityV1(options,read);
+  const views=[first,request,late].map(view=>[view.manifest,view.cwd,"arguments" in view?view.arguments:view.args]);
+  const independent=db.query("SELECT count(*) AS matching FROM json_each(?1) AS view WHERE json_extract(view.value,'$[0]')=?2 AND json_extract(view.value,'$[1]')=?3 AND EXISTS (SELECT 1 FROM json_each(json_extract(view.value,'$[2]')) a JOIN json_each(json_extract(view.value,'$[2]')) b ON b.key=a.key+1 WHERE a.value='--manifest-path' AND b.value=?2)").get(JSON.stringify(views),manifest,cut);
+  expect(independent).toEqual({matching:fixture.preparedCut.matchingViews});
+  expect(()=>requireNativeBuildSchedulerCompatibilityV1(options,()=>"{}")).toThrow("Running broker schema differs");
+  expect(()=>nativeBuildSchedulerSelectionV1(live,{...options,originCwd:join(cwd,"different")})).toThrow("must project");
+ }finally{db.close();}
 });

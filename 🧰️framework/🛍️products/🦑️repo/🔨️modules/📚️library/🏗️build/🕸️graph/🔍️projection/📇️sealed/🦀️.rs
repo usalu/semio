@@ -2,14 +2,8 @@
 
 use semio_framework_hash::{hex_lower,Sha256};
 use semio_framework_schema_validator::{JsonValue,OwnedJsonSchemaValidator,SchemaError,ValidationControl};
-use serde_json::{Value,json};
+use serde_json::Value;
 use std::sync::LazyLock;
-
-static SCHEMA:LazyLock<OwnedJsonSchemaValidator>=LazyLock::new(||{
-    let mut schema:Value=serde_json::from_str(include_str!("../../🕰️generations/🧬️schema/🔣️.json")).unwrap();
-    schema["$ref"]="#/definitions/Manifest".into();
-    OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("sealed catalogue manifest schema")
-});
 
 pub(super) fn validated_document(schema: &OwnedJsonSchemaValidator, source: &str, cancelled: &dyn Fn() -> bool) -> Result<JsonValue, i32> {
     let control = ValidationControl::new(source.len().saturating_mul(4).clamp(65_536, 16_777_216));
@@ -27,7 +21,12 @@ pub(super) fn verify(document: &str, digest: &str, identity: &str, generation: u
         hash.update(block);
     }
     if hex_lower(&hash.finalize()) != digest { return Err(2); }
-    let manifest = validated_document(&SCHEMA, document, cancelled)?;
+    use semio_framework_repo_graph_generation_reader::{decode_manifest, HeadError};
+    let manifest = decode_manifest(document.as_bytes(), cancelled).map_err(|error| match error {
+        HeadError::Cancelled => 130,
+        HeadError::Unsupported => 75,
+        _ => 2,
+    })?;
     if manifest["generation"].as_u64() != Some(generation) || manifest["identity"] != identity { return Err(2); }
     Ok(manifest)
 }
@@ -42,35 +41,10 @@ pub(crate) fn project(source: &str, maximum_header: usize, cancelled: &dyn Fn() 
     let request = validated_document(&HEADER, header, cancelled)?;
     let manifest = verify(document, request["sha256"].as_str().ok_or(2)?,
         request["identity"].as_str().ok_or(2)?, request["generation"].as_u64().ok_or(2)?, cancelled)?;
-    let notices=manifest.get("catalogueUnavailable").ok_or(75)?;
-    let projects=manifest["owners"].as_object().ok_or(2)?.iter().filter(|(_,row)|row["kind"]=="project");
-    let names=if request["subject"]=="projects"{
-        super::catalogue_names(projects.map(|(name,_)|name),cancelled)
-    }else{
-        super::catalogue_names(projects.flat_map(|(_,row)|row["targets"].as_array().into_iter().flatten().filter_map(JsonValue::as_str)),cancelled)
-    }.ok_or(130)?;
-    let unavailable: Value = serde_json::from_str(&notices.to_string()).map_err(|_| 2)?;
-    if cancelled() { return Err(130); }
-    Ok(match request["presentation"].as_str() {
-        Some("text") => json!({"document":names.join("\n"),"unavailable":unavailable}),
-        Some("json") => json!({"document":serde_json::to_string_pretty(&names).map_err(|_| 2)?,"unavailable":unavailable}),
-        _ => json!({"names":names,"unavailable":unavailable}),
-    })
+    semio_framework_repo_graph_generation_reader::catalogue::project(
+        &manifest, request["subject"].as_str().ok_or(2)?, request["presentation"].as_str(), cancelled)
 }
 
 #[cfg(test)]
-#[test]
-fn cancel_during_manifest_schema_validation() {
-    let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🔣️.json")).unwrap();
-    let document = &fixture["sealed"]["document"];
-    let case = &fixture["sealed"]["cancelValidation"];
-    let source = document.to_string();
-    let mut hash = Sha256::new();
-    hash.update(source.as_bytes());
-    let digest = hex_lower(&hash.finalize());
-    let checks = std::cell::Cell::new(0);
-    let cancel_at = source.len().div_ceil(65_536) + case["afterChecks"].as_u64().unwrap() as usize;
-    let cancelled = || { checks.set(checks.get() + 1); checks.get() >= cancel_at };
-    let result = verify(&source, &digest, document["identity"].as_str().unwrap(), document["generation"].as_u64().unwrap(), &cancelled);
-    assert_eq!(result.err(), Some(case["exitCode"].as_i64().unwrap() as i32));
-}
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

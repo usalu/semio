@@ -3,7 +3,7 @@ import {expect,test} from "bun:test";
 import fixture from "./🔣️.json";
 import {runOwnedCommand} from "../../🟦️.ts";
 import Ajv from "ajv";
-import streamSchema from "../../🧬️schema/📤️stream.json";
+import streamSchema from "../../📤️stream/🧬️schema/🔣️.json";
 
 test("Owned line observation preserves actual stdout and stderr provenance with an independent Node oracle",async()=>{
  const admit=new Ajv({strict:true}).compile(streamSchema);for(const row of fixture.expected)expect(admit(row.stream)).toBe(true);for(const stream of ["inherit","ignore","warning",undefined])expect(admit(stream)).toBe(false);

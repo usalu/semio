@@ -5,10 +5,26 @@
   "epochMessage": {"type": "launch_epoch", "epoch": "launch-original"},
   "newEpoch": {"type": "launch_epoch", "epoch": "launch-reconnected"},
   "withdrawn": {"en":"Start retry withdrawn.","de":"Startwiederholung zurückgenommen."},
+  "stopQueued": {"en":"Stop queued for this launch.","de":"Stopp für diesen Start vorgemerkt."},
+  "stopLaunch": {"type":"stop_launch","session_id":"fixture-task","receipt":{"epoch":"launch-original","sequence":1}},
+  "invalidStops": [
+    {"type":"stop_launch","session_id":"fixture-task"},
+    {"type":"stop_launch","session_id":"fixture-task","receipt":{"epoch":"launch-original","sequence":0}},
+    {"type":"stop_launch","session_id":"fixture-task","receipt":{"epoch":"","sequence":1}}
+  ],
+  "stopCases": [
+    {"name":"same admitted launch after disconnect","owner":"original-view","state":"detached","attempt":1,"stop":true},
+    {"name":"original process still starting behind prerequisites","owner":"original-view","state":"attached","attempt":1,"stop":true},
+    {"name":"same session belongs to a newer launch","owner":"original-view","state":"detached","attempt":2,"stop":false},
+    {"name":"another view cannot spend the original receipt","owner":"different-view","state":"detached","attempt":1,"stop":false},
+    {"name":"expired authority","owner":"original-view","state":"expired","attempt":1,"stop":false},
+    {"name":"daemon restarted without the authority","owner":"original-view","state":"missing","attempt":1,"stop":false}
+  ],
   "terminal": [
-    {"name":"same request after replay omission","confirmed":false,"withdraw":false,"resend":true,"status":"pending"},
-    {"name":"view replay confirms the start","confirmed":true,"withdraw":false,"resend":false,"status":"running"},
-    {"name":"an offline Stop withdraws an uncertain start","confirmed":false,"withdraw":true,"resend":false,"status":"exited"}
+    {"name":"same request after replay omission","confirmed":false,"withdraw":false,"resend":true,"stop":false,"status":"pending"},
+    {"name":"view replay confirms the start","confirmed":true,"withdraw":false,"resend":false,"stop":false,"status":"running"},
+    {"name":"an offline Stop withdraws an uncertain start","confirmed":false,"withdraw":true,"resend":false,"stop":false,"status":"exited"},
+    {"name":"an offline Stop follows the admitted original launch","confirmed":true,"withdraw":true,"resend":false,"stop":true,"status":"running"}
   ],
   "cases": [
     {"name": "new attempt after socket loss", "owner": "original-view", "state": "detached", "observed": [], "sequence": 1, "admit": true},

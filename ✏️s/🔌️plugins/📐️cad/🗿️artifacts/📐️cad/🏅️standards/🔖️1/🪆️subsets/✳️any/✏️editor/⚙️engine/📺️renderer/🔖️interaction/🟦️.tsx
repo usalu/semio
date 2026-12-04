@@ -134,6 +134,11 @@ export function SpatialTransformGumball(props: {
           onDrag={(_kind, after) => {
             previewFromPose(after);
           }}
+          onDragCancel={() => {
+            beforeRef.current = null;
+            pivotRef.current = null;
+            props.onPreviewEnd?.();
+          }}
           onDragEnd={(_kind, _before, after) => {
             const before = beforeRef.current;
             const pivotPoint = pivotRef.current;

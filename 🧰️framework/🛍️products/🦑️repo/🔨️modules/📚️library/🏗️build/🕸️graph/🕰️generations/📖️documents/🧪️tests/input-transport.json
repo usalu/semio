@@ -1,0 +1,45 @@
+[
+  {
+    "action": "interrupt",
+    "prefix": "{",
+    "keepInputOpen": true,
+    "exit": 130
+  },
+  {
+    "action": "deadline",
+    "prefix": "{",
+    "keepInputOpen": true,
+    "exit": 75
+  },
+  {
+    "action": "malformed",
+    "prefix": "{",
+    "keepInputOpen": false,
+    "exit": 2
+  },
+  {
+    "id": "graph-stream-open-interrupt",
+    "worker": "stream",
+    "projectedPrefix": "{",
+    "action": "interrupt",
+    "prefix": "{",
+    "keepInputOpen": true,
+    "exit": 130
+  },
+  {
+    "id": "graph-assembly-open-interrupt",
+    "worker": "assembly",
+    "action": "interrupt",
+    "prefix": "{",
+    "keepInputOpen": true,
+    "exit": 130
+  },
+  {
+    "id": "graph-project-open-interrupt",
+    "worker": "project",
+    "action": "interrupt",
+    "prefix": "{",
+    "keepInputOpen": true,
+    "exit": 130
+  }
+]

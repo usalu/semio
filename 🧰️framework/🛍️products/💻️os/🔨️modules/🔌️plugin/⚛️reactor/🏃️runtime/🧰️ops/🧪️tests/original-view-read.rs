@@ -145,7 +145,7 @@ impl ActorEpoch{
   let call=self.slot.dispatch_step(input,budget,&mut recipient,clock,run);
   Self::post(host,call.receipt_spent,call.work_units_spent)?;
   assert_eq!(recipient,call.receipt_spent);
-  match call.result{Ok(value)=>Ok(value),Err(OriginalActorCallError::Authority(error))=>Err(error.into()),Err(OriginalActorCallError::Semantic(error))=>Err(error)}
+  match call.result{Ok(value)=>Ok(value),Err(OriginalActorCallError::Authority(error))=>Err(error.into()),Err(OriginalActorCallError::Original(error))|Err(OriginalActorCallError::Semantic(error))=>Err(error)}
  }
  fn turn<R>(&mut self,rig:&mut Rig,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->R{rig.turn(|host|self.dispatch(host,run))}
  fn retire_turn<R>(&mut self,rig:&mut Rig,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->R{rig.turn(|host|host.with_original_retirement(|host|self.dispatch(host,|cx|cx.with_original_retirement(run))))}

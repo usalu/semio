@@ -55,6 +55,35 @@ test("the budget of a selection equals the Python oracle: declared rows add up, 
  expect(schema.defaultOwners).toBeGreaterThan(621);
 });
 
+test("the measured Layout activation alone receives its bounded owner allowance",()=>{
+ const row=fixture.measuredBudget,selections=[{kind:"tasks",tasks:[{project:row.project,target:row.target}]},{kind:"tasks",tasks:[{project:row.project,target:row.otherTarget}]}],input={rows:schema.budgets,fallback:schema.defaultOwners,selections};
+ const oracle=spawnSync(process.platform==="win32"?"python":"python3",["-I",fileURLToPath(new URL("./🐍️limits.py",import.meta.url))],{input:JSON.stringify(input),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);const actual=selections.map(selection=>budgetOfSelectionV1(selection as any));expect(actual).toEqual(JSON.parse(oracle.stdout));
+ expect(actual[0]!.limit).toBe(row.limit);expect(actual[1]!.limit).toBe(schema.defaultOwners);
+ expect(schema.budgets.find(item=>item.project===row.project&&item.target===row.target)?.measured).toBe(row.measured);
+ expect(scopeBudgetGuardV1(selections[0] as any)!.limit).toBe(row.limit);
+});
+
+test("CAD Dev prototype has a bounded allowance above its observed refusal",()=>{
+ const row=fixture.cadPrototypeBudget,selections=[{kind:"tasks" as const,tasks:[{project:row.project,target:row.target}]},{kind:"tasks" as const,tasks:[{project:row.project,target:row.otherTarget}]}];
+ const result=spawnSync(process.platform==="win32"?"python":"python3",["-I",fileURLToPath(new URL("./🐍️limits.py",import.meta.url))],{input:JSON.stringify({rows:schema.budgets,fallback:schema.defaultOwners,selections}),encoding:"utf8"});
+ expect(result.status,result.stderr).toBe(0);
+ const budgets=selections.map(selection=>budgetOfSelectionV1(selection));
+ expect(budgets).toEqual(JSON.parse(result.stdout));
+ expect(budgets[0]!.limit).toBe(row.limit);
+ expect(budgets[1]!.limit).toBe(schema.defaultOwners);
+ expect(row.observedAtRefusal).toBeLessThan(row.limit);
+});
+
+test("the stdio component whose artifact owners are admitted by file edges has its own measured allowance, every other target the shared ceiling",()=>{
+ const row=fixture.measuredStdioBudget,selections=[{kind:"tasks",tasks:[{project:row.project,target:row.target}]},{kind:"tasks",tasks:[{project:row.project,target:row.otherTarget}]}],input={rows:schema.budgets,fallback:schema.defaultOwners,selections};
+ const oracle=spawnSync(process.platform==="win32"?"python":"python3",["-I",fileURLToPath(new URL("./🐍️limits.py",import.meta.url))],{input:JSON.stringify(input),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);const actual=selections.map(selection=>budgetOfSelectionV1(selection as any));expect(actual).toEqual(JSON.parse(oracle.stdout));
+ expect(actual[0]!.limit).toBe(row.limit);expect(actual[1]!.limit).toBe(schema.defaultOwners);
+ expect(row.measured).toBeLessThanOrEqual(row.limit);expect(row.measured).toBeGreaterThan(schema.defaultOwners);
+ expect(schema.budgets.find(item=>item.project===row.project&&item.target===row.target)?.measured).toBe(row.measured);
+});
+
 test("the guard is the budget argument of the real admission walk: a focused target over its declared budget is refused with a typed bilingual verdict naming kinds and admitters, one within it is closed",async()=>{
  const owners=new Map(fixture.owners.map(o=>[o.name,o as any])),registry={version:1 as const,owners:fixture.owners.map(o=>({name:o.name,root:o.name,manifest:o.name+"/📋️project.json",packages:[]})),catalogProviders:[]};
  const inspect=async(owner:{name:string})=>{const o=owners.get(owner.name);return{project:{name:o.name,targets:Object.fromEntries(Object.entries(o.targets).map(([k,v])=>[k,{dependsOn:v}]))},files:[],dependencies:o.dependencies,...(o.generated?{generatedDependencies:o.generated}:{})};};

@@ -3,13 +3,21 @@
   "emoji": "🩸",
   "status": "closed",
   "description": "The memory has been raising continuously on fleet machines. Make sure all machines (regardless if coordinator or worker) don't have any memory leaks. Initial survey on coordinator: fseventsd 6.1 GB RSS after 1d16h, replica supervisor boot-child 450-700 MB after 15 min, `repo service host run` --eval child ~800 MB after 12h and growing. Measure, root-cause and fix every long-running repo process (replica supervisor, relay, service host, remote-execution sidecar agent/scheduler/cache, warden, fleet boot entry) and verify flat memory.",
-  "summary": "Recorded that g1-m05 (Windows) stopped publishing its warden mirror at 09:50 (sidecar ready silent on attempt 200 of a failing stage), so its post-09:50 values are stale; it needs its sidecar back before the new command-line walk can attribute its bun growth. See summary.md.",
+  "summary": "g1-m03 published again at 21:00 and was measured 21:00-21:30 (7 samples): calm, swap 221 MB, repo processes bounded (replica 0.9-1.6 GB restarted, service host 0.3-0.8 GB, unit cache 35-40 MB, slice pool within one load); git fsmonitor hit 307 MB and was stopped by the 256 MB bound at the next check. Only g1-m09 (offline since 2026-11-14) remains unmeasured. See summary.md.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2818"
+  },
   "goal": "🎯runningrepo",
   "sessions": [
     "50f3f365-6e25-4fff-b4c5-a1a418295c3d",
     "fc6e2c11-e583-4364-973c-711f5e82a30a",
     "d417ace2-29e4-4d94-ad40-390b21bf1a72",
-    "9681c9bb-9070-41a4-94d8-d63ac2d337ac"
+    "9681c9bb-9070-41a4-94d8-d63ac2d337ac",
+    "43905d51-0455-4c97-b827-e92a58b1df8a",
+    "7be7dd7c-cf0b-439f-9a46-121a37c5c4bf",
+    "18e3b261-b0e8-4464-ae0d-a3ddf8b6dd33",
+    "27cc9279-8925-4fe7-9ef9-c409cde33f87",
+    "0cec1b6c-bf6a-4cca-93bc-b409832b02f6"
   ],
   "interactions": [
     {
@@ -176,6 +184,110 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/summary.md"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-04 11:37:49",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "g1-m05 sidecar ready: dependencies stage on attempt 200, peak 9465 MB, heartbeat stopped at 09:50. Find why the retry loop and beat stall, and fix it."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-04 12:01:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "c7d39e7de9493bf026c64ab1d3e87e4c04b03a98",
+      "summary": "Found why g1-m05 went silent at 09:50: its readiness supervisor's store write hung on the share (slot in createReadyStoreWriterV1 never freed), while beat thread and loop stayed alive, so the watchdog judged it busy forever and its 9.4 GB dependencies stage ran unwatched. readyRestartDecisionV1 now restarts a busy child whose record stayed silent for wedgedPublishMilliseconds (15 min, schema) while the store answers, with a bilingual wedged notice; fixture wedged-publish.json checked against the Python oracle (--decide). Fixed a beat-file race in the beat test. Beat 12/12, silence 6/6 pass. See summary.md.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready🗃️💓️beat💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready🗃️💓️beat🗃️🧪️tests💻🐍️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready🗃️💓️beat🗃️🧪️tests💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready🗃️🧬️schema⚙️🔣️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-04 15:59:59",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Second 3-hour fleet series (13:02-15:57); verify the wedged-publish restart live on g1-m05 and attribute its bun growth from the new Windows command lines."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-04 16:00:19",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "c7d39e7de9493bf026c64ab1d3e87e4c04b03a98",
+      "summary": "Second 3-hour fleet series (13:02-15:57), about 6 h of evidence in total: no monotonic growth in any repo process on any reporting machine; coordinator fseventsd 6 MB for 9 h; cache sidecar swings 2.5-6.3 GB and returns; coordinator 5-20 GB peaks are per-run show-projects --eval children. Wedged-publish restart verified live on g1-m05 (ready-wedge.json 15:54). g1-m05 bun growth attributed via the new Windows command lines: Codex desktop app's bun dev servers, not repo daemons; machine calm. Open: g1-m05 share writes hang repeatedly (link issue on that machine), g1-m09 offline, worker fseventsd root restarts. See summary.md."
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-04 16:01:00",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Attribute current worker swap (g1-m02 released; g1-m07/m13/m16 driven by non-repo apps)."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-04 16:01:15",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "c7d39e7de9493bf026c64ab1d3e87e4c04b03a98",
+      "summary": "Swap at 16:00: g1-m02 33 -\u003e 2.6 GB released; current swap on g1-m07 (21 GB), g1-m16 (18 GB), g1-m13 (danger) is driven by non-repo desktop apps (ChatGPT 5-8 GB, 11-14 GB other foreign apps); repo processes there 0.4-1.9 GB and flat. See summary.md."
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-04 19:02:35",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Record the result of the 3 h wait for the offline machines g1-m03 and g1-m09."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-04 19:02:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "c7d39e7de9493bf026c64ab1d3e87e4c04b03a98",
+      "summary": "Waited 16:01-19:02 (wait-offline-machines.sh 180) for g1-m03 and g1-m09: neither published again. g1-m03 went fully silent (replica and supervisor records) at ~09:35, g1-m09 since 2026-11-14; both need to be switched on/reconnected, then rerun the script. See summary.md."
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-04 21:31:10",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "g1-m03 came back at 21:00; measure it for 30 minutes and record the trend."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-04 21:31:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "c7d39e7de9493bf026c64ab1d3e87e4c04b03a98",
+      "summary": "g1-m03 published again at 21:00 and was measured 21:00-21:30 (7 samples): calm, swap 221 MB, repo processes bounded (replica 0.9-1.6 GB restarted, service host 0.3-0.8 GB, unit cache 35-40 MB, slice pool within one load); git fsmonitor hit 307 MB and was stopped by the 256 MB bound at the next check. Only g1-m09 (offline since 2026-11-14) remains unmeasured. See summary.md."
     }
   ]
 }

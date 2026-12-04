@@ -19,5 +19,12 @@
     {"target":"wrong:build","roots":["generated"],"patterns":["input/b/missing*"],"sources":[],"asked":0}
   ],
   "stale":[{"target":"cargo:build","newestInput":3500},{"target":"stale:build","newestInput":2000}],
-  "stamp":{"roots":["generated","missing"],"count":2,"newest":2400}
+  "stamp":{"roots":["generated","missing"],"count":2,"newest":2400},
+  "program": {
+    "listed":["generated/y.ts","generated/y.ts","generated-not/y.ts","complete/x.ts","../generated/y.ts"],
+    "selected":[{"target":"typescript:generate","files":["generated/y.ts"]}],
+    "input":"input/b/x.ts",
+    "outputRoots":["generated","missing"],
+    "staleWhenRead":"generated/x.ts"
+  }
 }

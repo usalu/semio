@@ -106,6 +106,7 @@ test("while the cache is unreachable a queued unit waits untouched and is not co
  expect(enqueueUploadV1(root,job({key:"b".repeat(64),localKey,cwd:out,queuedMs:Date.now()-fleet.uploader.maximumJobAgeMilliseconds-1,claimed:false}))).toBe(true);
  expect(await drainUploadsV1(root,environment,{idleMilliseconds:0})).toMatchObject({uploaded:0,dropped:1});
  expect(readBuildCountersV1(workspace).skipReasons).toEqual({"upload-expired":1});
+ expect(offeredV1(root,"b".repeat(64)),"an expired job is settled too, so it is never offered again").toBe(true);
 },120000);
 
 test("a job put off while the credential was denied waits for a drainer of that credential but is taken at once by a drainer with another credential, not after the retry delay",async()=>{

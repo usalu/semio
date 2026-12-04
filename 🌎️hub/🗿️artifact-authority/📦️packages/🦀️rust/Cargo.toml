@@ -26,7 +26,7 @@ testkit = []
 
 [dependencies]
 semio-framework-artifact-reference = { path = "../../../../🧰️framework/🔨️modules/🗿️artifact-reference/📦️packages/🦀️rust" }
-semio-framework-value = { path = "../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-native-encoding = { path = "../../../../🧰️framework/🔨️modules/🌱️value/🛫️encode/📦️packages/🦀️rust" }
 tokio = { workspace = true, features = ["full"] }
 semio-framework-async = { workspace = true }
 semio-framework-hash = { path = "../../../../🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust" }

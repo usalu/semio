@@ -275,10 +275,18 @@ function selectedReceipts(rows: ReturnType<typeof selectedRows>): CompositionNat
   return rows.flatMap(row => row.nativeReceipts).sort((a, b) => Buffer.compare(Buffer.from(a.factory_id), Buffer.from(b.factory_id)));
 }
 
+/** 📇️ Renders the exact selected catalog source. */
+function catalogRustV1(rows: readonly CompositionContributionV1[]): string {
+  const catalogCrate = (row: CompositionContributionV1) => row.runtimeHost === undefined ? row.catalogPackage ?? row.package : row.package;
+  const runtimeHosts = rows.filter(row => row.runtimeHost !== undefined);
+  const hostedContribution = (row: CompositionContributionV1) => { const crate = row.package.replaceAll("-", "_"); return `ArtifactContribution { definition_constraint: None, identity: ${JSON.stringify(row.artifact)}, schema: ${crate}::ARTIFACT_DEFINITION_SCHEMA, definition: ${crate}::definition, assembly: || semio_s_artifact_stdio_contract::definition_only_assembly(${JSON.stringify(row.artifact)}, ${crate}::definition()?), formats: ${crate}::formats, native_codecs: || Vec::new() }`; };
+  return `fn selected_contributions() -> Vec<ArtifactContribution> { vec![${rows.map((row) => row.runtimeHost === undefined ? `${catalogCrate(row).replaceAll("-", "_")}::contribution()` : hostedContribution(row)).join(", ")}] }\n\nfn selected_runtime_hosts() -> &'static [(&'static str, &'static str)] { &[${runtimeHosts.map((row) => `(${JSON.stringify(row.artifact)}, ${JSON.stringify(row.runtimeHost)})`).join(", ")}] }\n\n#[cfg(not(target_arch = "wasm32"))]\nfn selected_runtime_contributions() -> Vec<ArtifactContribution> { vec![${rows.map((row) => `${(row.catalogPackage ?? row.package).replaceAll("-", "_")}::contribution()`).join(", ")}] }\n`;
+}
 /** 📜️ Publishes the selected schema and receipt inputs used by catalog consumers. */
-export function prepareStdioCatalogDefinition(repoRoot: string, hubRoot: string): { definitions: number; receipts: number; bytes: number } {
+export function prepareStdioCatalogDefinition(repoRoot: string, hubRoot: string, options: { validateComposition?: boolean } = {}): { definitions: number; receipts: number; bytes: number } {
   observeCargoPreparationSourceV1(fileURLToPath(import.meta.url),fileURLToPath(new URL("./📋️contract/🟦️.ts",import.meta.url)));
   const inputs = readStdioCompositionInputs(repoRoot, hubRoot), rows = selectedRows(inputs);
+  if (options.validateComposition && read(hubRoot, "🤖️generated/🧩️composition/🦀️.rs") !== catalogRustV1(rows)) throw new Error("Stdio catalog Rust is stale; run composition prepare");
   const path = resolve(hubRoot, "🤖️generated/📜️catalog/🗜️.bin"), directory = dirname(path);
   const definitions = rows.map(row => {
     const owner = inputs.find(input => input.contribution.package === row.package)!;
@@ -377,8 +385,7 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string, selec
   const runtimeHosts = rows.filter((row) => row.runtimeHost !== undefined);
   const catalogManifest = region(read(hubRoot, CATALOG_MANIFEST), "Composition Dependencies", unique(rows.map(catalogCrate)).map((name) => `${name} = { workspace = true }`).join("\n"));
   publish(CATALOG_MANIFEST, region(catalogManifest, "Native Runtime Dependencies", unique(runtimeHosts.map((row) => row.catalogPackage!)).map((name) => `${name} = { workspace = true }`).join("\n")));
-  const hostedContribution = (row: CompositionContributionV1) => { const crate = row.package.replaceAll("-", "_"); return `ArtifactContribution { definition_constraint: None, identity: ${JSON.stringify(row.artifact)}, schema: ${crate}::ARTIFACT_DEFINITION_SCHEMA, definition: ${crate}::definition, assembly: || semio_s_artifact_stdio_contract::definition_only_assembly(${JSON.stringify(row.artifact)}, ${crate}::definition()?), formats: ${crate}::formats, native_codecs: || Vec::new() }`; };
-  publish("🤖️generated/🧩️composition/🦀️.rs", `fn selected_contributions() -> Vec<ArtifactContribution> { vec![${rows.map((row) => row.runtimeHost === undefined ? `${catalogCrate(row).replaceAll("-", "_")}::contribution()` : hostedContribution(row)).join(", ")}] }\n\nfn selected_runtime_hosts() -> &'static [(&'static str, &'static str)] { &[${runtimeHosts.map((row) => `(${JSON.stringify(row.artifact)}, ${JSON.stringify(row.runtimeHost)})`).join(", ")}] }\n\n#[cfg(not(target_arch = "wasm32"))]\nfn selected_runtime_contributions() -> Vec<ArtifactContribution> { vec![${rows.map((row) => `${(row.catalogPackage ?? row.package).replaceAll("-", "_")}::contribution()`).join(", ")}] }\n`);
+  publish("🤖️generated/🧩️composition/🦀️.rs", catalogRustV1(rows));
   const mutationDescriptors = rows.flatMap(row => row.mutationDescriptors);
   for (const row of rows) {
     const prefixes = symbolPrefixes(row);

@@ -19,6 +19,13 @@
         "implementation": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🧮️aggregate"
       }
     },
+    "NativeObservation": {
+      "const": {
+        "projectBytes": 524288,
+        "tableBytes": 262144,
+        "physicalSuiteSchema": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json"
+      }
+    },
     "Route": {
       "type": "object",
       "additionalProperties": false,

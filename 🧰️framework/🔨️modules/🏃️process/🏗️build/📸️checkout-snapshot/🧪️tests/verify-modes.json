@@ -1,0 +1,12 @@
+{
+  "files": [
+    {"name":"run.sh","text":"#!/bin/sh\nexit 0\n","mode":493},
+    {"name":"plain.txt","text":"unchanged\n","mode":420}
+  ],
+  "cases":[
+    {"name":"baseline","changed":[]},
+    {"name":"execute removed","file":"run.sh","mode":420,"changed":["run.sh"]},
+    {"name":"execute added","file":"plain.txt","mode":421,"changed":["plain.txt"]},
+    {"name":"execute classification preserved","file":"run.sh","mode":421,"changed":[]}
+  ]
+}

@@ -26,6 +26,17 @@ test("Cargo membership publication excludes physical foreign packages without ch
  }finally{rmSync(root,{recursive:true,force:true});}}}finally{database.close();}
 });
 
+test("selected publication preserves equivalent authored member order",()=>{
+ const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("Original ticket artifacts required");const root=mkdtempSync(join(artifacts,"member-order-")),database=new Database(":memory:"),members=[...corpus.cases[0]!.expectedMembers].reverse(),manifest=join(root,"Cargo.toml");
+ try{
+  for(const name of members){const path=join(root,name);mkdirSync(path,{recursive:true});writeFileSync(join(path,"Cargo.toml"),'[package]\nname="'+name.replaceAll("/","-")+'"\nversion="0.1.0"\n');}
+  const source='[workspace]\nmembers='+JSON.stringify(members)+'\n[workspace.metadata.semio.repository]\nschema-version=1\nmember-manifests='+JSON.stringify(members.map(name=>name+"/Cargo.toml"))+'\nowner-manifests=[]\nexclude-patterns=[]\n';writeFileSync(manifest,source);
+  const scope=cargoWorkspaceForManifest(root,"Cargo.toml"),actual=cargoWorkspaceMembers(root,scope).map(row=>row.directory),oracle=database.query("select count(*) equal from (select value from json_each(?1) except select value from json_each(?2))").get(JSON.stringify(members),JSON.stringify(actual)) as {equal:number};expect(oracle.equal).toBe(0);
+  expect(publishSelectedCargoWorkspaceMembershipV1(root,scope,"check",[scope])).toBe(false);expect(publishSelectedCargoWorkspaceMembershipV1(root,scope,"write",[scope])).toBe(false);expect(readFileSync(manifest,"utf8")).toBe(source);
+  writeFileSync(manifest,source.replace('exclude-patterns=[]','exclude-patterns=["unused"]'));const changed=cargoWorkspaceForManifest(root,"Cargo.toml");expect(publishSelectedCargoWorkspaceMembershipV1(root,changed,"write",[changed])).toBe(true);const document=TOML.parse(readFileSync(manifest,"utf8")) as {workspace:{members:string[];exclude:string[]}};expect(document.workspace.members).toEqual(members);expect(document.workspace.exclude).toEqual(["unused"]);
+ }finally{database.close();rmSync(root,{recursive:true,force:true});}
+});
+
 /** 🧾️ Verifies that every authored framework member is admitted by the same owner's Source inputs. */
 test("current framework member manifest inputs preserve every explicit owned package",()=>{
  let root=import.meta.dir;while(!existsSync(join(root,"🧰️framework/Cargo.toml"))){const parent=dirname(root);if(parent===root)throw Error("Repository owner required");root=parent;}

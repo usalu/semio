@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "marker": "graph.native-current-project.ingress-served",
+  "cases": [
+    {"id":"current-owner-en", "name":"p1", "language":"en", "policy":"current", "json":true, "withheld":"inside"},
+    {"id":"current-owner-de", "name":"p1", "language":"de", "policy":"current", "json":false, "withheld":"inside"},
+    {"id":"current-dependent-en", "name":"p2", "language":"en", "policy":"current", "json":true, "withheld":"inside"},
+    {"id":"current-unrelated-en", "name":"p0", "language":"en", "policy":"current", "json":true, "withheld":"outside"},
+    {"id":"current-unrelated-de", "name":"p0", "language":"de", "policy":"current", "json":false, "withheld":"outside"},
+    {"id":"default-en", "name":"p1", "language":"en", "policy":"default", "json":true, "withheld":"inside"},
+    {"id":"default-de", "name":"p1", "language":"de", "policy":"default", "json":true, "withheld":"inside"}
+  ],
+  "mcp": {"tool":"show_project", "name":"p1", "languages":["en","de"]}
+}

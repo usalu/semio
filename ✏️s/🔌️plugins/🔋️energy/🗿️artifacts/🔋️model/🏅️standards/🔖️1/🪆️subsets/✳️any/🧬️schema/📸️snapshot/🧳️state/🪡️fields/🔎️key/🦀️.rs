@@ -6,12 +6,12 @@ use protocol::{retained_mutation_demand_fits,retained::{Done,Flight,Reply,conclu
 use std::mem::size_of;
 /// 🪪️ The collection's declared row type supplies its fixed native identifier.
 pub trait EntityRow:RetireOwned+Send+Sync{fn entity_id(&self)->u32;}
-macro_rules! entity_rows{($($row:ident),* $(,)?)=>{$(impl EntityRow for crate::state::$row{fn entity_id(&self)->u32{self.id.0}})*};}
+macro_rules! entity_rows{($($row:ident),* $(,)?)=>{$(impl EntityRow for crate::$row{fn entity_id(&self)->u32{self.id.0}})*};}
 entity_rows!(StateZone,StateSpace,StateSurface,StateFenestration,StateMaterial,StateGlazingMaterial,StateGasMaterial,StateConstruction,StatePeopleGain,StateLightingGain,StateEquipmentGain,StateThermostat,StateIdealLoadsSystem,StateHumidistat,StateSetpointManager,StateZoneEquipmentAssignment,StateModelAirLoop,StatePlantLoopConfig,StateOutdoorAirSystem,StateShadingSurface,StateSpaceList,StateThermalEnclosure,StateMechanicalVentilation,StateElectricalLoadCenter,StatePvSystemAssignment,StateBatteryAssignment,StateShwSystemConfig,StateSolarThermalConfig,StateRefrigerationConfig,StateWaterSystemConfig,StateFaultDefinition,StateSizingObject,StateDaylightZoneConfig,StateInfiltration);
 
-impl EntityRow for crate::state::StateRoomAirModelAssignment{fn entity_id(&self)->u32{self.zone_id.0}}
+impl EntityRow for crate::StateRoomAirModelAssignment{fn entity_id(&self)->u32{self.zone_id.0}}
 
-macro_rules! schedule_rows{($($row:ident),* $(,)?)=>{$(impl EntityRow for crate::state::$row{fn entity_id(&self)->u32{self.id.0}})*};}
+macro_rules! schedule_rows{($($row:ident),* $(,)?)=>{$(impl EntityRow for crate::$row{fn entity_id(&self)->u32{self.id.0}})*};}
 schedule_rows!(StateConstantSchedule,StateDailySchedule,StateWeeklySchedule,StateAnnualSchedule,StateTimeSeriesSchedule);
 
 /// 🧳️ Page cursor and selected original projection keep the actual source alive through every resumed turn.

@@ -2,7 +2,7 @@ use semio_plugin::artifact_app_laws::{assert_editor_and_viewer_share_dialect, as
 
 #[test]
 fn both_artifacts_declare_the_authored_editor_and_viewer_roster() {
-    use semio_framework_value::serde_json;
+    use serde_json::{self};
 
     let descriptor: serde_json::Value = serde_json::from_str(include_str!("../../🧩️component/🔣️.json")).unwrap();
     let expected = descriptor["manifest"]["apps"].as_array().unwrap().iter()

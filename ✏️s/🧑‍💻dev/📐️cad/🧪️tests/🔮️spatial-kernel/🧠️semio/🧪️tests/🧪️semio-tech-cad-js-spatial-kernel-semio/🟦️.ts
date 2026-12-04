@@ -54,7 +54,7 @@ async function semioAffineOps(fixture: AffineFixture): Promise<AffineKernelOps<s
   };
 }
 
-const BREP_INVOKE_CATALOG_PATH = "../../../../../🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/";
+const BREP_INVOKE_CATALOG_PATH = "../../../../../../../🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/";
 
 /** 🧾️ One `brep_invoke` verb as the catalog declares it. */
 type BrepInvokeVerb = { readonly method: string; readonly kernelOperation: string; readonly args: readonly { readonly name: string; readonly type: string; readonly default?: number | boolean }[]; readonly result: string; readonly label: { readonly en: string; readonly de: string } };
@@ -230,7 +230,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
 
     it("linear prism vectors match the independent OpenCascade kernel", async () => {
       const { readFile } = await import("node:fs/promises");
-      const fixture = JSON.parse(await readFile(new URL("../../../../../🔌️plugins/📐️cad/⚙️engine/🏗️construction/🧪️tests/🧫️fixtures/🧱️linear-prism/🔣️.json", source.url), "utf8"));
+      const fixture = JSON.parse(await readFile(new URL("../../../../../../../🔌️plugins/📐️cad/⚙️engine/🏗️construction/🧪️tests/🧫️fixtures/🧱️linear-prism/🔣️.json", source.url), "utf8"));
       expect(new Set(fixture.cases.map((row: { id: string }) => row.id)).size).toBe(fixture.cases.length);
       const oracle = new BrepjsKernel();
       for (const row of fixture.cases) {
@@ -289,7 +289,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(validate(catalog), JSON.stringify(validate.errors)).toBe(true);
       const verbs = new Map(catalog.verbs.map((verb) => [verb.method, verb]));
       expect(verbs.size).toBe(catalog.verbs.length);
-      const calls = brepInvokeCalls(await readFile(new URL("../../../../../🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🟦️.ts", source.url), "utf8"));
+      const calls = brepInvokeCalls(await readFile(new URL("../../../../../../../🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🟦️.ts", source.url), "utf8"));
       expect(calls.map((call) => call.method)).toEqual(expect.arrayContaining(["translate", "rotate", "box", "tessellate"]));
       const violations = calls.flatMap(({ method, keys }) => {
         const verb = verbs.get(method);

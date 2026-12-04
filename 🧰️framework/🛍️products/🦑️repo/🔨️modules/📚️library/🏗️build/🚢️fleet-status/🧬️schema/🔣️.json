@@ -5216,7 +5216,7 @@
    "const":{"maximumInputBytes":16777216,"maximumOutputBytes":16777216,"maximumRows":512}
   },
   "NativeKeySamplePolicy": {
-   "const":{"maximumBlobs":32,"maximumHeaderBytes":131072,"maximumOutputBytes":16777216,"validationParallelism":8}
+   "const":{"maximumBlobs":32,"maximumHeaderBytes":131072,"maximumOutputBytes":16777216,"validationParallelism":8,"minimumNativeBlobs":6,"minimumNativeBytes":6000000}
   },
   "NativeKeySampleRequest": {
    "type":"object","additionalProperties":false,"required":["version","refs"],

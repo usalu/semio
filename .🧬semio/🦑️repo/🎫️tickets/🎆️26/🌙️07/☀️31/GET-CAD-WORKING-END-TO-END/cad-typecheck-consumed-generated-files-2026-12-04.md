@@ -1,0 +1,15 @@
+# CAD typecheck freshness for consumed generated files
+
+The TypeScript command already asks the compiler which generated files it reads. Both the TypeScript fallback and the native-backed command then used that list to select the generators, but passed every authored output root of each generator into the freshness scan. An older sibling could consequently force a generator rebuild even if the compiler did not load it. The asset owner illustrates the cost because its contract publishes CLI bindings, icon sources, Python, C#, Rust and documentation alongside the TypeScript source.
+
+The shared selector now gives each matching generator the exact compiler-listed files under its authored output roots. It deduplicates compiler paths and removes paths outside the requested checkout. The authored source inputs and the actual owner execution routes still apply to freshness, and the native-backed path receives the same narrowed roots through its existing preparation protocol. A compiler listing that includes an existing old output still requests its owner.
+
+The first focused run failed by returning the whole generated directory and an absent output root. The completed rerun passed, with three assertions covering the exact selected file, the unread sibling and the old sibling after adding it to the program. The independent SQLite result agrees on all three points. Five targeted staleness cases printed passes in the broader run before the host memory warden ended its process. Only the individually completed run is taken as a complete test invocation.
+
+The server replica covered all three exact source and fixture hashes at g1-m16 segment 5, byte 433,184, following their journal records at 431,174, 431,608 and 432,008. The live CAD TypeScript compilation is still pending. This change scopes timestamp comparisons to consumed outputs. The late handoff proposal for generation-time content receipts remains separate.
+
+## Import and fleet follow-through
+
+Import Media's managed local run reached the 900-second admission deadline and exited 3. Its source-bound receipt on `9c62609fa35c` said incomplete, with one file not run and 296 scoped bytes unchanged. The new macOS waiter verified that exact terminal and is active as PID 9950 behind the existing Pane broker owner. It will require a signed answering worker and the full eight-test Import Media suite. All 18 recovery-harness laws passed, including SQLite confirmation of accepted and rejected Import Media receipts.
+
+Linux confirmed replacement g1-m04 agent PID 755672 and fresh signed replica and worker samples. At dispatch, the cache had recorded 432 accepted writes, with about 35 MB of free space above its reserve. The request stopped before execution with typed HTTP 507. Its diagnostic named the current cache PID 82663's 0.83 GiB pin, a 1.25 GiB active cap and 1.3 GiB held. The original owner is dead. The successor requires accepted writes beyond the newly observed baseline and renewed capacity evidence. The browser remains gated by the preflight.

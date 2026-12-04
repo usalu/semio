@@ -172,7 +172,6 @@
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/📂️source-names/🧪️tests/🤖️machine-local-dirs/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🌳️owner-view/🧪️tests/🏝️reach/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🎯️precision/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
-      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧭️closure/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🎪️demonstrator-targets/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🧬️generated-imports/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🧾️demonstrator-union/🟦️.ts", "conditions": ["tracked-checkout"]},

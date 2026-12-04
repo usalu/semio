@@ -100,6 +100,23 @@ impl Workspace {
         workspace
     }
 
+    /// 🌐️ Observes the authored named-worker test at the actual subprocess boundary.
+    pub fn worker_test_tool() -> Self {
+        let workspace = Self::new("named worker test");
+        let project = workspace.root.join("📋️project.json");
+        let root = semio_framework_test_fixtures::repo_root!().join("📋️project.json");
+        let manifest: serde_json::Value = serde_json::from_slice(&std::fs::read(root).unwrap()).unwrap();
+        let tools = "/metadata/semio/dashboard/tools";
+        let mut tool = manifest.pointer(tools).unwrap().as_array().unwrap().iter().find(|row| row["id"] == "fleet-test-worker").unwrap().clone();
+        let command = tool["command"].as_array_mut().unwrap();
+        assert_eq!(command[0], "repo");
+        command.splice(..1, ["bun".into(), fixture_script().display().to_string().into(), "test-file-argv".into()]);
+        let mut local: serde_json::Value = serde_json::from_slice(&std::fs::read(&project).unwrap()).unwrap();
+        local.pointer_mut(tools).unwrap().as_array_mut().unwrap().push(tool);
+        std::fs::write(project, serde_json::to_vec_pretty(&local).unwrap()).unwrap();
+        workspace
+    }
+
     /// 🎯️ The authored Test File declaration, optionally observed by a fixture at the process boundary.
     pub fn with_test_file_tool() -> Self { Self::test_file_tool(true) }
 

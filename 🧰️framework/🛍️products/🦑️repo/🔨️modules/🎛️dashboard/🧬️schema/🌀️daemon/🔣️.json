@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Dashboard Workspace Control Plane",
-  "description": "Local-only process commands, session projections and lifecycle events of protocol revision 4. A workspace daemon owns the processes independently of attached views. Every message travels in a frame (`#/definitions/Frame`): control frames carry one JSON message of this schema, output and input frames carry raw terminal bytes.",
+  "description": "Local-only process commands, session projections and lifecycle events of protocol revision 5. A workspace daemon owns the processes independently of attached views. Every message travels in a frame (`#/definitions/Frame`): control frames carry one JSON message of this schema, output and input frames carry raw terminal bytes.",
   "anyOf": [
     {
       "$ref": "#/definitions/ClientMessage"
@@ -11,6 +11,10 @@
     }
   ],
   "definitions": {
+    "InteractiveReceivePolicy": {
+      "description": "Per terminal input turn. Read ordered frames up to the byte and frame budgets; admit one larger output frame intact to guarantee progress.",
+      "const": {"maximumFrames": 16, "maximumOutputBytes": 32768}
+    },
     "BuildToolIdentityPolicy": {
       "const": {
         "environment": "SEMIO_BUILD_TOOL",
@@ -311,8 +315,13 @@
     "LaunchRecoveryPolicy": {
       "const": {"detachedMilliseconds": 10000, "maximumDetachedEpochs": 64}
     },
+    "AgentJobsPolicy": {"const": {"maximumJobs": 64, "observationStaleMs": 30000}},
+    "AgentWorkspace": {"type":"string","pattern":"^[a-f0-9]{16}$"},
+    "AgentJob": {"type":"object","additionalProperties":false,"required":["id","tool","agent","sequence","updates","status"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9-]{1,64}$"},"tool":{"type":"string","pattern":"^[A-Za-z0-9_.-]{1,96}$"},"agent":{"type":"string","pattern":"^[A-Za-z0-9_.-]{1,64}$"},"sequence":{"type":"integer","minimum":1,"maximum":9007199254740991},"updates":{"type":"integer","minimum":0,"maximum":9007199254740991},"status":{"enum":["running","finished","cancelled","failed_to_start","outcome_unavailable"]},"exit_code":{"type":"integer","minimum":-2147483648,"maximum":2147483647}},"allOf":[{"if":{"properties":{"status":{"const":"finished"}}},"then":{"required":["exit_code"]},"else":{"not":{"required":["exit_code"]}}}]},
     "ClientMessage": {
       "oneOf": [
+        {"type":"object","additionalProperties":false,"required":["type","job","workspace"],"properties":{"type":{"const":"observe_agent_job"},"workspace":{"$ref":"#/definitions/AgentWorkspace"},"job":{"$ref":"#/definitions/AgentJob"}}},
+        {"type":"object","additionalProperties":false,"required":["type","workspace"],"properties":{"type":{"const":"watch_agent_jobs"},"workspace":{"$ref":"#/definitions/AgentWorkspace"}}},
         {
           "description": "States the client's protocol revision and build, and hands over the environment its tasks start in.",
           "type": "object",
@@ -573,6 +582,17 @@
           "additionalProperties": false
         },
         {
+          "description": "Stops the current task started by the requesting view's admitted launch receipt. A receipt cannot stop a later attempt with the same session ID.",
+          "type": "object",
+          "required": ["type", "session_id", "receipt"],
+          "properties": {
+            "type": {"const": "stop_launch"},
+            "session_id": {"$ref": "#/definitions/Identifier"},
+            "receipt": {"$ref": "#/definitions/LaunchReceipt"}
+          },
+          "additionalProperties": false
+        },
+        {
           "type": "object",
           "required": [
             "type",
@@ -723,6 +743,7 @@
     },
     "ServerMessage": {
       "oneOf": [
+        {"type":"object","additionalProperties":false,"required":["type","jobs","workspace"],"properties":{"type":{"const":"agent_jobs"},"workspace":{"$ref":"#/definitions/AgentWorkspace"},"jobs":{"type":"array","maxItems":64,"items":{"type":"object","additionalProperties":false,"required":["job","observed_ms"],"properties":{"job":{"$ref":"#/definitions/AgentJob"},"observed_ms":{"type":"integer","minimum":1}}}}}},
         {
           "description": "The daemon issues a launch epoch before replaying the state for an attached view.",
           "type": "object",

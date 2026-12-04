@@ -88,7 +88,6 @@ async fn open_live(bytes: &[u8]) -> (TestRuntime, GuestInstance, ActorInstanceLi
 }
 
 async fn canonical_pair(value: &serde_json::Value) -> (Vec<u8>, Vec<u8>) {
-    use pack::snapshot::ArtifactPack;
     use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_to_snapshot, Pose, ProcessMeasure, ProcessStep, ProcessWorkingScene, Stock, Workshop, WorkingSolid};
     let stock = &value["stock"];
     let dimension = |v: &serde_json::Value, key: &str| v[key].as_f64().expect("fixture dimension");
@@ -241,7 +240,7 @@ impl RetainedSurface {
 
 fn process_view() -> semio_framework::manifest::ViewModel {
     use semio_framework::manifest::{ViewModel, ViewWindowInstance};
-    ViewModel { active_mode_id: Some("edit".into()), active_window_kind_id: Some("process-workpiece".into()), window_id: Some("process-workpiece".into()), window_instances: vec![ViewWindowInstance { id: "process-workpiece".into(), window_kind_id: "process-workpiece".into() }], ..Default::default() }
+    ViewModel { active_mode_id: Some("edit".into()), active_window_kind_id: Some("process-workpiece".into()), window_id: Some("process-workpiece".into()), window_instances: vec![ViewWindowInstance { id: "process-workpiece".into(), window_kind_id: "process-workpiece".into() }], ..ViewModel::new(semio_framework::Locale::En, semio_framework::Terminology::Native) }
 }
 
 async fn render_timeline(runtime: &TestRuntime, instance: &mut GuestInstance, lifetime: ActorInstanceLifetime, retained: &mut RetainedSurface, expected: &[&str], session: &mut u64) {

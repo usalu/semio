@@ -1,0 +1,9 @@
+# External Backend Task Progress Check — 2026-12-04
+
+The exact open gate is the conformance scenario progress: a cold app:build must execute core:build, util:build, and app:build and observe a start and end event for each task. The judge compares backend events with the independent stub markers. A missing event list is unobserved, not a pass.
+
+Current source inspection confirms both external drivers in 🔧️tools/🧶️nx/📐️conformance/🟦️.ts and 🔧️tools/🏗️bazel/📐️conformance/🟦️.ts advertise only run-record and return no events. They invoke generated native-tool workspaces, not the production adapter task-progress relay. Bazel also passes --noshow_progress. Thus the prior external unobserved results remain valid and do not by themselves prove a defect in the production adapters. Run-record timestamps and stub markers cannot establish that the adapter delivered live events.
+
+Focused verification: repo tools exec --light bun -- -e invoked bun test ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📐️conformance/🧪️tests/🟦️.ts --test-name-pattern for the judge acceptance test. The existing TypeScript judge and independent Python oracle test passed: 1 test, 54 assertions, 0 failures. This establishes judge parity only; it does not establish a live backend relay.
+
+Next action: exercise a small cold three-task graph through the actual issued production Nx adapter with an observer attached to its task lifecycle, and feed the genuine per-task start/end events to the existing judge while matching the stub markers. Repeat for Bazel using its actual production event channel. If either adapter lacks such a channel, implement the channel and a schema-backed independent fixture before enabling the conformance driver to claim progress; do not synthesize events from task markers or completed run records. No production code was changed by this check.

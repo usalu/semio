@@ -228,3 +228,81 @@ The read-only Source closure census covered all 28 current Raster workspace memb
 ## Native Raster test companion wiring
 
 The 08:38 UTC native retry compiled the Raster production units and exited 101 in the artifact test companion. Its 20 diagnostics were unresolved test-level dependencies and names. The artifact and editor companions now mount the same existing app fixture from the editor test taxonomy. The artifact companion declares its direct first-party Base64 codec, snapshot test admission, and retirement-bound packages, and the snapshot and mutation tests import their owning schema/depth constants. Offline Cargo metadata refreshed the workspace lock before retry. The exact test source closures remain within the shared limits: artifact 17 files / 224,549 bytes / 2,630 active lines and editor 27 / 236,217 / 2,721. No Rust test verdict was recorded in the interrupted build.
+
+## Native owned-fixture API drift
+
+The 09:19 UTC pinned native retry progressed through the earlier unresolved imports and stopped in the artifact companion with 36 fixture API errors. Their causes were Arc-owned ViewModel inputs, mutable closed command receiving slots, explicit MutationDiff retirement, owned image payloads, packed retained coverage, and SQLite snapshot output slots. I adapted the relevant Rust fixture sources to existing owned APIs without changing Raster production or enlarging compiler limits. The existing PNG regression now includes an operation-owner diagnostic at its bounded failure limit. Pinned rustfmt parsed eight updated test sources. The SQLite test migration and next actual Cargo verdict were pending at this checkpoint.
+
+## Current continuation at 10:26 UTC
+
+The SQLite suite now uses 12 calls through the existing original snapshot owner test helpers. Those preserve success and refusal handling, consume terminal output slots, and retire owner scopes. Rustfmt parsed the migrated file. The pinned native workspace restarted at 10:22 UTC through the approved fallback with its existing APFS output volume. No tests had run at this checkpoint. The pinned Cargo CLI rejected the experimental --keep-going flag before compilation. The corrected live invocation uses supported --no-fail-fast.
+
+Direct desktop React and WGPU rendering and both example selections are verified. React brush, undo, redo, test PNG import, editable archive export and reopen with a second successful stroke are recorded in desktop-raster-2026-12-04.md. The initial archive import timeout did not recur in the traced clean-origin workflow. React PNG remains open. The corrected UserVisible lane demonstrably let its earlier queued poll proceed, and the guest diagnostics showed one live operation. No PNG terminal result or download arrived.
+
+The WGPU editing failure was reproduced without a brush stroke and decoded to invalidValue: engine canvas present: engine CPU surface freshness changed before GPU publication. The typed supersession repair preserves the publication freshness check and explicitly retires abandoned presentation resources before retry. The normal focused neutral SQLite and lifetime-policy tests passed. The patched renderer Cargo compile and immutable publication completed. The canonical entry subsequently refused current renderer witness during a freshness recheck. The new renderer has not yet been served or verified in the desktop edit workflow.
+
+## First current native fixture execution
+
+The 10:52 UTC workspace run linked the artifact companion and stopped on three compiler diagnostics in the command companion. The command selection test inputs now enter native owned receiving as their public wire values, and their coverage uses the u32 domain type. Both files passed pinned syntax parsing. The next complete workspace retry is in progress.
+
+I executed the exact freshly linked artifact test binary under a 2 GiB repo capacity grant and the repository-declared RUST_MIN_STACK=67108864. The mounted PNG download test selected one real test and failed at its 100,000-turn assertion after 3.67 seconds. The failure diagnostic shows exportPng in Worker with an owned pending session-admission source and no live worker/session. The RefusedWorkerSource type also represents ordinary pending admission, so this state does not establish a stored rejection. An independent focused invocation passed populated cold snapshot replacement and SQLite native both-encodings. The direct PNG work stage test independently failed at work.done, before asserting its decoded RGBA result, and requires stage-level diagnosis.
+
+## Native workspace and PNG worker follow-up
+
+The 11:32 UTC workspace retry compiled the artifact test binary, all reported source errors cleared in the editor companion, and the macOS warden cancelled the editor test link. The exact warden record reports PID 77051 at 10,086 MB against a 9,830 MB cap. The next workspace run uses per-package debug-information overrides for Raster's final test links and keeps the existing dependency lane.
+
+The pre-renewal PNG fixture reproduced a Worker stall in session admission with 16,776,889 items, over 528 MB of copy authority and no reported silent gate. The fixture omitted ownership receipt collection. The mounted owner excludes subsequent advancement while a preparation or retirement receipt remains in its slot. The canonical fixture renews the turn, receives those original receipts and drains/ACKs result pages. The new binary advanced through worker session admission, but still exhausted 100,000 turns with a live session and no terminal result. Worker step logging is opt-in. The disabled diagnostic cannot establish how many steps ran. The media suite finished with six passing and five failing tests. The 2×2 PNG work, cancellation by encoding stage, independent page vectors and completion owner transfer passed. The mounted success and progress-cancellation loops exhausted their bounds, early document cancellation did not witness admission, and two retained-direct tests found unfinished receipt constructors.
+
+The earlier broad artifact binary identified separate native text and mutation-binary failures. The cold Raster store catalog now includes its quoted copy, capacity, release and depth when completing the synchronous owner admission. Binary and text mutation encoding now explicitly retire populated temporary DSL values. The mutation retirement fixture funds span reception separately from cold retirement and covers WritePixelRegion. The deep SQLite test exited via the macOS stack guard in fixed-size receiving scaffolding before its 1,024-deep intrinsic traversal. The regression continues to use a fixed stack, now 1 MiB for debug receiving frames. The typed SQLite phase assertions now pass their progress callbacks through the original recipient fixture. These changes await the compact-link rerun.
+
+## Focused reruns and pending compiled changes
+
+The compact-link artifact binary finished linking. Its command-envelope replay passed with the full cold catalog grant. The adjustment binary test passed its former encoding failure and reached original receive, which then reported an allocation ceiling refusal. The document text test passed catalog admission and reached an owner lacking controlled native value encoding. Raster's owned map now projects a guarded, ordered value through the native allocation and work control. A shared cold mutation decoder now uses the same bounded actions as original binary receiving, including image assets, packed selections and pixel samples. The text fixture explicitly retires the decoded and authored mutations. These further changes are pending compile and focused execution.
+
+A second native stack-guard crash with a 1 MiB test thread reached the fixed-size nested snapshot receiving frame, before intrinsic traversal. The depth test retains its 1,024-level assertion and uses a 4 MiB thread on the next run. The independent SQLite oracle had been looking for a fixture under a former hierarchy and its schema file was absent. The path now resolves the current fixture and adjacent schema. Ajv validated the original data and rejected a row with an out-of-range byte. Native execution of the repaired path is pending.
+
+Native runtime diagnostics and a macOS process sample establish actual calls to the Raster PNG job. The mounted owner invokes the same-source worker and receives nonterminal outcomes. A job-specific opt-in trace is queued for compilation. The Raster registration and both factories offered one work unit per callback, while the base64 phase can request 1,024 units for one bounded page. The permitted callback budget is being compared to all indivisible stages before changing the contract.
+
+## Current native evidence
+
+The compact artifact test binary at 12:06 UTC built the Raster PNG contract, cold mutation conversion, controlled map encoding, pixel diff inversion and independent SQLite changes. The command-envelope law, document text and pack round trip, mutation text round trip, all-variant inverse sum, deep 1,024-level SQLite receiving, and independent SQLite semantic edit/reimport passed. The descriptor fixture was short one newly authored mutation, WritePixelRegion, which is now in the exhaustive fixture. The remaining original binary and packed-owner tests were still failing at decode allocation or retirement authority in this run.
+
+Both PNG work tests passed with the published 1,024-unit callback budget. An independent PNG decoder decoded the actual 86-byte 2×2 and 4,201-byte 32×32 outputs and matched all RGBA samples. The 32×32 output exercised multiple base64 pages. The supplied Buffer comparison verified the neutral base64 vectors. The mounted command separately looped on a repeatedly restaged authority fault before ImageExportWork began. Its trace reached at least 4,194,304 callbacks with zero body work, no chunks and fault publication still pending. That exact pre-fix process was retired once its witness was captured. The command now validates the original retained source binding independently of the business operation. It preserves any staged fault so the rightful return receiver can observe it. The fresh native mounted run is compiling.
+
+The compact native workspace build also linked the editor companion after reducing test-package debuginfo. Two editor library test compile changes and selected mounted fixture driver corrections are in source for the next run. The older editor companion's focused PNG picker, mounted example and paint fixtures failed before these corrections. Real desktop React had already exercised those paths through the actual shell. The older companion's two-instance convergence smoke test still fails on explicit Store retirement and remains useful as a separate fixture/runtime investigation.
+
+
+## Mounted PNG export and packed selection
+
+The native mounted PNG command passed in 3.00 seconds. The actual operation progressed through Composite and Encode under the retained caller identity, downloaded the expected file and preserved undo history. The visible PNG cancellation control separately passed in 2.32 seconds with the exact active operation and no download or undo change. The authoritative browser guest carrying these changes is building locally.
+
+The pre-fix original binary replay of mutation tag 21 repeatedly reported paid copying before the packed selection builder could allocate its first sealed page. Its scalar page quote was 3,080 bytes while sealed source admission also needs custody metadata and its own work grant. The builder now forwards the exact source quote and actual admission progress. Its completed persistent root handoff includes the typed output slot copy and one extra work unit, retaining the root on refusal. The existing native fixture now supplies the quoted resources on each advance and also tries a copy allowance one byte short. The neutral row counts are independently checked in SQLite for ordered coverage and page boundaries. The SQLite check passed all four cases and 22 assertions. The native fixture and binary replay are queued for a focused rebuild.
+
+The current workspace run linked the artifact and command companions and was stopped while linking the editor companion to release host memory for browser verification. Existing command failures include one post-cancellation pixel edit stage, corrected at the producer entry, and an original retirement issuer mismatch in the pre-fix selection command binary.
+
+## Fleet platform checks
+
+The fleet refused the focused packed-selection test on Linux x64 with HTTP 413 while uploading a content-addressed input, digest 2cf6f5cad40a542a55b371435d4ffb35529ed8eae1529ea13c115c1453990dbd. Windows x64 had no eligible worker for the test capability. The local build continued. Neither attempt produced a platform test result.
+
+## Fresh native focused results
+
+The current native artifact test binary, 6aa8d2896ec46e74, built from the packed builder and Raster controller changes. The original binary image, packed selection and pixel sample replay passed in 0.31 seconds. The owner-cap and all-mutation retirement law passed in 0.01 seconds. The pixel dimension inverse law also passed. Mounted PNG download passed in 2.14 seconds, and cancellation through the exact visible operation passed in 1.63 seconds.
+
+The separate document cancellation fixture received the typed interactive-job.cancelled fault at its publication boundary. Its revised driver checks that exact fault, rejects any additional receipt, context or work refusal, and continues through terminal retirement and the existing download and history assertions. The revision is pending native execution.
+
+## Browser guest build capacity
+
+The initial successor guest command reserved 768 MB and compiled more than 370 native descriptor-helper units. The UI components contract repeatedly required 828–838 MB and could not obtain authenticated parent growth. A 6,144 MB replacement request stayed in the queue. The scheduler admitted a 4,096 MB replacement, which interrupted only the owned original command. Both runs selected reusable Cargo lane q7134ea and target t-ce555540. The larger run is preparing the exact descriptor helper before compiling the guest. The separately queued model companion was stopped to return capacity.
+
+The descriptor helper completed 607 units in 229.210 seconds, including the formerly blocked UI components contract. The source-admitted WASI pass then requested a 7,571 MB supplementary whole-pass reservation over its 4,096 MB parent. It had started no compiler units when it was stopped. The same descriptor command with CARGO_BUILD_JOBS=1, SEMIO_OFFLOAD=never and an admitted 2,560 MB parent reused the descriptor helper and selected the per-unit path. At 13:09 UTC the live WASI build reported 56 compiled and 20 reused units. It had issued no whole-pass memory request.
+
+## Fresh native binary and SQLite suites
+
+Native binary laws — test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 64 filtered out; finished in 13.07s
+Native SQLite snapshot laws — test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 3.01s
+
+The full fresh native artifact suite executed 87 tests. It passed 85, including both inverse-diff laws, pixel and mask undo, both mounted PNG cancellation cases and mounted PNG download. The remaining two direct export fixtures stop at original constructor custody before worker execution. Their fixture driver is under review. The previous binary and SQLite groups had passed all 22 and 9 cases respectively.
+
+The final fresh native Raster artifact suite passed all 87 tests in 25.42 seconds. The two retained-direct export cases passed after finishing the original construction frame and exercising the segmented handoff and still-live supersession lifecycle through their own fixtures.
+
+After Mac enrollment reached ready, Linux and Windows were retried with the native mutation fixture. The Linux request reached the content store and received HTTP 507 because free space and the hard reserve were both 9.91 GiB. Windows still had no worker with the requested test capability. The local verification continued.

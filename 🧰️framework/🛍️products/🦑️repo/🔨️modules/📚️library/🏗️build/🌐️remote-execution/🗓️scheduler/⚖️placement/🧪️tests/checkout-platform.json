@@ -1,0 +1,414 @@
+{
+  "requester": [
+    {
+      "name": "Arch",
+      "value": "arm64"
+    },
+    {
+      "name": "OSFamily",
+      "value": "macos"
+    },
+    {
+      "name": "semio-toolchain",
+      "value": "aaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "semio-target",
+      "value": "aarch64-apple-darwin"
+    }
+  ],
+  "cases": [
+    {
+      "name": "Mac requester runs CAD test on Linux",
+      "kind": "checkout",
+      "platform": [
+        {
+          "name": "Arch",
+          "value": "amd64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "linux"
+        },
+        {
+          "name": "semio-checkout-test",
+          "value": "1"
+        },
+        {
+          "name": "semio-operation",
+          "value": "test"
+        },
+        {
+          "name": "semio-pin",
+          "value": "g1-m04"
+        }
+      ],
+      "worker": [
+        {
+          "name": "Arch",
+          "value": "amd64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "linux"
+        },
+        {
+          "name": "semio-toolchain",
+          "value": "e77b488815717bdf"
+        },
+        {
+          "name": "semio-target",
+          "value": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "name": "semio-checkout-test",
+          "value": "1"
+        },
+        {
+          "name": "semio-operation",
+          "value": "test"
+        },
+        {
+          "name": "semio-pin",
+          "value": "g1-m04"
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "name": "Mac requester runs CAD test on Windows",
+      "kind": "checkout",
+      "platform": [
+        {
+          "name": "Arch",
+          "value": "amd64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "windows"
+        },
+        {
+          "name": "semio-checkout-test",
+          "value": "1"
+        },
+        {
+          "name": "semio-operation",
+          "value": "test"
+        },
+        {
+          "name": "semio-pin",
+          "value": "g1-m05"
+        }
+      ],
+      "worker": [
+        {
+          "name": "Arch",
+          "value": "amd64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "windows"
+        },
+        {
+          "name": "semio-toolchain",
+          "value": "bbbbbbbbbbbbbbbb"
+        },
+        {
+          "name": "semio-target",
+          "value": "x86_64-pc-windows-msvc"
+        },
+        {
+          "name": "semio-checkout-test",
+          "value": "1"
+        },
+        {
+          "name": "semio-operation",
+          "value": "test"
+        },
+        {
+          "name": "semio-pin",
+          "value": "g1-m05"
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "name": "checkout preserves explicit toolchain constraints",
+      "kind": "checkout",
+      "platform": [
+        {
+          "name": "Arch",
+          "value": "amd64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "linux"
+        },
+        {
+          "name": "semio-checkout-test",
+          "value": "1"
+        },
+        {
+          "name": "semio-operation",
+          "value": "test"
+        },
+        {
+          "name": "semio-pin",
+          "value": "g1-m04"
+        },
+        {
+          "name": "semio-toolchain",
+          "value": "bbbbbbbbbbbbbbbb"
+        }
+      ],
+      "worker": [
+        {
+          "name": "Arch",
+          "value": "amd64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "linux"
+        },
+        {
+          "name": "semio-toolchain",
+          "value": "e77b488815717bdf"
+        },
+        {
+          "name": "semio-target",
+          "value": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "name": "semio-checkout-test",
+          "value": "1"
+        },
+        {
+          "name": "semio-operation",
+          "value": "test"
+        },
+        {
+          "name": "semio-pin",
+          "value": "g1-m04"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "checkout preserves explicit target constraints",
+      "kind": "checkout",
+      "platform": [
+        {
+          "name": "Arch",
+          "value": "amd64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "linux"
+        },
+        {
+          "name": "semio-checkout-test",
+          "value": "1"
+        },
+        {
+          "name": "semio-operation",
+          "value": "test"
+        },
+        {
+          "name": "semio-pin",
+          "value": "g1-m04"
+        },
+        {
+          "name": "semio-target",
+          "value": "x86_64-pc-windows-msvc"
+        }
+      ],
+      "worker": [
+        {
+          "name": "Arch",
+          "value": "amd64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "linux"
+        },
+        {
+          "name": "semio-toolchain",
+          "value": "e77b488815717bdf"
+        },
+        {
+          "name": "semio-target",
+          "value": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "name": "semio-checkout-test",
+          "value": "1"
+        },
+        {
+          "name": "semio-operation",
+          "value": "test"
+        },
+        {
+          "name": "semio-pin",
+          "value": "g1-m04"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "checkout preserves its architecture constraint",
+      "kind": "checkout",
+      "platform": [
+        {
+          "name": "Arch",
+          "value": "amd64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "linux"
+        },
+        {
+          "name": "semio-checkout-test",
+          "value": "1"
+        },
+        {
+          "name": "semio-operation",
+          "value": "test"
+        },
+        {
+          "name": "semio-pin",
+          "value": "g1-m04"
+        }
+      ],
+      "worker": [
+        {
+          "name": "Arch",
+          "value": "arm64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "linux"
+        },
+        {
+          "name": "semio-toolchain",
+          "value": "e77b488815717bdf"
+        },
+        {
+          "name": "semio-target",
+          "value": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "name": "semio-checkout-test",
+          "value": "1"
+        },
+        {
+          "name": "semio-operation",
+          "value": "test"
+        },
+        {
+          "name": "semio-pin",
+          "value": "g1-m04"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "regular execution inherits requester toolchain",
+      "kind": "compiler",
+      "platform": [
+        {
+          "name": "Arch",
+          "value": "arm64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "macos"
+        }
+      ],
+      "worker": [
+        {
+          "name": "Arch",
+          "value": "arm64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "macos"
+        },
+        {
+          "name": "semio-toolchain",
+          "value": "bbbbbbbbbbbbbbbb"
+        },
+        {
+          "name": "semio-target",
+          "value": "aarch64-apple-darwin"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "regular execution inherits requester target",
+      "kind": "compiler",
+      "platform": [
+        {
+          "name": "Arch",
+          "value": "arm64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "macos"
+        }
+      ],
+      "worker": [
+        {
+          "name": "Arch",
+          "value": "arm64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "macos"
+        },
+        {
+          "name": "semio-toolchain",
+          "value": "aaaaaaaaaaaaaaaa"
+        },
+        {
+          "name": "semio-target",
+          "value": "aarch64-apple-ios"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "regular execution fits the inherited requester identity",
+      "kind": "compiler",
+      "platform": [
+        {
+          "name": "Arch",
+          "value": "arm64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "macos"
+        }
+      ],
+      "worker": [
+        {
+          "name": "Arch",
+          "value": "arm64"
+        },
+        {
+          "name": "OSFamily",
+          "value": "macos"
+        },
+        {
+          "name": "semio-toolchain",
+          "value": "aaaaaaaaaaaaaaaa"
+        },
+        {
+          "name": "semio-target",
+          "value": "aarch64-apple-darwin"
+        }
+      ],
+      "accepted": true
+    }
+  ]
+}

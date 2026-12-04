@@ -1,0 +1,378 @@
+{
+ "rules": {
+  "schemaVersion": 1,
+  "shellVariant": "forms",
+  "maxScopedVariants": 3,
+  "ignoredPrefixes": [
+   ".🧬semio/",
+   ".cache/",
+   "dist/",
+   "node_modules/",
+   "tmp/",
+   "🏢️semio-tech/🎡️play/dist/",
+   "🏢️semio-tech/🎡️play/node_modules/",
+   "🏢️semio-tech/🎡️play/🧪️tests/"
+  ],
+  "ignoredSuffixes": [
+   ".md"
+  ],
+  "shellPrefixes": [
+   "🏢️semio-tech/🎡️play/"
+  ],
+  "fullPrefixes": [
+   "🧰️framework/"
+  ]
+ },
+ "graph": {
+  "panes": [
+   {
+    "variant": "cad",
+    "components": [
+     "cad",
+     "brep"
+    ]
+   },
+   {
+    "variant": "forms",
+    "components": [
+     "forms",
+     "playbook"
+    ]
+   },
+   {
+    "variant": "din4108",
+    "components": [
+     "norm",
+     "norm-energy"
+    ]
+   },
+   {
+    "variant": "en1990",
+    "components": [
+     "norm",
+     "norm-eurocode"
+    ]
+   },
+   {
+    "variant": "puzzle3d",
+    "components": [
+     "puzzle",
+     "brep"
+    ]
+   }
+  ],
+  "components": [
+   {
+    "id": "cad",
+    "ownerRoot": "✏️s/🔌️plugins/📐️cad/"
+   },
+   {
+    "id": "brep",
+    "ownerRoot": "🧰️framework/🔨️modules/🧱️brep/"
+   },
+   {
+    "id": "forms",
+    "ownerRoot": "✏️s/🔌️plugins/📝️forms/"
+   },
+   {
+    "id": "playbook",
+    "ownerRoot": "✏️s/🔌️plugins/📝️forms/🎭️playbook/"
+   },
+   {
+    "id": "norm",
+    "ownerRoot": "🌎️hub/📏️norm/"
+   },
+   {
+    "id": "norm-energy",
+    "ownerRoot": "🌎️hub/📏️norm/⚡️energy/"
+   },
+   {
+    "id": "norm-eurocode",
+    "ownerRoot": "🌎️hub/📏️norm/🏛️eurocode/"
+   },
+   {
+    "id": "puzzle",
+    "ownerRoot": "✏️s/🔌️plugins/🧩️puzzle/"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "empty",
+   "changed": [],
+   "expected": {
+    "kind": "none",
+    "variants": [],
+    "scope": null
+   }
+  },
+  {
+   "name": "landing page only",
+   "changed": [
+    "🏢️semio-tech/🎡️play/🏠️play-landing.tsx"
+   ],
+   "expected": {
+    "kind": "scoped",
+    "variants": [
+     "forms"
+    ],
+    "scope": "forms"
+   }
+  },
+  {
+   "name": "builder and html are shell",
+   "changed": [
+    "🏢️semio-tech/🎡️play/🌐️.html",
+    "🏢️semio-tech/🎡️play/🏗️builder/🌐️vite/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "scoped",
+    "variants": [
+     "forms"
+    ],
+    "scope": "forms"
+   }
+  },
+  {
+   "name": "play tests ignored",
+   "changed": [
+    "🏢️semio-tech/🎡️play/🧪️tests/🧪️playscopes/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "none",
+    "variants": [],
+    "scope": null
+   }
+  },
+  {
+   "name": "markdown ignored",
+   "changed": [
+    "✏️s/🔌️plugins/📐️cad/README.md"
+   ],
+   "expected": {
+    "kind": "none",
+    "variants": [],
+    "scope": null
+   }
+  },
+  {
+   "name": "ticket folder ignored",
+   "changed": [
+    ".🧬semio/🦑️repo/🎫️tickets/x/y.ts"
+   ],
+   "expected": {
+    "kind": "none",
+    "variants": [],
+    "scope": null
+   }
+  },
+  {
+   "name": "single plugin",
+   "changed": [
+    "✏️s/🔌️plugins/📐️cad/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "scoped",
+    "variants": [
+     "cad"
+    ],
+    "scope": "cad"
+   }
+  },
+  {
+   "name": "shared component hits every pane that loads it",
+   "changed": [
+    "🌎️hub/📏️norm/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "scoped",
+    "variants": [
+     "din4108",
+     "en1990"
+    ],
+    "scope": "din4108,en1990"
+   }
+  },
+  {
+   "name": "longest owner root wins",
+   "changed": [
+    "🌎️hub/📏️norm/🏛️eurocode/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "scoped",
+    "variants": [
+     "en1990"
+    ],
+    "scope": "en1990"
+   }
+  },
+  {
+   "name": "nested component of forms",
+   "changed": [
+    "✏️s/🔌️plugins/📝️forms/🎭️playbook/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "scoped",
+    "variants": [
+     "forms"
+    ],
+    "scope": "forms"
+   }
+  },
+  {
+   "name": "two plugins keep grid order",
+   "changed": [
+    "✏️s/🔌️plugins/🧩️puzzle/🟦️.ts",
+    "✏️s/🔌️plugins/📐️cad/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "scoped",
+    "variants": [
+     "cad",
+     "puzzle3d"
+    ],
+    "scope": "cad,puzzle3d"
+   }
+  },
+  {
+   "name": "plugin plus shell",
+   "changed": [
+    "✏️s/🔌️plugins/📝️forms/🟦️.ts",
+    "🏢️semio-tech/🎡️play/🪧️brand.ts"
+   ],
+   "expected": {
+    "kind": "scoped",
+    "variants": [
+     "forms"
+    ],
+    "scope": "forms"
+   }
+  },
+  {
+   "name": "shell then plugin selects only the plugin",
+   "changed": [
+    "🏢️semio-tech/🎡️play/🪧️brand.ts",
+    "✏️s/🔌️plugins/📐️cad/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "scoped",
+    "variants": [
+     "cad"
+    ],
+    "scope": "cad"
+   }
+  },
+  {
+   "name": "framework component narrower than the framework prefix",
+   "changed": [
+    "🧰️framework/🔨️modules/🧱️brep/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "scoped",
+    "variants": [
+     "cad",
+     "puzzle3d"
+    ],
+    "scope": "cad,puzzle3d"
+   }
+  },
+  {
+   "name": "framework code outside any component is full",
+   "changed": [
+    "🧰️framework/🔨️modules/🏃️process/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "full",
+    "variants": [
+     "cad",
+     "forms",
+     "din4108",
+     "en1990",
+     "puzzle3d"
+    ],
+    "scope": null
+   }
+  },
+  {
+   "name": "unmatched path is full",
+   "changed": [
+    "🌎️hub/🔌️unknown/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "full",
+    "variants": [
+     "cad",
+     "forms",
+     "din4108",
+     "en1990",
+     "puzzle3d"
+    ],
+    "scope": null
+   }
+  },
+  {
+   "name": "full wins over scoped",
+   "changed": [
+    "✏️s/🔌️plugins/📐️cad/🟦️.ts",
+    "🧰️framework/🔨️modules/🏃️process/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "full",
+    "variants": [
+     "cad",
+     "forms",
+     "din4108",
+     "en1990",
+     "puzzle3d"
+    ],
+    "scope": null
+   }
+  },
+  {
+   "name": "backslash paths are normalised",
+   "changed": [
+    "✏️s\\🔌️plugins\\📐️cad\\🟦️.ts"
+   ],
+   "expected": {
+    "kind": "scoped",
+    "variants": [
+     "cad"
+    ],
+    "scope": "cad"
+   }
+  },
+  {
+   "name": "ignored does not hide a real change",
+   "changed": [
+    ".cache/x",
+    "✏️s/🔌️plugins/📐️cad/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "scoped",
+    "variants": [
+     "cad"
+    ],
+    "scope": "cad"
+   }
+  },
+  {
+   "name": "more variants than the cap is full",
+   "changed": [
+    "🌎️hub/📏️norm/🟦️.ts",
+    "✏️s/🔌️plugins/📐️cad/🟦️.ts",
+    "✏️s/🔌️plugins/📝️forms/🟦️.ts"
+   ],
+   "expected": {
+    "kind": "full",
+    "variants": [
+     "cad",
+     "forms",
+     "din4108",
+     "en1990",
+     "puzzle3d"
+    ],
+    "scope": null
+   }
+  }
+ ]
+}

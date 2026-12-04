@@ -69,8 +69,11 @@
     groupTabs() { return [...document.querySelectorAll('[role=tablist][aria-label$=" groups"] [role=tab], [role=tablist][aria-label^="Gruppen von"] [role=tab]')]; },
     tabBtn(name) { return document.querySelector('button[aria-label="' + name + '"][data-slot=panel-tab-button]'); },
     paneOpen: () => !!document.querySelector("[data-slot=window-action-pane] [data-slot=tree-label]"),
-    async surfaces() {
+    async openActionsPane() {
       if (!this.paneOpen()) { const t = [...document.querySelectorAll("[data-slot=window-pane-chrome-toggle]")].find((b) => ["Actions", "Aktionen"].includes(b.innerText.trim()) || ["Actions", "Aktionen"].includes(b.getAttribute("aria-label")?.trim())); if (!t) throw new Error("ASSERT no Actions toggle"); if (!t.getAttribute("aria-controls")) throw new Error("ASSERT Actions toggle lacks aria-controls"); t.click(); const live = () => document.getElementById(t.id); await this.until(() => live() && live().getAttribute("aria-expanded") === "true", 20000, "actions toggle expanded"); await this.until(() => this.paneOpen(), 20000, "actions pane"); }
+    },
+    async surfaces() {
+      await this.openActionsPane();
       const c = () => this.tabBtn("Command") || this.tabBtn("Befehl"); if (c().getAttribute("aria-pressed") !== "true") { c().click(); await this.until(() => c().getAttribute("aria-pressed") === "true" && this.groupTabs().length, 20000, "command panel"); }
     },
     async missing(list) { const m = []; for (const a of list) { try { await this.reveal(a); } catch { m.push(a); } } return m; },

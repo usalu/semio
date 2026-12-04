@@ -1,3 +1,6 @@
+import {verifyFiniteInputV1} from "../../../../../../../../../🔨️modules/🏃️process/🔌️stdio/🧪️tests/input.ts";
+import transport from "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📡️worker/🔣️.json";
+import cases from "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📡️worker/🧪️tests/input-transport.json";
 import {createHash} from "node:crypto";
 import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
@@ -9,13 +12,14 @@ import fixture from "./native-observation.json";
 
 const binary=process.env.SEMIO_LEASE_TEST_REPO,artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;
 
-test.skipIf(!binary||!artifacts)("native observation matches the independent lease report on real registry files",()=>{
+test.skipIf(!binary||!artifacts)("native observation matches the independent lease report on real registry files",async()=>{
  const box=mkdtempSync(join(realpathSync(artifacts!), "lease-native-")), directory=join(box,"leases"), root=join(box,"registry");
  const digest=(value:string)=>createHash("sha256").update(value).digest("hex");
  const bucket=join(root,digest(directory).slice(0,24));
  const env={...process.env,SEMIO_LEASE_REGISTRY_DIRECTORY:root};
  const write=(path:string,row:unknown)=>writeFileSync(path,JSON.stringify(row));
- const holder=process.pid, waiter=holder+1;
+ const waitingProcess=Bun.spawn([process.execPath,"-e","await Bun.stdin.text()"],{stdin:"pipe",stdout:"ignore",stderr:"ignore"});
+ const holder=process.pid, waiter=waitingProcess.pid;
  try{
   mkdirSync(directory);mkdirSync(bucket,{recursive:true});
   const atMs=fixture.atMs;
@@ -49,7 +53,7 @@ test.skipIf(!binary||!artifacts)("native observation matches the independent lea
    expect(valid(report),JSON.stringify(valid.errors)).toBe(true);
    expect(response.lines).toEqual(formatLeaseReportV1(language,expected));
   }
- }finally{rmSync(box,{recursive:true,force:true});}
+ }finally{waitingProcess.stdin.end();await waitingProcess.exited;rmSync(box,{recursive:true,force:true});}
 });
 
 test.skipIf(!binary||!artifacts)("public status keeps explicit paths, all directories and machine admission",()=>{
@@ -83,3 +87,5 @@ test.skipIf(!binary||!artifacts)("public status keeps explicit paths, all direct
   expect(german.stdout.toString()).toContain("GEHALTEN exklusiv");
  }finally{rmSync(box,{recursive:true,force:true});}
 },30_000);
+
+verifyFiniteInputV1(binary,transport.definitions.Worker.const,cases);

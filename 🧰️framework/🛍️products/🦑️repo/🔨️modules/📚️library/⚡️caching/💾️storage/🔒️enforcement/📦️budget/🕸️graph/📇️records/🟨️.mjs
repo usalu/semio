@@ -3,6 +3,8 @@ import{gzip,gunzip}from"node:zlib";
 import{promisify}from"node:util";
 
 const gzipAsync=promisify(gzip),gunzipAsync=promisify(gunzip),sha256=bytes=>createHash("sha256").update(bytes).digest("hex"),HEX=/^[a-f0-9]{64}$/u;
+const utf8=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
+const parseJsonBytes=bytes=>JSON.parse(utf8.decode(bytes));
 const yieldTurn=()=>new Promise(resolve=>setImmediate(resolve));
 const fail=message=>Error(message);
 
@@ -50,15 +52,15 @@ export function createArrayInternerV1(minimumItems){
 
 /** 📖️ Decodes a pinned graph from its manifest through `readRecord(digest)` (compressed bytes); every record is verified against its name before it is parsed and interned. */
 export async function decodeGraphRecordsV1(manifestBytes,readRecord,{policy}){
- const manifest=JSON.parse(Buffer.from(manifestBytes).toString("utf8"));
+ const manifest=parseJsonBytes(manifestBytes);
  if(!manifest||typeof manifest!=="object"||Array.isArray(manifest)||Object.keys(manifest).some(key=>!MANIFEST_KEYS.includes(key))||manifest.version!==policy.version||!Array.isArray(manifest.projects)||!Array.isArray(manifest.dependencies)||(manifest.externalNodes!==undefined&&!Array.isArray(manifest.externalNodes))||!manifest.graph||typeof manifest.graph!=="object")throw fail("Closed graph record manifest required");
  const intern=createArrayInternerV1(policy.internMinimumItems);let work=0;
  const load=async digest=>{
   if(typeof digest!=="string"||!HEX.test(digest))throw fail("Graph record digest required");
   const packed=await readRecord(digest);if(!packed||sha256(packed)!==digest)throw fail("Graph record content differs from its name");
-  const text=(await gunzipAsync(packed,{maxOutputLength:policy.maximumRecordBytes})).toString("utf8");
+  const raw=await gunzipAsync(packed,{maxOutputLength:policy.maximumRecordBytes});
   if(++work%policy.projectsPerYield===0)await yieldTurn();
-  return JSON.parse(text);
+  return parseJsonBytes(raw);
  };
  const projects={};for(const row of manifest.projects){if(!Array.isArray(row)||row.length!==2||typeof row[0]!=="string")throw fail("Graph record project row required");projects[row[0]]=intern(await load(row[1]));}
  const dependencies=[];for(const digest of manifest.dependencies)for(const edge of await load(digest))dependencies.push(edge);
@@ -68,6 +70,6 @@ export async function decodeGraphRecordsV1(manifestBytes,readRecord,{policy}){
 
 /** 🔗️ Names the record digests one manifest holds. */
 export function graphRecordDigestsV1(manifestBytes){
- const manifest=JSON.parse(Buffer.from(manifestBytes).toString("utf8"));
+ const manifest=parseJsonBytes(manifestBytes);
  return new Set([...manifest.projects.map(row=>row[1]),...manifest.dependencies,...(manifest.externalNodes??[])]);
 }

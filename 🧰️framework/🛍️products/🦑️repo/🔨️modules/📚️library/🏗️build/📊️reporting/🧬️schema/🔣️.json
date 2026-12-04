@@ -4,6 +4,10 @@
   "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\\.json$",
   "maxLength": 69,
   "definitions": {
+    "Publication": {
+      "const": {"directory": "reports", "resource": "repository-build-reports", "maximumDirectoryEntries": 4096,
+        "wait": {"en": "Waiting for repository-build-reports", "de": "Warten auf repository-build-reports"}}
+    },
     "Policy": {
       "type": "object",
       "additionalProperties": false,

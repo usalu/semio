@@ -107,7 +107,7 @@ pub fn wfc3d_command_id(command: &Wfc3dEditorCommand) -> &'static str {
 
 /// 🔗 The relation a connect gesture authors when the caller names none. The graph canvas drags a
 /// wire between two `adjacent` ports; that is the relation it means.
-pub const WFC_3D_DEFAULT_RELATION: &str = "adjacent";
+pub use crate::editor::wfc3d::modes::edit::tools::fill::WFC_3D_DEFAULT_RELATION;
 
 /// 📏️ Canvas units one authored slot unit occupies in the `wfc-graph` pane. A slot is a BOX in
 /// metres, so a document authored at `width: 1.0` would paint a one-pixel node at viewport zoom 1 and

@@ -1,0 +1,19 @@
+# Pinned Graph Query Custody
+
+The previous native-current catalogue proof showed that retained generation reads already hold the original image, serve exact manifest bytes through Rust, and preserve the age, stale and withheld diagnostics. Its most expensive phases were Source capture and image/command leases, not rendering. For current whole graph the existing cheap seal check still releases custody before waiting for assembly capacity. Moving whole catalogues into the task planner would allocate a task index and copy the full document.
+
+Pinned read-only graph and show queries now select the same captured read-only kernel as current queries. Binding still requires the issued Original, actual Graph Store reader, content-addressed path and descriptor digest, and exact canonical graph admission selection. The project route retains the existing registry selection check. Native and retained rendering share the existing projection functions. The Graph descriptor stays held through output consumption instead of dropping custody before rendering. Pinned requests no longer prepare action dependencies or perform task-store maintenance. Fresh and current requests without a reusable publication retain their existing reader and capacity policy.
+
+The pinned input read and graph query both use the same canonical admission check. The normal resident inputs request still supplies that check with the digest-verified graph from its actual service response. Whole current catalogue reads do not enter the task planner or receive a substitute source of graph authority.
+
+## Focused checks
+
+The route and current-generation suites passed 15 tests and 302 assertions, including the independent SQLite route oracle and current absence, generation replacement, removed closure and stale cases. Focused TypeScript compilation exited zero. The public fixture used immutable Rust launcher SHA-256 `18ef7c70d06aaa2aafd9c74200a06a4475d1f9ea69c3e373e985b6bbca3c2e47` against a short, physical isolated Source namespace and a real private Graph publication. The older symlink-only fixture correctly could not capture a command kernel owned by a different physical checkout.
+
+## Captured public output
+
+The full launcher, normal Original, and captured command kernel passed 28 assertions for sorted project and target catalogues, exact graph bytes, owned report publication, and a mismatched pin that exited 1 with empty stdout. The separate single-owner query passed seven assertions and emitted the exact project record through Rust selection. The single-project path now reads the same physical owner registry through the existing inference coordinates component without loading inference or choosing a TypeScript compiler. The function retains original ancestry checks and the pin/current distinction.
+
+The complete successful command samples took 6.589 s for projects, 6.183 s for targets, 6.225 s for graph stdout, 6.401 s for graph file, and 7.538 s for the single project. Native projection took 8.7–39.3 ms. About 1.62–1.80 s was Source capture and 3.20–3.65 s native materialization of the 44.1 MB command snapshot. The public SIGINT probe reached Original source admission and exited 130 in 484 ms with empty stdout. All four checks passed.
+
+For comparison, forcing the generic captured `graph --json` runtime with `SEMIO_BUILD_GRAPH_VERIFY=1` reached recovery, dependency lock checking and `dependencies.ensure`, then exited 1 after 6.701 s because the isolated graph fixture has no `bun.lock`. Its snapshot materialized 47.2 MB. This run identifies real stages that the narrow route avoids. The failed command cannot establish an end-to-end speedup. The fixture proves full Original custody against a real private publication, with the earlier separately authored current-generation tests covering replace, withheld and stale semantics. There is no retained live-checkout graph timing for this change.

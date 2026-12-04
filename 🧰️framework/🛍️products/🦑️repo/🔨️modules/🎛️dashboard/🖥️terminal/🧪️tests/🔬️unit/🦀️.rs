@@ -307,3 +307,5 @@ fn a_task_filter_keeps_the_exact_selected_session_and_can_be_cleared() {
         assert_eq!(pane.current(), Some(&RowAction::Session("x1".into())));
     }
 }
+
+include!("🧪️task-filter.rs");

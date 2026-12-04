@@ -460,7 +460,7 @@ fn catalog_from_schema_bundle(bundle: NativeCatalogBundleV1) -> Result<semio_fra
 }
 
 fn catalog_contribution(topic: &str, catalog: NativeArtifactCatalogV1) -> Result<semio_framework::TopicContribution, PluginAssemblyError> {
-    let payload = semio_framework_value::ToValue::to_value(&catalog);
+    let payload = semio_framework_value_derive_root::ToValue::to_value(&catalog);
     if semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(&payload)).len() > 2 * 1024 * 1024 {
         return Err(failure("native catalog semantic commitment exceeds 2 MiB"));
     }

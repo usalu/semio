@@ -50,13 +50,13 @@ fn linux(read: impl Fn(&str) -> Option<String>, mut pid: u64, limit: u64) -> Vec
 }
 
 #[cfg(unix)]
-fn parent() -> u64 {
+pub(crate) fn parent() -> u64 {
     unsafe extern "C" { fn getppid() -> i32; }
     unsafe { getppid() }.max(0) as u64
 }
 
 #[cfg(windows)]
-fn parent() -> u64 {
+pub(crate) fn parent() -> u64 {
     use std::ffi::c_void;
     #[repr(C)]
     struct Entry {
@@ -87,7 +87,7 @@ fn parent() -> u64 {
 }
 
 #[cfg(not(any(unix, windows)))]
-fn parent() -> u64 { 0 }
+pub(crate) fn parent() -> u64 { 0 }
 
 fn windows(listing: &Value, mut pid: u64, limit: u64) -> Vec<Value> {
     let records = listing.as_array().map(Vec::as_slice).unwrap_or_else(|| std::slice::from_ref(listing));

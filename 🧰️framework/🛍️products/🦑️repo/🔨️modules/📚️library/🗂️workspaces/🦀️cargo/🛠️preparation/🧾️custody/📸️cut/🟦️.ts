@@ -1,5 +1,6 @@
 import {isAbsolute,join,relative,resolve,sep} from "node:path";
-import {admitCargoPreparationObservationV1,cargoPreparationInputV1} from "../🟦️.ts";
+import {admitCargoPreparationObservationV1,cargoPreparationInputV1,type CargoPreparationInputV1} from "../🟦️.ts";
+import {cargoPhysicalObservationsHoldV1,type CargoPhysicalObservationV1} from "../../👁️witness/🟦️.ts";
 import {concurrentEditV1,staleImplementationV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import policy from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -11,6 +12,19 @@ export class PreparationCutPathErrorV1 extends Error{
   const detail={path:short(path),recipe:short(recipe),stage:short(stage),reason:short(reason)};
   super("Unsupported external preparation path: "+JSON.stringify(detail));this.name="PreparationCutPathErrorV1";this.path=detail.path;this.recipe=detail.recipe;this.stage=detail.stage;
  }
+}
+
+/** 🧾️ Requires every held workspace manifest and configuration input to match the captured cut. */
+export function assertCargoPreparationCutInputsV1(origin:string,cut:string,inputs:readonly CargoPreparationInputV1[]):void{
+ if(!Array.isArray(inputs)||!inputs.length)throw Error("Held Cargo preparation inputs required");origin=resolve(origin);cut=resolve(cut);
+ for(const input of inputs){const local=relative(origin,input.path);if(!isAbsolute(input.path)||isAbsolute(local)||local===".."||local.startsWith(".."+sep)||local.split(sep).includes("node_modules")||input.kind!=="file"||input.suffix!==undefined)throw Error("Held workspace preparation input required");const actual=cargoPreparationInputV1(cut,join(cut,local),"file").sha256;if(actual!==input.sha256)throw concurrentEditV1("bytes",input.path,"Held Cargo preparation input differs from captured cut","build");}
+}
+
+/** 🗂️ Replays the held workspace discovery questions against the captured cut without live stat shortcuts. */
+export function assertCargoPreparationCutObservationsV1(origin:string,cut:string,observations:readonly CargoPhysicalObservationV1[]):void{
+ if(!Array.isArray(observations)||!observations.length)throw Error("Held Cargo physical observations required");origin=resolve(origin);cut=resolve(cut);
+ const projected=observations.map(row=>{const local=relative(origin,row.path);if(!isAbsolute(row.path)||isAbsolute(local)||local===".."||local.startsWith(".."+sep))throw Error("Held workspace observation required");return{operation:row.operation,path:join(cut,local),stamp:row.stamp,...(row.entries?{entries:row.entries}:{})};});
+ if(!cargoPhysicalObservationsHoldV1(cut,projected))throw concurrentEditV1("input",origin,"Held Cargo workspace discovery differs from captured cut","build");
 }
 
 /** 🔍️ Compares tracked in-workspace recipe files to their captured cut; this check issues no authority. */

@@ -1,0 +1,369 @@
+{
+  "version": 1,
+  "identityFormat": "graph-generations-v4",
+  "actual": {
+    "identity": "c79f6fbe5fe46d67dd815808190d606391a2bac4275fcb5105d3cb56e69770de",
+    "implementation": "0a79a8a946f49e539f3f079e2ec1b506b685d119c79e2d648cb75dfb39a87fb7",
+    "providers": [
+      [
+        "✏️s",
+        "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts"
+      ]
+    ],
+    "rows": [
+      {
+        "kind": "digest",
+        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📏️policy/🟦️.ts",
+        "fact": {
+          "sha256": "63e312dc518959d318c8f8511928cc8707466683d05b7bfee390dec90e840aca",
+          "size": 1526,
+          "mtimeMs": 1796382828244.8909
+        }
+      },
+      {
+        "kind": "digest",
+        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📌️retained/🟦️.ts",
+        "fact": {
+          "sha256": "30eacf9cbc43e865e7e26ebd0f400ab4e0f015a5c9bc0e947b2bced41d00b60c",
+          "size": 6085,
+          "mtimeMs": 1796387417404.059
+        }
+      },
+      {
+        "kind": "digest",
+        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧬️schema/🔣️.json",
+        "fact": {
+          "sha256": "a4f7c6063a8647b3b066705dfc3ef4127e54bf737af327b3a8f937c1729fa5a9",
+          "size": 9308,
+          "mtimeMs": 1795653217004.2844
+        }
+      },
+      {
+        "kind": "digest",
+        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json",
+        "fact": {
+          "sha256": "42fe5253d9692bd4298b68485692bbd7243f0300844283ec27a81463b1aea19e",
+          "size": 15665,
+          "mtimeMs": 1796277452719.6519,
+          "ignore": [
+            "storage"
+          ]
+        }
+      },
+      {
+        "kind": "digest",
+        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json",
+        "fact": {
+          "sha256": "15d52916b89c58025b27e2500a11497b9c5c6983e9484c6094313bdef121b1b0",
+          "size": 24326,
+          "mtimeMs": 1796329577625.2053,
+          "ignore": [
+            "hostCapacity",
+            "workers",
+            "remoteCache",
+            "remoteExecution"
+          ]
+        }
+      },
+      {
+        "kind": "digest",
+        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🔣️.json",
+        "fact": {
+          "sha256": "65142fd60fd8ded3f2fe5945c9a46816f9f68998ae5c3a83dc1231796c8448c8",
+          "size": 2801,
+          "mtimeMs": 1796280694446.234
+        }
+      },
+      {
+        "kind": "digest",
+        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/💾️cache.json",
+        "fact": {
+          "sha256": "d4deab3fb359cec34d52b80a1e4be4bb0441ee4d6abd200d199cf0ffe0b356fd",
+          "size": 5053,
+          "mtimeMs": 1794449103043.0996
+        }
+      },
+      {
+        "kind": "digest",
+        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🔣️.json",
+        "fact": {
+          "sha256": "f9951ecef8b7d64650f8261b0b22c1d191b63aec21abc5669d42b957eb5f431c",
+          "size": 840,
+          "mtimeMs": 1794449102991.1318
+        }
+      },
+      {
+        "kind": "digest",
+        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🧬️schema/🔣️.json",
+        "fact": {
+          "sha256": "cd279ce290a38ea6c2310b7fcf42b868bfc5c330125e433fabb475858bd016f0",
+          "size": 957,
+          "mtimeMs": 1794449102991.485
+        }
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:coordinates",
+        "fact": "semio.graph-inferrer.coordinates/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:bootstrap",
+        "fact": "semio.graph-inferrer.bootstrap/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:helpers",
+        "fact": "semio.graph-inferrer.helpers/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:source-analyses",
+        "fact": "semio.graph-inferrer.source-analyses/3",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:bun-lock",
+        "fact": "semio.graph-inferrer.bun-lock/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:target-policy",
+        "fact": "semio.graph-inferrer.target-policy/3",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:native-manifests",
+        "fact": "semio.graph-inferrer.native-manifests/1",
+        "scope": "native"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:script-inputs",
+        "fact": "semio.graph-inferrer.script-inputs/5",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:generator-outputs",
+        "fact": "semio.graph-inferrer.generator-outputs/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:component-targets",
+        "fact": "semio.graph-inferrer.component-targets/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:playground-targets",
+        "fact": "semio.graph-inferrer.playground-targets/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:project-assembly",
+        "fact": "semio.graph-inferrer.project-assembly/2",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:owner-discovery",
+        "fact": "semio.graph-inferrer.owner-discovery/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:project-nodes",
+        "fact": "semio.graph-inferrer.project-nodes/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:dependency-edges",
+        "fact": "semio.graph-inferrer.dependency-edges/1",
+        "scope": "environment"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:observation",
+        "fact": "semio.graph-inferrer.observation/1",
+        "scope": "all"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:graph-assembly",
+        "fact": "semio.graph-inferrer.graph-assembly/1",
+        "scope": "all"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:input-precision",
+        "fact": "semio.graph-inferrer.input-precision/1+8955c052c4d1cd3b36e1b15ef6b1ca87",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:package-managers",
+        "fact": "semio.graph-inferrer.package-managers/1+7797276e0d1fba94a256e51c39f6c08b",
+        "scope": "project"
+      }
+    ]
+  },
+  "private": {
+    "providers": [],
+    "identity": "2c69623e10fb15043b78f62cf287fd96ce17dd12deaf34160140cae30fcf9b58",
+    "rows": [
+      {
+        "kind": "stamp",
+        "path": "inferrer:coordinates",
+        "fact": "semio.graph-inferrer.coordinates/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:bootstrap",
+        "fact": "semio.graph-inferrer.bootstrap/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:helpers",
+        "fact": "semio.graph-inferrer.helpers/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:source-analyses",
+        "fact": "semio.graph-inferrer.source-analyses/3",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:bun-lock",
+        "fact": "semio.graph-inferrer.bun-lock/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:target-policy",
+        "fact": "semio.graph-inferrer.target-policy/3",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:native-manifests",
+        "fact": "semio.graph-inferrer.native-manifests/1",
+        "scope": "native"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:script-inputs",
+        "fact": "semio.graph-inferrer.script-inputs/5",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:generator-outputs",
+        "fact": "semio.graph-inferrer.generator-outputs/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:component-targets",
+        "fact": "semio.graph-inferrer.component-targets/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:playground-targets",
+        "fact": "semio.graph-inferrer.playground-targets/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:project-assembly",
+        "fact": "semio.graph-inferrer.project-assembly/2",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:owner-discovery",
+        "fact": "semio.graph-inferrer.owner-discovery/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:project-nodes",
+        "fact": "semio.graph-inferrer.project-nodes/1",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:dependency-edges",
+        "fact": "semio.graph-inferrer.dependency-edges/1",
+        "scope": "environment"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:observation",
+        "fact": "semio.graph-inferrer.observation/1",
+        "scope": "all"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:graph-assembly",
+        "fact": "semio.graph-inferrer.graph-assembly/1",
+        "scope": "all"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:input-precision",
+        "fact": "semio.graph-inferrer.input-precision/1+8955c052c4d1cd3b36e1b15ef6b1ca87",
+        "scope": "project"
+      },
+      {
+        "kind": "stamp",
+        "path": "inferrer:package-managers",
+        "fact": "semio.graph-inferrer.package-managers/1+7797276e0d1fba94a256e51c39f6c08b",
+        "scope": "project"
+      }
+    ],
+    "implementation": "19ce021cc5abb6a1a6ce67a4e66bd771add0fd65fdaa61ed0ad725f3d584d493"
+  },
+  "variants": [
+    {
+      "providers": [
+        [
+          "pkg/a",
+          "pkg/a/catalog.ts"
+        ],
+        [
+          "pkg/b",
+          "pkg/b/catalog.ts"
+        ]
+      ],
+      "identity": "5bbb7f557a34be0e273d2645ade97b2b30360aff0c948add1426fdd07f3ed91f"
+    },
+    {
+      "providers": [
+        [
+          "pkg/b",
+          "pkg/b/catalog.ts"
+        ],
+        [
+          "pkg/a",
+          "pkg/a/catalog.ts"
+        ]
+      ],
+      "identity": "858174c1bfef2fa803e5b0fba5d93e59497be907c17b93efb84a80d681f96655"
+    }
+  ]
+}

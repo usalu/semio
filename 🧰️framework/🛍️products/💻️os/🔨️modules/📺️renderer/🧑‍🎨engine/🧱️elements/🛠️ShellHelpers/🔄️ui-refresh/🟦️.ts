@@ -271,8 +271,8 @@ const UI_DIRTY_SECTIONS_V1 = ["utilities", "tools", "engagements", "measures", "
  *
  * The four conditions are each a way the join could be WRONG, and every one of them is a refusal:
  *
- * 1. `ingressAtSubmit === ingressNow` — no dispatch and no extension-completion publication has
- *    crossed into this instance since the running pass submitted its own turn
+ * 1. `ingressAtSubmit === ingressNow` — no command or completion event has crossed into this
+ *    instance since the running pass submitted its own turn
  *    (`PluginRuntime.guestIngressGenerationV1`, which a refresh turn deliberately does not bump).
  * 2. `!next.hostInputs` — a request that carries a HOST-owned render input the guest has not seen
  *    (view state, an armed utility, a locale switch, a newly mounted window) is never covered by a

@@ -1,0 +1,3 @@
+# Generation Project Frames
+
+The failed snapshot referenced `🕰️generations/🧩️assembly/💾️publication/project-frames.mjs`, which was absent when the investigation began. A concurrent peer supplied that exact implementation before any source edit here. The managed existing language-neutral project-scope fixture with independent SQLite graph closure oracle passed one test and 11 assertions. A separate managed smoke imported the actual `🕰️generations/🟨️.mjs` module successfully and reported 35 exports. No production source was changed in this audit. A fresh activation snapshot is still required to establish full graph execution.

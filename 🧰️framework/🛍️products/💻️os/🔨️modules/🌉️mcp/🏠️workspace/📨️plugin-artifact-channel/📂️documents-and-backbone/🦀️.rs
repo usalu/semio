@@ -166,6 +166,7 @@ impl PluginArtifactChannel {
                 Ok(Some(status)) => {
                     polls += 1;
                     last = Some((status.state, status.completed, status.total));
+                    if std::env::var_os("SEMIO_LOAD_TRACE").is_some() { eprintln!("[load-trace] poll {polls} at {:.1}s: {:?} {}/{} {}", started.elapsed().as_secs_f64(), status.state, status.completed, status.total, self.instances.get(&instance).map_or_else(String::new, |poll| poll.pending_diagnostic())); }
                     let fraction = if status.total == 0 { 0.0 } else { status.completed as f64 / status.total as f64 };
                     if let (Err(cancelled), true) = (scope.advance(ActivationPhase::LoadingDocument, fraction), stopped.is_none()) {
                         stopped = Some(cancelled);

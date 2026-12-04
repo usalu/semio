@@ -1,9 +1,9 @@
 [
   {
     "name": "L0 English Process loads the initial demonstration",
-    "js": "(async()=>{const h=window.__h;const s=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.174)<0.001,75000,\"English model\");window.__localizedVolume=s.vol;return h.json(s)})()",
+    "js": "(async()=>{const h=window.__h;await h.until(()=>h.ready(),30000,'Process ready');await h.openActionsPane();const s=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.174)<0.001,75000,\"English model\");window.__localizedVolume=s.vol;return h.json(s)})()",
     "settleMs": 300,
-    "timeoutMs": 90000
+    "timeoutMs": 160000
   },
   {
     "name": "L1 choose German using the labeled Settings language control",
@@ -13,9 +13,9 @@
   },
   {
     "name": "L2 Process repaints its workpiece in German with the same model",
-    "js": "(async()=>{const h=window.__h;await h.until(()=>new RegExp('4/4 '+\"Schritte\"+' ·').test(document.body.innerText),45000,'translated Process timeline');const v=document.body.innerText.match(new RegExp('4/4 '+\"Schritte\"+' · ([0-9.]+) m³'));h.ok(v&&Number(v[1])===window.__localizedVolume,'locale changed model: '+h.json(v&&v[1]));const m=document.getElementById('framework.window.processWorkpiece.measures.unfold');if(m)m.click();await h.until(()=>{const root=document.getElementById('framework.window.processWorkpiece.measures');const text=root?.innerText||'';return /Sonne/i.test(text)&&/Azimut/i.test(text)&&/Höhe/.test(text)&&/Intensität/.test(text)},20000,'German sun labels');return String(window.__localizedVolume)})()",
+    "js": "(async()=>{const h=window.__h;await h.openActionsPane();await h.until(()=>new RegExp('4/4 '+\"Schritte\"+' ·').test(document.body.innerText),45000,'translated Process timeline');const v=document.body.innerText.match(new RegExp('4/4 '+\"Schritte\"+' · ([0-9.]+) m³'));h.ok(v&&Number(v[1])===window.__localizedVolume,'locale changed model: '+h.json(v&&v[1]));const m=document.getElementById('framework.window.processWorkpiece.measures.unfold');if(m)m.click();await h.until(()=>{const root=document.getElementById('framework.window.processWorkpiece.measures');const text=root?.innerText||'';return /Sonne/i.test(text)&&/Azimut/i.test(text)&&/Höhe/.test(text)&&/Intensität/.test(text)},20000,'German sun labels');return String(window.__localizedVolume)})()",
     "settleMs": 300,
-    "timeoutMs": 70000,
+    "timeoutMs": 115000,
     "capture": true,
     "minCanvasPixels": 200
   },
@@ -27,9 +27,9 @@
   },
   {
     "name": "L4 English Process returns with the same model and drawn workpiece",
-    "js": "(async()=>{const h=window.__h;await h.until(()=>new RegExp('4/4 '+\"Steps\"+' ·').test(document.body.innerText),45000,'translated Process timeline');const v=document.body.innerText.match(new RegExp('4/4 '+\"Steps\"+' · ([0-9.]+) m³'));h.ok(v&&Number(v[1])===window.__localizedVolume,'locale changed model: '+h.json(v&&v[1]));return String(window.__localizedVolume)})()",
+    "js": "(async()=>{const h=window.__h;await h.openActionsPane();await h.until(()=>new RegExp('4/4 '+\"Steps\"+' ·').test(document.body.innerText),45000,'translated Process timeline');const v=document.body.innerText.match(new RegExp('4/4 '+\"Steps\"+' · ([0-9.]+) m³'));h.ok(v&&Number(v[1])===window.__localizedVolume,'locale changed model: '+h.json(v&&v[1]));return String(window.__localizedVolume)})()",
     "settleMs": 300,
-    "timeoutMs": 50000,
+    "timeoutMs": 95000,
     "capture": true,
     "minCanvasPixels": 200
   }

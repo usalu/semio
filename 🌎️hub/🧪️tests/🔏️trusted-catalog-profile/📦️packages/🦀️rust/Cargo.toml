@@ -38,7 +38,6 @@ semio-plugin-interpreter-runtime = { workspace = true }
 semio-framework = { path = "../../../../../🧰️framework/📦️packages/🦀️rust" }
 semio-plugin = { workspace = true }
 directory = { path = "../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", package = "semio-os-kernel" }
-semio-framework-value = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-intrinsic = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust" }
 
 [dev-dependencies]
-semio-framework-value = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }

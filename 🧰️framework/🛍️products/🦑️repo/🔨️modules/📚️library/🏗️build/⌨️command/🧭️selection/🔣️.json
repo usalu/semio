@@ -5,6 +5,7 @@
     "dependencies": "📦️dependencies/🟦️.ts",
     "runtime": "⚙️runtime/🟦️.ts",
     "graph-current": "🔎️graph-query/🚪️current/🟦️.ts",
+    "graph-pinned": "🔎️graph-query/🧷️pinned/🟦️.ts",
     "utility": "🧰️utility/🟦️.ts",
     "cache": "💾️cache/🟦️.ts",
     "cache-ledger": "💾️cache/📋️ledger/🟦️.ts",
@@ -15,7 +16,8 @@
     "kinds": [
       "runtime",
       "task",
-      "graph-current"
+      "graph-current",
+      "graph-pinned"
     ],
     "freeVerbs": [
       "tools",
@@ -78,6 +80,7 @@
     {
       "args": [
         "service",
+        "host",
         "status"
       ],
       "kind": "utility"

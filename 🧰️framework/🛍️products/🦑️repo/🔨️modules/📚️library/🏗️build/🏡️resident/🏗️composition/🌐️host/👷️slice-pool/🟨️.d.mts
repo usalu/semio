@@ -11,8 +11,8 @@ export type SlicePoolOptionsV1=Readonly<{
  createWorker?:(url:URL,data:SliceLoadRequestV1&Readonly<{heartbeatMilliseconds:number}>,environment:Readonly<Record<string,string|undefined>>)=>unknown;
  pressure?:()=>unknown;limiter?:unknown;learned?:Readonly<{read(scope?:string):number;write(megabytes:number,scope?:string):void}>;
  reserve?:(request:Readonly<{megabytes:number;minimumMegabytes:number;parentGrant?:string;queuedSinceMs?:number;signal?:AbortSignal;onWait:(facts:unknown)=>void}>)=>unknown;
- observe?:(pid:number)=>unknown;unlearnedMegabytes?:number;hostMegabytes?:number;graceMilliseconds?:number;claimRefreshMilliseconds?:number;reaper?:unknown;
- growth?:unknown;coalesce?:Readonly<{gatherMilliseconds:number;maximumTasks:number}>;planGuard?:unknown;restartPolicy?:unknown;quietPolicy?:unknown;implementationStamps?:unknown;wallNow?:()=>number;cutPolicy?:unknown;recycle?:unknown;
+ observe?:(pid:number)=>unknown;unlearnedMegabytes?:number;hostMegabytes?:number;graceMilliseconds?:number;claimRefreshMilliseconds?:number;listProcesses?:()=>readonly Readonly<{pid:number;ppid:number}>[];reaper?:unknown;
+ growth?:unknown;coalesce?:Readonly<{gatherMilliseconds:number;maximumTasks:number}>;planGuard?:unknown;restartPolicy?:unknown;quietPolicy?:unknown;lastChange?:(path:string)=>Readonly<{at?:string;author?:string}>;implementationStamps?:unknown;wallNow?:()=>number;cutPolicy?:unknown;recycle?:unknown;
  predecessor?:()=>Readonly<{pid:number;busy:number}>|undefined;predecessorBoundMilliseconds?:number;wardenHold?:()=>Readonly<{level:string;trigger:string}>|undefined;hostPressure?:()=>unknown;claims?:Readonly<{claim(pid:number,claim:Readonly<{grantMegabytes?:number;stopped:boolean;owner?:string}>):void;release(pid:number):void}>;report?:(line:string)=>void;awaitCalm?:(signal:AbortSignal|undefined,report:(line:string)=>void)=>Promise<number>;now?:()=>number;planLimitMegabytes?:number;
 }>;
 /** 🔢️ Clamps a request priority to 0..9; 5 when it is no such integer. */

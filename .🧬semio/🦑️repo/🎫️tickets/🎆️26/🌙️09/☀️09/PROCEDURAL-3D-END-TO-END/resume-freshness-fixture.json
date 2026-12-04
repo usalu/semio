@@ -1,0 +1,17 @@
+{
+  "buildScript": "fn main() { let x = std::env::var(\"CUSTOM_BUILD_FLAG\").unwrap(); println!(\"cargo:rustc-env=CUSTOM_BUILD_FLAG={x}\"); }",
+  "cases": [
+    {
+      "name": "same environment",
+      "before": "one",
+      "after": "one",
+      "reusable": true
+    },
+    {
+      "name": "replaced environment",
+      "before": "one",
+      "after": "two",
+      "reusable": false
+    }
+  ]
+}

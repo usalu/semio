@@ -2,11 +2,28 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "mode", "platform"],
+  "required": [
+    "version",
+    "mode",
+    "platform"
+  ],
   "properties": {
-    "version": { "const": 1 },
-    "mode": { "enum": ["prototype", "release"] },
-    "platform": { "enum": ["darwin", "linux", "win32"] }
+    "version": {
+      "const": 1
+    },
+    "mode": {
+      "enum": [
+        "prototype",
+        "release"
+      ]
+    },
+    "platform": {
+      "enum": [
+        "darwin",
+        "linux",
+        "win32"
+      ]
+    }
   },
   "definitions": {
     "Protocol": {
@@ -19,31 +36,148 @@
         "maximumPinBindingBytes": 1024
       }
     },
-    "Capabilities": { "const": { "version": 1, "prepareActor": true } },
-    "Digest": { "type": "string", "pattern": "^[a-f0-9]{64}$(?![\\s\\S])" },
+    "Capabilities": {
+      "const": {
+        "version": 1,
+        "prepareActor": true
+      }
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
+    },
     "PublishedPin": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "mode", "platform", "binarySha256", "receiptSha256", "indexSha256"],
+      "required": [
+        "version",
+        "mode",
+        "platform",
+        "binarySha256",
+        "receiptSha256",
+        "indexSha256"
+      ],
       "properties": {
-        "version": { "const": 1 },
-        "mode": { "const": "prototype" },
-        "platform": { "enum": ["darwin", "linux", "win32"] },
-        "binarySha256": { "$ref": "#/definitions/Digest" },
-        "receiptSha256": { "$ref": "#/definitions/Digest" },
-        "indexSha256": { "$ref": "#/definitions/Digest" }
+        "version": {
+          "const": 1
+        },
+        "mode": {
+          "const": "prototype"
+        },
+        "platform": {
+          "enum": [
+            "darwin",
+            "linux",
+            "win32"
+          ]
+        },
+        "binarySha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "receiptSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "indexSha256": {
+          "$ref": "#/definitions/Digest"
+        }
       }
     },
     "ComponentBinding": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "componentSha256", "semanticSha256", "emitter"],
+      "required": [
+        "version",
+        "componentSha256",
+        "semanticSha256",
+        "emitter"
+      ],
       "properties": {
-        "version": { "const": 1 },
-        "componentSha256": { "$ref": "#/definitions/Digest" },
-        "semanticSha256": { "$ref": "#/definitions/Digest" },
-        "emitter": { "$ref": "#/definitions/PublishedPin" }
+        "version": {
+          "const": 1
+        },
+        "componentSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "semanticSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "emitter": {
+          "$ref": "#/definitions/PublishedPin"
+        }
       }
+    },
+    "PrerequisiteAttempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "attempt",
+        "mode",
+        "platform",
+        "stage"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "descriptor-emitter-prerequisite"
+        },
+        "attempt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "prototype",
+            "release"
+          ]
+        },
+        "platform": {
+          "enum": [
+            "darwin",
+            "linux",
+            "win32"
+          ]
+        },
+        "stage": {
+          "enum": [
+            "started",
+            "complete"
+          ]
+        },
+        "result": {
+          "enum": [
+            "fresh",
+            "built"
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "stage": {
+              "const": "started"
+            }
+          },
+          "not": {
+            "required": [
+              "result"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "stage": {
+              "const": "complete"
+            }
+          },
+          "required": [
+            "result"
+          ]
+        }
+      ]
     }
   }
 }

@@ -1,3 +1,4 @@
+import type {DescriptorEmitterPinV1} from "../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
 import {COMPONENT_SOURCES_FILE,componentSourcesV1,encodeComponentSourcesV1} from "../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 import {requirePreparedComponentCutV1,requirePreparedComponentCutDeclarationV1,type PreparedComponentCutV1} from "../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
 import {sourceCutProductsRootV1} from "../../🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🟦️.ts";
@@ -27,7 +28,7 @@ import { type ComponentReceiptV1 } from "@semio-tech/framework/component-receipt
 import { artifactsStorageSchema as publicationSchema } from "../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { artifactsReadingSchema as inspectionSchema } from "../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
-import {readComponentModelIntentV1,componentModelLayoutV1,componentModelGenerationV1,componentModelGenerationPathV1,type ComponentModelIntentV1} from "./📋️contract/🟦️.ts";
+import {readComponentModelIntentV1,componentModelLayoutV1,componentModelGenerationV1,componentModelGenerationPathV1,componentModelRequestV1,type ComponentModelIntentV1} from "./📋️contract/🟦️.ts";
 import {promoteComponentModelGenerationV1} from "./🧭️head/🟦️.ts";
 import {recordStoreContentV1} from "../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🟨️.mjs";
 import type {captureComponentProductLeaseTaskV1} from "./🔒️lease-task/🟦️.ts";
@@ -90,7 +91,14 @@ export function describeComponentModelV1(token:ComponentModelPublicationV1,compo
 }
 
 /** 📦️ Creates and publishes a receipt from privately retained actual emission, provenance and the still-held Rust image. */
-export function publishComponentModelV1(token:ComponentModelPublicationV1,component:LinkedComponentV1,provenance:ComponentProvenanceV1):Promise<ComponentReceiptV1>{
+export type PublishedComponentModelV1=Readonly<{receipt:ComponentReceiptV1;generation:string;emitterPin:DescriptorEmitterPinV1|undefined;request:ReturnType<typeof componentModelRequestV1>}>;
+const publishedModels=new WeakMap<PublishedComponentModelV1,ComponentModelPublicationV1>();
+/** 🛂️ Requires the actual model result while its Original publication scope remains live. */
+export function requirePublishedComponentModelV1(value:PublishedComponentModelV1,control:ResourceLeaseControl):PublishedComponentModelV1{
+ const token=publishedModels.get(value);if(!token)throw Error("Actual published component model required");live(token,control);return value;
+}
+/** 🪪️ Publishes the model and returns the generation and emitter identity actually produced. */
+export function publishComponentModelEvidenceV1(token:ComponentModelPublicationV1,component:LinkedComponentV1,provenance:ComponentProvenanceV1):Promise<PublishedComponentModelV1>{
  const scope=live(token);if(scope.seen.has(component.package.manifest)||scope.seen.size>=scope.allowed.size)throw Error("Declared model publication capacity exhausted");scope.seen.add(component.package.manifest);const {options}=scope;
  const task=withIssuedResourceOperationV1(options.control,async()=>{
   const declared=scope.allowed.get(component.package.manifest),record=scope.records.get(component.package.manifest);if(!declared||!record||record.component!==component)throw Error("Actual privately retained model emission required");if(options.preparedCut!==undefined){const cut=requirePreparedComponentCutV1(options.preparedCut,options.invocation,options.control);requirePreparedComponentCutDeclarationV1(options.preparedCut,options.invocation,options.control,declared.manifest,declared.packageName);await assertComponentCheckoutProvenanceV1(cut.sourceRoot,provenance,options.control.signal);}await options.storage.recheck();requireCompilerWriterCustodyV1(options.storage.backing.root,options.control);const source=requireNativeStoragePathV1(options.storage.backing.root,component.wasm),{emission}=record,json=emission.jsonBytes,pack=emission.packBytes,pair=verifySemanticDescriptorPairBytesV1(json,pack),facts=await lstat(source);
@@ -99,13 +107,13 @@ export function publishComponentModelV1(token:ComponentModelPublicationV1,compon
   const sources=componentSourcesV1(provenance.sources);if(sources.sourceTreeDigest!==receipt.sourceTreeDigest)throw Error("Component model source evidence must bind its receipt");
   const sourceBytes=new TextEncoder().encode(encodeComponentSourcesV1(sources));
   const modelFiles: [string, Uint8Array][] = [[protocol.descriptor, json], [protocol.descriptorPack, pack], [protocol.receipt, receiptBytes], [COMPONENT_SOURCES_FILE,sourceBytes]];
-  let bindingBytes:Uint8Array|undefined,actorImageSha256:string|undefined;
+  let bindingBytes:Uint8Array|undefined,actorImageSha256:string|undefined,actualEmitterPin:DescriptorEmitterPinV1|undefined;
   if(emission.emitterPin){
    const actual={mode:receipt.profile,componentSha256:receipt.wasmSha256,semanticSha256:receipt.semanticDescriptorSha256};
    const binding=readDescriptorEmitterBindingV1({version:1,componentSha256:actual.componentSha256,semanticSha256:actual.semanticSha256,emitter:emission.emitterPin},actual);
    const bytes=new TextEncoder().encode(JSON.stringify(binding)+"\n");
    if(bytes.length>descriptorEmitterBindingPolicyV1.maximumBytes)throw Error("Bounded descriptor emitter binding required");
-   modelFiles.push([descriptorEmitterBindingPolicyV1.name,bytes]);bindingBytes=bytes;
+   modelFiles.push([descriptorEmitterBindingPolicyV1.name,bytes]);bindingBytes=bytes;actualEmitterPin=binding.emitter;
   }
   if (emission.actorImage) {
     const image = emission.actorImage;
@@ -117,6 +125,7 @@ export function publishComponentModelV1(token:ComponentModelPublicationV1,compon
   const sidecarBytes = modelFiles.reduce((bytes, [, file]) => bytes + file.length, 0);
   const maximum = Math.min(COMPONENT_PROFILE_POLICIES[receipt.profile].maximumBytes, policy.maximumOutputBytes - sidecarBytes);
   if (maximum < receipt.wasmBytes) throw Error("Model product exceeds publisher grant");
+  let publishedGeneration:string|undefined,publishedRequest:ReturnType<typeof componentModelRequestV1>|undefined;
   await options.withProductLeaseTask(()=>withRepositoryCacheStoreV1(options.workspace,"products",options.invocation,options.control,(store,storePhase)=>withArtifactScratchV1({workspace:options.workspace,invocation:options.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,mode:declared.intent.mode,owner:"browser/model/"+declared.intent.pluginId}},scratch=>withArtifactDestinationTaskV1(scratch,options.invocation,async sink=>{
    const wasm=join(sink.directory,protocol.component);
    await withCompilerWorkspaceStageWriteV1(options.storage,scope.leaseDirectory,sink.control,writer=>copyModel(source,wasm,maximum,receipt,writer));
@@ -131,11 +140,18 @@ export function publishComponentModelV1(token:ComponentModelPublicationV1,compon
    await withRepositoryArtifactDestinationV1({workspace:options.workspace,invocation:options.invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:componentModelGenerationPathV1(layout,generation)},destination=>stageRepositoryArtifacts(destination,layout.owner,files,{immutable:true,timeoutMs:layoutPolicy.writerTimeoutMilliseconds}));
    if(options.preparedCut!==undefined)requirePreparedComponentCutV1(options.preparedCut,options.invocation,sink.control);
    await promoteComponentModelGenerationV1(layout,generation,{leaseDirectory:scope.leaseDirectory,signal:sink.control.signal,control:sink.control});
+   publishedGeneration=generation;publishedRequest=componentModelRequestV1(products,declared.intent,generation);
    await recordStoreContentV1({workspaceRoot:options.workspace,paths:[layout.head]});
    await options.storage.recheck();
   }))));
   scope.retainedBytes-=json.length+pack.length+(emission.actorImage?.length??0);
   scope.records.delete(declared.manifest);
-  return receipt;
+  if(publishedGeneration===undefined||publishedRequest===undefined)throw Error("Published component model generation required");
+  const result=Object.freeze({receipt,generation:publishedGeneration,emitterPin:actualEmitterPin,request:publishedRequest});publishedModels.set(result,token);return result;
  });scope.pending.add(task);void task.then(()=>scope.pending.delete(task),error=>{scope.failures.push(error);scope.pending.delete(task);});return task;
+}
+
+/** 📦️ Publishes the model and returns its component receipt. */
+export function publishComponentModelV1(token:ComponentModelPublicationV1,component:LinkedComponentV1,provenance:ComponentProvenanceV1):Promise<ComponentReceiptV1>{
+ return publishComponentModelEvidenceV1(token,component,provenance).then(result=>result.receipt);
 }

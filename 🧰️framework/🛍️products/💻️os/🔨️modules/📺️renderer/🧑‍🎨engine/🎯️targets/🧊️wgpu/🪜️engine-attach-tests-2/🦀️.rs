@@ -33,7 +33,7 @@ mod engine_canvas {
         PublishedGraphInteraction, TextEditorDeliverySnapshot, TextEditorDeliveryState, TextEditorTypingEnd, empty_engine_surface, engine_surface_token, engine_surface_token_at, ensure_engine_surface,
     };
     use semio_renderer_wgpu_engine_registry::prepared_engine_canvas::{
-        ENGINE_CANVAS_FRAME_PACKET_CAPACITY, EngineCanvasBuildContext, EngineCanvasPacket, EngineCanvasPacketDestination, EngineCanvasPresenter, EngineGpuBuildPhase, EngineGpuCandidate, EngineGpuSlot, engine_gpu_freshness_matches,
+        ENGINE_CANVAS_FRAME_PACKET_CAPACITY, EngineCanvasBuildContext, EngineCanvasPacket, EngineCanvasPacketDestination, EngineCanvasPresenter, EngineCanvasRealize, EngineGpuBuildPhase, EngineGpuCandidate, EngineGpuSlot, engine_gpu_freshness_matches,
         stage_engine_packet_step,
     };
     use semio_renderer_wgpu_engine_registry::tutorial_surface_geometry::{resolve_tutorial_surface_point, tutorial_graph_world_to_screen};

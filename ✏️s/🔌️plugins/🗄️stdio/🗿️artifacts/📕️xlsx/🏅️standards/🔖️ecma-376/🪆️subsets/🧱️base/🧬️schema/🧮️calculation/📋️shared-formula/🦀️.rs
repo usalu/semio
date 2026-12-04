@@ -105,17 +105,100 @@ fn bracketed_sheet_reference_end(chars: &[char], start: usize) -> usize {
     if chars.get(last) == Some(&'!') { last + 1 } else { end }
 }
 
-/// 🏷️ Rewrites every reference to sheet `from` in formula text `expr` the way Excel does: a rename (`to` is `Some`) swaps the sheet prefix and adds or drops its quotes as the new name requires,
-/// a removal (`to` is `None`) turns the whole reference into `#REF!`. String literals and other sheets whose names merely share a prefix are left alone.
+fn sheet_span_at(chars: &[char], start: usize) -> Option<(String, String, usize)> {
+    if chars.get(start) == Some(&'\'') {
+        let end = quoted_end(chars, start, '\'');
+        if end <= start + 2 || chars.get(end - 1) != Some(&'\'') || chars.get(end) != Some(&'!') { return None; }
+        let mut name = String::new();
+        let mut at = start + 1;
+        while at < end - 1 {
+            name.push(chars[at]);
+            at += if chars[at] == '\'' { 2 } else { 1 };
+        }
+        if name.contains(['[', ']']) { return None; }
+        let (left, right) = name.split_once(':')?;
+        if left.is_empty() || right.is_empty() || right.contains(':') { return None; }
+        return Some((left.to_string(), right.to_string(), end + 1));
+    }
+    let word = |c: &char| c.is_alphanumeric() || matches!(c, '_' | '.');
+    let middle = start + chars[start..].iter().take_while(|c| word(c)).count();
+    if middle == start || chars.get(middle) != Some(&':') { return None; }
+    let next = middle + 1;
+    let end = next + chars[next..].iter().take_while(|c| word(c)).count();
+    if end == next || chars.get(end) != Some(&'!') { return None; }
+    Some((chars[start..middle].iter().collect(), chars[next..end].iter().collect(), end + 1))
+}
+
+fn sheet_span_token(left: &str, right: &str) -> String {
+    if sheet_name_token(left) == left && sheet_name_token(right) == right {
+        format!("{left}:{right}!")
+    } else {
+        format!("'{}:{}'!", left.replace('\'', "''"), right.replace('\'', "''"))
+    }
+}
+
+fn surviving_span_endpoint<'a>(removed: &str, other: &str, order: &[&'a str]) -> Option<&'a str> {
+    let removed = removed.to_lowercase();
+    let other = other.to_lowercase();
+    let start = order.iter().position(|name| name.to_lowercase() == removed)?;
+    let end = order.iter().position(|name| name.to_lowercase() == other)?;
+    match start.cmp(&end) {
+        std::cmp::Ordering::Less => Some(order[start + 1]),
+        std::cmp::Ordering::Greater => Some(order[start - 1]),
+        std::cmp::Ordering::Equal => None,
+    }
+}
+
+fn removed_reference_end(chars: &[char], mut at: usize) -> usize {
+    let error = ['#', 'R', 'E', 'F', '!'];
+    if chars[at..].starts_with(&error) { return at + error.len(); }
+    let reference_char = |c: char| c.is_alphanumeric() || matches!(c, '$' | '_' | '.');
+    at += usize::from(chars.get(at) == Some(&'\\'));
+    while chars.get(at).copied().is_some_and(reference_char) {
+        at += 1;
+    }
+    if chars.get(at) == Some(&':') && chars.get(at + 1).copied().is_some_and(reference_char) {
+        at += 1;
+        while chars.get(at).copied().is_some_and(reference_char) {
+            at += 1;
+        }
+    }
+    at
+}
+
+/// 🏷️ Rewrites worksheet references after rename or removal. Removal uses the original
+/// sheet order to move a deleted 3-D endpoint inward and invalidates references with no surviving sheet.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn rewrite_sheet_references(expr: &str, from: &str, to: Option<&str>) -> String {
+pub fn rewrite_sheet_references(expr: &str, from: &str, to: Option<&str>, sheet_order: &[&str]) -> String {
     let chars: Vec<char> = expr.chars().collect();
     let is_word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '.' | '$');
-    let same = |name: &str| name.to_lowercase() == from.to_lowercase();
+    let from = from.to_lowercase();
+    let same = |name: &str| name.to_lowercase() == from;
     let mut out = String::new();
     let mut at = 0;
     while at < chars.len() {
         let start = at;
+        if let Some((left, right, end)) = sheet_span_at(&chars, start) {
+            let (left_matches, right_matches) = (same(&left), same(&right));
+            at = end;
+            if !left_matches && !right_matches {
+                out.extend(&chars[start..end]);
+            } else if let Some(new) = to {
+                out.push_str(&sheet_span_token(if left_matches { new } else { &left }, if right_matches { new } else { &right }));
+            } else {
+                let first = if left_matches { surviving_span_endpoint(&left, &right, sheet_order) } else { Some(left.as_str()) };
+                let last = if right_matches { surviving_span_endpoint(&right, &left, sheet_order) } else { Some(right.as_str()) };
+                match (first, last) {
+                    (Some(first), Some(last)) if first.to_lowercase() == last.to_lowercase() => out.push_str(&format!("{}!", sheet_name_token(first))),
+                    (Some(first), Some(last)) => out.push_str(&sheet_span_token(first, last)),
+                    _ => {
+                        at = removed_reference_end(&chars, at);
+                        out.push_str("#REF!");
+                    }
+                }
+            }
+            continue;
+        }
         let (name, quoted) = match chars[at] {
             '[' => {
                 at = bracketed_sheet_reference_end(&chars, start);
@@ -157,15 +240,7 @@ pub fn rewrite_sheet_references(expr: &str, from: &str, to: Option<&str>) -> Str
         match to {
             Some(new) => out.push_str(&format!("{}!", sheet_name_token(new))),
             None => {
-                while at < chars.len() && (chars[at].is_alphanumeric() || chars[at] == '$') {
-                    at += 1;
-                }
-                if chars.get(at) == Some(&':') && chars.get(at + 1).is_some_and(|c| c.is_alphanumeric() || *c == '$') {
-                    at += 1;
-                    while at < chars.len() && (chars[at].is_alphanumeric() || chars[at] == '$') {
-                        at += 1;
-                    }
-                }
+                at = removed_reference_end(&chars, at);
                 out.push_str("#REF!");
             }
         }

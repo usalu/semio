@@ -1,0 +1,12 @@
+[
+  "repo",
+  "run",
+  "os-hub-ts:two-client-e2e",
+  "--configuration=release",
+  "--lang=en",
+  "--",
+  "sqlite",
+  "long",
+  "--testNamePattern=authenticated CAD root",
+  "--reporter=verbose"
+]

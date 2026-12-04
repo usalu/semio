@@ -14,3 +14,7 @@ workspace = true
 
 [lib]
 path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-schema-validator.workspace = true
+serde_json.workspace = true

@@ -7,15 +7,26 @@
       "description": "The authored constants: the operation the invocation is admitted as, the environment variable the granted jobs are handed over in, the flags a command line may name its own jobs with and the longest class name part.",
       "const": {
         "operation": "cargo",
+        "lockCommands": ["update", "generate-lockfile"],
+        "globalValueFlags": ["--config", "--color", "--manifest-path", "--target-dir", "--target", "--profile", "--package", "-p", "--bin", "--example", "--test", "--bench", "--features", "-C", "-Z"],
+        "lock": {
+          "subcommands": ["update", "generate-lockfile"],
+          "frozenFlagAlternatives": [["--frozen"], ["--locked", "--offline"]]
+        },
         "jobsVariable": "CARGO_BUILD_JOBS",
         "jobsFlags": ["-j", "--jobs"],
         "workspaceFlags": ["--workspace", "--all"],
         "workspaceClass": "workspace",
         "partMaximumLength": 120,
-        "unitPeakClassesMegabytes": [2150, 1450],
+        "unitPeakClasses": [
+          {"packageName":"semio-framework","name":"kernel_event_receiving","kind":"test","megabytes":2150},
+          {"packageName":"semio-framework-repo-cli","name":"semio_framework_repo_cli","kind":"library","megabytes":1536},
+          {"packageName":"semio-framework-kernel","name":"semio_framework_kernel","kind":"library","megabytes":1450},
+          {"packageName":"semio-framework-repo-cli","name":"repo","kind":"binary","megabytes":1450}
+        ],
         "typicalUnitMegabytes": 1088,
         "orchestration": {"baseMegabytes": 300, "perUnitKilobytes": 1024, "marginBasisPoints": 1500, "hintDirectory": "cargo-units", "source": "ps rss of the orchestrating process killed by the warden at 1960 MB for a graph of about 1660 units (semio-s-composition-laws, test generation3d-app-laws-editor-unit): base 300 MB plus 1 MB per unit"},
-        "unitPeakSource": "ps rss of the largest process per rustc crate over every build of 2026-11-27 (ticket PREVENT-OUT-OF-APPLICATION-MEMORY-PAUSES-ON-LOW-RESOURCE-MACHINES, unit-peaks.md section 2.3): 2006 MB for the test crate kernel_event_receiving (class 2150 MB), 1445 MB for semio_framework_kernel (class 1450 MB), 33 to 1064 MB for the other 129 of 131 units (class 1088 MB)"
+        "unitPeakSource": "ps rss of the largest process per rustc crate over every build of 2026-11-27 (ticket PREVENT-OUT-OF-APPLICATION-MEMORY-PAUSES-ON-LOW-RESOURCE-MACHINES, unit-peaks.md section 2.3): 2006 MB for the test crate kernel_event_receiving (class 2150 MB), 1445 MB for semio_framework_kernel (class 1450 MB), 33 to 1064 MB for the other 129 of 131 units (class 1088 MB). The macOS release build ec245d93531f measured the Repo CLI library at 1429.3 MiB and the executable at 1355.7 MiB (classes 1536 MiB and 1450 MiB)."
       }
     },
     "MemoryCase": {

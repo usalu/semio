@@ -75,6 +75,42 @@ describe("Shell band borders", () => {
 });
 
 describe("Layout canvas beneath the bands", () => {
+  it.each(scrollFixture.touchBands)("contains the entire $device touch control inside each chrome band", async ({ device, width, height, minimum }) => {
+    const markup = renderToStaticMarkup(
+      <div data-ui-theme="" style={{ height: "100%" }}>
+        <Layout
+          mobile={device === "mobile"}
+          navbar={<Navbar items={[{ content: <Toggle id="test.navbar.touch" text="Panel" /> }]} showFullscreenToggle={false} />}
+          footer={<Footer items={[{ content: <Toggle id="test.footer.touch" text="Tools" /> }]} />}
+          canvas={<div />}
+        />
+      </div>,
+    );
+    const ui = resolve(import.meta.dirname, "../../../..");
+    const cssPath = resolve(ui, "🎨️styling/🖌️ui/🎨️.css");
+    const compiler = await compile(readFileSync(cssPath, "utf8"), { base: dirname(cssPath), onDependency: () => {} });
+    const css = compiler.build([...markup.matchAll(/class="([^"]*)"/g)].flatMap((match) => match[1].split(" ")));
+    const browser = await launchChromium();
+    try {
+      const page = await browser.newPage({ viewport: { width, height }, hasTouch: true });
+      await page.setContent(`<!doctype html><html class="touch" data-ui-device="${device}" lang="en"><head><style>${css}html,body{height:100%;margin:0}</style></head><body>${markup}</body></html>`);
+      const bands = await page.evaluate(() => ["navbar", "footer"].map(slot => {
+        const band = document.querySelector(`[data-slot="${slot}"]`)!.getBoundingClientRect();
+        const button = document.getElementById(`test.${slot}.touch`)!;
+        const target = button.getBoundingClientRect();
+        return { band: band.height, button: target.height, top: target.top - band.top, bottom: band.bottom - target.bottom };
+      }));
+      for (const band of bands) {
+        expect(band.band).toBeGreaterThanOrEqual(minimum);
+        expect(band.button).toBeGreaterThanOrEqual(minimum);
+        expect(band.top).toBeGreaterThanOrEqual(-1);
+        expect(band.bottom).toBeGreaterThanOrEqual(-1);
+      }
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
+
   it.each(scrollFixture.cases.filter(({ scrolls }) => !scrolls).map(({ id, width, height, mobile, dark }) => ({ id, width, height, mobile, dark })))("runs the canvas from the top to the bottom client edge under the glass bands: $id", async ({ width, height, mobile, dark }) => {
     const markup = renderToStaticMarkup(
       <Layout

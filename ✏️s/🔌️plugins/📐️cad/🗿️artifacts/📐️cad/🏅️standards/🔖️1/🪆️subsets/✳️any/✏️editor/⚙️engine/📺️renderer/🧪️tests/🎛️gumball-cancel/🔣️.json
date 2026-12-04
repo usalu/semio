@@ -1,0 +1,1 @@
+{"schema":{"type":"array","minItems":2,"items":{"type":"object","required":["reason","previewEnds","commits"],"additionalProperties":false,"properties":{"reason":{"enum":["blur","captureLost"]},"previewEnds":{"const":1},"commits":{"const":0}}}},"cases":[{"reason":"blur","previewEnds":1,"commits":0},{"reason":"captureLost","previewEnds":1,"commits":0}]}

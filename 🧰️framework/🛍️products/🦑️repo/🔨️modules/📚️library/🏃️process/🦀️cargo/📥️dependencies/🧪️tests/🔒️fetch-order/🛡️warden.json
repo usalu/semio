@@ -1,0 +1,42 @@
+[
+  {
+    "kind": "danger",
+    "attempts": 2,
+    "reads": 1
+  },
+  {
+    "kind": "unrelated",
+    "attempts": 1,
+    "reads": 1
+  },
+  {
+    "kind": "stale",
+    "attempts": 1,
+    "reads": 1
+  },
+  {
+    "kind": "sigterm",
+    "attempts": 1,
+    "reads": 1
+  },
+  {
+    "kind": "source",
+    "attempts": 1,
+    "reads": 0
+  },
+  {
+    "kind": "cancel",
+    "attempts": 1,
+    "reads": 0
+  },
+  {
+    "kind": "exit",
+    "attempts": 1,
+    "reads": 0
+  },
+  {
+    "kind": "cap",
+    "attempts": 1,
+    "reads": 1
+  }
+]

@@ -125,7 +125,7 @@ fn direct_bun_command(command: &str, arguments: &[String]) -> bool {
     }
 }
 
-fn prepare(parsed: &Arguments<'_>, args: &[String], root: &Path, env: version::Environment<'_>, guarded_tests: bool, completed: &mut Option<i32>) -> Option<(Command, Value, bool)> {
+fn prepare(parsed: &Arguments<'_>, args: &[String], root: &Path, env: version::Environment<'_>, guarded_tests: bool, admitted_go_test: bool, completed: &mut Option<i32>) -> Option<(Command, Value, bool)> {
     if env("SEMIO_KILL_LEDGER").is_some_and(|value| !value.is_empty()) { return None; }
     let registry = trusted_registry(root)?;
     let launcher = native_registry(root)?;
@@ -141,7 +141,8 @@ fn prepare(parsed: &Arguments<'_>, args: &[String], root: &Path, env: version::E
     let known = owner(&registry, parsed.tool, true).or_else(|| owner(&registry, command_name(parsed.tool), false))?;
     let requested = if known["id"] == parsed.tool { text(&known["commands"][0]) } else { command_name(parsed.tool) };
     let platform = match std::env::consts::OS { "macos" => "darwin", "windows" => "win32", other => other };
-    if !admitted_here(&registry, known, requested, parsed.tail, platform) { return None; }
+    let go_test=admitted_go_test&&known["id"]=="go"&&requested=="go"&&known["capacity"]["mode"]=="admit";
+    if !go_test&&!admitted_here(&registry, known, requested, parsed.tail, platform) { return None; }
     let language = version::language(&protocol, array(&registry["languages"]), args, env, version::system_languages).ok()?;
     let cwd = parsed.cwd.map_or_else(std::env::current_dir, std::path::absolute).ok()?;
     if !namespace::allowed_path(&cwd) || !cwd.is_dir() { return None; }
@@ -153,7 +154,8 @@ fn prepare(parsed: &Arguments<'_>, args: &[String], root: &Path, env: version::E
     let executable = if known["id"] == "bun" && known["id"] == runtime_name {
         runtime_executable(root, &launcher, &runtime_name, args, env, completed)?
     } else {
-        version::warm_runtime_location(root, cache, &runtime_name, runtime, env)?
+        let stores = version::runtime_stores(root, cache, &runtime_name, runtime, env).ok()?;
+        crate::repo_cli::script_runtime::probe_runtime(&stores, root, &launcher, args, env, completed)??
     };
     let windows = cfg!(windows);
     let original = std::env::vars_os().map(|(key, value)| Some((key.into_string().ok()?, value))).collect::<Option<_>>()?;
@@ -192,7 +194,7 @@ pub fn try_light_exec(args: &[String]) -> Option<i32> {
     let start = version::start_directory(&env).ok()?;
     let root = version::paired_root(&start).ok()??;
     let mut completed = None;
-    let prepared = prepare(&parsed, args, root, &env, true, &mut completed);
+    let prepared = prepare(&parsed, args, root, &env, true, false, &mut completed);
     if completed.is_some() { return completed; }
     let (mut command, launcher, guarded) = prepared?;
     if let Err(code) = prepare_workspace(root, &launcher, args, &env, false)? { return Some(code); }
@@ -208,7 +210,7 @@ pub(crate) fn prepare_light_probe(root:&Path,cwd:&Path,tool:&str,tail:&[String],
     let parsed=Arguments{tool,cwd:Some(cwd),tail};
     let env=|name:&str|std::env::var(name).ok();
     let mut completed=None;
-    let (command,_,_)=prepare(&parsed,args,root,&env,false,&mut completed)?;
+    let (command,_,_)=prepare(&parsed,args,root,&env,false,false,&mut completed)?;
     Some(command)
 }
 
@@ -217,9 +219,19 @@ pub(crate) fn prepare_inherited_tool(root:&Path,cwd:&Path,tool:&str,tail:&[Strin
     let parsed=Arguments{tool,cwd:Some(cwd.to_str().ok_or(75)?),tail};
     let env=|name:&str|std::env::var(name).ok();
     let mut completed=None;
-    let (command,launcher,_)=prepare(&parsed,args,root,&env,false,&mut completed).ok_or_else(||completed.unwrap_or(75))?;
+    let (command,launcher,_)=prepare(&parsed,args,root,&env,false,false,&mut completed).ok_or_else(||completed.unwrap_or(75))?;
     prepare_workspace(root,&launcher,args,&env,false).ok_or(75)??;
     Ok(command)
+}
+
+/// 🐹️ Resolves Go under the verified parent test-file grant without taking another tool grant.
+pub(crate) fn prepare_admitted_go_test(root:&Path,cwd:&Path,tail:&[String])->Option<Command>{
+    if tail.len()!=2||tail[0]!="test" { return None; }
+    let parsed=Arguments{tool:"go",cwd:Some(cwd.to_str()?),tail};
+    let env=|name:&str|std::env::var(name).ok();
+    let (command,_,_)=prepare(&parsed,&[],root,&env,false,true,&mut None)?;
+    crate::repo_cli::capacity_observation::verify_test_file_parent(root)?;
+    Some(command)
 }
 
 #[cfg(test)]

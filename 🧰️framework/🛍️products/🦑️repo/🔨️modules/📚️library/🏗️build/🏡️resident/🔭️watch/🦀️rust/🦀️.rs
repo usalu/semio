@@ -7,8 +7,8 @@
 #![allow(clippy::missing_safety_doc)]
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
-use std::io::{BufRead, Write};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::io::{BufRead, Read, Write};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -291,7 +291,67 @@ struct Change {
     path: String,
 }
 
+struct WatchScope {
+    selected: HashSet<String>,
+    project_roots: HashSet<String>,
+    include_global: bool,
+}
+
+static WATCH_SCOPE: OnceLock<WatchScope> = OnceLock::new();
+
+impl WatchScope {
+    fn read(input: &mut impl Read) -> Option<Self> {
+        let mut size = [0; 4];
+        input.read_exact(&mut size).ok()?;
+        let size = u32::from_be_bytes(size) as usize;
+        if !(2..=4 * 1024 * 1024).contains(&size) {
+            return None;
+        }
+        let mut payload = vec![0; size];
+        input.read_exact(&mut payload).ok()?;
+        let include_global = match payload[0] {
+            0 => false,
+            1 => true,
+            _ => return None,
+        };
+        let (selected, project_roots) = std::str::from_utf8(&payload[1..]).ok()?.split_once('\n')?;
+        fn roots(group: &str) -> Option<HashSet<String>> {
+            let mut result = HashSet::new();
+            if group.is_empty() {
+                return Some(result);
+            }
+            for path in group.split('\0') {
+                if path.len() > 256 || path.bytes().any(|byte| !(32..127).contains(&byte) || byte == b'\\')
+                    || path.split('/').any(|part| matches!(part, "" | "." | ".."))
+                    || result.len() >= 65_536 || !result.insert(path.to_owned()) {
+                    return None;
+                }
+            }
+            Some(result)
+        }
+        Some(Self { selected: roots(selected)?, project_roots: roots(project_roots)?, include_global })
+    }
+
+    fn emits(&self, path: &str) -> bool {
+        if !path.is_ascii() || path.contains('\\') {
+            return true;
+        }
+        let mut project_file = false;
+        for (index, _) in path.match_indices('/') {
+            let parent = &path[..index];
+            if self.selected.contains(parent) {
+                return true;
+            }
+            project_file |= self.include_global && self.project_roots.contains(parent);
+        }
+        self.include_global && !project_file
+    }
+}
+
 fn emit_batch(sequence: &mut u64, cursor: &str, changes: &mut BTreeMap<String, Change>) {
+    if let Some(scope) = WATCH_SCOPE.get() {
+        changes.retain(|_, change| scope.emits(&change.path));
+    }
     if changes.is_empty() {
         return;
     }
@@ -1248,10 +1308,15 @@ fn main() {
     let (command, config) = parse(&arguments);
     match command.as_str() {
         "watch" => backend::run(&config),
+        "watch-scoped" => {
+            let scope = WatchScope::read(&mut std::io::stdin().lock()).unwrap_or_else(|| fail("scope", "bounded Watch source scope required"));
+            WATCH_SCOPE.set(scope).unwrap_or_else(|_| fail("scope", "Watch source scope already initialized"));
+            backend::run(&config)
+        }
         "scan" => scan(&config),
         "serve" => serve(),
         "version" => emit(&format!("{{\"v\":1,\"t\":\"version\",\"name\":\"semio-repo-watch\",\"protocol\":1,\"os\":{}}}", quote(std::env::consts::OS))),
-        _ => fail("argument", "expected one of: watch, scan, serve, version"),
+        _ => fail("argument", "expected one of: watch, watch-scoped, scan, serve, version"),
     }
     finish(0);
 }

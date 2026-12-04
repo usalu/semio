@@ -72,7 +72,12 @@ export async function withMcpComponentEnvironmentV1<T>(workspace: string, invoca
         for (const { intent, request } of available) {
           const artifact = byPath.get(request.path);
           if (!artifact) throw Error("Retained MCP component model required");
-          const model = await readRetainedComponentModelV1(intent, artifact);
+          let model: Awaited<ReturnType<typeof readRetainedComponentModelV1>>;
+          try { model = await readRetainedComponentModelV1(intent, artifact); } catch (error) {
+            retained.control.signal.throwIfAborted();
+            process.stderr.write(`[semio-os-mcp] component model of ${intent.pluginId} withheld until republished: ${error instanceof Error ? error.message : String(error)}\n`);
+            continue;
+          }
           const { preparation } = model;
           const preparedActor = preparation ? { imageSha256: preparation.imageSha256, imageBytes: preparation.imageBytes } : undefined;
           models.push({ pluginId: intent.pluginId, cratePath: intent.cratePath, root: model.root, ...(preparedActor ? { preparedActor } : {}) });

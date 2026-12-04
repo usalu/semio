@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/build/land/overlay-slots/v1",
+  "title": "Land overlay slots: a pool of warm scratch overlays that any landing takes, so no landing clones the whole tree",
+  "definitions": {
+    "Policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "count", "prefix"],
+      "properties": {
+        "version": {"const": 1},
+        "count": {"description": "How many warm overlays the pool holds: the number of landings that may run side by side (the train runs two). Every slot is cloned once; later landings only bring it up to date in place. | Wie viele warme Overlays der Pool hält: die Zahl der nebeneinander laufenden Landungen (der Zug fährt zwei). Jeder Platz wird einmal geklont; spätere Landungen aktualisieren ihn nur an Ort und Stelle.", "type": "integer", "minimum": 1, "maximum": 16},
+        "prefix": {"description": "The folder name stem of a slot, followed by its number. | Der Ordnernamensstamm eines Platzes, gefolgt von seiner Nummer.", "type": "string", "pattern": "^[A-Za-z0-9]{1,8}$"}
+      }
+    }
+  }
+}

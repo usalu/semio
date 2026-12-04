@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Stage overlay run / Lauf in einem Stage-Overlay",
+  "$comment": "EN: `repo stage test|typecheck <stage>` runs a staged changeset against live plus stage in a scratch overlay at a short path below the overlay base of the checkout (`~/.l/<4 hex>/st-<lane>-<6 hex of the sha256 of the absolute stage folder>`), so the same stage always maps to the same warm overlay, which is refreshed incrementally. The overlay is built exactly as the land check builds its own (checkout record, dependency links, mirrors, root files, staged writes and deletes) and the tests and the type check are the land gates, so a result here is a result of the land check. The live tree is only read. DE: `repo stage test|typecheck <Stage>` führt einen vorbereiteten Änderungssatz gegen Live plus Stage in einem Scratch-Overlay auf einem kurzen Pfad unter der Overlay-Basis des Checkouts aus (`~/.l/<4 Hex>/st-<Spur>-<6 Hex des SHA-256 des absoluten Stage-Ordners>`); dieselbe Stage landet daher immer im selben warmen Overlay, das inkrementell aufgefrischt wird. Das Overlay wird genau wie das der Landungsprüfung gebaut (Checkout-Vermerk, Abhängigkeitslinks, Spiegel, Wurzeldateien, vorbereitete Schreibvorgänge und Löschungen), Tests und Typprüfung sind die Gates der Landung, ein Ergebnis hier ist also ein Ergebnis der Landungsprüfung. Der Live-Baum wird nur gelesen.",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "prefix": "st-",
+        "writerLockSuffix": ".lock",
+        "maximumLabelCharacters": 16,
+        "hashCharacters": 6,
+        "maximumOverlayCharacters": 64,
+        "fallbackLabel": "stage",
+        "commands": ["test", "typecheck"],
+        "niceness": 10,
+        "realFolders": ["✏️s", ".🧬semio", "🌎️hub"],
+        "mirrorSkip": ["node_modules", "target", ".git", "🗑️generated"]
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "stage", "lane", "name", "path"],
+      "properties": {
+        "base": {"type": "string", "minLength": 1},
+        "stage": {"type": "string", "minLength": 1},
+        "lane": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "pattern": "^st-[A-Za-z0-9._-]+-[0-9a-f]{6}$"},
+        "path": {"type": "string", "minLength": 1}
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "command", "stage", "overlay", "status", "seconds", "lines"],
+      "properties": {
+        "version": {"const": 1},
+        "command": {"enum": ["test", "typecheck"]},
+        "stage": {"type": "string"},
+        "overlay": {"type": "string"},
+        "status": {"enum": ["passed", "failed", "unverified", "cancelled"]},
+        "seconds": {"type": "number", "minimum": 0},
+        "lines": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

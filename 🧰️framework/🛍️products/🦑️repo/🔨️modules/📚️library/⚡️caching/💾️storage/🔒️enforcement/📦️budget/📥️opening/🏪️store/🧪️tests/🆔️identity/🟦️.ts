@@ -11,6 +11,8 @@ const apply=(change:string,root:string,backing:string)=>{
  else if(change==="replace-root"){renameSync(root,root+".old");mkdirSync(root);}
  else if(change==="root-symlink"){renameSync(root,root+".old");symlinkSync(root+".old",root);}
  else if(change==="replace-backing"){renameSync(backing,backing+".old");writeFileSync(backing,Buffer.alloc(4096,2));}
+ else if(change==="rewrite-backing")writeFileSync(backing,Buffer.alloc(4096,3));
+ else if(change==="backing-symlink"){renameSync(backing,backing+".old");symlinkSync(backing+".old",backing,"file");}
  else if(change==="grow-backing")appendFileSync(backing,"zzzzzzzzzz");
  else if(change==="remove-backing")rmSync(backing);
 };

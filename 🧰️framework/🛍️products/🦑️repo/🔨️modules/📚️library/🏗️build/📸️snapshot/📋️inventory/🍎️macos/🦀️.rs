@@ -10,6 +10,7 @@ use std::path::Path;
 const NAME: u32 = 0x0000_0001;
 const TYPE: u32 = 0x0000_0008;
 const MODIFIED: u32 = 0x0000_0400;
+const MODE: u32 = 0x0002_0000;
 const FILE_ID: u32 = 0x0200_0000;
 const RETURNED: u32 = 0x8000_0000;
 const LENGTH: u32 = 0x0000_0200;
@@ -45,19 +46,20 @@ fn parse(record: &[u8]) -> Option<(&str, Kind, Option<Identity>)> {
     let name_length = u32::from_ne_bytes(unsigned(record, 28)?) as usize;
     let bytes = record.get(name_offset..name_offset.checked_add(name_length)?)?.strip_suffix(&[0])?;
     let name = std::str::from_utf8(bytes).ok()?;
-    let identity = if kind == Kind::File && file & LENGTH != 0 {
+    let identity = if kind == Kind::File && common & MODE != 0 && file & LENGTH != 0 {
         let seconds = i64::from_ne_bytes(unsigned(record, 36)?);
         let nanos = i64::from_ne_bytes(unsigned(record, 44)?);
-        let inode = u64::from_ne_bytes(unsigned(record, 52)?);
-        let size = u64::from_ne_bytes(unsigned(record, 60)?);
-        Some((size, i128::from(seconds) * 1_000_000_000 + i128::from(nanos), inode))
+        let mode = u32::from_ne_bytes(unsigned(record, 52)?);
+        let inode = u64::from_ne_bytes(unsigned(record, 56)?);
+        let size = u64::from_ne_bytes(unsigned(record, 64)?);
+        Some((size, i128::from(seconds) * 1_000_000_000 + i128::from(nanos), inode, mode & 0o111 != 0))
     } else { None };
     Some((name, kind, identity))
 }
 
 pub(super) fn visit(directory: &Path, buffer: &mut [u8], mut emit: impl FnMut(Entry<'_>) -> Result<(), i32>) -> Result<bool, i32> {
     let Ok(handle) = OpenOptions::new().read(true).custom_flags(DIRECTORY).open(directory) else { return Ok(false); };
-    let mut attributes = AttrList { bitmap_count: 5, reserved: 0, common: RETURNED | NAME | TYPE | MODIFIED | FILE_ID,
+    let mut attributes = AttrList { bitmap_count: 5, reserved: 0, common: RETURNED | NAME | TYPE | MODIFIED | MODE | FILE_ID,
         volume: 0, directory: 0, file: LENGTH, fork: 0 };
     let mut yielded = false;
     loop {

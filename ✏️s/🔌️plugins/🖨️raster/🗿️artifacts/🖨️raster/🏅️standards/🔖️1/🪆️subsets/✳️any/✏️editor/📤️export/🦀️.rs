@@ -17,6 +17,16 @@ use semio_framework_value::{
     ValueError, ValueRefusalKind, RetirementPollExit,
 };
 
+fn source_fault_required(matches:bool,publishing:Option<JobPublicationKind>)->Result<bool,ValueError>{
+    if matches||matches!(publishing,Some(JobPublicationKind::Fault)){return Ok(false)}
+    if publishing.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"raster.export-operation-authority-invalid"))}
+    Ok(true)
+}
+
+#[cfg(test)]
+#[path="🧪️tests/🔐️authority.rs"]
+mod authority_tests;
+
 fn pay_export_work(effect: &mut RetainedAllocationEffect<'_>, work: u128) -> Result<(), ValueError> {
     let units = u64::try_from(work).map_err(|_| ValueError::literal(ValueRefusalKind::WorkLimit, "Raster export work exceeds its ceiling"))?;
     if units == 0 || effect.performed(units)? { return Ok(()); }
@@ -30,7 +40,10 @@ use std::mem::size_of;
 pub const TOOL_ID:&str="export-media:image:out";
 pub const PAYLOAD_SCHEMA:&str="raster.raster.media-export.v1";
 const MEDIA_SCHEMA:&str="2d.image";
+thread_local!{static RASTER_EXPORT_DIAGNOSTIC_STEPS:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};}
+
 pub const BASE64_INPUT_BYTES:usize=ArtifactOutputChunks::CHUNK_BYTES/4*3;
+pub const RASTER_IMAGE_EXPORT_CONTRACT:ToolExecutionContract=ToolExecutionContract::resumable(4096,4096,BASE64_INPUT_BYTES.div_ceil(3) as u64,ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES,2000,64,1);
 
 pub fn base64_output_page(bytes:&[u8])->Result<Vec<u8>,String> {
     if bytes.len()>BASE64_INPUT_BYTES {return Err("raster.export-page-limit".into());}
@@ -58,12 +71,11 @@ pub struct RasterImageExportJob {
 impl RasterImageExportJob {
     pub fn admit_original(request:&mut Option<ArtifactMediaExportJobRequest<EditorApp<RasterPlayApp>>>,body:&mut Option<Box<dyn ArtifactReservedJob+Send>>,construction:&mut MediaConstruction,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         let _=cx.original_source_parent()?;if cx.should_yield()||cx.is_cancelled(){return Ok(false)}let grant=cx.retained_grant();
-        if body.is_none(){let original=request.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"raster media producer lost its original request"))?;let bytes=size_of::<Self>();let(source_identity,operation)=(original.source_identity,original.operation);return construction.built(cx,body,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:bytes,release_bytes:0,depth:1},||{
+        if body.is_none()||construction.settling(){let original=request.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"raster media producer lost its original request"))?;let bytes=size_of::<Self>();let(source_identity,operation)=(original.source_identity,original.operation);return construction.built(cx,body,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:bytes,release_bytes:0,depth:1},||{
             let pointer=std::ptr::NonNull::new(unsafe{std::alloc::alloc(std::alloc::Layout::new::<Self>())}.cast::<Self>()).ok_or_else(||ValueError::literal(ValueRefusalKind::AllocationFailed,"raster original body allocation refused"))?;
             let owner=Self{source_identity,request_metadata:std::mem::ManuallyDrop::new(None),metadata_retirement:Default::default(),operation,snapshot:None,snapshot_close:None,work:ImageExportWork::default(),chunks:None,credit:None,completion:None,publication:RetainedJobPublication::new(),publishing:None,source:Vec::new(),delivered:false,pending_result:std::mem::ManuallyDrop::new(None),result_published:false,completed:false,closing:false,units:0,progress_pending:None,rejected_download:None,active:None,pending_page:std::mem::ManuallyDrop::new(None),page_published:false,credited:0,output_metadata:std::mem::ManuallyDrop::new(None),metadata_phase:0,download:None,request_owner:std::mem::ManuallyDrop::new(None),raw_input:None};
             let boxed:Box<dyn ArtifactReservedJob+Send>=unsafe{pointer.as_ptr().write(owner);Box::from_raw(pointer.as_ptr())};Ok((boxed,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:bytes,..Default::default()}))}).map(|_|false)
         }
-        if construction.settling(){construction.settle(cx)?;return Ok(false)}
         let owner=(&mut**body.as_mut().unwrap()as &mut dyn std::any::Any).downcast_mut::<Self>().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"raster producer body requires its exact concrete owner"))?;
         if owner.snapshot.is_some()&&request.is_none(){return Ok(true)}if owner.snapshot.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"raster original request cannot overwrite a prepared snapshot").into())}
         let bytes=size_of::<ArtifactMediaExportJobRequest<EditorApp<RasterPlayApp>>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(false)}let original=request.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"raster producer lost its retained request"))?;
@@ -217,6 +229,7 @@ impl RasterImageExportJob {
 }
 impl RasterImageExportJob {
     fn step_value<'a>(&'a mut self,context:&mut StepContext<'_>)->Result<Option<JobOutcomeBorrow<'a>>,semio_framework_job::OriginalTurnFailure> {
+        if semio_framework_job::runtime_diagnostics_enabled(){RASTER_EXPORT_DIAGNOSTIC_STEPS.with(|steps|{let n=steps.get().saturating_add(1);steps.set(n);if n.is_power_of_two(){eprintln!("[TRACE] raster export callback={n} stage={} units={} delivered={} publishing={} progress={} completed={} chunks={} pending_page={} page_ready={} grant={:?}",self.work.stage(),self.units,self.delivered,self.publishing.is_some(),self.progress_pending.is_some(),self.completed,self.chunks.is_some(),self.pending_page.is_some(),self.work.page_ready(),context.retained_grant());}});}
         if self.delivered {
             if let Some((turn, work)) = context.with_original_effect(context.retained_grant(), |_, effect| self.publication.close_step(effect))? {
                 let step = semio_framework_job::receive_original_retained_work(context, RetainedWorkOutcome { result: turn.result, work })?;
@@ -226,7 +239,10 @@ impl RasterImageExportJob {
         }
         if self.closing||context.is_cancelled(){return JobOutcomeBorrow::admit_cancelled(context).map_err(Into::into);}
         if context.should_yield(){return Ok(None);}
-        if (context.operation(),context.generation())!=self.source_identity {self.stage_source(None,"raster.export-operation-authority-invalid",context)?;return Ok(None)}
+        let source_matches=self.request_owner.as_ref().map_or_else(||(context.operation(),context.generation())==self.source_identity,|request|request.source_binding.matches(context));
+        if source_fault_required(source_matches,self.publishing)? {
+            self.stage_source(None,"raster.export-operation-authority-invalid",context)?;return Ok(None)
+        }
         if let Some(kind)=self.publishing {
             let result=self.publication.advance_from_source(kind,&self.source,context)?;
             if result.is_some(){self.delivered=true;if matches!(kind,JobPublicationKind::Checkpoint {..}){self.publishing=None;}}
@@ -274,7 +290,7 @@ impl ToolJobFactory for RasterMediaExportJobFactory {
     fn keys(&self)->&[ToolFactoryKey]{&self.keys}
     fn payload_schema_id(&self)->&str {PAYLOAD_SCHEMA}
     fn classification(&self)->InteractiveJobClassification {InteractiveJobClassification::Migrated}
-    fn execution_contract(&self)->ToolExecutionContract {ToolExecutionContract::resumable(4096,4096,1,ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES,2000,64,1)}
+    fn execution_contract(&self)->ToolExecutionContract {RASTER_IMAGE_EXPORT_CONTRACT}
     semio_plugin::retained_command::reserved_tool_job_factory_admission!();
 }
 impl semio_plugin::ArtifactOwnedToolJobFactory for RasterMediaExportJobFactory {
@@ -307,7 +323,7 @@ impl ToolJobFactory for RasterDownloadJobFactory {
     fn keys(&self)->&[ToolFactoryKey]{&self.keys}
     fn payload_schema_id(&self)->&str {"raster.raster.download-png.v1"}
     fn classification(&self)->InteractiveJobClassification {InteractiveJobClassification::Migrated}
-    fn execution_contract(&self)->ToolExecutionContract {ToolExecutionContract::resumable(4096,4096,1,ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES,2000,64,1)}
+    fn execution_contract(&self)->ToolExecutionContract {RASTER_IMAGE_EXPORT_CONTRACT}
     fn admission_demands(&self,operation:&Operation,payload:&Self::Payload,input:Option<&RetainedToolWireInput>,checkpoint:Option<&RetainedToolWireInput>)->Result<semio_framework::action_bus::ToolJobAdmissionDemand,ValueError>{
         if payload.source_identity!=(operation.operation,operation.generation)||checkpoint.is_some()||input.is_some_and(|input|input.declared_bytes()>4096)||input.is_some()&&payload.raw_input.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original Raster download factory requires its exact typed owner and nonduplicated bounded wire"))}
         Ok(semio_framework::action_bus::ToolJobAdmissionDemand{items:1,copy_bytes:2*size_of::<Box<RasterImageExportJob>>()+size_of::<Option<RetainedToolWireInput>>(),capacity_bytes:0,release_bytes:0,depth:1})

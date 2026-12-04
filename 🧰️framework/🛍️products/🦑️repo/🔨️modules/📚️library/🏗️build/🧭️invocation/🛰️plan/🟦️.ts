@@ -89,7 +89,7 @@ export async function settledHostImplementationV1(root:string,environment:NodeJS
   let record:SettledRecordV1|undefined;try{record=JSON.parse(readFileSync(file,"utf8"));}catch{}
   const moved=record!==undefined&&record.settled!==wanted;
   const editedAt=moved?Math.max(0,...hostServiceRevisionPathsV1().map(path=>{try{return statSync(join(revisionLibraryV1,path)).mtimeMs;}catch{return 0;}})):0;
-  const answers=moved&&await resident.requestHostStatusV1({implementation:record!.settled,environment}).then(()=>true,()=>false);
+  const answers=moved&&await resident.requestHostStatusV1({implementation:record!.settled,environment}).then(status=>status!==undefined,()=>false);
   const policy=residentSchema.definitions.HostPolicy.const.reload,runtime=resident.hostEndpointsV1(wanted,environment,undefined,undefined,root),live=resident.liveGenerationsV1({directory:runtime.directory,identity:runtime.identity}).map((row:{implementation:string})=>row.implementation),settled=settleHostImplementationV1({wanted,record,now,editedAt,answers:answers===true,quietMilliseconds:policy.quietMilliseconds,maximumDeferralMilliseconds:policy.maximumDeferralMilliseconds,generations:{live,maximum:policy.maximumGenerations,maximumMilliseconds:policy.generationDeferralMilliseconds}});
   if(JSON.stringify(settled.record)!==JSON.stringify(record)){const temporary=file+"."+process.pid+".tmp";writeFileSync(temporary,JSON.stringify(settled.record));renameSync(temporary,file);}
   return settled.implementation;

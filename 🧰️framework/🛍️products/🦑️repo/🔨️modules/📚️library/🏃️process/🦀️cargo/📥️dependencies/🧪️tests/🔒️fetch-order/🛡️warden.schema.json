@@ -1,0 +1,35 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "kind",
+      "attempts",
+      "reads"
+    ],
+    "properties": {
+      "kind": {
+        "enum": [
+          "danger",
+          "unrelated",
+          "stale",
+          "sigterm",
+          "source",
+          "cancel",
+          "exit",
+          "cap"
+        ]
+      },
+      "attempts": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "reads": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# Checkout Snapshot Schema Repair
+
+A shared change to the checkout snapshot runtime introduced a schema-backed reuse policy and a verification batch limit. The current schema lacked both declarations. The schema import failed before the repository artifact-owner fixture could start.
+
+The schema now admits up to 32 warm candidates and four pending observer batches of at most 4,096 files. It declares an isolated generation-lock directory and a 30-second bounded lease wait. Receipt metadata is capped at 1 MiB and row metadata at 512 MiB. The active React cut's row inventory is about 42 MiB. These are policy choices for the new implementation. The captured snapshot and its running process were left in place.
+
+An existing observer fixture still returned a digest string. It now supplies the digest and executable classification together using Node's crypto and filesystem APIs. The original fixture still checks native fallback, strict links, incomplete observation, changed metadata and cancellation. The checkout snapshot suite passed 26 tests and 221 assertions after the repair. The browser receipt tests passed two tests and 25 assertions. The genuine repository artifact custody test passed one test and two assertions, exercising sibling receipt publication while holding the canonical module reader. No native chain build was launched for the fix.
+
+The WGPU-only mounted launcher now offers keep-serving after successful acceptance. Its focused policy and cleanup checks passed eight tests and 36 assertions. The WGPU renderer attempt still awaits its 6,144 MB host grant. The 5,120 MB React grant is retained nominally during its long-lived command, including serving. The host can reduce its accounting charge as observed usage falls, so WGPU can gain admission if enough spare memory appears. Neither a Flow stage transition nor React serving guarantees it.

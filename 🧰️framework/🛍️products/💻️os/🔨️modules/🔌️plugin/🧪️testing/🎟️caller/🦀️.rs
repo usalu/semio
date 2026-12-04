@@ -26,7 +26,7 @@ impl OriginalFixtureCaller{
   assert!(!self.lent,"a caller hosting native turns lends no long-lived context");
   if !self.hosted{self.caller.renew_each_turn(self.policy.turn_fuel,self.policy.fuel);self.caller.bind_source_epoch(1);self.caller.retain_dispatch()?;self.hosted=true}
   let grant=self.caller.within_stock(self.policy.grant);
-  self.caller.turn_with_decoder(grant,&mut self.decoder,|cx|{cx.acknowledge_return_rows_locally();advance(cx)})
+  self.caller.turn_with_decoder(grant,&mut self.decoder,|cx|{cx.acknowledge_return_rows_locally()?;advance(cx)})
  }
  /// 🧹️ Pays the terminal retirement of a caller that only hosted turns, from the fuel its last turn left.
  pub fn retire_host(&mut self)->Result<RetainedCloneProgress,OriginalTurnFailure>{let fuel=self.caller.fuel_remaining();self.retire(fuel)}

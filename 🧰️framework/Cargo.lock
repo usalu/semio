@@ -7496,6 +7496,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-pack-gzip"
+version = "0.1.0"
+
+[[package]]
 name = "semio-framework-pack-http"
 version = "0.1.0"
 dependencies = [
@@ -7554,6 +7558,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-pack-json-canonical",
  "semio-framework-pack-json-float",
+ "semio-framework-pack-json-member-index",
  "semio-framework-trace",
  "semio-framework-trace-memory-testing",
  "semio-framework-value",
@@ -7587,6 +7592,15 @@ dependencies = [
 [[package]]
 name = "semio-framework-pack-json-float"
 version = "0.1.0"
+
+[[package]]
+name = "semio-framework-pack-json-member-index"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+]
 
 [[package]]
 name = "semio-framework-pack-json-native-input"
@@ -8968,6 +8982,16 @@ dependencies = [
  "quote",
  "semio-framework-native-build-compiler-resources",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "semio-framework-value-derive-root"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value-derive",
+ "semio-framework-value-intrinsic",
+ "semio-framework-value-retained-clone",
+ "semio-framework-value-retirement",
 ]
 
 [[package]]

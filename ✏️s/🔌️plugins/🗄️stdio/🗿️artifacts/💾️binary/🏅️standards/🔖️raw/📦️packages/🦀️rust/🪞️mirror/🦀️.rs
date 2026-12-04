@@ -72,7 +72,7 @@ pub use semio_s_artifact_stdio_binary_snapshot::examples;
 pub mod editor {
     #[path = "."]
     pub mod binary {
-        pub use semio_s_artifact_stdio_binary_mutations::editor::binary::*;
+        pub use semio_s_artifact_stdio_binary_editor::editor::binary::*;
     }
 }
 #[path = "."]

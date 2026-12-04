@@ -73,6 +73,12 @@
   --chip-row-height: round(nearest, max(1.5rem, calc(7 * var(--ui-spacing))), var(--device-pixel));
 }
 
+:is(.touch, [data-ui-device="tablet"]),
+:is(.touch, [data-ui-device="tablet"]) [data-ui-theme] {
+  --navbar-band-height: round(nearest, max(var(--navbar-height), var(--layout-touch-min)), var(--device-pixel));
+  --footer-band-height: round(nearest, max(var(--footer-height), var(--layout-touch-min)), var(--device-pixel));
+}
+
 /* 🧱️ A chip row inside a shell band is exactly as high as the band: the touch spacing of a tablet grows the chip row of a card past the theme-owned band height, and chips taller than their band would draw their top line one pixel above the band's own line. */
 [data-slot="navbar"] {
   --chip-row-height: var(--navbar-band-height);

@@ -71,7 +71,7 @@ fn the_session_selection_clips_only_strokes_on_its_own_layer_and_target() {
     let selected = RasterConfig { pixel_selection: Some(RasterPixelSelection { layer_id: "ink".into(), target: "pixels".into(), width: 4, height: 3, spans: receive_persistent_fixture(vec![semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterSelectionSpan { start: 1, length: 2, coverage: 255 }, semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterSelectionSpan { start: 6, length: 3, coverage: 128 }].to_value(),OriginalWorkFixture::stock()) }), ..config("pixels") };
     let built = leaf(paint_stroke_leaf(&stroke("ink", "brush"), &document, &selected).expect("the clipped stroke paints"));
     assert_eq!(built.selection.as_ref().map(|selection|selection.iter().copied().collect::<Vec<_>>()), Some(vec![RasterSelectionSpan { start: 1, length: 2, coverage: 255 }, RasterSelectionSpan { start: 6, length: 3, coverage: 128 }]));
-    assert!(std::ptr::eq(built.selection.as_ref().unwrap().get(0).unwrap(),selected.pixel_selection.as_ref().unwrap().spans.get(0).unwrap()));
+    assert!(!std::ptr::eq(built.selection.as_ref().unwrap().get(0).unwrap(),selected.pixel_selection.as_ref().unwrap().spans.get(0).unwrap()));
     let mut elsewhere=selected;elsewhere.pixel_selection.as_mut().unwrap().layer_id="other".into();
     assert_eq!(leaf(paint_stroke_leaf(&stroke("ink", "brush"), &document, &elsewhere).expect("the stroke paints")).selection, None);
     let mut caller=OriginalWorkFixture::new();caller.retire_owned((built,elsewhere),OriginalWorkFixture::stock());caller.finish();
@@ -116,7 +116,7 @@ fn one_release_is_one_transaction_of_one_leaf_and_two_are_two() {
 fn the_handler_publishes_one_edit_stamped_with_the_transaction() {
     let document = document(false, true);
     let history = HistoryView::empty();
-    let operation = AppOperationContext { app_instance_id: 1, parent_document_id: "raster-paint".into(), operation_id: 1, generation: 0, canonical_base_revision: [0; 32], authoring_seed: "authoring-seed-paint".into() };
+    let operation = AppOperationContext { app_instance_id: 1, parent_document_id: "raster-paint".into(), operation_id: 1, generation: 0, canonical_base_revision: [0; 32], retained: semio_plugin::artifact_app_laws::OriginalWorkFixture::stock(), authoring_seed: "authoring-seed-paint".into() };
     let doc = ArtifactView::with_operation(&document, &history, operation);
     let session = config("pixels");
     let cfg = ConfigView { snapshot: &session, window: None };
@@ -136,7 +136,7 @@ fn tick(phase: &str, gesture: &str, xs: &[f64], ys: &[f64]) -> PaintStroke {
 }
 
 fn operation(seed: &str) -> AppOperationContext {
-    AppOperationContext { app_instance_id: 1, parent_document_id: "raster-paint".into(), operation_id: 1, generation: 0, canonical_base_revision: [0; 32], authoring_seed: seed.into() }
+    AppOperationContext { app_instance_id: 1, parent_document_id: "raster-paint".into(), operation_id: 1, generation: 0, canonical_base_revision: [0; 32], retained: semio_plugin::artifact_app_laws::OriginalWorkFixture::stock(), authoring_seed: seed.into() }
 }
 
 #[test]

@@ -1,5 +1,6 @@
 import {remoteExecutionMatchPropertiesV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionPropertyV1} from "../../🟦️.ts";
 import type {RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
+import {checkoutTestCapabilityRequestedV1} from "../../🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
 import {decideRemoteExecutionNeedV1,remoteExecutionNeedInputV1,remoteExecutionNeedMegabytesV1,remoteExecutionNeedTextV1,type RemoteExecutionNeedClassV1,type RemoteExecutionNeedVerdictV1} from "../../🌡️load/🧮️need/🟦️.ts";
 
 /** 📋️ A machine's row in the live load table: its last report, when it arrived, and the counters the scheduler keeps for it. */
@@ -62,12 +63,13 @@ export type PlacementOperationV1=Readonly<{id:string;platform:readonly RemoteExe
 /** 🧭️ The identity of a worker in `tried` and in the requester check: its origin. */
 export const placementKeyV1=(worker:Pick<PlacementWorkerV1,"origin"|"name">):string=>worker.origin===""?worker.name:worker.origin;
 
-/** 🧬️ The properties an action requires: its own (control properties stripped) and, for what it leaves open, the platform key of its requester (operating system, architecture, toolchain build and target), so a unit never runs on another toolchain build by omission. */
+/** 🧬️ Requires the declared platform and fills omitted properties from the requester. Checkout execution inherits the host defaults and resolves its tools on the worker. */
 export function placementRequiredV1(platform:readonly RemoteExecutionPropertyV1[],requester:RemoteExecutionLoadEntryV1|undefined):readonly RemoteExecutionPropertyV1[]{
  const own=remoteExecutionMatchPropertiesV1(platform),named=new Set(own.map(row=>row.name)),identity=requester?.report.platform;
  if(!identity)return own;
  const add=(name:string,value:string|null):RemoteExecutionPropertyV1[]=>value===null||named.has(name)?[]:[{name,value}];
- return [...own,...add("Arch",identity.arch),...add("OSFamily",identity.os),...add("semio-toolchain",identity.toolchain),...add("semio-target",identity.target)];
+ const tools=checkoutTestCapabilityRequestedV1(own)?[]:[...add("semio-toolchain",identity.toolchain),...add("semio-target",identity.target)];
+ return [...own,...add("Arch",identity.arch),...add("OSFamily",identity.os),...tools];
 }
 
 /** 🔬️ The need decision of a machine for a gate action of `klass`, from its last report and the scheduler's own charge (`committedMegabytes`, what the actions placed there still grow into): the very decision the worker applies when the action arrives (`decideRemoteExecutionNeedV1` over `remoteExecutionNeedInputV1`), so an action is placed only where its worker admits it. `undefined` for a machine that reports no need or does not take gate actions by everything but memory (not ready, disk, load, draining). */

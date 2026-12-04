@@ -523,6 +523,7 @@
         "🟦️.ts",
         "../⌨️main/🟦️.ts",
         "../⏸️pause/🟦️.ts",
+        "../📖️process/🟦️.ts",
         "../⏸️pause/🧬️schema/🔣️.json",
         "../🧬️schema/🔣️.json",
         "../../📡️sampling/🟦️.ts",
@@ -937,6 +938,10 @@
         "held": {
           "type": "boolean",
           "description": "True while the owner itself stopped the subject (its claim says stopped): the warden does not count it as suspended, never finds it overdue and never resumes it."
+        },
+        "interactiveService": {
+          "type": "boolean",
+          "description": "The signal scope intersects a verified interactive service cohort within its retained reservation; ordinary guard does not suspend it."
         },
         "infrastructure": {
           "type": "boolean",

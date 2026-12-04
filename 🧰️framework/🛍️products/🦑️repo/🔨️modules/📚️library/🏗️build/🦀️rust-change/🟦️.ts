@@ -1,8 +1,10 @@
-import {posix} from "node:path";
+import {readFileSync} from "node:fs";
+import {join,posix} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {rustOwnerOfPathV1,rustOwnersV1,rustReadCratesV1,type RustCrateRowV1} from "./🧭️ownership/🟦️.ts";
+import {rustOwnerOfPathV1,rustOwnersV1,rustReadCratesV1,rustReadManifestV1,type RustCrateRowV1} from "./🧭️ownership/🟦️.ts";
+import {rustLockSelectionV1,rustWorkspaceSelectionV1} from "./🔒️lock/🟦️.ts";
 import {rustFamilyArgumentsV1,rustFamilyGroupsV1,rustFamilyPassesV1,type RustFamilyPassV1} from "./🌗️families/🟦️.ts";
 import {rustChangedNamesV1,rustExposedNamesV1,rustMentionsV1,rustSurfaceV1,rustTaintedNamesV1,type RustItemV1} from "./🔭️surface/🟦️.ts";
 
@@ -18,6 +20,9 @@ export type RustReachV1=Readonly<{crate:string;depth:number;via:string}>;
 /** 🧾️ What a changeset does to one crate: its files, whether only unobservable bodies changed, whether the changed names are known (`resolved`; a manifest, a build script or an unreadable file is not), the names a dependant can see changed, and why it is not body-only. */
 export type RustChangeV1=Readonly<{crate:string;files:readonly string[];bodyOnly:boolean;resolved:boolean;names:readonly string[];reasons:readonly string[]}>;
 /** 🎯️ The crates to check: the touched ones, the dependents that can be affected and how they were found (`touched` only body edits, `callers` the dependents that mention a changed name, `closure` every dependent), or why the set cannot be verified. */
+/** 🔒️ The members a lock or workspace manifest path reaches after narrowing, by path (see `rustSelectionsV1`). */
+export type RustSelectionsV1=ReadonlyMap<string,readonly string[]>;
+
 export type RustScopeV1=Readonly<{touched:readonly string[];dependents:readonly RustReachV1[];mode:"touched"|"callers"|"closure";unverified?:string;families?:readonly RustFamilyPassV1[]}>;
 /** 🧱️ A share of the check handed to one worker; `family` names an extra pass (see the families of the policy), none means the default check of the workspace kind. */
 export type RustGroupV1=Readonly<{id:number;crates:readonly string[];jobs:number;workspace:string;family?:string}>;
@@ -72,10 +77,24 @@ export function rustGraphUnionV1(one:RustGraphV1,two:RustGraphV1):RustGraphV1{
 /** 🎯️ The crate a path belongs to: the nearest ancestor directory that holds a package manifest or is the source root a crate mounts from outside its own directory (`[lib] path = "../../x.rs"`). */
 export const rustCrateOfPathV1=(path:string,graph:RustGraphV1):Readonly<{crate:string;dir:string}>|undefined=>rustOwnerOfPathV1(path,graph.owners);
 
-/** 🦀️ The crates a path puts under check and whether they own it directly: a Rust source, build script or manifest belongs to the crate whose directory or mounted source root is nearest above it; a `Cargo.lock`, a workspace manifest or a source no crate owns belongs to every member of the nearest Cargo workspace above it (indirectly, so the change is never judged by names alone). A path that is no Rust input has no crates. */
-export function rustOwnersOfPathV1(path:string,graph:RustGraphV1,limits:RustPolicyV1=rules):Readonly<{crates:readonly string[];direct:boolean}>{
+/** 🗺️ Indexes mounted source roots for the selected crates in one pass over the owner table. */
+export function rustMountedRootsByCrateV1(graph:RustGraphV1,crates:ReadonlySet<string>):ReadonlyMap<string,readonly string[]>{
+ const mounts=new Map<string,string[]>();
+ for(const [path,name] of graph.owners){
+  if(!crates.has(name)||path===graph.directories.get(name))continue;
+  const roots=mounts.get(name);
+  if(roots===undefined)mounts.set(name,[path]);
+  else roots.push(path);
+ }
+ return mounts;
+}
+
+/** 🦀️ The crates a path puts under check and whether they own it directly: a Rust source, build script or manifest belongs to the crate whose directory or mounted source root is nearest above it; a `Cargo.lock`, a workspace manifest or a source no crate owns belongs to every member of the nearest Cargo workspace above it (indirectly, so the change is never judged by names alone), unless `selections` (see {@link rustSelectionsV1}) narrows a lock or a workspace manifest to the members whose resolved dependencies changed. A path that is no Rust input has no crates. */
+export function rustOwnersOfPathV1(path:string,graph:RustGraphV1,limits:RustPolicyV1=rules,selections?:RustSelectionsV1):Readonly<{crates:readonly string[];direct:boolean}>{
  const name=posix.basename(path),lock=name==="Cargo.lock";
  if(!lock&&name!==limits.manifestName&&!path.endsWith(limits.rustExtension))return {crates:[],direct:false};
+ const refined=selections?.get(path);
+ if(refined!==undefined)return {crates:refined,direct:false};
  const members=(directory:string):readonly string[]=>{const manifest=directory==="."?limits.manifestName:posix.join(directory,limits.manifestName);return [...graph.workspaces].filter(([,workspace])=>workspace===manifest).map(([crate])=>crate).sort();};
  const owner=lock?undefined:rustCrateOfPathV1(path,graph),space=members(posix.dirname(path));
  if(owner!==undefined&&(name!==limits.manifestName||posix.dirname(path)===owner.dir))return {crates:[...new Set([owner.crate,...name===limits.manifestName?space:[]])].sort(),direct:space.length===0};
@@ -85,8 +104,26 @@ export function rustOwnersOfPathV1(path:string,graph:RustGraphV1,limits:RustPoli
 }
 
 /** 🦀️ The names of the crates a set of paths puts under check (see `rustOwnersOfPathV1`), sorted, each once. */
-export function rustTouchedCratesV1(graph:RustGraphV1,paths:readonly string[],limits:RustPolicyV1=rules):readonly string[]{
- return Object.freeze([...new Set(paths.flatMap(path=>rustOwnersOfPathV1(path,graph,limits).crates))].sort());
+export function rustTouchedCratesV1(graph:RustGraphV1,paths:readonly string[],limits:RustPolicyV1=rules,selections?:RustSelectionsV1):readonly string[]{
+ return Object.freeze([...new Set(paths.flatMap(path=>rustOwnersOfPathV1(path,graph,limits,selections).crates))].sort());
+}
+
+/** 🔒️ The members a `Cargo.lock` or workspace manifest path reaches, by path: for a lock the members whose resolved dependency set differs between `before` and `after` (members whose `[[package]]` entry changed and members that use a changed package, see `rustLockSelectionV1`; their dependents follow in the scope closure), for a workspace manifest whose edit stays in `[workspace.dependencies]` the members inheriting a changed key plus the crate the manifest itself declares (see `rustWorkspaceSelectionV1`). A path that cannot be narrowed is absent, so it keeps selecting every member of its workspace. `before` and `after` are checkout roots; a file missing in one is absent there. */
+export function rustSelectionsV1(graph:RustGraphV1,paths:readonly string[],roots:Readonly<{before:string;after:string}>,limits:RustPolicyV1=rules):RustSelectionsV1{
+ const found=new Map<string,readonly string[]>(),read=(root:string,path:string):string|null=>{try{return readFileSync(join(root,path),"utf8");}catch{return null;}};
+ for(const path of paths){
+  const name=posix.basename(path),lock=name==="Cargo.lock";
+  if(!lock&&name!==limits.manifestName)continue;
+  const space=rustOwnersOfPathV1(path,graph,limits).crates;
+  if(space.length===0)continue;
+  if(lock){found.set(path,rustLockSelectionV1(read(roots.before,path),read(roots.after,path),space));continue;}
+  const members=[...graph.workspaces].filter(([,workspace])=>workspace===path).map(([crate])=>crate).sort();
+  if(members.length===0)continue;
+  const own=rustCrateOfPathV1(path,graph),inherits=new Map(members.map(crate=>[crate,new Set(rustReadManifestV1(read(roots.after,join(graph.directories.get(crate)??crate,limits.manifestName))??"").dependencies.filter(row=>row.inherited).map(row=>row.key))] as const));
+  const narrowed=rustWorkspaceSelectionV1(read(roots.before,path),read(roots.after,path),inherits);
+  if(narrowed!==undefined)found.set(path,Object.freeze([...new Set([...own!==undefined&&posix.dirname(path)===own.dir?[own.crate]:[],...narrowed])].sort()));
+ }
+ return found;
 }
 
 /** 🔁️ Every crate that depends on a seed, directly or not, with its distance and the seed it was reached through, nearest first then by name; the seeds are not listed. */
@@ -109,10 +146,10 @@ const decoder=new TextDecoder();
 const same=(a:Uint8Array|null,b:Uint8Array|null):boolean=>{if(a===null||b===null)return false;const other:Uint8Array=b;return a.length===other.length&&a.every((byte,at)=>byte===other[at]);};
 
 /** 🧾️ Classifies the entries of a changeset per crate. `before` and `after` give the bytes of a path before and after (`null` absent). A manifest, a build script or a file the reader cannot parse leaves the changed names unknown; a `.rs` file under `tests`, `benches` or `examples` is not seen by dependants; a source whose interface digest is equal is a body-only edit; otherwise the changed names are those whose declarations differ, grown by the items that mention them (`items` gives every item of the crate after the change) and cut to the names a dependant can write. */
-export function rustClassifyV1(input:Readonly<{graph:RustGraphV1;paths:readonly string[];before:(path:string)=>Uint8Array|null;after:(path:string)=>Uint8Array|null;items:(crate:string)=>readonly RustItemV1[]}>,limits:RustPolicyV1=rules):readonly RustChangeV1[]{
+export function rustClassifyV1(input:Readonly<{graph:RustGraphV1;paths:readonly string[];before:(path:string)=>Uint8Array|null;after:(path:string)=>Uint8Array|null;items:(crate:string)=>readonly RustItemV1[];selections?:RustSelectionsV1}>,limits:RustPolicyV1=rules):readonly RustChangeV1[]{
  const files=new Map<string,string[]>();
  const indirect=new Set<string>();
- for(const path of input.paths){const found=rustOwnersOfPathV1(path,input.graph,limits);for(const crate of found.crates){files.set(crate,[...files.get(crate)??[],path]);if(!found.direct)indirect.add(crate+"\0"+path);}}
+ for(const path of input.paths){const found=rustOwnersOfPathV1(path,input.graph,limits,input.selections);for(const crate of found.crates){files.set(crate,[...files.get(crate)??[],path]);if(!found.direct)indirect.add(crate+"\0"+path);}}
  const changes:RustChangeV1[]=[];
  for(const [crate,paths] of [...files].sort((a,b)=>a[0]<b[0]?-1:1)){
   const dir=input.graph.directories.get(crate)!,reasons:string[]=[],before:RustItemV1[]=[],after:RustItemV1[]=[];

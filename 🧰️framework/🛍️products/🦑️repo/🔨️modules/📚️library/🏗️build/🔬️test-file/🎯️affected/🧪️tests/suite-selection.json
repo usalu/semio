@@ -1,0 +1,50 @@
+{
+  "table": {
+    "version": 1,
+    "suites": [
+      {
+        "id": "parent",
+        "budgetMs": 300000,
+        "typecheck": "none",
+        "trees": [
+          "area"
+        ]
+      },
+      {
+        "id": "one",
+        "budgetMs": 300000,
+        "typecheck": "none",
+        "trees": [
+          "area/a"
+        ],
+        "files": [
+          "area/a/🧪️tests/helper.ts"
+        ]
+      },
+      {
+        "id": "two",
+        "budgetMs": 300000,
+        "typecheck": "none",
+        "trees": [
+          "area/a"
+        ],
+        "files": [
+          "area/extra/🧪️tests/other.ts"
+        ]
+      }
+    ],
+    "codeSuites": [],
+    "helpers": [
+      "area/a/🧪️tests/helper.ts"
+    ]
+  },
+  "module": "area/a/src.ts",
+  "tests": [
+    "area/a/🧪️tests/test.ts",
+    "area/extra/🧪️tests/other.ts"
+  ],
+  "suites": [
+    "one",
+    "two"
+  ]
+}

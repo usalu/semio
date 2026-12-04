@@ -1,0 +1,10 @@
+{
+  "role": "cache-host",
+  "usedGib": 0.45,
+  "capGib": 1,
+  "freeGib": 9.91,
+  "reserveGib": 72,
+  "holders": "transient-inputs 0.45 GiB",
+  "httpStatus": 507,
+  "faultCode": "fleet-store-full"
+}

@@ -102,9 +102,13 @@
       "en": "Gate {gate}",
       "de": "Prüfschritt {gate}"
     },
-    "progress.recheck": {
-      "en": "Waited for admission; checking again what the earlier verdicts depend on",
-      "de": "Auf die Zulassung gewartet; prüfe erneut, wovon die früheren Ergebnisse abhängen"
+    "drift.rechecking": {
+      "en": "The live tree moved under this landing (round {round} of {maximum}): merging the staged files onto it and checking again only what the change touches",
+      "de": "Der Live-Baum hat sich unter dieser Landung bewegt (Runde {round} von {maximum}): führe die vorbereiteten Dateien darauf zusammen und prüfe nur erneut, was die Änderung berührt"
+    },
+    "claims.hold": {
+      "en": "landing in progress; edit and land after it",
+      "de": "Landung läuft; danach bearbeiten und landen"
     },
     "progress.lock": {
       "en": "Taking the landing lock(s): {areas}",
@@ -129,6 +133,10 @@
     "gate.unverified": {
       "en": "{gate}: NOT VERIFIED, host budget ({seconds} s) expired while running {running}",
       "de": "{gate}: NICHT GEPRÜFT, Hostbudget ({seconds} s) abgelaufen während: {running}"
+    },
+    "gate.too-large": {
+      "en": "{gate}: NOT VERIFIED ({seconds} s), too large for one landing: {running}; split the stage so that fewer crates are touched",
+      "de": "{gate}: NICHT GEPRÜFT ({seconds} s), zu groß für eine Landung: {running}; die Stufe aufteilen, damit weniger Crates berührt werden"
     },
     "gate.remote": {
       "en": "{gate} ran on {worker} ({seconds} s)",

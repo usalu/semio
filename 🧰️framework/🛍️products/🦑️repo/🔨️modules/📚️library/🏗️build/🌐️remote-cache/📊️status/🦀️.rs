@@ -3,8 +3,8 @@
 mod usage;
 
 use semio_framework_pack_json::{self as json, JsonMemberPolicy, Value};
-use semio_framework_schema_validator::OwnedJsonSchemaValidator;
-use std::io;
+use semio_framework_schema_validator::{OwnedJsonSchemaValidator, ValidationControl};
+use std::io::{self, Read};
 use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::Duration;
@@ -23,14 +23,38 @@ static BUILD_POLICY: LazyLock<Value> = LazyLock::new(|| parse(POLICY.as_bytes())
 static LIMITS: LazyLock<Value> = LazyLock::new(|| parse(OBSERVATION.as_bytes()).unwrap());
 static VALIDATOR: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
     let schema = parse(SCHEMA.as_bytes()).unwrap();
-    OwnedJsonSchemaValidator::compile(&json::to_string(&object([
-        ("definitions", schema["definitions"].clone()), ("$ref", "#/definitions/Status".into()),
-    ]))).expect("authored remote-cache status schema")
+    let definitions = schema["definitions"].as_object().unwrap();
+    let mut pending = vec!["Status".to_owned()];
+    let mut selected = json::Object::new();
+    while let Some(name) = pending.pop() {
+        if selected.contains_key(&name) { continue; }
+        let definition = definitions.get(&name).expect("remote-cache schema reference");
+        schema_references(definition, &mut pending);
+        selected.insert(name,definition.clone());
+    }
+    OwnedJsonSchemaValidator::compile_value(&object([
+        ("definitions",Value::Object(selected)), ("$ref","#/definitions/Status".into()),
+    ])).expect("authored remote-cache status schema")
 });
 const LANGUAGES: [&str; 2] = ["en", "de"];
 
 fn object<const N: usize>(fields: [(&str, Value); N]) -> Value {
     Value::Object(fields.into_iter().map(|(key, value)| (key.to_owned(), value)).collect())
+}
+
+fn schema_references(value: &Value, found: &mut Vec<String>) {
+    if let Some(fields) = value.as_object() {
+        for (name, nested) in fields.iter() {
+            if name == "$ref" {
+                let reference = nested.as_str().and_then(|value|value.strip_prefix("#/definitions/")).expect("local status schema reference");
+                found.push(reference.split('/').next().unwrap().to_owned());
+            } else {
+                schema_references(nested,found);
+            }
+        }
+    } else if let Some(sequence) = value.as_array() {
+        for nested in sequence { schema_references(nested,found); }
+    }
 }
 
 fn text(language: &str, key: &str, values: &[(&str, &str)]) -> String {
@@ -148,6 +172,23 @@ pub fn scan(root: &Path, args: &Arguments, mut checkpoint: impl FnMut() -> io::R
     ])))
 }
 
+/// 📭️ Proves that the pinned policy and checkout have no endpoint or fleet registration to refresh.
+pub fn local_only(policy: &Path, routing: [&Path; 2], environment: impl Fn(&str) -> Option<std::ffi::OsString>) -> bool {
+    let policy_settings = &BUILD_POLICY["remoteCache"];
+    let name = policy_settings["environment"]["endpoint"].as_str().expect("authored remote-cache endpoint selector");
+    if environment(name).is_some_and(|value|!value.is_empty()) || !policy_settings["defaults"]["endpoint"].is_null() {
+        return false;
+    }
+    if !routing.iter().all(|path| matches!(std::fs::symlink_metadata(path),Err(error) if error.kind()==io::ErrorKind::NotFound)) {
+        return false;
+    }
+    if !std::fs::symlink_metadata(policy).is_ok_and(|metadata|metadata.is_file()) { return false; }
+    let Ok(file) = std::fs::File::open(policy) else { return false; };
+    let mut bytes = Vec::new();
+    file.metadata().is_ok_and(|metadata|metadata.is_file()&&metadata.len()==POLICY.len() as u64)
+        && file.take(POLICY.len() as u64+1).read_to_end(&mut bytes).is_ok() && bytes==POLICY.as_bytes()
+}
+
 fn fields_match(value: &Value, fields: &Value) -> bool {
     value.as_object().zip(fields.as_array()).is_some_and(|(value, fields)| {
         value.len() == fields.len() && fields.iter().all(|field| value.contains_key(field.as_str().unwrap()))
@@ -180,20 +221,21 @@ fn divergence_hours(server: &Value) -> Result<Value, String> {
 }
 
 /// 🧾️ Composes the closed status from independent local and credentialed observations.
-pub fn report(frame: &[u8], store: Value) -> Result<Value, String> {
+pub fn report(frame: &[u8], store: Value, cancelled: &dyn Fn() -> bool) -> Result<Value, String> {
     let observation = parse(frame)?;
     let configured = observation["configured"].as_bool().ok_or("Remote-cache configuration flag required")?;
     let fields = if configured { &LIMITS["configuredFields"] } else { &LIMITS["unconfiguredFields"] };
     if observation["version"].as_u64() != Some(1) || !fields_match(&observation, fields) {
         return Err("Closed remote-cache observation required".into());
     }
+    if !configured { return Ok(unconfigured_report(store)); }
     let select = |name: &str| observation[name].clone();
     let mut status = object([
-        ("version",1u64.into()), ("configured",configured.into()), ("contract",select("contract")),
+        ("version",1u64.into()), ("configured",true.into()), ("contract",select("contract")),
         ("effectiveUpload",(observation["contract"]["upload"].as_bool() == Some(true) && observation["contract"]["access"].as_str() == Some("read-write")).into()),
         ("token",select("token")), ("renderings",select("renderings")), ("probes",select("probes")), ("server",select("server")), ("serverFault",Value::Null),
     ]);
-    if configured {
+    {
         let fault = &observation["serverFault"];
         let server = &observation["server"];
         if server.is_null() == fault.is_null() { return Err("Exactly one server observation or fault is required".into()); }
@@ -212,7 +254,7 @@ pub fn report(frame: &[u8], store: Value) -> Result<Value, String> {
     let fields = status.as_object_mut().unwrap();
     fields.insert("store", store);
     fields.insert("resolution",select("resolution"));
-    let remote = if configured {
+    let remote = {
         let server = &observation["server"];
         let probes = observation["probes"].as_array().ok_or("Remote-cache probes required")?;
         let sum = |field: &str| server["counters"].as_object().map_or(Value::Null, |rows|
@@ -224,10 +266,20 @@ pub fn report(frame: &[u8], store: Value) -> Result<Value, String> {
             ("entries",server["entries"].clone()), ("bytes",server["bytes"].clone()), ("maximumBytes",server["maximumBytes"].clone()),
             ("hits",sum("hits")), ("misses",sum("misses")), ("fleetGeneration",observation["resolution"]["factsGeneration"].clone()),
         ])
-    } else { Value::Null };
+    };
     fields.insert("remote",remote);
-    VALIDATOR.validate_json(&json::to_string(&status)).map_err(|error| error.to_string())?;
+    VALIDATOR.validate_value_observing(&status,&ValidationControl::default(),cancelled).map_err(|error|error.to_string())?;
     Ok(status)
+}
+
+/// 📋️ Constructs the closed off-state entirely from the typed local scan.
+pub fn unconfigured_report(store: Value) -> Value {
+    object([
+        ("version",1u64.into()),("configured",false.into()),("contract",Value::Null),
+        ("effectiveUpload",false.into()),("token",Value::Null),("renderings",Value::Null),
+        ("probes",Value::Null),("server",Value::Null),("serverFault",Value::Null),("store",store),
+        ("resolution",Value::Null),("remote",Value::Null),
+    ])
 }
 
 fn number(value: f64) -> String { value.to_string() }

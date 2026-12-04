@@ -110,7 +110,7 @@ export const selectedAdmissionFactsV1={
 /** 🪄️ Answers the admission facts of one owner from the memo while every row of its observation holds, and observes the owner (recording its rows apart) otherwise; the rows of a reused answer are retained by the capture around the caller, so the result stays held to what it rests on. An entry the caller already `trust`s (verified or observed earlier in the same follow-up of one read, whose final seal verifies every row again) answers without a second verification, so a restart of the inventory pays only for the owners that were forgotten.
  * @see ../../🧪️tests/🕸️graph/🩹️repair-rounds
  * @see ../../🧪️tests/🕸️graph/🩹️repair-rounds */
-export async function observeOwnerFactsMemoizedV1(input:{readonly key:string;readonly hold:(rows:readonly unknown[])=>Promise<boolean>;readonly observation:{readonly captureObservedSourceInputsV1:(compute:()=>Promise<unknown>,onFailure:never,includeAuthority:false)=>Promise<Readonly<{value:unknown;observations:readonly unknown[]}>>}&Pick<typeof observationV1,"retainObservedRowsV1">&Partial<Pick<typeof observationV1,"shareObservationRowsV1"|"withObservationRoundV1">>;readonly observe:()=>Promise<unknown>;readonly boundary?:(error:unknown)=>unknown;readonly recover?:()=>Promise<{readonly facts:unknown;readonly rows:readonly unknown[]}|undefined>;readonly persist?:(entry:{readonly facts:unknown;readonly rows:readonly unknown[]})=>void;readonly outcome?:(kind:"memo"|"checkpoint"|"discovery",rows:readonly unknown[])=>void;readonly owner?:string;readonly aborted?:()=>boolean;readonly foreign?:(error:unknown)=>boolean;readonly onRetry?:Parameters<typeof observeOwnerWithRetryV1>[0]["onRetry"];readonly trust?:{has(entry:object):boolean;add(entry:object):void}}):Promise<unknown>{
+export async function observeOwnerFactsMemoizedV1(input:{readonly key:string;readonly hold:(rows:readonly unknown[])=>Promise<boolean>;readonly observation:{readonly captureObservedSourceInputsV1:(compute:()=>Promise<unknown>,onFailure:never,includeAuthority:false)=>Promise<Readonly<{value:unknown;observations:readonly unknown[]}>>}&Pick<typeof observationV1,"retainObservedRowsV1">&Partial<Pick<typeof observationV1,"shareObservationRowsV1"|"withObservationRoundV1">>;readonly observe:(priorRows:number)=>Promise<unknown>;readonly boundary?:(error:unknown)=>unknown;readonly recover?:()=>Promise<{readonly facts:unknown;readonly rows:readonly unknown[]}|undefined>;readonly persist?:(entry:{readonly facts:unknown;readonly rows:readonly unknown[]})=>void;readonly outcome?:(kind:"memo"|"checkpoint"|"discovery",rows:readonly unknown[])=>void;readonly owner?:string;readonly aborted?:()=>boolean;readonly foreign?:(error:unknown)=>boolean;readonly onRetry?:Parameters<typeof observeOwnerWithRetryV1>[0]["onRetry"];readonly trust?:{has(entry:object):boolean;add(entry:object):void}}):Promise<unknown>{
   const memoized=ownerFactsMemoV1.get(input.key);
   if(memoized!==undefined&&(input.trust?.has(memoized)===true||await input.hold(memoized.rows))){
     let facts:unknown,readable=true;
@@ -119,7 +119,9 @@ export async function observeOwnerFactsMemoizedV1(input:{readonly key:string;rea
   }
   const recovered=await input.recover?.();
   if(recovered!==undefined&&await input.hold(recovered.rows)){input.observation.shareObservationRowsV1?.(recovered.rows as never);rememberOwnerFactsV1(input.key,recovered);input.trust?.add(recovered);input.observation.retainObservedRowsV1(recovered.rows as never);input.outcome?.("checkpoint",recovered.rows);return recovered.facts;}
-  const observe=input.boundary===undefined?input.observe:async()=>{try{return await input.observe();}catch(error){let classified:unknown;try{classified=input.boundary!(error);}catch{classified=undefined;}throw classified??error;}},fresh=await observeOwnerWithRetryV1({owner:input.owner??input.key,attempt:onFailure=>{const discover=()=>input.observation.captureObservedSourceInputsV1(observe,onFailure as never,false);return input.observation.withObservationRoundV1===undefined?discover():input.observation.withObservationRoundV1(discover);},hold:input.hold,aborted:input.aborted,foreign:input.foreign,onRetry:input.onRetry}),entry={facts:fresh.value,rows:input.observation.shareObservationRowsV1?.(fresh.observations as never)??fresh.observations};
+  const priorRows=Math.max(memoized===undefined?0:ownerFactsPagesV1.rowCount?.(memoized)??memoized.rows.length,recovered?.rows.length??0);
+  const readOwner=()=>input.observe(priorRows);
+  const observe=input.boundary===undefined?readOwner:async()=>{try{return await readOwner();}catch(error){let classified:unknown;try{classified=input.boundary!(error);}catch{classified=undefined;}throw classified??error;}},fresh=await observeOwnerWithRetryV1({owner:input.owner??input.key,attempt:onFailure=>{const discover=()=>input.observation.captureObservedSourceInputsV1(observe,onFailure as never,false);return input.observation.withObservationRoundV1===undefined?discover():input.observation.withObservationRoundV1(discover);},hold:input.hold,aborted:input.aborted,foreign:input.foreign,onRetry:input.onRetry}),entry={facts:fresh.value,rows:input.observation.shareObservationRowsV1?.(fresh.observations as never)??fresh.observations};
   input.persist?.(entry);rememberOwnerFactsV1(input.key,entry);input.trust?.add(entry);input.outcome?.("discovery",entry.rows);return fresh.value;
 }
 
@@ -303,7 +305,7 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
       };
       const run=async({owner,targets,inputs}:OwnerObservationRequestV1)=>{
         if(invocation)checkScriptInvocation(invocation);
-        const suffix=owner.name+"\0"+JSON.stringify([targets,inputs]),ownerId=createHash("sha256").update(suffix).digest("hex"),key=scope+"\0"+loadedGraphAdmissionFormatV1+"\0"+suffix,lookup=report.ownerLookup(owner.name,key),vouched=vouchedOwnerV1(vouch,ownerId,(rows,clean)=>buildGraphSourceFactsHoldV1(rows,invocation,undefined,lookup.verified,true,false,(clean??journal?.clean) as never));usedSuffixes.add(suffix);const prior=ownerFactsMemoV1.get(key),priorRows=prior===undefined?0:ownerFactsPagesV1.rowCount(prior)??prior.rows.length;
+        const suffix=owner.name+"\0"+JSON.stringify([targets,inputs]),ownerId=createHash("sha256").update(suffix).digest("hex"),key=scope+"\0"+loadedGraphAdmissionFormatV1+"\0"+suffix,lookup=report.ownerLookup(owner.name,key),vouched=vouchedOwnerV1(vouch,ownerId,(rows,clean)=>buildGraphSourceFactsHoldV1(rows,invocation,undefined,lookup.verified,true,false,(clean??journal?.clean) as never));usedSuffixes.add(suffix);
         try{
           const facts=await observeOwnerFactsMemoizedV1({
             key,owner:owner.name,aborted:()=>invocation?.control.signal.aborted===true,foreign:error=>untoleratedFollowedPathsV1(projectRoot,error,volatile).length>0,onRetry:event=>{process.stderr.write("[graph-owner-retry] "+JSON.stringify({version:1,...event})+"\n");},
@@ -314,7 +316,7 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
             outcome:(kind,rows)=>{report.outcome(kind);vouched.outcome(rows as never);},
             trust:{has:entry=>trust.current.has(entry),add:entry=>trust.current.add(entry)},
             boundary:error=>staleOwnerManifestFailureV1(error,{root:projectRoot,registry:registry!,owner:owner.name})??producer.ownerBoundaryFailureV1(error,{workspaceRoot:projectRoot,fallback:join(projectRoot,owner.manifest)}),
-            observe:()=>{lookup.stage("discovery");return discoverThrough(owner,targets,inputs,lookup,priorRows);},
+            observe:priorRows=>{lookup.stage("discovery");return discoverThrough(owner,targets,inputs,lookup,priorRows);},
           }) as never;
           report.ownerCompleted();memoryReleaseV1.between();return sharing.share(facts);
         }finally{lookup.end();}
@@ -543,8 +545,8 @@ export function requireBuildGraphExternalInputsV1(graph:BuildGraphV1,inputs:read
 export {pendingOwnerRootsV1,vanishedOwnerRootsV1,adoptPendingBuildOwnersV1} from "./🧭️registry-follow/🟦️.ts";
 
 /** 🏷️ Renders the exact owner from the current retained generation closure. */
-export function readCurrentBuildProjectV1(root:string,invocation:ScriptInvocation,control:ResourceLeaseControl,name:string,render:boolean){
- return withCurrentBuildGraphV1(root,invocation,control,async host=>(await loadGenerationGraphV1(host,{policy:"current",closure:[name],sealedOnly:true,async project(graph,actual){
+export function readCurrentBuildProjectV1(root:string,invocation:ScriptInvocation,control:ResourceLeaseControl,name:string,render:boolean,assembleCurrent?: (source:import("../🕰️generations/🔌️load/🟨️.mjs").GenerationAssemblyV1,control:unknown)=>Promise<boolean>){
+ return withCurrentBuildGraphV1(root,invocation,control,async host=>(await loadGenerationGraphV1(host,{policy:"current",closure:[name],sealedOnly:true,assembleCurrent,async project(graph,actual){
   const reader=actual as ResourceLeaseControl;
   const record=Object.hasOwn(graph.projects,name)?graph.projects[name]:undefined;
   const {nativeBuildProjectDocumentV1}=await import("../🔍️projection/📡️worker/🟦️.ts");
@@ -555,14 +557,21 @@ export function readCurrentBuildProjectV1(root:string,invocation:ScriptInvocatio
 }
 
 /** 🖼️ Checks current availability before waiting for assembly capacity, then projects under a new authenticated reader. */
-export async function projectCurrentBuildGraphV1<T>(root:string,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(graph:BuildGraphV1,reader:ResourceLeaseControl)=>Promise<T>,assembleCurrent?: (source:import("../🕰️generations/🔌️load/🟨️.mjs").GenerationAssemblyV1,control:unknown)=>Promise<boolean>){
- await withCurrentBuildGraphV1(root,invocation,control,host=>loadGenerationGraphV1(host,{policy:"current",headOnly:true}));
+export async function projectCurrentBuildGraphV1<T>(root:string,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(graph:BuildGraphV1,reader:ResourceLeaseControl)=>Promise<T>,options:Readonly<{stdoutOnly?:boolean;assembleCurrent?:(source:import("../🕰️generations/🔌️load/🟨️.mjs").GenerationAssemblyV1,control:unknown)=>Promise<boolean>}>={}){
+ let openedWriter=false;
+ const observeWriter=(host:ReturnType<typeof generationHostV1>)=>({...host,
+  withBuilder<T>(...args:Parameters<typeof host.withBuilder<T>>):Promise<T>{
+   openedWriter=true;
+   return host.withBuilder(...args);
+  }
+ });
+ await withCurrentBuildGraphV1(root,invocation,control,host=>loadGenerationGraphV1(observeWriter(host),{policy:"current",headOnly:true}));
  const {withBuildCapacityV1}=await import("../../🌡️host-capacity/🟦️.ts");
- return withBuildCapacityV1(["graph","--graph-policy=current"],process.env,()=>withCurrentBuildGraphV1(root,invocation,control,async host=>(await loadGenerationGraphV1(host,{policy:"current",assembleCurrent,async project(graph,actual){
+ return withBuildCapacityV1(["graph","--graph-policy=current"],process.env,()=>withCurrentBuildGraphV1(root,invocation,control,async host=>(await loadGenerationGraphV1(observeWriter(host),{policy:"current",assembleCurrent:options.assembleCurrent,async project(graph,actual){
   const reader=actual as ResourceLeaseControl,result=await body(graph,reader);
   checkResourceLeaseControl(reader);checkScriptInvocation(invocation);
   return result;
- }})).graph),{admitDeferred:true,control,repositoryRoot:root});
+ }})).graph),{admitDeferred:true,control,repositoryRoot:root,settledRead:()=>options.stdoutOnly===true&&!openedWriter});
 }
 
 /** 🕸️ Loads the graph and follows the owner registry when inference started before a peer added, moved or removed a native owner.

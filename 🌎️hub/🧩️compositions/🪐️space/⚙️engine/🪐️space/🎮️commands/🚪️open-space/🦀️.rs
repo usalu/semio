@@ -6,7 +6,7 @@ use semio_framework_artifact_space_space::{empty_space_snapshot, SpaceKind, Spac
 use semio_os::{create_backbone_document, WorkflowMutation, WorkflowSnapshot};
 use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, FaultCode, FaultOrigin};
 
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value_derive_root::RetireOwned)]
 #[dsl(keyword = "open-space")]
 pub struct OpenSpace {
     pub space_id: String,

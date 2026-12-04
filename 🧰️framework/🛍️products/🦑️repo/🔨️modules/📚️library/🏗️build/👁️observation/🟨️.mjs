@@ -509,6 +509,13 @@ export async function captureObservedSourceInputsV1(compute,onFailure,includeAut
 /** 📝️ Records only the exact bytes read by the original live bounded Source batch. */
 export async function observedExactSourceFileV1(batch,root,name){requireExactSourceReadBatchV1(batch,root);const value=await readExactSourceFileV1(batch,name);requireExactSourceReadBatchV1(batch,root);if(value)record("file",resolve(root,name),{size:value.byteLength,mtimeMs:0,ctimeMs:0,ino:0,sha256:value.sha256});return value;}
 
+/** 📏️ Reads bounded physical UTF-8 Source and records its exact content for inference settlement. */
+export function observedBoundedSourceTextV1(path,maximumBytes){
+ const key=absolute(path),value=captureBoundedSourceRevisionV1(key,maximumBytes,true);
+ record("file",key,{size:value.byteLength,mtimeMs:0,ctimeMs:0,ino:0,sha256:value.sha256});
+ return value.text;
+}
+
 /** 🧭️ Normalizes every accepted fs path argument to one absolute key. */
 function absolute(path) {
   return resolve(path instanceof URL ? fileURLToPath(path) : typeof path === "string" ? path : String(path));

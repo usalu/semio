@@ -1,0 +1,17 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "pressure", "effect", "success", "order"],
+    "properties": {
+      "id": {"type": "string"},
+      "pressure": {"enum": ["reserve", "critical"]},
+      "effect": {"enum": ["read", "write", "undeclared"]},
+      "growth": {"type":"integer", "minimum":1},
+      "success": {"type": "boolean"},
+      "order": {"type": "array", "items": {"enum": ["guard", "body", "collector"]}, "minItems": 2, "maxItems": 3}
+    }
+  }
+}

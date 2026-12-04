@@ -84,13 +84,15 @@ struct Task {
 struct Plan {
     tasks: Vec<Task>,
     selected: Vec<String>,
+    #[serde(skip)]
+    requested: Option<Vec<String>>,
 }
 
 struct Planner<'a> {
     graph: &'a Value,
     project_order: Vec<&'a str>,
     target_order: Vec<&'a str>,
-    project_edges: HashMap<&'a str, Vec<&'a str>>,
+    project_edges: &'a HashMap<&'a str, Vec<&'a str>>,
     matched_targets: HashMap<&'a str, Vec<&'a str>>,
     explicit: HashSet<String>,
     complete: HashSet<String>,
@@ -342,6 +344,107 @@ fn task_id(project: &str, target: &str, configuration: Option<&str>, environment
     configuration.or(implicit).filter(|value| !value.is_empty()).map_or_else(|| format!("{project}:{target}"), |value| format!("{project}:{target}:{value}"))
 }
 
+fn selected_owners<'a>(projects: &'a Map<String, Value>, patterns: &[&str], exclusions: &[&str],
+    eligible: impl Fn(&str) -> bool, cancelled: &dyn Fn() -> bool) -> Result<Vec<&'a String>> {
+    let mut selected = Vec::new();
+    for (name, project) in projects {
+        if cancelled() { return Err(Error::Cancelled); }
+        if !eligible(name) { continue; }
+        let mut include = patterns.first().is_none_or(|pattern| pattern.starts_with('!'));
+        for pattern in patterns {
+            if cancelled() { return Err(Error::Cancelled); }
+            let negative = pattern.starts_with('!');
+            if matches_project(pattern.strip_prefix('!').unwrap_or(pattern), name, project)? { include = !negative; }
+        }
+        if include {
+            for pattern in exclusions {
+                if cancelled() { return Err(Error::Cancelled); }
+                if matches_project(pattern, name, project)? { include = false; break; }
+            }
+        }
+        if include { selected.push(name); }
+    }
+    selected.sort_unstable_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
+    Ok(selected)
+}
+
+#[derive(serde::Serialize)]
+struct ExecTarget<'a> {
+    project: &'a str,
+    target: &'static str,
+}
+
+#[derive(serde::Serialize)]
+struct ExecTask<'a> {
+    id: &'a str,
+    target: ExecTarget<'a>,
+}
+
+struct OrderedEntries<'a, T>(Vec<(&'a str, T)>);
+
+impl<T: serde::Serialize> serde::Serialize for OrderedEntries<'_, T> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        serializer.collect_map(self.0.iter().map(|(key, value)| (key, value)))
+    }
+}
+
+#[derive(serde::Serialize)]
+struct ExecGraph<'a> {
+    roots: &'a [String],
+    tasks: OrderedEntries<'a, ExecTask<'a>>,
+    dependencies: OrderedEntries<'a, [String; 0]>,
+}
+
+pub(super) fn exec_plan(request: &Value, cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>> {
+    if cancelled() { return Err(Error::Cancelled); }
+    let owners = request["owners"].as_object().ok_or(Error::Unsupported)?;
+    let (patterns, exclusions, forwarded) = if request["operation"] == "exec-argv" {
+        let argv = string_array(&request["argv"])?;
+        let parsed = crate::run_many_request::parse_exec(&argv, cancelled).map_err(|error| {
+            if error == crate::run_many_request::ParseError::Cancelled { Error::Cancelled } else { Error::Unsupported }
+        })?;
+        if request["dryRun"].as_bool() != Some(parsed.dry_run) {
+            return Err(Error::Unsupported);
+        }
+        (parsed.projects, parsed.exclude, Some(parsed.args))
+    } else {
+        (string_array(&request["projects"])?, string_array(&request["exclude"])?, None)
+    };
+    for pattern in patterns.iter().chain(&exclusions) {
+        if cancelled() { return Err(Error::Cancelled); }
+        selector(pattern, "")?;
+    }
+    let selected = selected_owners(owners, &patterns, &exclusions, |_| true, cancelled)?;
+    let ids: Vec<_> = selected.iter().map(|name| format!("{name}:repo-exec")).collect();
+    let mut tasks = Vec::with_capacity(ids.len());
+    let mut dependencies = Vec::with_capacity(ids.len());
+    for (id, project) in ids.iter().map(String::as_str).zip(selected) {
+        if cancelled() { return Err(Error::Cancelled); }
+        tasks.push((id, ExecTask { id, target: ExecTarget { project, target: "repo-exec" } }));
+        dependencies.push((id, []));
+    }
+    let graph = ExecGraph { roots: &ids, tasks: OrderedEntries(tasks), dependencies: OrderedEntries(dependencies) };
+    #[derive(serde::Serialize)]
+    struct Plan<'a> { tasks: ExecGraph<'a> }
+    #[derive(serde::Serialize)]
+    struct Execution<'a> {
+        plan: Plan<'a>,
+        forwarded: Vec<&'a str>,
+    }
+    #[derive(serde::Serialize)]
+    #[serde(untagged)]
+    enum Reply<'a> {
+        Plan { version: u8, plan: Plan<'a> },
+        Original { version: u8, execution: Execution<'a> },
+    }
+    let plan = Plan { tasks: graph };
+    let reply = match forwarded {
+        Some(forwarded) => Reply::Original { version: 1, execution: Execution { plan, forwarded } },
+        None => Reply::Plan { version: 1, plan },
+    };
+    Ok(serde_json::to_vec(&reply).expect("serializable exec plan"))
+}
+
 pub(super) fn select(graph: &Value, request: &Value, cancelled: &dyn Fn() -> bool) -> Result<Vec<String>> {
     if cancelled() { return Err(Error::Cancelled); }
     let configuration = request["configuration"].as_str();
@@ -372,25 +475,7 @@ pub(super) fn select(graph: &Value, request: &Value, cancelled: &dyn Fn() -> boo
                 Some(affected::projects(graph, &string_array(&input["files"])?, cancelled)?)
             } else { None };
             let projects = graph["projects"].as_object().ok_or(Error::Unsupported)?;
-            let mut selected = Vec::new();
-            for (name, project) in projects {
-                if cancelled() { return Err(Error::Cancelled); }
-                if changed.as_ref().is_some_and(|changed| !changed.contains(name.as_str())) { continue; }
-                let mut include = patterns.first().is_none_or(|pattern| pattern.starts_with('!'));
-                for pattern in &patterns {
-                    if cancelled() { return Err(Error::Cancelled); }
-                    let negative = pattern.starts_with('!');
-                    if matches_project(pattern.strip_prefix('!').unwrap_or(pattern), name, project)? { include = !negative; }
-                }
-                if include {
-                    for pattern in &exclusions {
-                        if cancelled() { return Err(Error::Cancelled); }
-                        if matches_project(pattern, name, project)? { include = false; break; }
-                    }
-                }
-                if include { selected.push(name); }
-            }
-            selected.sort_unstable_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
+            let selected = selected_owners(projects, &patterns, &exclusions, |name| changed.as_ref().is_none_or(|rows| rows.contains(name)), cancelled)?;
             let mut tasks = Vec::new();
             for project in selected {
                 if cancelled() { return Err(Error::Cancelled); }
@@ -413,28 +498,44 @@ pub(super) fn select(graph: &Value, request: &Value, cancelled: &dyn Fn() -> boo
     }
 }
 
+pub(super) struct IndexedGraph<'a> {
+    pub(super) graph: &'a Value,
+    pub(super) projects: &'a Map<String, Value>,
+    pub(super) edges: HashMap<&'a str, Vec<&'a str>>,
+}
+
+impl<'a> IndexedGraph<'a> {
+    pub(super) fn read(graph: &'a Value, cancelled: &dyn Fn() -> bool) -> Result<Self> {
+        if cancelled() { return Err(Error::Cancelled); }
+        if graph["version"] != 1 || graph["lean"] == true { return Err(Error::Unsupported); }
+        let projects = graph["projects"].as_object().ok_or(Error::Unsupported)?;
+        let mut edges: HashMap<&str, Vec<&str>> = HashMap::new();
+        for edge in graph["dependencies"].as_array().ok_or(Error::Unsupported)? {
+            if cancelled() { return Err(Error::Cancelled); }
+            let source = edge["source"].as_str().ok_or(Error::Unsupported)?;
+            let target = edge["target"].as_str().ok_or(Error::Unsupported)?;
+            if projects.contains_key(target) { edges.entry(source).or_default().push(target); }
+        }
+        Ok(Self { graph, projects, edges })
+    }
+}
+
 fn solve(graph: &Value, request: &Value, cancelled: &dyn Fn() -> bool) -> Result<Plan> {
-    if cancelled() { return Err(Error::Cancelled); }
-    if graph["version"] != 1 || graph["lean"] == true { return Err(Error::Unsupported); }
-    let projects = graph["projects"].as_object().ok_or(Error::Unsupported)?;
+    solve_indexed(&IndexedGraph::read(graph, cancelled)?, request, cancelled)
+}
+
+fn solve_indexed(index: &IndexedGraph<'_>, request: &Value, cancelled: &dyn Fn() -> bool) -> Result<Plan> {
+    let IndexedGraph { graph, projects, edges: project_edges } = index;
     let project_order = ordered(&request["projectOrder"], projects.keys().map(String::as_str).collect())?;
     let target_order = ordered(&request["targetOrder"], projects.values().filter_map(|project| project["targets"].as_object()).flat_map(|targets| targets.keys().map(String::as_str)).collect())?;
-    let mut project_edges: HashMap<&str, Vec<&str>> = HashMap::new();
-    for edge in graph["dependencies"].as_array().ok_or(Error::Unsupported)? {
-        if cancelled() { return Err(Error::Cancelled); }
-        let source = edge["source"].as_str().ok_or(Error::Unsupported)?;
-        let target = edge["target"].as_str().ok_or(Error::Unsupported)?;
-        if projects.contains_key(target) { project_edges.entry(source).or_default().push(target); }
-    }
     let configuration = request["configuration"].as_str();
     let authority = request["authority"].as_str();
     let selecting = request.get("selection").is_some();
     let inherited = if selecting { authority } else { configuration.or(authority) };
     let arguments = request.get("args").map(string_array).transpose()?.is_some_and(|args| !args.is_empty());
-    let selected_tasks;
-    let tasks = if selecting {
-        selected_tasks = select(graph, request, cancelled)?;
-        selected_tasks.iter().map(String::as_str).collect()
+    let requested = selecting.then(|| select(graph, request, cancelled)).transpose()?;
+    let tasks = if let Some(selected) = &requested {
+        selected.iter().map(String::as_str).collect()
     } else { string_array(&request["tasks"])? };
     let initial: Vec<_> = tasks.into_iter().map(|value| {
         let target = identify(graph, value, inherited)?;
@@ -479,25 +580,25 @@ fn solve(graph: &Value, request: &Value, cancelled: &dyn Fn() -> bool) -> Result
                 configuration: target.configuration.map(str::to_owned), dependencies: edges, arguments });
         }
     }
-    Ok(Plan { tasks, selected })
+    Ok(Plan { tasks, selected, requested })
 }
 
 /// 🗂️ Binds input declarations to one task after applying the ordinary planner's selection checks.
-pub(super) fn inputs_for_task<'a>(graph: &'a Value, request: &Value, cancelled: &dyn Fn() -> bool) -> Result<(String, Option<&'a Value>)> {
+pub(super) fn inputs_for_task<'a>(index: &IndexedGraph<'a>, request: &Value, cancelled: &dyn Fn() -> bool) -> Result<(String, Option<&'a Value>)> {
     let target = request["target"].as_str().ok_or(Error::Unsupported)?;
-    let planned = solve(graph, &json!({
+    let planned = solve_indexed(index, &json!({
         "tasks":[target],"args":[],"excludeDependencies":true,
         "projectOrder":request["projectOrder"],"targetOrder":request["targetOrder"],
     }), cancelled)?;
     let [task] = planned.tasks.as_slice() else { return Err(Error::Unsupported); };
     if planned.selected.as_slice() != [task.id.as_str()] { return Err(Error::Unsupported); }
-    let inputs = graph["projects"][&task.project]["targets"][&task.target].get("inputs").filter(|row| !row.is_null());
+    let inputs = index.projects[&task.project]["targets"][&task.target].get("inputs").filter(|row| !row.is_null());
     Ok((task.project.clone(), inputs))
 }
 
 /// 📋️ Builds the canonical dry-run plan from the authorized target selection and complete graph.
 pub(super) fn plan(graph: &Value, request: &Value, cancelled: &dyn Fn() -> bool) -> Result<(Value, Vec<String>)> {
-    let Plan { tasks: planned, selected } = solve(graph, request, cancelled)?;
+    let Plan { tasks: planned, selected, .. } = solve(graph, request, cancelled)?;
     let mut order = Vec::new();
     let mut tasks = Map::new();
     let mut dependencies = Map::new();

@@ -1,0 +1,37 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-s-artifact-wfc-bitmap-fill"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Bitmap fill tool run: the non-mutating collapse job and its publication laws"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[features]
+testkit = ["semio-s-artifact-wfc-bitmap-inferences/testkit"]
+
+[dependencies]
+semio-framework-async = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-tool-run = { workspace = true }
+semio-framework-value = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-plugin = { workspace = true }
+semio-ui-locale = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+semio-s-artifact-wfc-bitmap-inferences = { path = "../../../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+semio-s-artifact-wfc-bitmap-snapshot = { path = "../../../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-artifact-wfc-bitmap-transient = { path = "../../../../../../🫧️transient/📦️packages/🦀️rust" }
+semio-s-plugin-wfc-engine = { workspace = true }
+
+[dev-dependencies]
+semio-s-artifact-wfc-bitmap-inferences = { path = "../../../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-plugin-wfc-engine-oracle = { path = "../../../../../../../../../../../../../⚙️engine/🧿️oracle/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -5,7 +5,7 @@ use semio_hub_space_operations::{resolve_future, workflow_parameter_bindings_to_
 use semio_os::{materialize_os_app_instance_document_json, WorkflowMutation, WorkflowSnapshot};
 use semio_plugin::{plugin_app_close_prelude::Value, ArtifactView, ConfigView, Effect, Emit, Fault, FaultCode, FaultOrigin};
 
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value_derive_root::RetireOwned)]
 #[dsl(keyword = "export-media")]
 pub struct ExportMedia {
     pub node_id: String,

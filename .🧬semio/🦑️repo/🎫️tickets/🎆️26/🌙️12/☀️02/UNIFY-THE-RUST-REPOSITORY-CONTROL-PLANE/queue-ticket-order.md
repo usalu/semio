@@ -1,0 +1,7 @@
+# Canonical Queue Ticket Order
+
+2026-12-04. Canonical queue ticket names have ten base-36 arrival digits, seven base-36 PID digits, and an ASCII owner. Ordering names by ASCII bytes therefore orders numeric arrival first, then the complete canonical name; JavaScript string comparison has identical ordering for this restricted alphabet. Acquisition and status use the same comparator. Protocol `tieOrder` is `ascii-bytewise`, including the exact and negative protocol ownership fixtures.
+
+The observed Bun English locale collation for owner suffixes is `_ - . a A z Z`; ASCII order is `- . A Z _ a z`. The former acquisition order disagreed with the status view for ties. The portable ten-ticket JSON fixture covers earlier and later timestamps, differing PIDs, punctuation, and uppercase and lowercase owners. Python `sorted(..., key=lambda x: x.encode("ascii"))` independently matched every expected ticket. The fairness test also checks the same fixture with `Buffer.compare` and reads an actual status queue directory.
+
+Direct Bun execution of the comparator passed all ten; an actual status-directory read passed eight. The physical subset omits two names that collide by case on the host filesystem; the pure corpus retains both pairs. The repo-managed fairness suite passed 22/22 on unchanged source snapshot `sha256:401ea881b551`. The initial snapshot ran the uncorrected physical case-collision fixture and passed 21/22 before that fixture was corrected.

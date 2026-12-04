@@ -7,6 +7,9 @@ import {lstat,readdir} from "node:fs/promises";
 import {homedir,uptime} from "node:os";
 import {isAbsolute,join,relative,sep} from "node:path";
 import {fileURLToPath} from "node:url";
+import consentSchema from "./🧬️schema/🔣️.json" with {type:"json"};
+
+const launcherFiles=consentSchema.definitions.LauncherFiles.const;
 
 /** 📁️ The folders of a user that macOS protects with a consent. */
 export const PROTECTED_FOLDERS_V1=Object.freeze(["Documents","Desktop","Downloads"]);
@@ -109,11 +112,14 @@ export async function probeConsentV1(root,{platform=process.platform,home=homedi
 
 const shaped=value=>value!==null&&typeof value==="object"&&value.version===1&&typeof value.role==="string"&&ROLE_V1.test(value.role)&&Number.isInteger(value.pid)&&value.pid>0&&STATES_V1.includes(value.state)&&typeof value.root==="string"&&value.root.length>0&&typeof value.folder==="string"&&typeof value.identity==="string"&&Number.isInteger(value.at)&&value.at>=0&&(value.error===undefined||typeof value.error==="string")&&(value.launcherSha256===undefined||/^[0-9a-f]{64}$/u.test(value.launcherSha256))&&(value.place===undefined||typeof value.place==="string")&&(value.route===undefined||ROUTES_V1.includes(value.route))&&(value.ppid===undefined||Number.isInteger(value.ppid)&&value.ppid>=0)&&Object.keys(value).every(key=>["version","role","pid","state","root","folder","identity","at","error","launcherSha256","place","route","ppid"].includes(key));
 
-/** ✍️ Writes the receipt of one role atomically (`<role>.json` below `directory`, owner only); a receipt that does not fit `🧬️schema` is refused and nothing is written. */
+/** 📛️ The diagnostic receipt filename for one role. */
+export const accessReceiptFileNameV1=role=>role==="launcher"?launcherFiles.receipt:role+".json";
+
+/** ✍️ Writes the receipt of one role atomically below `directory` (owner only); a receipt that does not fit `🧬️schema` is refused and nothing is written. */
 export function writeAccessReceiptV1(directory,receipt){
  if(!shaped(receipt))throw Error("Declared access receipt required: "+JSON.stringify(receipt)+"\nErklärter Zugriffsbeleg erforderlich");
  mkdirSync(directory,{recursive:true,mode:0o700});
- const file=join(directory,receipt.role+".json"),temporary=file+"."+process.pid+".tmp";
+ const file=join(directory,accessReceiptFileNameV1(receipt.role)),temporary=file+"."+process.pid+".tmp";
  try{writeFileSync(temporary,JSON.stringify(receipt),{mode:0o600});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
 }
 
@@ -122,7 +128,7 @@ export function readAccessReceiptsV1(directory){
  let names;
  try{names=readdirSync(directory);}catch{return[];}
  return names.filter(name=>name.endsWith(".json")).flatMap(name=>{
-  try{const value=JSON.parse(readFileSync(join(directory,name),"utf8"));return shaped(value)&&name===value.role+".json"?[value]:[];}catch{return[];}
+  try{const value=JSON.parse(readFileSync(join(directory,name),"utf8"));return shaped(value)&&name===accessReceiptFileNameV1(value.role)?[value]:[];}catch{return[];}
  }).sort((left,right)=>left.role<right.role?-1:1);
 }
 
@@ -143,7 +149,7 @@ export function launcherDigestV1(path){
 }
 
 /** 🏁️ Where the proof lies that the launcher was allowed to read a checkout: `launcher.json` next to the receipts of that checkout. */
-export function launcherMarkerPathV1(root,options){return join(accessDirectoryV1(root,options),"launcher.json");}
+export function launcherMarkerPathV1(root,options){return join(accessDirectoryV1(root,options),launcherFiles.proof);}
 
 /** ✅️ What the marker says about the launcher: `consented` (its sha-256 is that of the launcher file as it is now), `changed` (a marker of an earlier launcher: the launcher was replaced by other bytes and macOS asks once more), `none` (never proved here). */
 export function launcherStateV1(root,{platform=process.platform,home=homedir(),environment=process.env,digest=launcherDigestV1}={}){

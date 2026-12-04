@@ -14,6 +14,7 @@ const REPO_ROOT = resolve(import.meta.dirname ?? import.meta.dir, "..", "..", ".
 const EXAMPLES_SEGMENTS = ["✏️s", "🔌️plugins", "🌀️procedural", "🗿️artifacts", "🧊️generation3d", "🏅️standards", "🔖️1", "🪆️subsets", "✳️any", "📚️examples"];
 
 export const EXAMPLES_DIR = join(REPO_ROOT, ...EXAMPLES_SEGMENTS);
+export const EXAMPLES_RELATIVE = join(...EXAMPLES_SEGMENTS);
 
 /** 📒️ Reads the browser descriptor's authored Generation3D dialect and English picker labels. */
 export function loadGeneration3dCatalogue() {
@@ -32,7 +33,7 @@ export function gradeExampleRoster(authored, listed) {
   const duplicates = [...observed].filter(label => listed.indexOf(label) !== listed.lastIndexOf(label));
   return { ok: authored.length > 0 && expected.size === authored.length && !missing.length && !unexpected.length && !duplicates.length, missing, unexpected, duplicates };
 }
-const { EXAMPLE_FIXTURE_PATH } = await import(pathToFileURL(join(EXAMPLES_DIR, "🧪️tests", "🧩️geometry", "🟦️.ts")).href);
+export const { EXAMPLE_FIXTURE_PATH } = await import(pathToFileURL(join(EXAMPLES_DIR, "🧪️tests", "🧩️geometry", "🟦️.ts")).href);
 
 /** 📥️ The parsed fixture of one example directory entry, or `null` when it carries none. */
 export const readExampleFixture = (entry, dir = EXAMPLES_DIR) => {

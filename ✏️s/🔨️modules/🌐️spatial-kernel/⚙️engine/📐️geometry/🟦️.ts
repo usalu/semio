@@ -118,71 +118,88 @@ export function readVec3FromUnknown(value: unknown): Vec3 | null {
   return [x, y, z];
 }
 
-/** #⃣ Stable FNV-1a digest for canonical geometry fingerprints. */
-export function fnv1aHex(input: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16).padStart(8, "0");
+/** #⃣ 128-bit FNV-1a digest of the UTF-8 bytes of `input` as 32 lowercase hex digits; twin of Rust `fnv1a_128_hex` (`cad` inference `primitive-hash`). */
+export function fnv1a128Hex(input: string): string {
+  const mask = (1n << 128n) - 1n;
+  let hash = 0x6c62272e07bb014262b821756295c58dn;
+  for (const byte of new TextEncoder().encode(input)) hash = ((hash ^ BigInt(byte)) * 0x0000000001000000000000000000013bn) & mask;
+  return hash.toString(16).padStart(32, "0");
 }
 
-/** #⃣ Opaque content hash for a hashed primitive (vertex position fingerprint). */
+/** #⃣ Opaque content hash of one primitive, derived from its scalars and its child and referenced primitives' hashes, never from ids or attributes. */
 export type GeometryPrimitiveHash = string & { readonly __brand: "GeometryPrimitiveHash" };
 
-/** #⃣ Quantizes a coordinate for stable hashing. */
-export function quantizeCoord(value: number, decimals = 9): number {
-  const factor = 10 ** decimals;
-  return Math.round(value * factor) / factor;
+const TICKS_PER_UNIT = 1e9;
+const MISSING_HASH = "~";
+
+/** #⃣ Quantizes a scalar to an integer number of nanounits, the unit every hash is computed in. */
+export function primitiveTicks(value: number): number {
+  return Math.floor(value * TICKS_PER_UNIT + 0.5) + 0;
+}
+
+const ticksOf = (value: Vec3): string => `${primitiveTicks(value[0])},${primitiveTicks(value[1])},${primitiveTicks(value[2])}`;
+const optionalTicks = (value: number | undefined): string => (value === undefined ? "-" : String(primitiveTicks(value)));
+const optionalTriple = (value: Vec3 | undefined): string => (value === undefined ? "-" : ticksOf(value));
+
+function canonicalScalars(value: unknown): unknown {
+  if (typeof value === "number") return primitiveTicks(value);
+  if (Array.isArray(value)) return value.map(canonicalScalars);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).sort(([left], [right]) => (left < right ? -1 : 1)).map(([key, entry]) => [key, canonicalScalars(entry)]));
+  return value;
 }
 
 /** #⃣ Hashes canonical primitive payload bytes. */
 export function hashPrimitivePayload(kind: string, payload: string): GeometryPrimitiveHash {
-  return `${kind[0]}:${fnv1aHex(payload)}` as GeometryPrimitiveHash;
+  return fnv1a128Hex(`${kind}|${payload}`) as GeometryPrimitiveHash;
 }
 
 /** #⃣ Hashes a vertex position (`cad/AGENTS.md` primitive hashing). */
 export function hashVertexPosition(position: Vec3): GeometryPrimitiveHash {
-  const q: Vec3 = [quantizeCoord(position[0]), quantizeCoord(position[1]), quantizeCoord(position[2])];
-  return hashPrimitivePayload("vertex", `${q[0]},${q[1]},${q[2]}`);
+  return hashPrimitivePayload("vertex", ticksOf(position));
 }
 
-/** #⃣ Hashes an edge by vertex ids and optional curve. */
-export function hashEdgeRecord(edge: EdgeRecord, vertices: Record<string, VertexRecord>): GeometryPrimitiveHash {
-  const positions = edge.vertexIds.map((vid) => {
-    const p = vertices[vid]?.position ?? ([0, 0, 0] as Vec3);
-    return p.map((c) => quantizeCoord(c)).join(",");
-  });
-  const curveKey = edge.curve ? JSON.stringify(edge.curve) : "line";
-  return hashPrimitivePayload("edge", `${edge.vertexIds.join(",")}|${curveKey}|${positions.join(";")}`);
+function curveKey(curve: EdgeRecord["curve"]): string {
+  if (!curve || curve.kind === "line") return "line";
+  const row = curve as unknown as Readonly<Record<string, unknown>>;
+  const poles = ((row.poles as readonly Vec3[] | undefined) ?? []).map(ticksOf).join("/");
+  const extras = (["weights", "knots", "multiplicities"] as const).filter((key) => row[key] !== undefined).map((key) => `${key}=${JSON.stringify(canonicalScalars(row[key]))}`);
+  return [curve.kind, optionalTriple(row.center as Vec3 | undefined), optionalTriple(row.normal as Vec3 | undefined), optionalTicks(row.radius as number | undefined), optionalTriple(row.majorAxis as Vec3 | undefined), optionalTicks(row.majorRadius as number | undefined), optionalTicks(row.minorRadius as number | undefined), poles, row.degree === undefined ? "-" : String(row.degree), String(row.through ?? false), "", ...extras].join(";");
 }
 
-/** #⃣ Hashes a wire by sorted edge ids. */
-export function hashWireRecord(wire: WireRecord): GeometryPrimitiveHash {
-  return hashPrimitivePayload("wire", [...wire.edgeIds].sort().join(","));
+const hashesOf = (ids: readonly string[], hashes: Readonly<Record<string, string>>): string[] => ids.map((id) => hashes[id] ?? MISSING_HASH);
+
+/** #⃣ Hashes an edge from its curve scalars and its ordered vertex hashes. */
+export function hashEdgeRecord(edge: EdgeRecord, vertexHashes: Readonly<Record<string, string>>): GeometryPrimitiveHash {
+  return hashPrimitivePayload("edge", `${curveKey(edge.curve)}|${hashesOf(edge.vertexIds, vertexHashes).join(",")}`);
 }
 
-/** #⃣ Hashes a face by sorted wire ids and surface kind. */
-export function hashFaceRecord(face: FaceRecord): GeometryPrimitiveHash {
-  const surfaceKey = face.surface ? JSON.stringify(face.surface) : "none";
-  return hashPrimitivePayload("face", `${[...face.wireIds].sort().join(",")}|${surfaceKey}`);
+/** #⃣ Hashes a wire from its ordered edge hashes. */
+export function hashWireRecord(wire: WireRecord, edgeHashes: Readonly<Record<string, string>>): GeometryPrimitiveHash {
+  return hashPrimitivePayload("wire", hashesOf(wire.edgeIds, edgeHashes).join(","));
 }
 
-/** #⃣ Hashes a shell by sorted face ids. */
-export function hashShellRecord(shell: ShellRecord): GeometryPrimitiveHash {
-  return hashPrimitivePayload("shell", [...shell.faceIds].sort().join(","));
+/** #⃣ Hashes a face from its surface scalars and its ordered wire hashes. */
+export function hashFaceRecord(face: FaceRecord, wireHashes: Readonly<Record<string, string>>): GeometryPrimitiveHash {
+  const surface = face.surface;
+  const surfaceKey = !surface ? "none" : surface.kind === "plane" ? `plane;${ticksOf(surface.origin)};${ticksOf(surface.normal)}` : `${surface.kind};${JSON.stringify(canonicalScalars(surface))}`;
+  return hashPrimitivePayload("face", `${surfaceKey}|${hashesOf(face.wireIds, wireHashes).join(",")}`);
 }
 
-/** #⃣ Hashes a solid by sorted shell ids and solid primitive. */
-export function hashSolidRecord(solid: SolidRecord): GeometryPrimitiveHash {
-  const primitiveKey = solid.solid ? JSON.stringify(solid.solid) : "none";
-  return hashPrimitivePayload("solid", `${[...solid.shellIds].sort().join(",")}|${primitiveKey}`);
+/** #⃣ Hashes a shell from its sorted face hashes. */
+export function hashShellRecord(shell: ShellRecord, faceHashes: Readonly<Record<string, string>>): GeometryPrimitiveHash {
+  return hashPrimitivePayload("shell", hashesOf(shell.faceIds, faceHashes).sort().join(","));
 }
 
-/** #⃣ Hashes an anchor position and attachment. */
-export function hashAnchorRecord(anchor: AnchorRecord): GeometryPrimitiveHash {
-  return hashPrimitivePayload("anchor", `${anchor.position.map((c) => quantizeCoord(c)).join(",")}|${JSON.stringify(anchor.attachment)}`);
+/** #⃣ Hashes a solid from its sorted shell hashes and its analytic primitive scalars. */
+export function hashSolidRecord(solid: SolidRecord, shellHashes: Readonly<Record<string, string>>): GeometryPrimitiveHash {
+  const primitiveKey = solid.solid ? JSON.stringify(canonicalScalars(solid.solid)) : "none";
+  return hashPrimitivePayload("solid", `${hashesOf(solid.shellIds, shellHashes).sort().join(",")}|${primitiveKey}`);
+}
+
+/** #⃣ Hashes an anchor from its position, attachment scalars and the hash of the primitive it is attached to. */
+export function hashAnchorRecord(anchor: AnchorRecord, attachedHashes: Readonly<Record<string, string>>): GeometryPrimitiveHash {
+  const { id, kind, ...parameters } = anchor.attachment;
+  return hashPrimitivePayload("anchor", `${ticksOf(anchor.position)}|${kind}|${attachedHashes[id] ?? MISSING_HASH}|${JSON.stringify(canonicalScalars(parameters))}`);
 }
 
 /** #⃣ Per-primitive hashes for one model (`ModelSpace` geometry fingerprint). */

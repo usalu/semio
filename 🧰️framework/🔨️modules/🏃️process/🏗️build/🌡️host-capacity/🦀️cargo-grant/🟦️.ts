@@ -11,10 +11,47 @@ export const CARGO_GRANT_POLICY_V1=policy;
 const clean=(text:string):string=>text.replace(/\s+/gu,"_").slice(0,policy.partMaximumLength);
 const head=(args:readonly string[]):readonly string[]=>{const boundary=args.indexOf("--");return boundary<0?args:args.slice(0,boundary);};
 
+/** 🔎️ Finds the index of the Cargo subcommand after global flags and their values. */
+export function cargoSubcommandIndexV1(args:readonly string[]):number{
+ const own=head(args);
+ for(let index=0;index<own.length;index++){
+  const argument=own[index]!;
+  if(argument.startsWith("-")){const flag=argument.split("=",1)[0]!;if(policy.globalValueFlags.includes(flag)&&!argument.includes("="))index++;continue;}
+  if(!argument.startsWith("+"))return index;
+ }
+ return -1;
+}
+
+/** 🎬️ Reads the Cargo subcommand after global flags and their values. */
+export function cargoSubcommandV1(args:readonly string[]):string|undefined{return args[cargoSubcommandIndexV1(args)];}
+
+/** 🔒️ Identifies commands that only resolve a Cargo lockfile. */
+export function cargoLockCommandV1(args:readonly string[]):boolean{return policy.lockCommands.includes(cargoSubcommandV1(args)??"");}
+
+const cargoLockFlags=(args:readonly string[]):{locked:boolean;offline:boolean}=>{
+ const own=head(args);let locked=false,offline=false;
+ for(let index=0;index<own.length;index++){
+  const argument=own[index]!;
+  if((policy.globalValueFlags.includes(argument)||argument==="--format-version"||argument==="--filter-platform")&&index+1<own.length){index++;continue;}
+  if(argument==="--frozen")locked=offline=true;
+  else if(argument==="--locked")locked=true;
+  else if(argument==="--offline")offline=true;
+ }
+ return{locked,offline};
+};
+
+/** 📴️ Identifies lockfile resolution that cannot access the network. */
+export function cargoOfflineLockCommandV1(args:readonly string[]):boolean{return cargoLockCommandV1(args)&&cargoLockFlags(args).offline;}
+
+/** 🧊️ Identifies offline locked resolution, which does not compile or update the lock. */
+export function cargoFrozenLockCommandV1(args:readonly string[]):boolean{
+ const flags=cargoLockFlags(args);return (cargoLockCommandV1(args)||cargoSubcommandV1(args)==="metadata")&&flags.locked&&flags.offline;
+}
+
 /** 🪜️ Names the classes one Cargo invocation learns its memory under, from general to specific: `cargo`, `cargo:<subcommand>`, `cargo:<subcommand>:<package>` (`workspace` for `--workspace`/`--all`, the first package for several); a `+toolchain` selector never names a subcommand.
  * @see ./🧪️tests/🟦️.ts */
 export function cargoGrantLineageV1(args:readonly string[]):readonly string[]{
- const own=head(args),subcommand=own.find(argument=>!argument.startsWith("-")&&!argument.startsWith("+"))??"",lineage=[policy.operation];
+ const own=head(args),subcommand=cargoSubcommandV1(args)??"",lineage=[policy.operation];
  let part:string|undefined;
  for(let index=0;index<own.length&&part===undefined;index++){
   const argument=own[index]!;
@@ -51,12 +88,23 @@ export function capCargoGrantJobsV1(args:readonly string[],jobs:number):string[]
  return result;
 }
 
-/** 🧱️ How many rustc units may compile at once inside `megabytes` of grant: the worst case in which the largest classes of rustc peaks (`unitPeakClassesMegabytes`: the test crate `kernel_event_receiving`, 2.1 GB, then `semio_framework_kernel`, 1.4 GB) run together with the typical unit (`typicalUnitMegabytes`) for every further slot; the most `n` whose summed worst case fits, never fewer than one. A build is sized by this, not by the cores alone, so that the sum of its parallel rustc processes fits its grant (an 8 GB host grants 3.3 GB to a session: one unit; the 8 to 12 GB sums of the cargo classes came from ten units at once).
- * @see ./🧬️schema/🔣️.json
- * @see ../🧪️tests/🦀️cargo-grant/🐍️oracle/🐍️.py */
-export function cargoUnitsFittingV1(megabytes:number):number{
- const classes=policy.unitPeakClassesMegabytes;let units=1,sum=classes[0]!;
- for(;;){const next=sum+(units<classes.length?classes[units]!:policy.typicalUnitMegabytes);if(next>megabytes)return units;sum=next;units++;}
+export type CargoMemoryTargetV1=Readonly<{packageName:string;name:string;kind:string}>;
+
+/** 🧱️ Fits the largest concurrent targets of an admitted Cargo graph into its reservation. An unobserved graph uses every authored peak class. */
+export function cargoUnitsFittingV1(megabytes:number,targets?:readonly CargoMemoryTargetV1[]):number{
+ const typical=policy.typicalUnitMegabytes;
+ const scoped=targets!==undefined&&targets.length>0;
+ const peaks=scoped?targets.map(target=>policy.unitPeakClasses.find(row=>
+  row.packageName===target.packageName&&row.kind===target.kind&&row.name===target.name.replaceAll("-","_")
+ )?.megabytes??typical):policy.unitPeakClasses.map(row=>row.megabytes);
+ peaks.sort((left,right)=>right-left);
+ let sum=0,count=0;
+ for(const peak of peaks){
+  if(sum+peak>megabytes)return Math.max(1,count);
+  sum+=peak;
+  count++;
+ }
+ return Math.max(1,scoped?count:count+Math.floor((megabytes-sum)/typical));
 }
 
 /** 🧮️ The jobs a grant carries: the jobs the admission granted, at most the rustc units that fit the memory of the grant above its fixed block (`cargoUnitsFittingV1`); never below one. */

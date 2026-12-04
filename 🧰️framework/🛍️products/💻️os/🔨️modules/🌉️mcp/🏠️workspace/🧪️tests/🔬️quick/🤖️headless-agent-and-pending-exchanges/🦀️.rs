@@ -92,6 +92,27 @@ fn guest_fault_wire_decodes_through_the_first_party_value_codec() {
     assert_eq!(fault.message, fixture["guestFault"]["expected"]["message"].as_str().expect("fixture fault message"));
 }
 
+/// 🧯️ LAW: the canonical Diagnostic fault JSON a guest reports decodes to its own code and message, and bytes that are neither it
+/// nor a pack value surface their length and head, never a bare byte count.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn guest_fault_decodes_the_canonical_diagnostic_json_and_names_undecodable_bytes() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/🔣️first-party-codecs.json")).expect("language-neutral codec fixture parses");
+    let canonical = &fixture["guestFault"]["canonical"];
+    let code = canonical["code"].as_str().expect("fixture fault code");
+    let message = canonical["message"].as_str().expect("fixture fault message");
+    let wire = semio_framework_diagnostic::encode_fault_bytes(&semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new(code), message));
+    let fault = decode_guest_fault(&wire);
+    assert_eq!((fault.code.as_str(), fault.message.as_str()), (code, message));
+    let undecodable = &fixture["guestFault"]["undecodable"];
+    let bytes: Vec<u8> = (0..undecodable["bytesHex"].as_str().expect("fixture bytes").len()).step_by(2).map(|at| u8::from_str_radix(&undecodable["bytesHex"].as_str().expect("fixture bytes")[at..at + 2], 16).expect("hex byte")).collect();
+    let fault = decode_guest_fault(&bytes);
+    assert_eq!(fault.code, undecodable["expectedCode"].as_str().expect("fixture code"));
+    for needle in undecodable["expectedMessageContains"].as_array().expect("fixture needles") {
+        assert!(fault.message.contains(needle.as_str().expect("needle")), "{}", fault.message);
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn activation_preserves_the_channel_fault_on_the_gateway_wire() {

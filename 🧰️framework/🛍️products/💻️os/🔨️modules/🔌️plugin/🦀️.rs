@@ -225,6 +225,7 @@ pub mod plugin_app_close_prelude {
     pub use crate::app::*;
     pub use crate::app::{tree_item, PeerMark};
     pub use semio_plugin_reactor_app::OriginalMediaImport;
+    pub use semio_framework;
     pub use semio_framework::kernel::ActionId;
     pub use semio_framework::kernel::*;
     pub use semio_framework::manifest::{ActionInvocation as ManifestActionInvocation, CommandInvocation as ManifestCommandInvocation};
@@ -241,6 +242,7 @@ pub mod plugin_app_close_prelude {
     pub use semio_plugin_store_lifecycle;
     pub use semio_plugin_transient_publication;
     pub use semio_plugin_window_config;
+    pub use semio_framework_value;
     pub use semio_framework_tool_run::ToolRunTraceCursor;
     pub use semio_ui_contract::tree_item as tree_item_builder;
     pub use semio_ui_contract::*;

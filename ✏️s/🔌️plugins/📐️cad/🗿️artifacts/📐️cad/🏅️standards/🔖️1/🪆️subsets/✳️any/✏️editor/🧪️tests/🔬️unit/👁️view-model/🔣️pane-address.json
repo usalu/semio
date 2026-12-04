@@ -1,0 +1,58 @@
+{
+  "invokingWindow": "building-right",
+  "windows": [
+    {
+      "id": "building-right",
+      "pane": "building"
+    },
+    {
+      "id": "building-left",
+      "pane": "building"
+    },
+    {
+      "id": "energy-right",
+      "pane": "energy"
+    }
+  ],
+  "cases": [
+    {
+      "surface": "window:building-right",
+      "outcome": "building-right"
+    },
+    {
+      "surface": "building-right",
+      "outcome": "building-right"
+    },
+    {
+      "surface": "cad.play.scene3d/building",
+      "outcome": "building-right"
+    },
+    {
+      "surface": "window:building-left",
+      "outcome": "pane-mismatch"
+    },
+    {
+      "surface": "building-left",
+      "outcome": "pane-mismatch"
+    },
+    {
+      "surface": "window:energy-right",
+      "outcome": "pane-mismatch"
+    },
+    {
+      "surface": "window:absent/building",
+      "outcome": "pane-unknown"
+    }
+  ],
+  "placement": {
+    "interaction": "building.building.placeWall",
+    "pane": "building",
+    "point": [
+      1.0,
+      0.0,
+      2.0
+    ],
+    "afterFirstPoint": "second_point",
+    "foreignWindow": "building-left"
+  }
+}

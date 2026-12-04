@@ -351,11 +351,16 @@ pub fn raster_mutation_from_dsl(mutation:RasterMutationDsl)->Result<RasterMutati
 
 impl OpText for RasterMutation {
     fn parse_op(line: &str) -> Result<Self, semio_framework_diagnostic::TextError> {
-        raster_mutation_from_dsl(<RasterMutationDsl as OpText>::parse_op(line)?)
+        crate::binary::receive_decoded_mutation(<RasterMutationDsl as OpText>::parse_op(line)?)
+            .map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, error.to_string(), semio_framework_diagnostic::TextSpan::at(1, 1)))
     }
 
     fn print_op(&self) -> String {
-        <RasterMutationDsl as OpText>::print_op(&raster_mutation_to_dsl(self))
+        let dsl = raster_mutation_to_dsl(self);
+        let text = <RasterMutationDsl as OpText>::print_op(&dsl);
+        semio_s_artifact_raster_raster_model::retire_raster_value_cold(dsl)
+            .expect("Raster mutation text releases its temporary DSL value");
+        text
     }
 }
 

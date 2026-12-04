@@ -1,3 +1,4 @@
+import "../📥️inference/🔖️stamps/🟨️.mjs";
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import type {BuildGraphPartStubV1,BuildGraphV1} from "../📋️model/🟦️.ts";
 import * as observationV1 from "../../👁️observation/🟨️.mjs";
@@ -5,7 +6,9 @@ import {encodeGenerationPinV1,generationPinOwnerV1} from "../🕰️generations/
 import {isClosedOwnerRegistryInvalidationV1,settleOwnerRegistryV1,withOwnerRegistryCustodyV1} from "../📥️load/🧭️registry-follow/🟦️.ts";
 import {createGraphPhaseClockV1,writeGraphPhaseRowV1} from "../⏱️phases/🟨️.mjs";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {type BuildOwnerRegistryV1} from "../🚪️admission/🟦️.ts";
+import {readBuildOwnerRegistryTextV1,type BuildOwnerRegistryV1} from "../🚪️admission/🟦️.ts";
+import {captureBoundedSourceRevisionV1,REVISION_POLICY_V1} from "../../📥️inputs/🔏️revision/🟨️.mjs";
+import registryObservation from "../🚪️admission/📇️registry/🧬️schema/🔣️.json" with{type:"json"};
 import {readFileSync} from "node:fs";
 import {readdir,readFile,lstat} from "node:fs/promises";
 import {join,dirname,relative,isAbsolute,resolve,sep} from "node:path";
@@ -40,7 +43,7 @@ import {wholeReadGateOfHostV1} from "../🕰️generations/🤝️whole-gate/�
 import {renderFleetMessageV1,type FleetExchangeV1} from "../🕰️generations/🧾️owner-records/🛰️fleet-exchange/🟨️.mjs";
 import {indexTextRewriterV1} from "../🕰️generations/🌐️remote-exchange/🧳️portable/🟦️.ts";
 import {remoteOwnerExchangeV1} from "../🕰️generations/🧾️owner-records/🛰️fleet-exchange/🔌️remote/🟦️.ts";
-import {buildWalkDescendsV1,graphMemberPredicateV1,workspaceBuildFilesV1,buildGraphMembersV1,portableInputs} from "../📁️workspace/🟦️.ts";
+import {buildWalkDescendsV1,graphMemberPredicateV1,workspaceBuildFilesV1,buildGraphMembersV1,collectPortableGraphInputsV1,portableInputs} from "../📁️workspace/🟦️.ts";
 import {inventoryDirectoriesV1,releaseWaveStateV1} from "../🕊️release/🟦️.ts";
 import {sliceChangesOfFrontierV1} from "../🧭️slice-inventory/🟦️.ts";
 import {nodeSlicePortsV1} from "../🧭️slice-inventory/🔌️node/🟦️.ts";
@@ -62,9 +65,35 @@ export const PARSER_FREE_HOLD_KINDS_V1:ReadonlySet<string>=new Set(["file","exis
 /** 🔀️ Splits rows into those answered without the parsers and those that need them; the order inside each part is kept. */
 export function splitHoldRowsV1<T extends{kind:string}>(rows:readonly T[]):{free:T[];parsed:T[]}{const free:T[]=[],parsed:T[]=[];for(const row of rows)(PARSER_FREE_HOLD_KINDS_V1.has(row.kind)?free:parsed).push(row);return{free,parsed};}
 
+import{preflightGraphGenerationV1}from"../🚦️current/🛂️preflight/🟦️.ts";
+export{preflightGraphGenerationV1}from"../🚦️current/🛂️preflight/🟦️.ts";
+
+/** 🪪️ Checks that this host recognizes the on-disk generation format. */
+export function assertGraphGenerationFormatV1(){requireCurrentFormatStampsV1(graphFormatStampsV1,"graph generation","refuse");}
+
+/** 🧬️ Reads the classified implementation facts shared by the retained and native readers. */
+export async function readGraphImplementationRowsV1(root:string){const producer=await import("../📥️inference/🟨️.mjs");await producer.libraryBootstrap;const rows:{kind:"digest";path:string;fact:{sha256:string;size:number;mtimeMs:number}}[]=[];for(const row of [...loadedGraphImplementationRowsV1,...producer.loadedImplementationRowsV1]){const inside=relative(root,row.path);if(inside===""||inside.startsWith("..")||isAbsolute(inside))continue;rows.push({...row,path:inside.split(sep).join("/")});}return producer.classifyImplementationRowsV1(rows);}
+
+/** 📣️ Writes the localized notice from a current generation read. */
+export function sayGraphGenerationV1(key:string,fields:Readonly<Record<string,string|number>>){process.stderr.write(renderGenerationMessageV1(key as never,fields,resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language)+"\n");}
+
 /** 🕰️ Binds the repository to the graph generation load: shared reader custody, the builder custody, the bounded facts lease, fact checks that understand environment rows, the membership frontier and the partial inference. */
 export function generationHostV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,registry:BuildOwnerRegistryV1,compact=false,scope?:string){
   const registryDigest=createHash("sha256").update(JSON.stringify(registry)).digest("hex"),state={files:[] as string[],stable:new Set<string>(),carry:false},leaseDirectory=machinePathV1(root,".cache/b/l/m/data");
+  const namedInputs=graphDeclarationV1("../🔣️policy.json").namedInputs;
+  const assemblyAuthority={namedInputs,
+    references:(projects:unknown)=>Array.from(collectPortableGraphInputsV1(projects,()=>checkScriptInvocation(invocation)).values(),
+      ({directory,digest})=>({namespace:directory,digest})),
+    registry:()=>{
+      checkScriptInvocation(invocation);
+      const rule=registryObservation.definitions.Policy.const;
+      try{
+        const source=captureBoundedSourceRevisionV1(join(root,rule.file),Math.min(rule.maximumBytes,REVISION_POLICY_V1.maximumTextBytes),true);
+        if(source.text!==null&&createHash("sha256").update(JSON.stringify(readBuildOwnerRegistryTextV1(source.text))).digest("hex")===registryDigest)
+          return{registry:registryDigest,registrySource:source.sha256};
+      }catch{checkScriptInvocation(invocation);}
+    }
+  };
   const read=async(path:string)=>{try{return await readFile(join(root,path),"utf8");}catch(error){if(["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException).code??""))return undefined;throw error;}};
   const statFile=async(path:string)=>{try{const status=await lstat(join(root,path));return status.isFile()?{size:status.size,mtimeMs:status.mtimeMs}:undefined;}catch(error){if(["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException).code??""))return undefined;throw error;}};
   const scan={on:false,done:0,total:0,tick:undefined as undefined|((done:number)=>void)};
@@ -186,13 +215,13 @@ export function generationHostV1(root:string,invocation:ScriptInvocation,phaseCo
     ownerExchange,
     neutralText:indexTextRewriterV1(root,"neutralize"),
     ...exchange&&wholeGate?{wholeGate}:{},
-    workspaceRoot:root,separator:sep,language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,namedInputs:graphDeclarationV1("../🔣️policy.json").namedInputs,registryDigest,signal:invocation.control.signal,verbose:process.env.SEMIO_GRAPH_PHASES==="1"||process.env.SEMIO_BUILD_PROFILE_INPUTS==="1",
+    workspaceRoot:root,separator:sep,language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,namedInputs,registryDigest,assemblyAuthority:compact?undefined:assemblyAuthority,signal:invocation.control.signal,verbose:process.env.SEMIO_GRAPH_PHASES==="1"||process.env.SEMIO_BUILD_PROFILE_INPUTS==="1",
     async wholeReadProgress(){const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language as "en"|"de",{collectFleetFactsV1,readFleetLeasesV1}=await import("../../🚢️fleet-status/📥️readers/🟦️.ts"),{summarizeFleetV1}=await import("../../🚢️fleet-status/🟦️.ts"),idle=async()=>({}),facts=await collectFleetFactsV1({root,environment:process.env,language,now:Date.now},{leases:readFleetLeasesV1,capacity:idle,bazel:idle,storage:idle,sealed:idle,generation:idle,scheduler:idle,fleet:idle,workers:idle,cas:idle,offload:idle,memory:idle},5000);return renderWholeReadProgressV1(summarizeFleetV1(facts,language).queues.graph.builder,language);},
     async externalDependencies(){const{nxBuildEngineInputsV1}=await import("../../../🟨️.mjs");return["generic","native"].flatMap(family=>nxBuildEngineInputsV1(family as "generic"|"native").flatMap(row=>(row as {externalDependencies?:readonly string[]}).externalDependencies??[]));},
     importProbe:importProbeV1(),
-    async preflight(){const{canonicalTestAggregatePolicyV1:policy,requireCanonicalTestAggregateV1}=await import("../../../⚡️caching/🗂️suites/🧮️aggregate/🟦️.ts");let text:string;try{text=await readFile(join(root,policy.root,"📋️project.json"),"utf8");}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;}requireCanonicalTestAggregateV1(JSON.parse(text),policy.root,path=>readFileSync(join(root,path),"utf8"));},
-    async identity(){requireCurrentFormatStampsV1(graphFormatStampsV1,"graph generation","refuse");return buildGraphGenerationIdentityV1(registry);},
-    async implementationRows(){const producer=await import("../📥️inference/🟨️.mjs");await producer.libraryBootstrap;const rows:{kind:"digest";path:string;fact:{sha256:string;size:number;mtimeMs:number}}[]=[];for(const row of [...loadedGraphImplementationRowsV1,...producer.loadedImplementationRowsV1]){const inside=relative(root,row.path);if(inside===""||inside.startsWith("..")||isAbsolute(inside))continue;rows.push({...row,path:inside.split(sep).join("/")});}return producer.classifyImplementationRowsV1(rows);},
+    preflight:()=>preflightGraphGenerationV1(root),
+    async identity(){assertGraphGenerationFormatV1();return buildGraphGenerationIdentityV1(registry);},
+    implementationRows:()=>readGraphImplementationRowsV1(root),
     release,
     prepareWholeRebuild:prepareRebuild,
     releaseCutoff:async()=>{observationV1.releaseInferenceMemoryV1();graphStringInternerV1.clear();createMemoryPortsV1().collect();if(leanSliceV1({residentMegabytes:process.memoryUsage().rss/1048576}).lean)await settleGraphMemoryV1({force:true,report:()=>undefined});},
@@ -272,7 +301,7 @@ export function generationHostV1(root:string,invocation:ScriptInvocation,phaseCo
     sealed:(record:{generation:number;manifest:string;owners:readonly string[];covered:ReadonlySet<string>|undefined;atMs:number})=>{seams.commit(record);recordSealedGenerationPinV1(encodeGenerationPinV1({owner:generationPinOwnerV1(process.env),...record}));},
     clock:(control:ResourceLeaseControl)=>{const clock=createGraphPhaseClockV1({publish:resource=>control.publish({resource,mode:"shared",elapsedMs:0}),write:writeGraphPhaseRowV1});clockOf=clock;return Object.freeze({...clock,end:async(phase:string,details?:Record<string,unknown>)=>{const row=await clock.end(phase,details);if(phase==="facts")seams.factsVerified();return row;}});},
     scope:(full:boolean)=>{seams.scope(full);},
-    say:(key:string,fields:Record<string,string|number>)=>{process.stderr.write(renderGenerationMessageV1(key as never,fields,resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language)+"\n");},
+    say:sayGraphGenerationV1,
     async fleetRead(request:GenerationPrefetchRequestV1){return fleetReadStaleGenerationV1({root,request,invocation,language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language as "en"|"de",infer:({names,skip,done})=>inferRunV1({request,names,skip,done,prefetch:(next,hooks)=>this.prefetch(next,{hooks}),release:closeProjectFarmsV1})});},
     async prefetch<T>(request:GenerationPrefetchRequestV1,continuous?:{hooks:OwnerHooksV1},published?:PublishedGenerationV1<T>){
       let releaseCapacity:(()=>void)|undefined;

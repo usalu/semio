@@ -1,7 +1,7 @@
 import {closeSync,existsSync,fstatSync,fsyncSync,lstatSync,mkdirSync,openSync,readSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {UNIT_CACHE_POLICY_V1} from "../../../🔏️key/🟦️.ts";
-import {sleepV1,tryClaimV1} from "../../../🔒️lock/🟦️.ts";
+import {claimHeldV1,sleepV1,tryClaimV1} from "../../../🔒️lock/🟦️.ts";
 import {laneMessageV1} from "../../../🚪️launch/🟦️.ts";
 import {crateKeyV1,enterLaneV1,laneAffinityV1,lanePathsV1,workspaceKeyV1,type LaneOwnerV1} from "../../🟦️.ts";
 import {admitNewLaneV1,boundedPoolV1,laneHoldersV1,poolBoundsV1,pruneLaneUnitsBeforeBuildV1,readPoolV1,trimPoolV1,type PoolReportV1,type PoolTrimContextV1} from "../🟦️.ts";
@@ -61,13 +61,13 @@ export class ProductLaneWaitBoundErrorV1 extends Error{
  constructor(lane:string,holders:string,seconds:number,boundMilliseconds:number=policy.product.waitBoundMilliseconds){super((["en","de"] as const).map(language=>laneMessageV1("productLaneBound",{lane,holders,seconds,bound:Math.round(boundMilliseconds/1000)},language)).join("\n"));this.name="ProductLaneWaitBoundErrorV1";this.lane=lane;this.holders=holders;this.seconds=seconds;}
 }
 
-/** 🕰️ Waits, holding nothing, until the product lane of `key` is free and reports who holds it every `waitNoticeMilliseconds`. A waiter that holds nothing harms nobody, so it is bounded only when the caller passes `boundMilliseconds`. The lane is only probed and released at once, so the retry that follows takes it in the order every path uses. */
+/** 🕰️ Waits, holding nothing, until the product lane of `key` is free and reports who holds it every `waitNoticeMilliseconds`. A waiter that holds nothing harms nobody, so it is bounded only when the caller passes `boundMilliseconds`. The waiter only observes; the retry claims the lane under the admitted compiler store. */
 export async function awaitProductLaneFreeV1(root:string,key:string,options:Readonly<{signal:AbortSignal;report?:PoolReportV1;now?:()=>number;boundMilliseconds?:number;noticeMilliseconds?:number}>):Promise<void>{
  const id=policy.product.prefix+key.slice(0,policy.product.digestDigits),locks=join(root,layout.locks),now=options.now??Date.now,started=now(),bound=options.boundMilliseconds??Infinity,notice=options.noticeMilliseconds??policy.product.waitNoticeMilliseconds;
  let poll=policy.pollMilliseconds,noticed=started;
  for(;;){
   options.signal.throwIfAborted();
-  const probe=tryClaimV1(locks,"lane-"+id);if(probe){probe.release();return;}
+  if(!claimHeldV1(locks,"lane-"+id))return;
   const waited=now()-started,holders=laneHoldersV1(root,[id],now());
   if(waited>=bound)throw new ProductLaneWaitBoundErrorV1(id,holders,Math.round(waited/1000),bound);
   if(now()-noticed>=notice){noticed=now();options.report?.(bound===Infinity?"productLaneQueued":"productLaneWaiting",{lane:id,holders,seconds:Math.round(waited/1000),bound:Math.round(bound/1000)});}

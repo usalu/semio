@@ -1,0 +1,16 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.measure.distance",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Distance Measurement", "de": "Abstandsmessung" },
+    "reuse": { "en": "Distance Measurement", "de": "Abstandsmessung" }
+  },
+  "description": {
+    "native": { "en": "Measured distance between two points, produced by measure.distance.", "de": "Gemessener Abstand zwischen zwei Punkten, erzeugt von measure.distance." },
+    "reuse": { "en": "Measured distance between two points, produced by measure.distance.", "de": "Gemessener Abstand zwischen zwei Punkten, erzeugt von measure.distance." }
+  },
+  "actions": [],
+  "interactions": ["measure.distance"],
+  "primitiveKinds": ["anchor"]
+}

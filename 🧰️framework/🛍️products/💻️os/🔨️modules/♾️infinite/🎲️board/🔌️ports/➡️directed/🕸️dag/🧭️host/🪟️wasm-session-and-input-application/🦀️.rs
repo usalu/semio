@@ -6,6 +6,7 @@ use super::*;
 struct DagSessionInner {
     pub host: DagHost,
     gpu: canvas::gpu_session::CanvasGpuSession,
+    frame: canvas::frame_gate::FrameGate,
     pub width: u32,
     pub height: u32,
     pub dpr: f64,
@@ -18,17 +19,26 @@ pub struct DagSession {
 }
 
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+impl DagSession {
+    fn mutate(&self) -> std::cell::RefMut<'_, DagSessionInner> {
+        let mut inner = self.state.borrow_mut();
+        inner.frame.invalidate();
+        inner
+    }
+}
+
+#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
 #[wasm_bindgen]
 impl DagSession {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Self {
-        Self { state: Rc::new(RefCell::new(DagSessionInner { host: DagHost::default_demo(), gpu: canvas::gpu_session::CanvasGpuSession::default(), width: 1, height: 1, dpr: 1.0 })) }
+        Self { state: Rc::new(RefCell::new(DagSessionInner { host: DagHost::default_demo(), gpu: canvas::gpu_session::CanvasGpuSession::default(), frame: canvas::frame_gate::FrameGate::default(), width: 1, height: 1, dpr: 1.0 })) }
     }
 
     #[wasm_bindgen(js_name = loadHostSnapshotJson)]
     pub fn load_host_snapshot_json(&self, json: &str) -> Result<(), JsValue> {
         let host = DagHost::load_host_snapshot_json(json).map_err(|e| JsValue::from_str(&e.to_string()))?;
-        self.state.borrow_mut().host = host;
+        self.mutate().host = host;
         Ok(())
     }
 
@@ -58,6 +68,7 @@ impl DagSession {
         future_to_promise(async move {
             let admission = canvas::gpu_session::CanvasGpuSession::create_canvas_surface(canvas.clone(), pw, ph).await.map_err(|err| JsValue::from_str(&err))?;
             let mut g = inner.borrow_mut();
+            g.frame.invalidate();
             g.width = lw;
             g.height = lh;
             g.dpr = dpr;
@@ -74,7 +85,7 @@ impl DagSession {
 
     #[wasm_bindgen(js_name = setSize)]
     pub fn set_size(&mut self, width: u32, height: u32, dpr: f64) {
-        let mut inner = self.state.borrow_mut();
+        let mut inner = self.mutate();
         inner.width = width.max(1);
         inner.height = height.max(1);
         inner.dpr = dpr.max(1.0);
@@ -87,12 +98,12 @@ impl DagSession {
 
     #[wasm_bindgen(js_name = setCamera)]
     pub fn set_camera(&self, x: f64, y: f64, zoom: f64) {
-        self.state.borrow_mut().host.graph.set_camera(x, y, zoom);
+        self.mutate().host.graph.set_camera(x, y, zoom);
     }
 
     #[wasm_bindgen(js_name = setWheelZoomActive)]
     pub fn set_wheel_zoom_active(&self, active: bool) {
-        match &mut self.state.borrow_mut().host { __host => dag_set_wheel_zoom_active(&mut __host.viewport, &mut __host.graph, active) };
+        match &mut self.mutate().host { __host => dag_set_wheel_zoom_active(&mut __host.viewport, &mut __host.graph, active) };
     }
 
     #[wasm_bindgen(js_name = lodScaleJson)]
@@ -102,12 +113,12 @@ impl DagSession {
 
     #[wasm_bindgen(js_name = setAutomaticLod)]
     pub fn set_automatic_lod(&self, enabled: bool) {
-        self.state.borrow_mut().host.viewport.set_automatic_lod(enabled);
+        self.mutate().host.viewport.set_automatic_lod(enabled);
     }
 
     #[wasm_bindgen(js_name = setForcedDrawLodLabel)]
     pub fn set_forced_draw_lod_label(&self, label: &str) {
-        self.state.borrow_mut().host.viewport.set_forced_draw_lod_label(label);
+        self.mutate().host.viewport.set_forced_draw_lod_label(label);
     }
 
     #[wasm_bindgen(js_name = drawLodLabel)]
@@ -117,17 +128,17 @@ impl DagSession {
 
     #[wasm_bindgen(js_name = pointerDown)]
     pub fn pointer_down(&self, x: f64, y: f64, extend: bool) {
-        self.state.borrow_mut().host.pointer_down(x, y, extend);
+        self.mutate().host.pointer_down(x, y, extend);
     }
 
     #[wasm_bindgen(js_name = pointerMove)]
     pub fn pointer_move(&self, x: f64, y: f64) {
-        self.state.borrow_mut().host.pointer_move(x, y);
+        self.mutate().host.pointer_move(x, y);
     }
 
     #[wasm_bindgen(js_name = pointerUp)]
     pub fn pointer_up(&self, x: f64, y: f64) {
-        self.state.borrow_mut().host.pointer_up(x, y);
+        self.mutate().host.pointer_up(x, y);
     }
 
     #[wasm_bindgen(js_name = takePendingOpenInstanceId)]
@@ -150,24 +161,28 @@ impl DagSession {
         let mut decoding=|p:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|report("decode",p.completed as u64);let mut decode=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(maximum_bytes as usize,&mut decoding);
         let opts=decode_dag_options_json(options_json,&mut decode).map_err(|e|JsValue::from_str(&e.to_string()))?;
         let mut working=|p:LayoutProgress|report("layout",p.completed);let mut work=LayoutControl::new(maximum_work as u64,&mut working);
-        self.state.borrow_mut().host.graph.reorganize(&opts,&mut work).map_err(|e|JsValue::from_str(&e.to_string()))
+        self.mutate().host.graph.reorganize(&opts,&mut work).map_err(|e|JsValue::from_str(&e.to_string()))
     }
 
     #[wasm_bindgen(js_name = setCanvasThemeJson)]
     pub fn set_canvas_theme_json(&mut self, json: &str) {
         let mut accepted=|_|true;
         let mut control=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64*1024,&mut accepted);
-        if let Ok(overlay)=decode_board_palette_overlay_json(json,&mut control){match &mut self.state.borrow_mut().host { __host => dag_set_canvas_palette(&mut __host.viewport, &mut __host.paint, &overlay) };}
+        if let Ok(overlay)=decode_board_palette_overlay_json(json,&mut control){match &mut self.mutate().host { __host => dag_set_canvas_palette(&mut __host.viewport, &mut __host.paint, &overlay) };}
     }
 
     #[wasm_bindgen(js_name = renderFrame)]
     pub fn render_frame(&self) -> Result<(), JsValue> {
         let mut inner = self.state.borrow_mut();
-        let mut scene = canvas::Scene::new();
-        let clear = inner.host.viewport.canvas_theme.raster_clear;
-        inner.host.paint_scene(&mut scene, inner.width, inner.height, inner.dpr);
-        let scene = canvas::render::scale_scene_for_device_pixel_ratio(scene, inner.dpr);
-        inner.gpu.render_frame(&scene, clear)
+        let DagSessionInner { host, gpu, frame, width, height, dpr } = &mut *inner;
+        let pending = host.paint.computing_active.is_some() || !host.paint.computing_stale.is_empty();
+        frame.frame(pending, |revision| {
+            let mut scene = canvas::Scene::new();
+            let clear = host.viewport.canvas_theme.raster_clear;
+            host.paint_scene(&mut scene, *width, *height, *dpr);
+            let scene = canvas::render::scale_scene_for_device_pixel_ratio(scene, *dpr);
+            gpu.render_frame(revision, &scene, clear)
+        }).map(|_| ())
     }
 }
 

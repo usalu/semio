@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Semio Products Action Cache Reset",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "namespaces": [
+          "ac",
+          "cas",
+          "tmp"
+        ],
+        "maximumEntries": 262144,
+        "maximumPath": 256,
+        "continuationEntries": 128
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "operation",
+        "rows"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operation": {
+          "const": "semio-products-reset-plan"
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 262144,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "kind"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "pattern": "^(?:ac|cas|tmp)(?:/[^/\\\\:\\x00-\\x1f\\ufffd]+)*$"
+              },
+              "kind": {
+                "enum": [
+                  "directory",
+                  "read-only-directory",
+                  "leaf"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "plan"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "plan": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "permissions",
+            "remove"
+          ],
+          "properties": {
+            "permissions": {
+              "type": "array",
+              "maxItems": 262144,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 262143
+              }
+            },
+            "remove": {
+              "type": "array",
+              "maxItems": 262144,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 262143
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

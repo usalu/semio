@@ -1,0 +1,9 @@
+# Native Viewer Held Source Route Research
+
+The V11 source receipt identifies root `/Users/ueli/.l/3f08/s/process-acceptance-full-d1204-wasi-viewer-v11`, digest `sha256:9ebbc867698ea213af42c66b38fded07328ce57b11cd14dc07705cca4c45293b`, and holder PID 24576. Its lane lock records that same PID and a generation. The holder is responsible for preserving the lane until its registered consumers finish.
+
+The runner starts `repo cargo` at the live root, so its root-mode snapshot door captures a distinct lane. The package owner leaves an explicit `--manifest-path` unchanged; the Viewer workspace manifest is `✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.toml` relative to the held root. An explicit manifest can select that workspace, but this alone does not establish a successful source-bound result.
+
+The snapshot child environment uses `SEMIO_SOURCE_SNAPSHOT`, `SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT`, `SEMIO_SOURCE_SNAPSHOT_RECEIPT`, `SEMIO_WORKSPACE_ROOT` and `REPO_ROOT`. Setting the marker causes the front door to skip the ordinary capture and its final verdict. Consequently a borrowed run must never present the ordinary snapshot verdict as if the owning snapshot runner issued it. The acceptance receipt has an additional `holderPid`; the snapshot reader checks its closed receipt schema.
+
+The supported `snapshotRequireLeaseV1` demands a private in-process release proof and rejects an observed PID or copied release. The public `snapshotLeaseOwnerV1` checks the recorded process start identity, but observation alone is not lease ownership. A safe implementation must define and test how the existing owner retains the lane for the entire borrowed child and how the independent receipt proves the exact source and its verdict, including cancellation or loss of custody. Merely checking PID and paths before launch is insufficient. No Cargo invocation or active owner was started or modified in this investigation.

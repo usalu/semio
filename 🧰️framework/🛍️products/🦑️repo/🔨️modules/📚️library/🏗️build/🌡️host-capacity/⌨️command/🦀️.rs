@@ -11,11 +11,21 @@ const SCHEMA_PATH:&str="🧰️framework/🔨️modules/🏃️process/🏗️bu
 fn contract()->&'static Value{&host_capacity::SCHEMA["definitions"]["StatusReader"]["const"]}
 fn text(value:&Value)->&str{value.as_str().unwrap_or_default()}
 
-fn observe(root:&Path,env:&dyn Fn(&str)->Option<String>,cancelled:&dyn Fn()->bool)->Result<Option<host_capacity::Observation>,i32>{
+fn policy_holds(root:&Path)->bool{
     let authority=lease_status::snapshot::document(&root.join(POLICY_PATH));
-    if authority.as_ref().is_none_or(|policy|policy["hostCapacity"]!=POLICY["hostCapacity"]){return Ok(None);}
+    if authority.as_ref().is_none_or(|policy|policy["hostCapacity"]!=POLICY["hostCapacity"]){return false;}
     let schema=lease_status::snapshot::document(&root.join(SCHEMA_PATH));
-    if schema.as_ref()!=Some(&*host_capacity::SCHEMA){return Ok(None);}
+    schema.as_ref()==Some(&*host_capacity::SCHEMA)
+}
+
+/// 🐹️ Holds the exact native reader's proof for a registered Go test child.
+pub(crate) fn verify_test_file_parent(root:&Path)->Option<()> {
+    if !policy_holds(root){return None;}
+    host_capacity::parent_test_file_grant(&POLICY["hostCapacity"],&|name|std::env::var(name).ok(),session_store::now())
+}
+
+fn observe(root:&Path,env:&dyn Fn(&str)->Option<String>,cancelled:&dyn Fn()->bool)->Result<Option<host_capacity::Observation>,i32>{
+    if !policy_holds(root){return Ok(None);}
     let Some(directory)=host_capacity::directory(env) else{return Ok(None)};
     let limits=&host_capacity::SCHEMA["definitions"]["Limits"]["const"];
     let timeout=Duration::from_millis(limits["optionalProbeMilliseconds"].as_u64().unwrap());

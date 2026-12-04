@@ -42,7 +42,7 @@ impl TxtNaturalRequest{
         RetainedWorkOutcome{result:turn.result,work:effect.performed_work()-before}
     }
     pub(super) fn page_quote(&self,body:usize,maximum:u64)->Result<(RetirementDemand,u64),ValueError>{
-        if body==0||maximum<2{return Ok((RetirementDemand::default(),0))}
+        if body==0||maximum<3{return Ok((RetirementDemand::default(),0))}
         let(mut demand,work)=self.quote(body-1,(maximum-1).min(2))?;if work==0{return Ok((demand,0))}
         demand.copy_bytes=demand.copy_bytes.saturating_add(1);Ok((demand,work+1))
     }
@@ -56,6 +56,14 @@ impl TxtNaturalRequest{
             let mut byte=[0u8;1];let step=self.advance(&mut byte,body-1,effect).result?;
             match step{Some((written,mut progress))=>{if written==1{page.push(byte[0]);progress.copied_bytes+=1}Ok(Some(progress))},None=>Ok(None)}
         })();RetainedWorkOutcome{result,work:effect.performed_work()-before}
+    }
+    pub(super) fn advance_page_turn(&mut self,page:&mut Vec<u8>,body:usize,maximum:u64,cx:&mut StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,OriginalTurnFailure>{
+        let(demand,work)=self.page_quote(body,maximum)?;
+        if work==0{return Ok(semio_framework_job::InteractiveJobCloseStep::Pending{progress:Default::default()})}
+        semio_framework_job::close_original_source_effect_step(cx,demand,|effect|{
+            let turn=self.advance_page(page,body,effect);
+            RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|progress|RetainedCloneStep::Progress(progress.unwrap_or_default())),work:turn.work})
+        })
     }
     pub(super) fn done(&self)->bool{self.cursor.done()}
     pub(super) fn push_page(&self,page:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let request=self.context(cx)?;request.output_chunks.push_original(page,Some(&request.output_credit),cx)}

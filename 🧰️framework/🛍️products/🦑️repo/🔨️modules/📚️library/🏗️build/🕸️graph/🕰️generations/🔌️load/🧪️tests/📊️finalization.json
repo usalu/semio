@@ -1,0 +1,126 @@
+{
+  "events": [
+    {
+      "phase": "owners",
+      "done": 0,
+      "total": 1
+    },
+    {
+      "phase": "owners",
+      "done": 1,
+      "total": 1
+    },
+    {
+      "phase": "shaping",
+      "done": 0,
+      "total": 1
+    },
+    {
+      "phase": "shaping",
+      "done": 1,
+      "total": 1
+    },
+    {
+      "phase": "fragments",
+      "done": 0,
+      "total": 1
+    },
+    {
+      "phase": "fragments",
+      "done": 1,
+      "total": 1
+    },
+    {
+      "phase": "patching",
+      "done": 0,
+      "total": 1
+    },
+    {
+      "phase": "patching",
+      "done": 1,
+      "total": 1
+    },
+    {
+      "phase": "packing",
+      "done": 0,
+      "total": 1
+    },
+    {
+      "phase": "packing",
+      "done": 1,
+      "total": 1
+    },
+    {
+      "phase": "publishing",
+      "done": 0,
+      "total": 1
+    },
+    {
+      "phase": "publishing",
+      "done": 1,
+      "total": 1
+    }
+  ],
+  "expected": [
+    {
+      "phase": "owners",
+      "done": 0,
+      "total": 1
+    },
+    {
+      "phase": "owners",
+      "done": 1,
+      "total": 1
+    },
+    {
+      "phase": "shaping",
+      "done": 0,
+      "total": 1
+    },
+    {
+      "phase": "shaping",
+      "done": 1,
+      "total": 1
+    },
+    {
+      "phase": "fragments",
+      "done": 0,
+      "total": 1
+    },
+    {
+      "phase": "fragments",
+      "done": 1,
+      "total": 1
+    },
+    {
+      "phase": "patching",
+      "done": 0,
+      "total": 1
+    },
+    {
+      "phase": "patching",
+      "done": 1,
+      "total": 1
+    },
+    {
+      "phase": "packing",
+      "done": 0,
+      "total": 1
+    },
+    {
+      "phase": "packing",
+      "done": 1,
+      "total": 1
+    },
+    {
+      "phase": "publishing",
+      "done": 0,
+      "total": 1
+    },
+    {
+      "phase": "publishing",
+      "done": 1,
+      "total": 1
+    }
+  ]
+}

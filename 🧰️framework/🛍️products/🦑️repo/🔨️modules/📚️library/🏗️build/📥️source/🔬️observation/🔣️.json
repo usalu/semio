@@ -1,13 +1,17 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Physical source digest observations",
+  "title": "Physical source file observations",
   "definitions": {
-    "Worker": {"const":{"argument":"--inventory-source-digests-v1","environment":"SEMIO_ADMITTED_SOURCE_DIGESTS_V1","maximumFiles":1024,"maximumReaders":4,"maximumFileBytes":67108864,"maximumRequestBytes":2097152,"maximumReplyBytes":131072,"chunkBytes":65536,"changed":74,"unavailable":75}},
+    "Worker": {"const":{"argument":"--inventory-source-digests-v1","environment":"SEMIO_ADMITTED_SOURCE_FILE_OBSERVATION_V2","maximumFiles":1024,"maximumReaders":4,"maximumInputMilliseconds":8000,"maximumIdleReadMilliseconds":8000,"maximumFileBytes":67108864,"maximumRequestBytes":2097152,"maximumReplyBytes":131072,"chunkBytes":65536,"changed":74,"unavailable":75}},
+    "File": {
+      "type":"object","additionalProperties":false,"required":["sha256","executable"],
+      "properties":{"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"executable":{"type":"boolean"}}
+    },
     "Result": {
-      "type":"object","additionalProperties":false,"required":["version","digests"],
-      "properties":{"version":{"const":1},"digests":{"type":"array","maxItems":1024,"items":{"anyOf":[{"type":"string","pattern":"^[0-9a-f]{64}$"},{"type":"null"}]}}}
+      "type":"object","additionalProperties":false,"required":["version","files"],
+      "properties":{"version":{"const":2},"files":{"type":"array","maxItems":1024,"items":{"anyOf":[{"$ref":"#/definitions/File"},{"type":"null"}]}}}
     }
   },
   "type":"object","additionalProperties":false,"required":["version","paths"],
-  "properties":{"version":{"const":1},"paths":{"type":"array","minItems":1,"maxItems":1024,"items":{"type":"string"}}}
+  "properties":{"version":{"const":2},"paths":{"description":"An empty list queries support without reading the workspace.","type":"array","maxItems":1024,"items":{"type":"string"}}}
 }

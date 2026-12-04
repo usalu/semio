@@ -54,11 +54,15 @@ Feature: The control plane holds its documented limits under load
   @pty
   Scenario: Navigation and launch stay responsive beside a large retained fleet
     Given a retained observation of several hundred workers with metric history while the source is unavailable
-    When the developer scrolls and opens the launcher beside that fleet
+    And 128 retained terminal task records in the same workspace
+    When the developer opens the dashboard and then switches to Fleet
+    Then the first frame, recovered task list and first useful Fleet frame are observed separately
+    When the developer scrolls the retained tasks before opening Fleet and scrolls the fleet before opening the launcher
     Then the visible pages and cockpit controls update within the keyboard latency budget
     And the fleet retains its stale notice and the original worker order
     When the developer starts and stops the adjacent recorded task
     Then the daemon settles the stop for that same task and start time
+    And filtering Tasks by that session shows its localized terminal status and exit code
 
   @pty
   Scenario: Cold preference journals keep the first frame cancellable

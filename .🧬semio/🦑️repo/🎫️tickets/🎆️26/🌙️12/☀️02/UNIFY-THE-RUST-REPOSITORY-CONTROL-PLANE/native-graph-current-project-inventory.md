@@ -1,0 +1,19 @@
+# Native Current Project Inventory Expansion
+
+The early live `show project --graph-policy=current` reader now handles Source closure and Cargo lock inventory tokens. It gathers distinct references from the admitted project closure and retains the reader's existing Source pinning and portable expansion rules. The same transform replaces object tokens and flattens tokens in arrays in both readers. Repeated occurrences keep their position and multiplicity.
+
+The Rust Store read exposes only the two typed inventory namespaces. It opens each leaf through the same held filesystem descriptor as the selected generation, verifies its regular single-link identity and checks its SHA-256 against the content address. The bounded eligibility read is tied to the exact manifest witness. The existing Source and lock value validators check the transferred bytes, and the final Rust attestation rehashes every consumed inventory and graph fragment under freshly verified producer Source. Missing or corrupt data goes through the established diagnostic owner before the expensive attestation. The early path bounds inventory count, physical and aggregate bytes, and repeated expansion size.
+
+The native suite passed seven cases, including exact Source and Cargo bytes, changed and missing records, aggregate bounds and cancellation. The lock-verified Ajv and pinned Node fixture checks the same closed request and response, validates both namespaces against the authored Store schema, independently hashes each inventory, and confirms the existing pure path validator rejects parent traversal and a drive-qualified path. Scoped TypeScript passed on 3,319 authored files. The exact normal-launcher candidate is `9d92b378cf6aa239791bd3fb894f48eb13416ca1de4bc3438a470be553a7c158`.
+
+The 49-assertion public fixture used ordinary `show project p0 --graph-policy=current --tool=semio` through the registered candidate and the prior captured frontend `11ba82c6`. The two frontends returned identical bytes and withheld diagnostics. The existing captured control took 6.320 s. The first early English and German calls took 2.764 s and 1.651 s, with 33.5 ms and 32.4 ms in the inventory read. They expanded both inventory kinds and kept a repeated Source entry in its original position. A corrupt leaf, a hard-linked leaf and a missing leaf each declined before Source attestation. The normal captured reader returned the same terminal status and diagnostic with empty stdout. Restoring the original leaf yielded the same early output in 1.670 s.
+
+The separate eight-assertion process fixture copied both exact leaves under a real Original and then used the real Graph Builder to change a leaf while preserving the manifest witness. The already chosen witness declined at attestation with status 75 and empty stdout. Restoring the exact bytes allowed the same witness to attest successfully.
+
+The same integrated subject passed 58 existing public project closure assertions and 61 catalogue and file-output regression assertions.
+
+The maintained bare-Bun inventory suite timed out during its test-birth setup in this staged checkout. The independent Node check replayed the retained consumer's AST checks with the pinned TypeScript parser and exercised the exact shared expansion functions, including repeated tokens and missing map entries, against the neutral corpus.
+
+The process matrix uses `SEMIO_PROOF_NATIVE_EARLY_PROJECT=1 SEMIO_PROOF_NATIVE_PROJECT_INVENTORY=1` with the candidate/control selectors documented in [the project report](native-graph-current-project.md) and the mounted `current-capture` driver. The isolated between-phase mutation can be selected with `SEMIO_PROOF_NATIVE_PROJECT_INVENTORY_RECHECK=1`.
+
+[Independent contract check](verify-native-current-project-inventory.mjs) · [Changed materials](native-graph-current-project-inventory-materials.txt)

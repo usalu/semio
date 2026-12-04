@@ -1,3 +1,5 @@
+import {OwnedCommandFailure} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import {matchesCargoPreparationWardenCancelV1,recoverCargoPreparationPairV1} from "./🔬️script-commands/🟦️.ts";
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
@@ -9,4 +11,17 @@ const policy=schema.definitions.Policy.const;
 test("preparation checks and yields every step while Original progress follows finite cadence",async()=>{
  expect(new Ajv({strict:true}).validate(schema,policy)).toBe(true);let time=0,published=0,yielded=0,checked=0,failed=false;const controller=new AbortController(),phase={authority:{} as NativeCallerPhaseV1["authority"],leaseControl:{signal:controller.signal,remainingMilliseconds:()=>10000,publish:async()=>{},yieldContinuation:async()=>{yielded++;}},budget:()=>{checked++;if(failed)throw Error("Original refusal");return 10000;},advance:async()=>{published++;yielded++;},options:()=>({signal:controller.signal,output:{maximumBytes:1024,maximumLines:16}})} satisfies NativeCallerPhaseV1,control=cargoPreparationControlV1(phase,()=>time),database=new Database(":memory:");
  try{for(let index=0;index<fixture.steps;index++){time=index*fixture.stepMilliseconds;await control.advance({operation:fixture.selectedOperation as "list",path:"owner",completedOperations:index+1});}const expected=database.query("WITH RECURSIVE steps(n) AS (SELECT 0 UNION ALL SELECT n+1 FROM steps WHERE n+1<?) SELECT count(DISTINCT CAST(n*?/ ? AS INTEGER)) AS total FROM steps").get(fixture.steps,fixture.stepMilliseconds,policy.progressMilliseconds) as {total:number};expect(published).toBe(fixture.publications);expect(published).toBe(expected.total);expect(yielded).toBe(fixture.steps);expect(checked).toBeGreaterThanOrEqual(fixture.steps*2);failed=true;await expect(control.advance({operation:"list",path:"owner",completedOperations:fixture.refusalOperation})).rejects.toThrow("Original refusal");expect(control.signal).toBe(controller.signal);}finally{database.close();}
+});
+
+test("warden recovery binds the exact failed child and current attempt",()=>{
+ const database=new Database(":memory:"),failure=Error("original");
+ try{for(const row of fixture.wardenCases){const other=row.sameFailure?failure:Error("source changed"),record={pid:row.recordPid,atMs:row.at};const actual=matchesCargoPreparationWardenCancelV1(other,failure,row.pid,row.started,row.now,record);const oracle=database.query("SELECT ? = ? AND ? >= ? AND ? <= ? AND ? AS value").get(row.pid,row.recordPid,row.at,row.started,row.at,row.now,Number(row.sameFailure)) as {value:number};expect(actual).toBe(row.retry);expect(actual).toBe(Boolean(oracle.value));}}finally{database.close();}
+});
+
+test("warden recovery replays the whole pair and preserves refusals",async()=>{
+ for(const row of fixture.replayCases){
+  const abort=new AbortController(),failure=new OwnedCommandFailure("cargo:selected-dependencies",row.mode==="exit"?{version:1,status:1,signal:null}:{version:1,status:null,signal:"SIGTERM"}),drift=Error("source drift"),cancel=Error("cancelled");let attempts=0,reads=0,thrown:unknown;
+  try{await recoverCargoPreparationPairV1(async capture=>{attempts++;if(row.mode==="warden"&&attempts>1)return;capture(failure,42);if(row.mode==="drift")throw drift;if(row.mode==="cancel"){abort.abort(cancel);throw failure;}throw failure;},{signal:abort.signal,report:()=>{},directory:".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/🗑️generated/warden-test-absent",read:(pid,now)=>{reads++;return row.mode==="generic"?null:{version:1,pid,start:"test",kind:"cargo",owner:"",command:"cargo",megabytes:1,atMs:now,reason:row.mode==="cap"?"cap":"danger",ancestors:[]};}});}catch(error){thrown=error;}
+  expect(attempts).toBe(row.attempts);expect(reads).toBe(row.reads);if(row.mode==="cap"){expect((thrown as Error).cause).toBe(failure);expect((thrown as Error).message).toContain(failure.message);}else expect(thrown).toBe(row.mode==="warden"?undefined:row.mode==="drift"?drift:row.mode==="cancel"?cancel:failure);
+ }
 });

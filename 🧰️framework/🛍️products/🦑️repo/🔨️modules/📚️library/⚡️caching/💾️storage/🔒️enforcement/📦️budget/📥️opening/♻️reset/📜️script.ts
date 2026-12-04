@@ -1,5 +1,6 @@
 import {readImageRecoveryVolumeV1,IMAGE_RECOVERY_VOLUME_ENV_V1} from "./🧭️volume/🟦️.ts";
-import {recoverRepositoryRustPassStorageV1,reclaimImageIfQuiescentV1,relayoutRepositoryPartitionIfQuiescentV1,reclaimRepositoryRustImageWithWaitV1,regrowElasticImageOutcomeV1,resetInactiveRepositoryCacheNamespaceV1,type RepositoryCacheResetProfileV1} from "./🟦️.ts";
+import {recoverRepositoryRustPassStorageV1,reclaimImageIfQuiescentV1,relayoutRepositoryPartitionIfQuiescentV1,reclaimRepositoryRustImageWithWaitV1,regrowElasticImageOutcomeV1} from "./🧰️maintenance/🟦️.ts";
+import {resetInactiveRepositoryCacheNamespaceV1,type RepositoryCacheResetProfileV1} from "./🟦️.ts";
 import type {RepositoryCachePartitionIdV1} from "../../🟦️.ts";
 import {BundleScript,ScriptRouter,runScriptMain,receiveScriptProcessInvocation,requireIssuedResourceControlInvocationV1,withRequestedIssuedResourceControlV1,createIssuedResourceControlV1,advanceScriptInvocation,type ScriptInvocation} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";

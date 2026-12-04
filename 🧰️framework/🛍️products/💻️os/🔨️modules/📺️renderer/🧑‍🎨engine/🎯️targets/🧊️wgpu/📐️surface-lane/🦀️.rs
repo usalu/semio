@@ -96,7 +96,8 @@ impl SurfaceResizeJob {
 impl SurfaceResizeJob {
     fn step_turn<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, OriginalTurnFailure> {
         if self.phase == ResizePhase::Closing || cx.is_cancelled() { self.begin_close(); return JobOutcomeBorrow::admit_cancelled(cx).map_err(OriginalTurnFailure::from); }
-        if cx.should_yield() { return Ok(None); }
+        let grant = cx.retained_grant();
+        if cx.should_yield() || grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(None); }
         let Some(request) = self.request else {
             return JobOutcomeBorrow::admit_complete(cx, None, None).map_err(Into::into);
         };
@@ -127,7 +128,6 @@ impl SurfaceResizeJob {
             }
             ResizePhase::Closing => return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into),
         }
-        cx.consume_fuel(SURFACE_RESIZE_STEP_FUEL);
         if cx.is_cancelled() {
             self.begin_close();
             JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into)
@@ -192,6 +192,7 @@ pub struct MountedSurfaceResizeLane {
     ready: Option<PreparedSurfaceResize>,
     metrics_generation: u64,
     session_closing: bool,
+    completed: bool,
     closing: bool,
 }
 
@@ -210,7 +211,7 @@ impl MountedSurfaceResizeLane {
         }) else {
             return Err(SurfaceResizeLaneAdmissionRejected { operation: Some(operation) });
         };
-        Ok(Self { operation: Some(operation), token: Some(SurfaceLaneToken { slot: slot as u16, generation }), pending: None, session: None, source: None, ready: None, metrics_generation: 0, session_closing: false, closing: false })
+        Ok(Self { operation: Some(operation), token: Some(SurfaceLaneToken { slot: slot as u16, generation }), pending: None, session: None, source: None, ready: None, metrics_generation: 0, session_closing: false, completed: false, closing: false })
     }
 
     pub fn enqueue(&mut self, physical_width: u32, physical_height: u32, scale_factor: f32) -> Result<Option<SurfaceResizeRequest>, SurfaceResizeRequest> {
@@ -244,9 +245,8 @@ impl MountedSurfaceResizeLane {
         if let Some(session) = self.session.as_mut() {
             if let Some(kind) = session.checked_out_outcome_descriptor().map(JobOutcomeDescriptor::kind) {
                 if matches!(kind, JobOutcomeKind::Complete) {
-                    let candidate = session.checked_out_job_mut().and_then(SurfaceResizeJob::take_candidate);
-                    if let Some(candidate) = candidate { if self.token == Some(candidate.token) && candidate.metrics_generation == self.metrics_generation { self.ready = Some(candidate); } }
-                    session.begin_close(); self.session_closing = true;
+                    self.completed = true;
+                    session.acknowledge_checked_out_outcome(cx)?;
                 } else if matches!(kind, JobOutcomeKind::Cancelled | JobOutcomeKind::Fault) {
                     session.begin_close(); self.session_closing = true;
                 } else {
@@ -255,7 +255,12 @@ impl MountedSurfaceResizeLane {
                 }
                 return Ok(());
             }
-            if session.checked_out_job().is_some() { session.resume().map_err(|_| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "resize lost its empty-outcome worker"))?; }
+            if self.completed && session.checked_out_job().is_some() {
+                self.completed = false;
+                let candidate = session.checked_out_job_mut().and_then(SurfaceResizeJob::take_candidate);
+                if let Some(candidate) = candidate { if self.token == Some(candidate.token) && candidate.metrics_generation == self.metrics_generation { self.ready = Some(candidate); } }
+                session.begin_close(); self.session_closing = true;
+            } else if session.checked_out_job().is_some() { session.resume().map_err(|_| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "resize lost its empty-outcome worker"))?; }
             else if matches!(session.pump_one_for_interactive_turn(cx)?, WorkerJobPoll::Outcome | WorkerJobPoll::Terminal) {
                 if !session.take_checked_out_retained_step_receipt().is_some_and(|(issued, progress)| progress.fits(issued)) { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "resize worker omitted its exact original receipt").into()); }
             }

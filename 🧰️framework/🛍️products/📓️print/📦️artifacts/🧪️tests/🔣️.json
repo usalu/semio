@@ -44,6 +44,17 @@
         "kind": "document",
         "mode": "prototype",
         "namespace": "print",
+        "id": "flyer"
+      },
+      "relative": "print/prototype/documents/print/flyer",
+      "store": "products"
+    },
+    {
+      "request": {
+        "version": 1,
+        "kind": "document",
+        "mode": "prototype",
+        "namespace": "print",
         "id": "overview"
       },
       "relative": "print/prototype/documents/print/overview",

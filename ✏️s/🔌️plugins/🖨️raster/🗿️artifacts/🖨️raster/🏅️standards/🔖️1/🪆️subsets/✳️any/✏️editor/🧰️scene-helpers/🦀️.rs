@@ -38,7 +38,7 @@ pub fn merge_down_plan<'a>(document:&'a RasterSnapshot,layer_id:&str)->Result<(O
 }
 
 //#region 🔖️Constants
-pub const RASTER_PLAY_CONTROLLER_ID: &str = "raster-play";
+pub const RASTER_PLAY_CONTROLLER_ID: &str = "s.raster.raster@1/*#editor";
 
 /// 🌳️ Prefix for every layer-tree row id — shared by the document/masks panels and the `moveLayer`
 /// command (which needs to decode a `target_row_id` back into a layer/group id). App-wide tree-encoding

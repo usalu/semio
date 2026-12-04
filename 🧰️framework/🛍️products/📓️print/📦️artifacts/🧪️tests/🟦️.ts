@@ -38,3 +38,25 @@ test("Print Nx DATA output templates select the same bounded producer slot in ei
 import toolchain from "../../🔨️modules/🖨️tectonic-template-compilation/🔧️toolchain/🔣️.json" with {type:"json"};
 import {tectonicDistributionV1} from "../📥️material/🟦️.ts";
 test("every authored Tectonic host has a portable fixed artifact slot",()=>{const validate=new Ajv({strict:true}).compile(schema);for(const host of toolchain.platforms){const distribution=tectonicDistributionV1(host.platform,host.architecture),request={version:1,kind:"tectonic",mode:"prototype",target:distribution.target};expect(validate(request),host.platform+"/"+host.architecture).toBe(true);const vector=corpus.cases.find(row=>row.request.kind==="tectonic"&&"target"in row.request&&row.request.target===distribution.target);expect(vector,distribution.target).toBeDefined();expect(printArtifactLayoutV1("/managed",request).directory).toBe(posix.join("/managed","print","tectonic",distribution.target));}});
+
+test("Print graph output remains workspace-relative while the artifact store belongs to the live machine",()=>{
+ const checkout=resolve(import.meta.dir,"../../../../.."),snapshot=resolve(checkout,"snapshot","selected");
+ const previous=process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+ process.env.SEMIO_MACHINE_STATE_DIRECTORY=resolve(checkout,".cache");
+ const db=new Database(":memory:");
+ try{
+  db.exec("create table output(directory text,mount text,relative text)");
+  for(const row of corpus.cases){
+   if(row.store!=="products")continue;
+   db.exec("delete from output");
+   db.query("insert into output values(?,?,?)").run(cachePolicy.partitions.products.directory,nativeSchema.definitions.ImageProtocol.const.mountDirectory,row.relative);
+   const expected=db.query<{path:string},[]>("select '{workspaceRoot}/'||directory||'/'||mount||'/'||relative path from output").get()?.path;
+   expect(expected).toBeDefined();
+   expect(printArtifactNxOutputV1(snapshot,row.request).replace("{options.env.SEMIO_BUILD_MODE}",row.request.mode)).toBe(expected);
+  }
+ }finally{
+  db.close();
+  if(previous===undefined)delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+  else process.env.SEMIO_MACHINE_STATE_DIRECTORY=previous;
+ }
+});

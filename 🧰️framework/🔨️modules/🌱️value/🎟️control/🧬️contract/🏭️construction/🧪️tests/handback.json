@@ -1,0 +1,30 @@
+[
+  {
+    "name": "no work retains original",
+    "demandCopyBytes": 96,
+    "grantCopyBytes": 96,
+    "workAvailable": 0,
+    "original": "original refusal",
+    "moved": false,
+    "completionRefusal": "original refusal",
+    "outputRefusal": null,
+    "copiedItems": 0,
+    "copiedBytes": 0,
+    "releasedBytes": 0,
+    "workSpent": 0
+  },
+  {
+    "name": "funded handback preserves original",
+    "demandCopyBytes": 96,
+    "grantCopyBytes": 96,
+    "workAvailable": 1,
+    "original": "original refusal",
+    "moved": true,
+    "completionRefusal": null,
+    "outputRefusal": "original refusal",
+    "copiedItems": 1,
+    "copiedBytes": 96,
+    "releasedBytes": 0,
+    "workSpent": 1
+  }
+]

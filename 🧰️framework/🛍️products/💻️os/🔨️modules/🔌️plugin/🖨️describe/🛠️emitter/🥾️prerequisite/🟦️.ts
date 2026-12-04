@@ -62,3 +62,13 @@ export async function ensureFreshDescriptorEmitterWithV1(ports:DescriptorEmitter
 export async function retainFreshDescriptorEmitterWithV1<T>(ports:Readonly<{ensure:()=>Promise<unknown>;select:()=>Promise<T>;retain:(selected:T)=>Promise<void>}>):Promise<T>{
  await ports.ensure();const selected=await ports.select();await ports.retain(selected);return selected;
 }
+
+export type DescriptorEmitterAttemptV1=Readonly<{attempt:string;mode:"prototype"|"release";platform:"darwin"|"linux"|"win32"}>;
+/** 🧾️ Reports the start and successful settlement of one managed prerequisite attempt. */
+export async function reportDescriptorEmitterAttemptV1(intent:DescriptorEmitterAttemptV1,report:(line:string)=>void,body:()=>Promise<"fresh"|"built">):Promise<"fresh"|"built">{
+ const record={version:1,kind:"descriptor-emitter-prerequisite",...intent} as const;
+ report(JSON.stringify({...record,stage:"started"}));
+ const result=await body();
+ report(JSON.stringify({...record,stage:"complete",result}));
+ return result;
+}

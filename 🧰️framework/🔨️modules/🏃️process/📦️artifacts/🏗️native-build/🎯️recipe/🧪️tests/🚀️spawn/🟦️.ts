@@ -4,7 +4,7 @@ import {join,dirname,relative,resolve,sep} from "node:path";
 import {loadProductFunctionsV1} from "../../../../../🧪️testing/🧩️extracted-function/🟦️.ts";
 import {cargoRecipeInputsV1} from "../../../../../🦀️cargo-workspace/🔒️lock/📐️closure/🟦️.ts";
 import {ConcurrentEditErrorV1,concurrentEditV1} from "../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
-import {describeCompileUnitsV1} from "../../../../../🏗️build/🎟️capacity/🟦️.ts";
+import {planCompileUnitsV1,describeCompileUnitsV1} from "../../../../../🏗️build/🎟️capacity/🟦️.ts";
 import {nativeProgressLanguagesV1} from "../../../../../🎛️owned-execution/🟦️.ts";
 import {localCargoJobserverTokensV1} from "../../../🎰️jobserver/🟦️.ts";
 import corpus from "./🔣️.json" with {type:"json"};
@@ -17,6 +17,12 @@ test("actual Cargo capture checks the retained recipe after capacity and lock re
   for(const [parent,child] of corpus.dependencies)db.query("insert into dependency values(?,?)").run(parent!,child!);
   const oracle=db.query<{outcome:string},[string,string|null]>("with recursive selected(package) as (select 'descriptor' union select child from dependency join selected on parent=package) select case when ?1 like 'cancel%' then 'cancel' when ?1 = 'source' or ?2 in selected then 'retry' else 'spawn' end as outcome");
   const capacity=corpus.capacity,request={kind:"available",maximumParallelism:capacity.preferred,minimumParallelism:capacity.minimum};
+  const releaseHost={...corpus.releaseGrant,pressure:"normal" as const};
+  const releaseJobs=db.query<{jobs:number},[string,number]>(
+   "select count(*) as jobs from (select sum(value) over (order by value desc rows unbounded preceding) as used from json_each(?1)) where used <= ?2"
+  ).get(JSON.stringify(corpus.releaseUnitPeaks),releaseHost.reservedJobMegabytes)!.jobs;
+  expect(planCompileUnitsV1(releaseHost).preferred).toBe(1);
+  expect(releaseJobs).toBe(2);
   for(const row of corpus.cases){
    expect(oracle.get(row.mutation,row.package)?.outcome,row.id).toBe(row.outcome);
    const events:string[]=[],diagnostics:string[]=[],abort=new AbortController(),control={signal:abort.signal},capture=join(root,"capture"),spawned=Error("fake spawn"),cancelled=Error("stop");
@@ -32,7 +38,13 @@ test("actual Cargo capture checks the retained recipe after capacity and lock re
     requireNativeStoragePathV1(){},requireMaterializedPathV1(file:string){return file;},mkdirSync(){},mkdtempSync:()=>capture,
     rmSync(){events.push("cleanup");},phaseLedgerV1:()=>({begin:()=>()=>{}}),
     measureV1:async(_phase:string,body:()=>Promise<unknown>)=>body(),
-    async compileUnitsForHostV1(input:{needed?:number}){hostReads++;expect(input.needed,row.id).toBe(row.jobserver||!row.jobs?undefined:Number(row.jobs));return {request,host:{cores:capacity.cores},decision:capacity};},
+    async compileUnitsForHostV1(input:{needed?:number;targets?:typeof corpus.admittedUnits}){
+     hostReads++;
+     expect(input.targets,row.id).toBe(corpus.admittedUnits);
+     expect(planCompileUnitsV1(releaseHost,{needed:input.needed??null},input.targets).preferred,row.id).toBe(Math.min(input.needed??releaseJobs,releaseJobs));
+     expect(input.needed,row.id).toBe(row.jobserver||!row.jobs?undefined:Number(row.jobs));
+     return {request,host:{cores:capacity.cores},decision:capacity};
+    },
     compilerAdmissionBudgetV1(){},describeCompileUnitsV1,nativeProgressLanguagesV1,localCargoJobserverTokensV1,
     cargoProvenancePhysicalControlV1:()=>({}),
     CargoSourceWitnessV1:class {
@@ -68,7 +80,7 @@ test("actual Cargo capture checks the retained recipe after capacity and lock re
    let failure:unknown;
    try{
     const environment=row.ambientLanguage?undefined:{LANG:"en",CARGO_MAKEFLAGS:row.jobserver,CARGO_BUILD_JOBS:row.jobs};
-    failure=await run(manifest,[],{cwd:root,captureDirectory:capture,buildDirectory:root},{control,storage:{backing:{root}},output:"out",environment,retainConsumedSources:usesSource,retainCompilationBytes:1024,sourceBoundary:{maxSourceBytes:8}},root,async(body:()=>Promise<unknown>)=>body(),0,()=>usesSource?[{path:source,digest:"digest"}]:[],[],async()=>{throw Error("extra full plan recheck");},async()=>{},recheckRecipe,root);
+    failure=await run(manifest,[],{cwd:root,captureDirectory:capture,buildDirectory:root},{control,storage:{backing:{root}},output:"out",environment,retainConsumedSources:usesSource,retainCompilationBytes:1024,sourceBoundary:{maxSourceBytes:8}},root,async(body:()=>Promise<unknown>)=>body(),0,()=>usesSource?[{path:source,digest:"digest"}]:[],corpus.admittedUnits,async()=>{throw Error("extra full plan recheck");},async()=>{},recheckRecipe,root);
    }catch(error){failure=error;}
    if(expected instanceof ConcurrentEditErrorV1)expect(failure,row.id).toMatchObject({reason:expected.reason,path:expected.path,rank:expected.rank});
    else expect(failure,row.id).toBe(expected);

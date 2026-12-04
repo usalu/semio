@@ -57,7 +57,8 @@ fn one_shell_message_stream_splits_into_app_frames_and_typed_operation_pages() {
         attempt: stream["token"]["attempt"].as_u64().unwrap() as u8,
     };
     let instance = stream["instanceId"].as_u64().unwrap() as u32;
-    let (mut app_frames, mut pages, mut terminal) = (0usize, 0usize, false);
+    let (mut app_frames, mut pages, mut diagnostic_fragments, mut terminal) = (0usize, 0usize, 0usize, false);
+    let diagnostic_tag = semio_framework_actor::typed_operation_page::TypedOperationResultLane::Diagnostic.renderer_tag();
     let terminal_tag = fixture["terminalTag"].as_u64().unwrap() as u8;
     for message in stream["messages"].as_array().expect("stream messages") {
         let addressed = message["instanceId"].as_u64().map(|value| value as u32).unwrap_or(instance);
@@ -82,6 +83,7 @@ fn one_shell_message_stream_splits_into_app_frames_and_typed_operation_pages() {
         match TypedOperationResultPage::decode_guest_message(&bytes) {
             Some(page) if addressed == instance && page.token.receiver == instance => {
                 pages += 1;
+                if page.lane == diagnostic_tag { diagnostic_fragments += 1; }
                 terminal |= page.lane == terminal_tag;
                 assert_eq!(page.bytes(), message["payload"].as_str().unwrap_or("").as_bytes(), "a page keeps its exact payload");
             }
@@ -97,6 +99,7 @@ fn one_shell_message_stream_splits_into_app_frames_and_typed_operation_pages() {
     assert_eq!(app_frames, expect["appFrames"].as_u64().unwrap() as usize, "app frames this instance owns");
     assert_eq!(pages, expect["pages"].as_u64().unwrap() as usize, "result pages this instance owns");
     assert_eq!(pages, expect["acknowledgements"].as_u64().unwrap() as usize, "every page owes exactly one acknowledgement");
+    assert_eq!(diagnostic_fragments, expect["diagnosticFragments"].as_u64().unwrap() as usize, "the diagnostic pages use the typed result route");
     assert_eq!(terminal, expect["terminal"].as_bool().unwrap(), "the stream's terminal page");
     assert!(stream["messages"].as_array().unwrap().iter().any(|message| message["lane"].as_u64() == Some(13)), "the stream must exercise the window-transient lane this demux used to refuse");
 }

@@ -38,7 +38,7 @@ test("a Rust input of any workspace puts its owning crates under the Rust gate a
   const root=join(directory,"live"+index),overlay=join(directory,"overlay"+index);
   for(const [path,text] of Object.entries(fixture.files)){write(root,path,text);write(overlay,path,text);}
   for(const entry of row.entries)if(entry.op==="delete")rmSync(join(overlay,entry.path),{force:true});
-  const bytes=new Map(row.entries.filter(entry=>entry.op==="write").map(entry=>[entry.path,new TextEncoder().encode("//x\n")] as const));
+  const bytes=new Map(row.entries.filter(entry=>entry.op==="write").map(entry=>[entry.path,new TextEncoder().encode((entry as {text?:string}).text??"//x\n")] as const));
   for(const [path,body] of bytes)write(overlay,path,new TextDecoder().decode(body));
   const changeset={stage:{version:1 as const,id:"s",lane:"H351",title:"t",bases:{},deletes:[]},entries:row.entries.map(entry=>({path:entry.path,op:entry.op as "write"|"delete",base:null,after:entry.op==="write"?"0".repeat(64):null,area:"other"})),bytes};
   let seen:readonly string[]|undefined;

@@ -110,10 +110,10 @@ export function playPaneBrand(variant: string, label: string, exampleId?: string
   };
 }
 
-/** 🔭️ The scope a scoped development server was started for (a pane variant or a group id); absent in the full grid and the release. */
-const PLAY_SCOPE: string | undefined = import.meta.env?.SEMIO_TECH_PLAY_SCOPE || undefined;
+/** 🔭️ The scope a scoped development server was started for (pane variants or group ids, comma separated); absent in the full grid and the release. */
+const PLAY_SCOPE: readonly string[] | undefined = import.meta.env?.SEMIO_TECH_PLAY_SCOPE ? String(import.meta.env.SEMIO_TECH_PLAY_SCOPE).split(",") : undefined;
 
-export const PLAY_PANES: readonly PlayPaneSpec[] = PLAY_RUNTIME_PANES.filter(pane => PLAY_SCOPE === undefined || pane.variant === PLAY_SCOPE || pane.group === PLAY_SCOPE).map(pane => ({
+export const PLAY_PANES: readonly PlayPaneSpec[] = PLAY_RUNTIME_PANES.filter(pane => PLAY_SCOPE === undefined || PLAY_SCOPE.includes(pane.variant) || PLAY_SCOPE.includes(pane.group)).map(pane => ({
   id: pane.variant,
   variant: pane.variant,
   group: pane.group,

@@ -543,6 +543,13 @@
       "keys": [
         "W"
       ]
+    },
+    {
+      "scope": "prefix",
+      "action": "test-on-worker",
+      "keys": [
+        "Y"
+      ]
     }
   ]
 }

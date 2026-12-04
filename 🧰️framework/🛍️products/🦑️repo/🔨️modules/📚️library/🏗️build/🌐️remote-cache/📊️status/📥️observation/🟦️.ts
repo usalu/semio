@@ -48,14 +48,12 @@ async function readBoundedStatus(response:Response):Promise<unknown>{
 
 /** 📡️ Obtains only public, redacted remote-cache observations using its normal signed transport. */
 export async function observeRemoteCacheStatusV1(context:Omit<RemoteCacheCommandContextV1,"write">){
- const found=await resolveAuthorisedRemoteCacheV1({...context.environment,SEMIO_WORKSPACE_ROOT:context.environment.SEMIO_WORKSPACE_ROOT??context.root},{root:context.root,maximumResponseBytes:observationLimits.maximumServerBytes}),resolved=found.resolution;
+ const found=await resolveAuthorisedRemoteCacheV1({...context.environment,SEMIO_WORKSPACE_ROOT:context.environment.SEMIO_WORKSPACE_ROOT??context.root},{root:context.root,maximumResponseBytes:observationLimits.maximumServerBytes,signal:context.signal}),resolved=found.resolution;
  if(resolved===undefined)return {version:1,configured:false} as const;
  await context.progress("remote-cache:probe");
- const contract=resolved.contract,token=resolved.token,probes:Probe[]=[],renderings:Record<string,RemoteCacheRenderingV1>={},call=remoteCacheFetchV1(resolved.environment,{root:context.root,maximumResponseBytes:observationLimits.maximumServerBytes});
- for(const tool of await context.tools()){
-  renderings[tool.tool]=tool.render(contract,resolved.environment);
-  probes.push(await probeRemoteCacheV1(contract,tool,call,context.signal));
- }
+ const contract=resolved.contract,token=resolved.token,tools=await context.tools(),renderings:Record<string,RemoteCacheRenderingV1>={},call=remoteCacheFetchV1(resolved.environment,{root:context.root,maximumResponseBytes:observationLimits.maximumServerBytes});
+ for(const tool of tools)renderings[tool.tool]=tool.render(contract,resolved.environment);
+ const probes=await Promise.all(tools.map(tool=>probeRemoteCacheV1(contract,tool,call,context.signal)));
  const {server,fault}=await askServerV1(contract,call,context.signal);
  return {version:1,configured:true,contract,token:{environment:contract.auth.tokenEnvironment,present:token!==undefined},renderings,probes,server,
   serverFault:fault===null?null:{reason:fault.reason,status:fault.status},

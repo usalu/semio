@@ -1,0 +1,23 @@
+{
+  "title": "Get CAD Plugin Working End to End",
+  "emoji": "📐️",
+  "status": "open",
+  "description": "Get the cad plugin (✏️s/🔌️plugins/📐️cad) working end to end: Rust crate builds and tests green, TS engine typechecks and tests green, dev cad react app serves and boots, interactions commit with previews, undo works. Fix any fundamental blockers found along the way. Prior work: 26/08/29/CAD-END-TO-END, 26/09/15/DEV-CAD-REACT-E2E.",
+  "goal": "🎯runningcad",
+  "sessions": [
+    "c729b57a-b2a6-4f1c-b50d-528471a442d0"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-04 21:59:58",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Get the cad plugin (✏️s/🔌️plugins/📐️cad) working end to end: Rust crate builds and tests green, TS engine typechecks and tests green, dev cad react app serves and boots, interactions commit with previews, undo works. Fix any fundamental blockers found along the way. Prior work: 26/08/29/CAD-END-TO-END, 26/09/15/DEV-CAD-REACT-E2E.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

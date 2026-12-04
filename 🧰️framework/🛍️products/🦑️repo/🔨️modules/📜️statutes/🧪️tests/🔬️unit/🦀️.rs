@@ -112,6 +112,31 @@ fn every_member_written_by_zlib_inflates_to_its_payload() {
 }
 
 #[test]
+fn bounded_decode_matches_zlib_and_abandons_output() {
+    use semio_framework_pack_gzip::{gzip_decode_bounded, DecodeError};
+
+    for row in rows(&answers(), "gzip") {
+        let payload = recipe_bytes(&row["recipe"]);
+        for member in rows(row, "members") {
+            let packed = hex_bytes(text(member, "hex"));
+            assert_eq!(gzip_decode_bounded(&packed, payload.len(), &|| false).unwrap(), payload);
+            assert_eq!(gzip_decode_bounded(&packed, payload.len(), &|| true), Err(DecodeError::Cancelled));
+            if let Some(shorter) = payload.len().checked_sub(1) {
+                assert_eq!(gzip_decode_bounded(&packed, shorter, &|| false), Err(DecodeError::Limit));
+            }
+        }
+    }
+
+    let large = gzip_encode(&vec![7; 1_000_000]);
+    let polls = std::cell::Cell::new(0);
+    let interrupted = || {
+        polls.set(polls.get() + 1);
+        polls.get() > 5
+    };
+    assert_eq!(gzip_decode_bounded(&large, 1_000_000, &interrupted), Err(DecodeError::Cancelled));
+}
+
+#[test]
 fn the_encoder_writes_the_stored_member_layout_of_the_independent_model() {
     let answers = answers();
     for row in rows(&answers, "storedMembers") {

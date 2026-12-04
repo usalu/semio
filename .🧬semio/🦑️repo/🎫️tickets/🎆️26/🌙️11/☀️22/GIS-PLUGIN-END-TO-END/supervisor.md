@@ -15,3 +15,9 @@ A light invocation outside a capacity grant refused before spawning any Hub, she
 ## December 3 stage reporting repair
 
 Readiness and acceptance paths called a missing status writer. The launch would have thrown immediately after Hub readiness. Restored a local writer that appends the stage event to the run-specific log and emits it to stdout. The strengthened TypeScript AST law failed before the repair and passed after it. Both supervisor tests passed with 18 assertions. This check did not start either service.
+
+
+## December 4 startup reservation
+
+A 4,096 MiB startup request timed out after 181 seconds with a host ceiling of 3,549 MiB above the 2,048 MiB safety floor. The ticket supervisor now accepts a live one-job reservation starting at 3,072 MiB for startup. Run the same command with `--memory=3072` when the host can admit it. No capacity policy, Warden threshold, dynamic unit growth or compiler defaults changed. The new neutral reservation law failed before implementation, then the supervisor suite passed three tests and 32 assertions with the independent SQLite predicate. This tests the supervisor policy. Actual launch still needs the capacity owner to grant the reservation and the Hub to progress.
+

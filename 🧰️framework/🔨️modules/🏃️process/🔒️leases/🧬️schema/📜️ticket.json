@@ -32,6 +32,7 @@
         "pidDigits": 7,
         "maximumAbsolutePathUtf16": 256,
         "pidBase": 36,
+        "tieOrder": "ascii-bytewise",
         "ticketPattern": "^[0-9a-z]{10}-[0-9a-z]{7}-[A-Za-z0-9._-]{1,64}$"
       }
     },

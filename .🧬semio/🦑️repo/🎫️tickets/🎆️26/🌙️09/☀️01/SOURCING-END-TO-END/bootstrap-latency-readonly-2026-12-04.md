@@ -1,0 +1,7 @@
+# Sourcing Bootstrap Latency Read-Only Audit
+
+At 21:53 on 2026-12-04, the 21:49 Sourcing dev log ended at the successful registry catalog refresh (75 crates, 158 playgrounds). `GenerateScript.run` logs after publication and receipt writing. The next code path reads the generated projection and checks or stages the retained Sourcing session, before reporting `playground:generated-inputs`. The log alone cannot distinguish these steps or exclude delayed cleanup in the surrounding wrappers.
+
+The native root process remained active: successive samples showed 8–59% CPU, and a one-second macOS sample showed recursive JavaScript work including `lstat`; physical footprint was 2.3 GiB, peak 2.6 GiB. This is evidence of filesystem traversal under memory pressure, not proof of a lease deadlock or an identified exact traversal. The memory footprint and instantaneous RSS differ substantially under compression/paging.
+
+Catalog reuse already requires the receipt to match recorded inputs. Session reuse already reads and verifies the retained artifact, checks the exact generated session source and compares the complete projection. No evidence established that an existing artifact is current enough to bypass these checks or safely prevent a rebuild. A cheap diagnostic improvement would add progress around projection loading, retained session validation, and session staging, allowing a future profile to identify the actual costly phase without weakening provenance.

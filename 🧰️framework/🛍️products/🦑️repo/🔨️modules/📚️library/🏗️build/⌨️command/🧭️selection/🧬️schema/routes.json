@@ -10,7 +10,7 @@
     "examples":{"type":"array","description":"Concrete argument vectors and their selected kernels under the default environment.","items":{"type":"object","additionalProperties":false,"required":["args","kind"],"properties":{"args":{"type":"array","items":{"type":"string"}},"kind":{"type":"string","minLength":1}}}},
     "operations": {"type": "array", "items": {
       "type": "object", "additionalProperties": false,
-      "required": ["operation", "kernel", "module", "nativeHandlers", "readsGraph", "memoryCapped", "flags", "subcommands", "dryRun", "progress", "cancellable"],
+      "required": ["operation", "kernel", "module", "nativeHandlers", "nativeGraphRequests", "readsGraph", "memoryCapped", "flags", "subcommands", "dryRun", "progress", "cancellable"],
       "properties": {
         "operation": {"type": "string", "minLength": 1},
         "kernel": {"type": "string", "minLength": 1,"description":"Declared fallback kernel before argument and environment refinements."},
@@ -20,6 +20,7 @@
         "dryRun":{"type":"boolean"},
         "progress":{"type":"boolean"},
         "cancellable":{"type":"boolean"},
+        "nativeGraphRequests": {"type": "array", "uniqueItems": true, "items": {"enum": ["current-graph", "current-catalogue", "pinned-inputs", "pinned-task-plan"]}},
         "nativeHandlers": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*::[a-z][a-z0-9_]*$"}},
         "readsGraph": {"type": "boolean"},
         "memoryCapped": {"type": "boolean"}

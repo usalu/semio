@@ -31,6 +31,7 @@
         "skipDirectories",
         "resolution",
         "capture",
+        "transpileSalt",
         "short",
         "texts"
       ],
@@ -132,6 +133,37 @@
             }
           }
         },
+        "transpileSalt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "prefix",
+            "digestLength",
+            "loaders"
+          ],
+          "properties": {
+            "prefix": {
+              "type": "string",
+              "pattern": "^//# [a-z-]+=$"
+            },
+            "digestLength": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 64
+            },
+            "loaders": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "enum": [
+                  "ts",
+                  "tsx",
+                  "js"
+                ]
+              }
+            }
+          }
+        },
         "short": {
           "type": "array",
           "items": {
@@ -224,6 +256,57 @@
           "minItems": 1,
           "items": {
             "$ref": "#/definitions/Case"
+          }
+        }
+      }
+    },
+    "SaltFixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "prefix",
+        "digestLength",
+        "cases"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "prefix": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digestLength": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 64
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "root",
+              "line"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "root": {
+                "type": "string",
+                "minLength": 1
+              },
+              "line": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
           }
         }
       }

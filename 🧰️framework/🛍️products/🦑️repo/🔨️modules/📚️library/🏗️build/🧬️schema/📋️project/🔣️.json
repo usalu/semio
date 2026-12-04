@@ -70,8 +70,44 @@
               "uniqueItems": true,
               "minItems": 1,
               "items": {
-                "type": "string",
-                "pattern": "^\\{projectRoot\\}/[^*?{}\\[\\]\\\\]+\\.m?[jt]s$"
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\{projectRoot\\}/[^*?{}\\[\\]\\\\]+\\.m?[jt]s$"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "config",
+                      "environment",
+                      "files"
+                    ],
+                    "properties": {
+                      "config": {
+                        "type": "string",
+                        "pattern": "^\\{projectRoot\\}/[^*?{}\\[\\]\\\\]+\\.m?[jt]s$"
+                      },
+                      "environment": {
+                        "enum": [
+                          "node",
+                          "jsdom",
+                          "happy-dom"
+                        ]
+                      },
+                      "files": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "^(?!/)(?!.*[?*{}\\[\\]\\\\]).+$"
+                        }
+                      }
+                    }
+                  }
+                ]
               }
             }
           }
@@ -268,6 +304,9 @@
                       "$ref": "#/$defs/SourceResourceEntries"
                     }
                   }
+                },
+                "executionSource": {
+                  "$ref": "#/$defs/ExecutionSource"
                 },
                 "sourceInputObservation": {
                   "type": "string",
@@ -481,6 +520,31 @@
         "prototype",
         "release"
       ]
+    },
+    "ExecutionSource": {
+      "description": "Where the task reads and runs: snapshot executes the whole invocation (graph and task) on one immutable source snapshot of the checkout, held leased until the task ends, with the machine state and caches of the live machine and its declared outputs published back to the live tree on success; live reads the working tree as it changes. roots names further top-level checkout folders the snapshot must hold.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "snapshot",
+            "live"
+          ]
+        },
+        "roots": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!\\.{1,2}$)[^/\\\\]+$"
+          }
+        }
+      }
     },
     "BuildModeDeclaration": {
       "type": "object",

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    {"base": "/Users/dev/.l/ab12", "stage": "/Users/dev/semio-wave-sp/1201/L13/stage", "lane": "L13"},
+    {"base": "/home/dev/.l/0f0f", "stage": "/home/dev/stages/a", "lane": "weird lane/with  spaces"},
+    {"base": "C:/Users/dev/.l/ffff", "stage": "C:/stages/😀", "lane": "…leading"},
+    {"base": "/h/.l/1", "stage": "/x", "lane": "a-very-long-lane-name-that-is-cut-at-sixteen"},
+    {"base": "/h/.l/1", "stage": "/x", "lane": "!!!"}
+  ],
+  "realFolders": ["✏️s", ".🧬semio", "🌎️hub"]
+}

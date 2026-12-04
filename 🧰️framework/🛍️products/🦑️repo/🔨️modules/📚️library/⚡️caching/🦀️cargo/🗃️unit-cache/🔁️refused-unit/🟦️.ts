@@ -4,6 +4,11 @@ import admissionSchema from "../../../../../../../../🔨️modules/🏃️proce
  * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs */
 export const PARENT_MEMORY_EXIT_V1=75;
 
+/** ⏱️ Records only the elapsed time of a successful local compiler attempt. */
+export async function trackLocalAttemptV1<T extends Readonly<{status:number}>>(attempt:()=>Promise<T>,now:()=>number,record:(milliseconds:number)=>void):Promise<T>{
+ const began=now(),result=await attempt();if(result.status===0)record(now()-began);return result;
+}
+
 /** 🔁️ Gives refused units the broker's shared queue budget: a fleet alternative may finish, and a started compiler attempt is allowed to settle, but no new local retry starts after the deadline.
  * @see ../🧪️tests/🔁️refused-unit/🟦️.ts */
 export async function settleRefusedUnitV1<T extends Readonly<{status:number}>>(input:Readonly<{first:T;attempt:()=>Promise<T>;offload:()=>Promise<T|undefined>;release:()=>void;wait:(milliseconds:number)=>Promise<void>;pauseMilliseconds:number;cancelled:()=>number|undefined;report:(text:string)=>void;unit?:string;startedAt?:number;now?:()=>number;maximumWaitMilliseconds?:number}>):Promise<T>{

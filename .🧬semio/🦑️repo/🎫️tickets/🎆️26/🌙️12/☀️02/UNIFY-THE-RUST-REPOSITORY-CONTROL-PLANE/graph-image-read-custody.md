@@ -1,0 +1,13 @@
+# Graph image and mapping read custody
+
+A new Rust graph-store entry derives the image resource from the canonical image directory and the mapping resource from the SHA-256 of the UTF-8 mount root, using the existing storage schema for the mapping prefix. The two independently admitted grants are retained together and rechecked against their physical resource databases. The file binding rejects aliases such as a trailing separator or dot that would enqueue a different original resource for the same path. A red alias test reproduced this on macOS and passed after the fix. All six Store tests passed.
+
+The original fixed directory image owner created and activated a disposable case-sensitive APFS partition. Rust acquired both real grants while the original owner was live. Swapping the two grants or using a foreign namespace was refused. After the JavaScript owner released its own grants, independent original exclusive writers still timed out separately on both Rust-held resources. Both writers acquired after Rust released. The original owner and an independent Python observer agreed on the physical backing, receipt, mapping and journal resource identities. [Directory witness](directory-partition-identity-witness.md)
+
+The grant pair is implemented in source after release cut a2d286d6. Admitting the current graph command still requires the backing-specific attachment, storage reservation, registry custody and generation to compose on its ordinary route.
+
+## Darwin kernel and directory reservation
+
+The native macOS observer now reads the original hdiutil inventory, bounds stdout and diagnostics, extracts images with the system plist tool, and compares two observations before returning. It refuses cancellation, exhausted deadlines, ambiguous mounts and invalid device spellings. The maintained portable corpus covered eight cases. On the real graph volume a separate diskutil inspection identified APFS and /dev/disk13s1. Two fresh Rust observations agreed on that device and an empty descendant roster. Supplying an unrelated disk device failed. This checks kernel attachment, independent of receipt admission or journal ownership.
+
+The directory-backed graph reader now verifies the original anchor and image, obtains the journal grant derived from that attachment, recovers the committed graph allocation within the policy and physical ceiling, and rechecks the three grants, attachment, receipt and journal around the graph marker read. The composed source compiles and the Store suite passes. Independent cross-process verification of the full three-grant Rust path is underway. [Directory attachment](native-directory-attachment.md) · [Storage reservation](native-graph-storage-reservation.md)

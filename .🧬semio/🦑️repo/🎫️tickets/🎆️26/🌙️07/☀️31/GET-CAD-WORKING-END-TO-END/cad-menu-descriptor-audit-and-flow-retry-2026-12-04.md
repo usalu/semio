@@ -1,0 +1,7 @@
+# Current menu descriptor audit and Flow retry
+
+The curated probe re-read the current source callsites and committed descriptor pairs for all eleven editor scopes in the handoff. CAD, Process 3D and Puzzle 5D had verified pairs and all selected command IDs with English and German labels. Flow still lacked `reorganize`. Procedural Generation 2D lacked two selected commands and Generation 3D lacked eight. DAG, Trinity Jack, Trinity Rewriting, Writer and Sequence still refused descriptor verification because of JSON/Pack disagreement across four distinct pairs. This run checked committed descriptors. The authenticated browser and live registries still need verification.
+
+The previous real Flow check exited 137 with no matching verdict, with a specific memory-warden cancellation of PID 31240. The replacement Flow owner is PID 86870 and waits behind CAD History 31445 and Jack 99452. I found no concurrent Flow watcher or check and left the already-declared Jack prerequisite in place. The Flow check will use the actual package and runtime paths after admission.
+
+Pane and Import Media were still waiting for local memory at the latest observation. The direct CAD Dev endpoint refused connections. The advertised fleet cache still reported the 15:36 deployment with effective free space equal to reserve, zero accepted writes, and 16,232 rejections. Its signed preview remained active, and the independent read-only recovery rollout watcher was still waiting.

@@ -4,10 +4,12 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {READY_POLICY_V1 as P,createReadyStatusV1,startReadyLivenessV1} from "../../🟦️.ts";
 import {readySidecarSilenceV1} from "../../💔️silence/🟦️.ts";
+import {storeGateV1} from "../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 /** 💓️ Contract: the record `ready.json` of a worker that owes beats is renewed on a clock of its own, whatever the work does; a worker that owes none is not written. */
-const rig=(patch:Record<string,unknown>)=>{
+const rig=async(patch:Record<string,unknown>)=>{
  const store=mkdtempSync(join(tmpdir(),"ready-liveness-")),w={clock:1_000_000};
+ expect(await storeGateV1.settle(store)).toBe("ok");
  const status=createReadyStatusV1({store,origin:"g1-m95",platform:"linux",now:()=>w.clock}),timers:(()=>void)[]=[];
  const file=join(store,"v1","origins","g1-m95","ready.json"),read=()=>JSON.parse(readFileSync(file,"utf8")) as {updatedMs:number;state:string};
  status.update(patch);
@@ -15,8 +17,8 @@ const rig=(patch:Record<string,unknown>)=>{
  return{store,w,read,fire:()=>timers[0]!(),liveness,count:()=>timers.length};
 };
 
-test("a stage that makes no progress for ten minutes keeps its record fresh: it is never silent for the watchdog",()=>{
- const world=rig({state:"running",ready:false,stage:"workspace"});
+test("a stage that makes no progress for ten minutes keeps its record fresh: it is never silent for the watchdog",async()=>{
+ const world=await rig({state:"running",ready:false,stage:"workspace"});
  try{
   const started=world.read().updatedMs;
   for(let beat=1;beat<=60;beat++){
@@ -29,16 +31,16 @@ test("a stage that makes no progress for ten minutes keeps its record fresh: it 
  }finally{rmSync(world.store,{recursive:true,force:true});}
 });
 
-test("the same silence without the liveness timer is what the launcher ended every 5.5 minutes",()=>{
- const world=rig({state:"running",ready:false,stage:"workspace"});
+test("the same silence without the liveness timer is what the launcher ended every 5.5 minutes",async()=>{
+ const world=await rig({state:"running",ready:false,stage:"workspace"});
  try{
   world.w.clock+=10*P.statusHeartbeatMilliseconds;
   expect(readySidecarSilenceV1({status:world.read(),nowMs:world.w.clock}).state).toBe("silent");
  }finally{rmSync(world.store,{recursive:true,force:true});}
 });
 
-test("a ready worker writes nothing on the timer, and the timer stops",()=>{
- const world=rig({state:"ready",ready:true});
+test("a ready worker writes nothing on the timer, and the timer stops",async()=>{
+ const world=await rig({state:"ready",ready:true});
  try{
   const written=world.read().updatedMs;
   world.w.clock+=10*P.statusHeartbeatMilliseconds;world.fire();

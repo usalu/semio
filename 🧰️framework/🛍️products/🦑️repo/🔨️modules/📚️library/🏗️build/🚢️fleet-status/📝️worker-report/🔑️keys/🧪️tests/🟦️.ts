@@ -65,6 +65,19 @@ function wire(refs:unknown,...frames:Buffer[]){
  return Buffer.concat([count,header,...frames]);
 }
 
+test("adaptive comparison retains available observations when an advertised batch is sparse",async()=>{
+ const {refs,bodies}=recorded();
+ const calls=new Map<string,number>();
+ const expected=await readKeyComparisonV1(refs,async blob=>bodies.get(blob));
+ const actual=await readNativeKeyComparisonV1({...options(),executable:process.execPath,adaptive:true},refs,async blob=>{
+  calls.set(blob,(calls.get(blob)??0)+1);
+  return bodies.get(blob);
+ });
+ expect(calls.size).toBeGreaterThanOrEqual(schema.definitions.NativeKeySamplePolicy.const.minimumNativeBlobs);
+ expect([...calls.values()]).toEqual(Array(calls.size).fill(1));
+ expect(actual).toEqual(expected);
+});
+
 test.skipIf(!worker)("the key worker publishes only after a bounded terminal frame",async()=>{
  const {refs,bodies}=recorded(),headers={version:1,refs:Object.entries(refs).map(([origin,{blob}])=>({origin,blob}))};
  const first=Object.values(refs)[0]!.blob,body=bodies.get(first)!;

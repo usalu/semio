@@ -13,8 +13,8 @@ import {withPreparedNativeCargoBatchV1} from "../../../../⚡️caching/🚀️b
 import {withOwnedPlaygroundPreparedCutV1,preflightOwnedPlaygroundSourceOverlayV1,withOwnedPlaygroundSourceOverlayV1,withOwnedPlaygroundOverlayChildV1} from "../../📸️cut/🟦️.ts";
 import {buildComponentClosureV1,playgroundComponentClosureV1,scopedPlaygroundComponentClosureV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts";
 import {repositoryCargoNetworkV1} from "../../../../📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
-import {componentSnapshotPlanV1,independentComponentSelectionsV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🟦️.ts";
-import {prepareComponentCutSealV1,sealPreparedComponentCutV1,requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
+import {componentSnapshotPlanV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🟦️.ts";
+import {prepareComponentCutSealV1,sealPreparedComponentCutV1,requirePreparedComponentCutV1,requirePreparedIndependentComponentSelectionsV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
 import {ensurePlaygroundCatalogV1} from "../🟦️.ts";
 import {withPreparedComponentDemandV1} from "../🧩️demand/🏭️producer/🟦️.ts";
 import {descriptorEmitterPinArgumentsV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
@@ -65,7 +65,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
   await new SupportScript(support,workspace,invocation).runWithPreparedComponentCutV1([],proof,cutControl);
   const boot=playgroundComponentClosureV1(request.variant,"boot");
   const serialCompilerGrowth=request.variant==="generation3d"&&process.env.CARGO_BUILD_JOBS==="1"&&process.env.SEMIO_OFFLOAD==="never";
-  const bootSelections=serialCompilerGrowth?independentComponentSelectionsV1(boot,ids=>requirePreparedComponentCutPlanV1(proof,invocation,cutControl,ids)):[boot];
+  const bootSelections=serialCompilerGrowth?requirePreparedIndependentComponentSelectionsV1(proof,invocation,cutControl,boot):[boot];
   for(const selection of bootSelections)await buildComponentClosureV1(workspace,selection,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof,...emitterPin===undefined?{}:{emitterPin},...serialCompilerGrowth?{serialCompilerGrowth:true}:{}});
   await publishPreparedFontArtifactV1(workspace,invocation,cutControl,proof);
   await publishPreparedPlaygroundActivationV1(workspace,invocation,cutControl,proof,request.variant,request.profile,join(cut.sourceRoot,catalogRelative),selected);

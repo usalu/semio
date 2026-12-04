@@ -39,6 +39,17 @@ mod archive_wait_effect_laws{
 
 fn empty_demand()->semio_framework_value::RetirementDemand{Default::default()}
 
+thread_local!{static LADDER_TRAIL:std::cell::RefCell<std::collections::VecDeque<String>>=const{std::cell::RefCell::new(std::collections::VecDeque::new())};}
+
+/// 🧭️ Records one decision of a ladder pass in a bounded ring, so a stalled load can say which units the last passes visited and how each ended.
+fn trail(entry:String){LADDER_TRAIL.with(|ring|{let mut ring=ring.borrow_mut();if ring.len()==64{ring.pop_front();}ring.push_back(entry)})}
+
+/// 🧭️ The ring of the last ladder decisions, oldest first.
+fn trail_text()->String{LADDER_TRAIL.with(|ring|ring.borrow().iter().map(String::as_str).collect::<Vec<_>>().join(" "))}
+
+/// 🧭️ One letter naming how a unit step ended.
+fn step_letter(step:&PluginLifecycleStep)->&'static str{match step{PluginLifecycleStep::Progress(progress)if *progress==RetainedCloneProgress::default()=>"e",PluginLifecycleStep::Progress(_)=>"p",PluginLifecycleStep::Complete(_)=>"c",PluginLifecycleStep::AwaitingInput{..}=>"w",PluginLifecycleStep::Blocked{..}=>"b"}}
+
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> VcsArtifactApp<A, M> {
     /// 🎡️ Visits units in fair order and spends the grant on the first one that releases something. An empty or unfunded
     /// unit never consumes the call; a blocked or input-starved unit is remembered and reported only when nothing else moved.
@@ -57,6 +68,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
                 self.archive_stall_exit(cx, pending, remaining.maximum_items == 0);
                 return Ok(PluginLifecycleStep::Progress(spent));
             }
+            trail(format!("L f={} y={} i={}",cx.fuel_remaining(),cx.should_yield(),remaining.maximum_items));
             let step = self.maintenance_ladder_unit_step(cx, remaining)?;
             spent = original_lifecycle_delta(before, cx.retained_progress())?;
             if !matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0) {
@@ -98,7 +110,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
             let demand=self.ladder_ref().document_archive_demands(false,grant.maximum_copy_bytes).ok()?;
             semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(demand,grant).map(|(resource,_,_)|resource)
         });
-        let diagnostic=self.ladder_ref().document_load_diagnostic(grant);
+        let diagnostic=format!("{} {} fuel={} deadline_exceeded={} trail=[{}]",self.ladder_ref().document_load_diagnostic(grant),semio_framework_job::StepContext::silent_gate_text(),cx.fuel_remaining(),cx.deadline_exceeded(),trail_text());
         let cause=match axis{
             Some(axis)=>archive_starved_cause(axis),
             None=>archive_wait_cause(self.ladder_ref().document_archive_wait_owner()).to_owned(),
@@ -118,14 +130,14 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
                 let archive_dependency = matches!(unit, MaintenanceUnit::Stage(8 | 14 | 15) | MaintenanceUnit::Pressure(8));
                 match archive_gate(true,archive,archive_dependency,available_items){
                     ArchiveGate::Run=>{}
-                    ArchiveGate::Starved=>{semio_plugin_reactor_app::maintenance_starved_mark();self.maintenance.archive_stall.starve("items");archive_waited=true;cx.consume_fuel(1);continue}
-                    ArchiveGate::Deferred=>{semio_plugin_reactor_app::maintenance_starved_mark();cx.consume_fuel(1);continue}
+                    ArchiveGate::Starved=>{trail(format!("{}S",unit.trace()));semio_plugin_reactor_app::maintenance_starved_mark();self.maintenance.archive_stall.starve("items");archive_waited=true;cx.consume_fuel(1);continue}
+                    ArchiveGate::Deferred=>{trail(format!("{}D",unit.trace()));semio_plugin_reactor_app::maintenance_starved_mark();cx.consume_fuel(1);continue}
                 }
             }
             if matches!(unit,MaintenanceUnit::Stage(14)|MaintenanceUnit::Pressure(14)){cx.set_stage("maintenance.store-replacement.quote");}
             let Some(demand)=self.ladder_ref().maintenance_unit_demand(unit,grant.maximum_copy_bytes,cx.fuel_remaining())?else{cx.consume_fuel(1);continue};
             let (loan,grant)=if semio_plugin_ownership::bounded_ownership::plugin_grant_funds(demand,grant){(loan,grant)}else{let widened=semio_plugin_mounted_owner::covering_grant(loan,demand,cx.retained_grant());(widened,semio_plugin_ownership::bounded_ownership::original_lifecycle_grant(cx,widened))};
-            if let Some((resource,_,_))=semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(demand,grant){semio_plugin_reactor_app::maintenance_starved_mark();if matches!(unit,MaintenanceUnit::Stage(14|24)|MaintenanceUnit::Pressure(14|24)){self.maintenance.archive_stall.starve(resource);archive_waited=true}cx.consume_fuel(1);continue}
+            if let Some((resource,_,_))=semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(demand,grant){trail(format!("{}U{resource}",unit.trace()));semio_plugin_reactor_app::maintenance_starved_mark();if matches!(unit,MaintenanceUnit::Stage(14|24)|MaintenanceUnit::Pressure(14|24)){self.maintenance.archive_stall.starve(resource);archive_waited=true}cx.consume_fuel(1);continue}
             if matches!(unit,MaintenanceUnit::MediaRefusal)&&self.media.quoted_media_refusal_selected(){return self.ladder_ctx().maintenance_unit_step(unit,cx,grant)}
             if matches!(unit,MaintenanceUnit::Stage(14)|MaintenanceUnit::Pressure(14)){cx.set_stage("maintenance.store-replacement.step");}
             let step=if matches!(unit,MaintenanceUnit::ToolOverlay)&&self.tools.original_tool_follow.is_some(){
@@ -142,6 +154,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
                     Ok((step,true))
                 })?
             };
+            trail(format!("{}{}",unit.trace(),step_letter(&step)));
             let step=match(unit,step){(MaintenanceUnit::Stage(14|24)|MaintenanceUnit::Pressure(14|24),PluginLifecycleStep::Progress(progress))if progress==empty=>{archive_waited=true;PluginLifecycleStep::AwaitingInput{reason:"funded archive or replacement phase awaits its original host, worker or replacement owner"}},(_,step)=>step};
             match step{PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)if progress!=empty=>{match archive_wait_effect(matches!(unit,MaintenanceUnit::Stage(8|14|15|24)|MaintenanceUnit::Pressure(8|14|24)),archive_waited){ArchiveWaitEffect::Clear=>self.maintenance.archive_stall.clear(),ArchiveWaitEffect::Observe=>self.observe_archive_wait(cx),ArchiveWaitEffect::Keep=>{}}return Ok(PluginLifecycleStep::Progress(progress))},step@PluginLifecycleStep::AwaitingInput{..}=>awaiting=awaiting.or(Some(step)),step@PluginLifecycleStep::Blocked{..}=>blocked=blocked.or(Some(step)),PluginLifecycleStep::Progress(_)|PluginLifecycleStep::Complete(_)=>{}}
         }

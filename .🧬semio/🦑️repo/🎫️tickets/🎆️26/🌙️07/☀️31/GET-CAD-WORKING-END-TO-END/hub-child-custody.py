@@ -5,7 +5,7 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 RUNNER=runpy.run_path(str(HERE/"watch-cad-managed-after-warm.py"))
 ROOT=RUNNER["ROOT"];OUT=RUNNER["OUTPUT"]
-PHASE,COMMAND=RUNNER["PHASES"][0]
+PHASE=RUNNER["PHASES"][0][0];COMMAND=tuple(json.loads((HERE/"hub-archived-command.json").read_text(encoding="utf-8")))
 LABEL="cad-managed-after-queue-timeout-2"
 OBSERVER=32544;WRAPPER=32485
 RECEIPT=OUT/(LABEL+"-hub-job.json")

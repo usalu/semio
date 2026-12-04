@@ -1,4 +1,6 @@
 import {resolve,relative,dirname,join} from "node:path";
+import {Database} from "bun:sqlite";
+import {CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
 import {existsSync} from "node:fs";
 import {readFile} from "node:fs/promises";
 import ts from "typescript";
@@ -51,6 +53,19 @@ test("browser compiler retains the renewable Cargo deadline",async()=>{
  const [,,actualPolicy,actualOptions]=cargo.expression.expression.arguments;
  expect(actualPolicy?.getText(tree)).toBe("policy");
  expect(actualOptions&&ts.isObjectLiteralExpression(actualOptions)&&actualOptions.properties.some(property=>ts.isShorthandPropertyAssignment(property)&&property.name.text==="control")).toBe(true);
+ if(!actualOptions||!ts.isObjectLiteralExpression(actualOptions))throw Error("Browser Cargo options required");
+ const bound=actualOptions.properties.find(property=>ts.isPropertyAssignment(property)&&property.name.getText(tree)==="maximumObservationBytes");
+ if(!bound||!ts.isPropertyAssignment(bound))throw Error("Browser Cargo observation limit required");
+ const project=Function("authority","CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1","return "+bound.initializer.getText(tree));
+ const db=new Database(":memory:");
+ try{
+  const independent=db.query("SELECT min(?1,?2) AS bytes");
+  for(const row of cases.observationBounds){
+   expect(independent.get(row.transportBytes,CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1)).toEqual({bytes:row.expectedBytes});
+   expect(project({transport:{maximumBytes:row.transportBytes}},CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1)).toBe(row.expectedBytes);
+  }
+ }finally{db.close();}
+
 });
 
 test("browser raw compiler evidence belongs to its fresh compiler observation namespace",()=>{const row=cases.observation,selected=wasmRendererObservationDirectoryV1(resolve(row.build),row.identity);expect(selected).toBe(resolve(row.expected));expect(cargoObservationOutputV1({version:1,directory:selected},resolve(row.build))).toBe(selected);expect(()=>cargoObservationOutputV1({version:1,directory:resolve(row.build,"semio-wasm-provenance",row.identity,"c")},resolve(row.build))).toThrow("fresh and belong");for(const identity of row.invalid)expect(()=>wasmRendererObservationDirectoryV1(resolve(row.build),identity)).toThrow();});

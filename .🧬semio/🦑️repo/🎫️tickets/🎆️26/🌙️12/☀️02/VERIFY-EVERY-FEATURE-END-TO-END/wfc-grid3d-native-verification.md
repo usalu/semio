@@ -47,3 +47,11 @@ The failing typed History acceptance reaches maintenance stage 14 before the mut
 ### Replacement refusal scope
 
 Store replacement demand failures now retain the initializer, member opening, or retirement scope. Existing, more precise scopes take precedence. The scope is a static string and does not request allocation credit. The current native run must still verify the refreshed implementation and identify the original refusal owner.
+
+## Focused axis and completed-fill run
+
+A single managed shared-store Cargo command selected both snapshot and editor libraries with the grid3d_axis_ filter. It avoided the active G:/t/cwfg and G:/t/actor-wire lanes and made no lock or manifest changes. Snapshot capture fell back to the live tree because the snapshot base lock was busy; capacity then admitted the command. After 610 seconds the repository scheduler reported that it lost the job runner (reference 4332cbf2), before any compiler or test verdict. The two native tests therefore remain unverified. This scheduler failure is separate from the earlier arena and replay failures.
+
+The independent SQLite rendered-scene oracle rejected the previous browser capture with ten invalid Y-axis pairs, accepted a legal synthetic 47-cell scene, and found zero violations along Z in the old capture. The signed-axis source and Face6 oracle passed after the mapping change.
+
+The focused managed native command for the new signed-axis and actual completion-output cases reached a one-job 1,549 MB grant, then exited 1 after the repository scheduler reported the runner lost under reference 4332cbf2. It emitted no Cargo or test verdict. An earlier managed Grid 3D command had the same reference. The current-source WebAssembly build remains active in a separate warm lane.

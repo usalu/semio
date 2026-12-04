@@ -2,7 +2,7 @@
 use semio_s_artifact_raster_raster_model::{RasterLayerNode,RasterLayerMask,RasterTransform};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_raster_raster_editor::commands::mask_from_selection::*;
-use semio_s_artifact_raster_raster_editor::{RasterConfig,RasterConfigMutation};
+use semio_s_artifact_raster_raster_editor::config::{RasterConfig,RasterConfigMutation};
 use semio_s_artifact_raster_raster_editor::selection::RasterPixelSelection;
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneStep,RetirementDemand};
 use protocol::{ColdMutation,Mutation};

@@ -1,0 +1,35 @@
+{
+  "source": "mod.ts",
+  "edges": {
+    "mod": [
+      "barrel.ts",
+      "first.test.ts"
+    ],
+    "barrel": [
+      "mod.js",
+      "second.test.ts",
+      "deep.ts"
+    ],
+    "deep": [
+      "last.test.ts"
+    ],
+    "first.test": [
+      "behind.test.ts"
+    ]
+  },
+  "tests": [
+    "first.test.ts",
+    "second.test.ts",
+    "last.test.ts",
+    "behind.test.ts"
+  ],
+  "depth": 2,
+  "modules": [
+    "barrel.ts",
+    "deep.ts"
+  ],
+  "selected": [
+    "first.test.ts",
+    "second.test.ts"
+  ]
+}

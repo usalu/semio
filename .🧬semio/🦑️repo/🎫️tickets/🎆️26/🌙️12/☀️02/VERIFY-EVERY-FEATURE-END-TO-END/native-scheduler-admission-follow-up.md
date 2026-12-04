@@ -1,0 +1,20 @@
+# Native Scheduler Admission Follow-up
+
+## Confirmed evidence
+
+The latest Generation3D log 🗑️generated/gen3d-gltf-sLqTO9/native.log shows the snapshot-base-lock fallback, outer Cargo admission, repository build running, a second Cargo sizing notice, then scheduler-lost. It does not show source.capture or a compiler/test verdict. 🗑️generated/hub-sqlite-adapter-stage-current.log shows outer Cargo admission and build running, edit-health waiting, repeated input observation retries for host-capacity grants, and scheduler writer queue messages before the same loss. Those queue messages establish contention in the process output, not which individual heartbeat was waiting or that queue delay caused the loss. The earlier WFC evidence and controlled scheduler stall are recorded in 
+ative-scheduler-lost-investigation.md.
+
+The shared Windows scheduler checkpoint and journal were read without acquiring or changing their writer state. In the sampled checkpoint, Cargo job 83fe5de1-4e62-4eda-836e-0aa13065009c started at 1796396899886 and had lastSeen 1796397011689; the subsequent journal records its loss at 1796397101933, 90,244 ms after lastSeen, with pause evidence unavailable. A different ticket emitted heartbeats before and after that loss. The journal was compacted and the remaining data do not tie this particular job conclusively to a named native log.
+
+The exact common seam is withBuildCapacityV1 (🌡️host-capacity/🟦️.ts:452–470): non-light Cargo enters 
+unScheduledInvocationV1, and its work callback executes 
+un, including dmitBuildCapacityV1. That callback does disk admission/recovery before host admission (:360–367, 400–425), and only then enters the build body. A nested invocation carrying SEMIO_SCHEDULED_JOB directly invokes its work rather than submitting another scheduler ticket (🧭️invocation/🗓️schedule/🟦️.ts:115–128); the log does not establish whether the second sizing line was this same-process nested path or a child.
+
+Scheduler heartbeats share the runner event loop and transact on the same host-wide writer queue (🗓️scheduler/🎟️ticket/🟦️.ts:40–66). A transaction samples the host before acquiring the physical writer lock, reads state and runs expiry 	ick() before its requested heartbeat body (🗓️scheduler/💾️store/🟦️.ts:72–100, 111–133). Therefore a heartbeat delayed past its deadline by either an event-loop stall or writer-queue wait can arrive after another transaction has expired the ticket; expiration is not proof of a stalled synchronous callback. The store's onEvents handler starts a host estimate update without awaiting it; the code does not show a nested awaited host-estimate lock while holding the scheduler writer lock (🗓️scheduler/📈️learn/🟦️.ts:9–14). This does not exclude other lock contention.
+
+On Windows the scheduler host sampler uses the OS free-memory path, not the synchronous macOS m_stat subprocess (🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts:175–200). Five direct calls to the current defaultSchedulerHostV1 on this machine took 25.3, 3.1, 18.4, 3.3 and 29.5 ms, respectively, measured inside one Bun process without starting a native build. This small sample does not reproduce a 90-second host probe or exclude intermittent delays. The earlier scaled-time controlled scheduler test reproduces loss under an event-loop stall, and the ticket's scheduler saturation note establishes independently measurable multi-client queue latency; neither reproduces this production loss.
+
+## Open causality
+
+No trace identifies a particular disk measurement, admission callback, process pause, event-loop blockage, or queued heartbeat as responsible for any native loss. The second sizing line is not enough to assign a phase or prove nested lock acquisition. An exact diagnosis needs timestamps around the runner's heartbeat request, writer-queue acquisition, host sample, disk admission, and build callback, plus process identity; a targeted contention reproduction should use an isolated scheduler store and bounded controlled writer delay. No source was changed and no expensive native build was retried.

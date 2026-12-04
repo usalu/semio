@@ -42,10 +42,21 @@ class Cache(http.server.BaseHTTPRequestHandler):
             self.server.waiting.set()
             self.server.release.wait(15)
             return
+        if self.server.mode == "parallel" and self.path != "/status":
+            with self.server.lock:
+                initial = not self.server.first
+                self.server.first = True
+                if not initial:
+                    self.server.concurrent += 1
+                    if self.server.concurrent == 3:
+                        self.server.overlap.set()
+            if not initial and not self.server.overlap.wait(1.0):
+                self.send_error(503)
+                return
         if not accepted:
             code, payload = 401, b""
         elif self.path == "/status":
-            code, payload = self.server.mode, server_bytes if self.server.mode == 200 else b""
+            code, payload = (200,server_bytes) if self.server.mode in {200,"parallel"} else (self.server.mode,b"")
         else:
             code, payload = 404, b""
         if self.server.payload is not None and accepted and self.path == "/status":
@@ -83,7 +94,7 @@ with tempfile.TemporaryDirectory(prefix="rc-", dir=generated) as scratch:
     (directory / "v1/main/nx/wrong-depth").write_bytes(b"not an entry")
     (entry.parent / "symlink").symlink_to(entry)
     env = {key: value for key, value in os.environ.items()
-           if not key.startswith(("SEMIO_REMOTE_CACHE_", "SEMIO_FLEET_", "SEMIO_REPO_PROFILE"))}
+           if not key.startswith(("SEMIO_REMOTE_CACHE_", "SEMIO_FLEET_", "SEMIO_REPO_PROFILE")) and key not in {"SEMIO_LANGUAGE","LANGUAGE","SEMIO_MACHINE_STATE_DIRECTORY"}}
     env.update(SEMIO_WORKSPACE_ROOT=str(root), REPO_ROOT=str(root), SEMIO_FLEET_FETCH="off",
                SEMIO_REMOTE_CACHE_TEST_SOURCE=str(checkout), SEMIO_RUNTIME_CACHE=str(checkout / ".cache/b/t/m"), LANG="C", LC_ALL="C")
     native_argv = [native, "--repo", root, "remote-cache", "status"]
@@ -110,6 +121,7 @@ with tempfile.TemporaryDirectory(prefix="rc-", dir=generated) as scratch:
     with Server(("127.0.0.1", 0), Cache) as httpd:
         httpd.mode, httpd.payload, httpd.observed = 200, None, []
         httpd.waiting, httpd.release = threading.Event(), threading.Event()
+        httpd.overlap,httpd.lock,httpd.concurrent = threading.Event(),threading.Lock(),0
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         endpoint = f"http://127.0.0.1:{httpd.server_port}"
@@ -127,9 +139,18 @@ with tempfile.TemporaryDirectory(prefix="rc-", dir=generated) as scratch:
                 row = good["divergenceHours"][0]
                 hour = datetime.datetime.fromtimestamp(row["hour"]/1000, datetime.timezone.utc).isoformat()[:13] + ":00Z"
                 assert row["text"][language] == messages["status.divergences.hour"][language].format(hour=hour,count=3,kinds="rlib 1, stream 2")
+            bilingual, _ = compare(["--directory=store","--text"],configured)
+            assert len(bilingual)==10 and bilingual[:5]!=bilingual[5:]
             selected = invoke([native, "--repo", root, "--tool", "bazel", "build", "remote-cache", "--workers=off", "status", "--graph-policy", "current"],
                               ["--directory=store", "--text", "--lang=de"], configured, profile=True)
             assert parse(selected.stdout) == (prefix, good)
+            httpd.mode="parallel"
+            httpd.overlap.clear()
+            httpd.concurrent=0
+            httpd.first=False
+            concurrent=invoke(native_argv,[],configured,profile=True)
+            assert httpd.overlap.is_set() and parse(concurrent.stdout)[1]["remote"]["authorised"], (httpd.concurrent, httpd.observed[-5:])
+            httpd.mode=200
             assert all(accepted for _,accepted in httpd.observed)
             assert all(path.startswith("/main/") or path == "/status" for path,_ in httpd.observed)
             for case in cases["faults"]:
@@ -177,6 +198,31 @@ with tempfile.TemporaryDirectory(prefix="rc-", dir=generated) as scratch:
         finally:
             httpd.shutdown()
             thread.join()
+    if os.name == "posix":
+        store=root/"fleet"
+        facts=store/"v1/fleet/cache.json"
+        facts.parent.mkdir(parents=True)
+        os.mkfifo(facts)
+        machine=root/".cache/f/machine.json"
+        machine.parent.mkdir(parents=True,exist_ok=True)
+        machine.write_text(json.dumps({"storeRoot":str(store)}))
+        started=time.monotonic()
+        stalled=invoke(native_argv,["--directory=store"],env,profile=True)
+        _, document=parse(stalled.stdout)
+        assert not document["configured"] and document["store"]["entries"] == 1
+        assert time.monotonic()-started < 4.0, stalled.stderr
+        facts.unlink()
+        registration=store/"v1/origins/isolated-test-origin/fleet-auth.json"
+        registration.parent.mkdir(parents=True)
+        os.mkfifo(registration)
+        machine.write_text(json.dumps({"storeRoot":str(store),"originId":"isolated-test-origin","groupId":"isolated-fleet"}))
+        registration_stalled=invoke(native_argv,[],env,profile=True)
+        _, registration_document=parse(registration_stalled.stdout)
+        assert not registration_document["configured"] and registration.is_fifo()
+        registration.unlink()
+        invoke(native_argv,[],env,profile=True)
+        assert json.loads(registration.read_text())["originId"] == "isolated-test-origin"
+
     assert entry.read_bytes() == b"hello"
     print(json.dumps({"result":"passed","native":hashlib.sha256(native.read_bytes()).hexdigest(),
                       "seconds":round(time.monotonic()-start,3),"fixture":"private loopback plus retained TS"}))

@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "actual-authored-script",
+      "request": {},
+      "facts": {
+        "declaration": "{\"name\":\"@fixture/app\",\"targets\":{\"build\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"src/app\",\"command\":\"repo ./📜️script.ts build\"}}}}",
+        "targets": [
+          "build"
+        ],
+        "packages": [
+          "@fixture/dependency",
+          "other"
+        ],
+        "imports": [
+          "./boot.ts",
+          "@fixture/types",
+          "@fixture/dependency"
+        ],
+        "runtimeImports": [
+          "./boot.ts",
+          "@fixture/dependency"
+        ]
+      }
+    },
+    {
+      "id": "missing-package",
+      "request": {
+        "package": null
+      },
+      "facts": {
+        "declaration": "{\"name\":\"@fixture/app\",\"targets\":{\"build\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"src/app\",\"command\":\"repo ./📜️script.ts build\"}}}}",
+        "targets": [
+          "build"
+        ],
+        "packages": [],
+        "imports": [
+          "./boot.ts",
+          "@fixture/types",
+          "@fixture/dependency"
+        ],
+        "runtimeImports": [
+          "./boot.ts",
+          "@fixture/dependency"
+        ]
+      }
+    },
+    {
+      "id": "dynamic-import",
+      "request": {
+        "script": "const name = './side.ts';\nvoid import(name);\n"
+      },
+      "facts": null
+    },
+    {
+      "id": "commonjs",
+      "request": {
+        "script": "const boot = require('./boot.ts');\n"
+      },
+      "facts": null
+    },
+    {
+      "id": "inline-type-only",
+      "request": {
+        "script": "import { type Spec } from './types.ts';\n"
+      },
+      "facts": null
+    },
+    {
+      "id": "template-decoy",
+      "request": {
+        "script": "const body = `\nimport './fake.ts';\n`;\n"
+      },
+      "facts": null
+    },
+    {
+      "id": "block-comment-decoy",
+      "request": {
+        "script": "/*\nimport './fake.ts';\n*/\n"
+      },
+      "facts": null
+    },
+    {
+      "id": "escaped-specifier",
+      "request": {
+        "script": "import './b\\u006fot.ts';"
+      },
+      "facts": null
+    },
+    {
+      "id": "continued-declaration",
+      "request": {
+        "script": "export const a = 1;\nimport './late.ts';\n"
+      },
+      "facts": null
+    },
+    {
+      "id": "outside-working-directory",
+      "request": {
+        "root": "../app"
+      },
+      "facts": null
+    },
+    {
+      "id": "different-owner",
+      "request": {
+        "owner": "@fixture/different"
+      },
+      "facts": null
+    },
+    {
+      "id": "unregistered-target",
+      "request": {
+        "targets": [
+          "test"
+        ]
+      },
+      "facts": null
+    },
+    {
+      "id": "unsupported-executor",
+      "request": {
+        "declaration": "{\"name\":\"@fixture/app\",\"targets\":{\"build\":{\"executor\":\"repo:noop\"}}}"
+      },
+      "facts": null
+    },
+    {
+      "id": "alternate-command",
+      "request": {
+        "declaration": "{\"name\":\"@fixture/app\",\"targets\":{\"build\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"src/app\",\"command\":\"repo ./📜️script.ts build | cat\"}}}}"
+      },
+      "facts": null
+    },
+    {
+      "id": "cancelled-before-source",
+      "request": {},
+      "cancelled": true,
+      "facts": null
+    },
+    {
+      "id": "late-type-reexport",
+      "request": {
+        "script": "const value = 1;\nexport type { Value } from \"./value.ts\";\n"
+      },
+      "facts": null
+    },
+    {
+      "id": "script-shebang",
+      "request": {
+        "script": "#!/usr/bin/env bun\nimport './boot.ts';\nimport type { Spec } from '@fixture/types';\nimport { run as work } from '@fixture/dependency';\nexport const make = () => work();\n"
+      },
+      "facts": {
+        "declaration": "{\"name\":\"@fixture/app\",\"targets\":{\"build\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"src/app\",\"command\":\"repo ./📜️script.ts build\"}}}}",
+        "targets": [
+          "build"
+        ],
+        "packages": [
+          "@fixture/dependency",
+          "other"
+        ],
+        "imports": [
+          "./boot.ts",
+          "@fixture/types",
+          "@fixture/dependency"
+        ],
+        "runtimeImports": [
+          "./boot.ts",
+          "@fixture/dependency"
+        ]
+      }
+    },
+    {
+      "id": "carriage-return-ends-comment",
+      "request": {
+        "script": "// TypeScript line comment\rimport './boot.ts';\r\nexport const make = () => 1;\r\n"
+      },
+      "facts": {
+        "declaration": "{\"name\":\"@fixture/app\",\"targets\":{\"build\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"src/app\",\"command\":\"repo ./📜️script.ts build\"}}}}",
+        "targets": [
+          "build"
+        ],
+        "packages": [
+          "@fixture/dependency",
+          "other"
+        ],
+        "imports": [
+          "./boot.ts"
+        ],
+        "runtimeImports": [
+          "./boot.ts"
+        ]
+      }
+    },
+    {
+      "id": "carriage-return-reveals-late-import",
+      "request": {
+        "script": "const value = 1; // TypeScript line comment\rimport './late.ts';\n"
+      },
+      "facts": null
+    }
+  ],
+  "base": {
+    "version": 1,
+    "owner": "@fixture/app",
+    "root": "src/app",
+    "targets": [
+      "build"
+    ],
+    "declaration": "{\"name\":\"@fixture/app\",\"targets\":{\"build\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"src/app\",\"command\":\"repo ./📜️script.ts build\"}}}}",
+    "package": "{\"name\":\"@fixture/app\",\"dependencies\":{\"@fixture/dependency\":\"workspace:*\"},\"peerDependencies\":{\"@fixture/dependency\":\"*\"},\"optionalDependencies\":{\"other\":\"^2\"}}",
+    "script": "import './boot.ts';\nimport type { Spec } from '@fixture/types';\nimport { run as work } from '@fixture/dependency';\nexport const make = () => work();\n"
+  }
+}

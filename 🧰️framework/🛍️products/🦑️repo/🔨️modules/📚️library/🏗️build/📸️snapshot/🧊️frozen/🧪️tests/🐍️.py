@@ -23,4 +23,4 @@ def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest() if text is not None else None
 recorded_hashes=lambda key:{p:digest(recorded[key].get(p)) for p in set(recorded["used"])}
 observed=verdict(recorded_hashes("frozen"),recorded_hashes("live"),{k:digest(v) for k,v in recorded["adopted"].items()})
-print(json.dumps({"donor":donor,"recorded":observed,"decisions":[decision(c["frozen"],c["after"],c["live"]) for c in fixture["decisions"]],"verdicts":[verdict(c["frozen"],c["live"],c["adopted"]) for c in fixture["verdicts"]]},ensure_ascii=False))
+print(json.dumps({"donor":donor,"recorded":observed,"decisions":[decision(c["frozen"],c["after"],c["live"]) for c in fixture["decisions"]],"verdicts":[verdict(c["frozen"],c["live"],c["adopted"]) for c in fixture["verdicts"]]},ensure_ascii=True))

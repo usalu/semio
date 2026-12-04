@@ -1,4 +1,6 @@
 /** 📇️ Contract: a pinned build graph is never one string. It is a small manifest and content-addressed gzip records (one per project, one per chunk of dependencies and of external nodes); every compressed byte is counted as it is produced, a record is verified against its name before it is parsed, identical long arrays are shared again on decode, and a graph whose serialized text would exceed the old whole-string limit round-trips with bounded memory. */
+import {createHash} from "node:crypto";
+import {gzipSync} from "node:zlib";
 import {expect,test} from "bun:test";
 import {mkdtempSync,mkdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -55,3 +57,25 @@ test("a 5,000 project graph whose text exceeds the old whole-string limit encode
  expect(row.equal).toBe(true);expect(row.edges).toBe(true);expect(row.sameShare).toBe(true);
  expect(row.encodePeak-row.baseline).toBeLessThan(768*1048576);expect(row.decodePeak-row.baseline).toBeLessThan(1024*1048576);
 },300000);
+
+test("graph manifest and record readers preserve valid UTF-8 and refuse undecodable names",async()=>{
+ const settings={policy:corpus.policy as never};
+ for(const row of corpus.utf8){
+  const name=Buffer.from(row.hex,"hex");
+  const manifest=Buffer.concat([Buffer.from('{"version":2,"graph":{"name":"'),name,Buffer.from('"},"projects":[],"dependencies":[]}')]);
+  const read=()=>decodeGraphRecordsV1(manifest,async()=>undefined,settings);
+  const packed=gzipSync(Buffer.concat([Buffer.from('{"name":"'),name,Buffer.from('"}')]));
+  const digest=createHash("sha256").update(packed).digest("hex");
+  const records=Buffer.from(JSON.stringify({version:2,graph:{},projects:[["project",digest]],dependencies:[]}));
+  const readRecord=()=>decodeGraphRecordsV1(records,async()=>packed,settings);
+  if(row.valid){
+   expect(await read()).toMatchObject({name:name.toString("utf8")});
+   expect(await readRecord()).toMatchObject({projects:{project:{name:name.toString("utf8")}}});
+   expect(graphRecordDigestsV1(manifest).size).toBe(0);
+  }else{
+   await expect(read()).rejects.toThrow();
+   await expect(readRecord()).rejects.toThrow();
+   expect(()=>graphRecordDigestsV1(manifest)).toThrow();
+  }
+ }
+});

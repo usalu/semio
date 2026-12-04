@@ -29,3 +29,9 @@ All rules of `W/brief-wave-1203.md`, and the briefs it names, apply. Read it fir
 - Write `W/result-<RS lane>.md`, with one line per stage: restaged id, chain-dependent, dropped, or not ready (with the reason).
 - Append one line to `W/coordination.md`.
 - Report in at most 10 lines.
+
+## Addendum 16:30 (12/04): conflict precheck
+Before queueing or after any restage, run `cd T/🧰️scripts/H403 && python3 ../precheck/conflicts.py queue.txt 200 ../../🗑️generated/H403/train.log`. It prints `OK` or the real problems per queued stage: `conflict:` (3-way merge fails), `no-base:` (base blob missing), `new-exists:` (a created file exists on live with other bytes), `live-gone:` (fine if a chained predecessor creates it). Chain bases (a base equal to another queued or in-flight stage's tree file) are skipped.
+
+## Addendum 21:05 (12/04): chain bases need a declared order
+RS22 found real conflicts that the precheck had hidden: a base matching *any* queued stage's tree file was skipped as a chain base. Now a base counts as a chain base only when it equals the **same path's** tree file of a stage that lands **before** it: a running stage, or one reachable through the stage's `after` ids, transitively. `pick-batch.py` and `precheck/conflicts.py` both apply this rule. If your stage chains on a predecessor, list that predecessor's id in `after`. Then the precheck stops flagging it, and the train keeps the order.

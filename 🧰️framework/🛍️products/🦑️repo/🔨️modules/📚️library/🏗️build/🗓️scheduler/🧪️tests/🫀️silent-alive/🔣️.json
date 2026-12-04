@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "age": 4999,
+      "owner": "gone",
+      "load": 1,
+      "timeout": 90000,
+      "live": 900000,
+      "grace": 5000,
+      "lost": false
+    },
+    {
+      "age": 5000,
+      "owner": "gone",
+      "load": 1,
+      "timeout": 90000,
+      "live": 900000,
+      "grace": 5000,
+      "lost": true
+    },
+    {
+      "age": 120000,
+      "owner": "queued",
+      "load": 0,
+      "timeout": 90000,
+      "live": 900000,
+      "grace": 5000,
+      "lost": false
+    },
+    {
+      "age": 90000,
+      "owner": "alive",
+      "load": 0,
+      "timeout": 90000,
+      "live": 900000,
+      "grace": 5000,
+      "lost": true
+    },
+    {
+      "age": 120000,
+      "owner": "alive",
+      "load": 1,
+      "timeout": 90000,
+      "live": 900000,
+      "grace": 5000,
+      "lost": false
+    },
+    {
+      "age": 270000,
+      "owner": "alive",
+      "load": 1,
+      "timeout": 90000,
+      "live": 900000,
+      "grace": 5000,
+      "lost": true
+    },
+    {
+      "age": 899999,
+      "owner": "alive",
+      "load": null,
+      "timeout": 90000,
+      "live": 900000,
+      "grace": 5000,
+      "lost": false
+    },
+    {
+      "age": 900000,
+      "owner": "alive",
+      "load": null,
+      "timeout": 90000,
+      "live": 900000,
+      "grace": 5000,
+      "lost": true
+    },
+    {
+      "age": 89999,
+      "owner": null,
+      "load": null,
+      "timeout": 90000,
+      "live": 900000,
+      "grace": 5000,
+      "lost": false
+    },
+    {
+      "age": 90000,
+      "owner": null,
+      "load": null,
+      "timeout": 90000,
+      "live": 900000,
+      "grace": 5000,
+      "lost": true
+    }
+  ]
+}

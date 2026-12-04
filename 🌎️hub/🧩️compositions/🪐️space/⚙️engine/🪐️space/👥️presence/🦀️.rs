@@ -12,7 +12,7 @@ use pack::snapshot::ArtifactPack;
 
 //#region 🔖️Presence
 /// 👥️ Shareable live subset of studio view state (node selection, hover, camera, active/focused node).
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, dsl::DslArtifact, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, dsl::DslArtifact, semio_framework_value_derive_root::RetireOwned)]
 #[value(rename_all = "camelCase", default)]
 #[artifact(extension = "space.presence")]
 #[dsl(layout = "lines")]
@@ -26,9 +26,9 @@ pub struct SpacePresence {
 }
 
 impl store::ArtifactPresenceSnapshot for SpacePresence {
-    fn decode_presence_native(bytes: &[u8], owner: &mut store::io::control::NativeSnapshotDecodeOwner<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<Self, store::io::control::NativeSnapshotFailure> {
+    fn decode_presence_native(bytes: &[u8], owner: &mut store::io::control::NativeSnapshotDecodeOwner<'_, '_>) -> semio_framework_value_retirement::RetainedWorkOutcome<Self, store::io::control::NativeSnapshotFailure> {
         let _ = (bytes, owner);
-        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "space presence has no native decode until its camera map has an ordered-map receiver").into()), work: 0 }
+        semio_framework_value_retirement::RetainedWorkOutcome { result: Err(semio_framework_value_control_contract::ValueError::literal(semio_framework_value_control_contract::ValueRefusalKind::InvalidValue, "space presence has no native decode until its camera map has an ordered-map receiver").into()), work: 0 }
     }
 }
 
@@ -79,7 +79,7 @@ impl ArtifactPack for SpacePresence {
         }
         let (envelope, inner) = store::semio_format::unwrap_binary(bytes).map_err(|e| store::PackError::from(e.into_value_error()))?;
         if !envelope.matches_identity(<Self as pack::snapshot::ArtifactDsl>::envelope_id(), store::semio_format::Component::Pack, 1) {
-            return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("pack envelope mismatch: expected {}.pack v1, got {}", <Self as pack::snapshot::ArtifactDsl>::envelope_id(), envelope.binary_token()))));
+            return Err(store::PackError::from(semio_framework_value_control_contract::ValueError::new(semio_framework_value_control_contract::ValueRefusalKind::InvalidValue, format!("pack envelope mismatch: expected {}.pack v1, got {}", <Self as pack::snapshot::ArtifactDsl>::envelope_id(), envelope.binary_token()))));
         }
         let (record, _report) = store::pack_rt::decode_document(&inner, &Self::__dsl_spec(), options)?;
         Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
@@ -98,7 +98,7 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Space
 //#region 🔖️PresenceMutation
 /// 👥️ `SpacePresence`'s operation enum — one variant per settled interaction, each setting only the slots (or keyed camera rows) of the fields it owns, with the same
 /// variant carrying the base values as its inverse. There is no whole-presence variant.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value_derive_root::RetireOwned)]
 pub enum SpacePresenceMutation {
     #[dsl(key = "active-node")]
     SetActiveNode { node_id: Option<String> },
@@ -187,7 +187,7 @@ fn diff(&self, base: &SpacePresence) -> protocol::MutationOutcome<SpacePresenceD
             }
         })
     }
-fn inverse(&self, base: &SpacePresence) -> Result<Vec<Self>, semio_framework_value::ValueError> {
+fn inverse(&self, base: &SpacePresence) -> Result<Vec<Self>, semio_framework_value_control_contract::ValueError> {
         Ok(vec![match self {
             Self::SetActiveNode { .. } => Self::SetActiveNode { node_id: base.active_node_id.clone() },
             Self::SetFocusedNode { .. } => Self::SetFocusedNode { node_id: base.focused_node_id.clone() },
@@ -213,7 +213,7 @@ impl protocol::OpText for SpacePresenceMutation {
                 return <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record);
             }
         }
-        Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue,format!("unknown operation line '{line}'"),semio_framework_diagnostic::TextSpan::at(1,1)))
+        Err(semio_framework_diagnostic::TextError::new(semio_framework_value_control_contract::ValueRefusalKind::InvalidValue,format!("unknown operation line '{line}'"),semio_framework_diagnostic::TextSpan::at(1,1)))
     }
     fn print_op(&self) -> String {
         let (keyword, record) = <Self as semio_framework_dsl_record::DslVariants>::to_named_record(self);

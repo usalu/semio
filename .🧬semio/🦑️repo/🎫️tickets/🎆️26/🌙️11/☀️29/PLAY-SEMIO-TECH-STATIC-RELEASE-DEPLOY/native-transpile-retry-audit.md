@@ -1,0 +1,7 @@
+# Native Transpile Retry Audit
+
+The wpF63d4 native-transpile job waited for a 4,096 MB compiler estimate and 2,458 MB physical margin, then passed admission and completed its build stage. Its final phases report 107 Cargo units, 92 compiled, 60.010 seconds of unit wait, and a 175.510-second slow native-transpile unit.
+
+The registered build script in `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile/📜️script.ts` unconditionally invokes the admitted Cargo artifact build and stages its captured executable. Its separate ensure function can skip on existence, but the helper in the adjacent `🟦️.ts` checks executable file presence rather than exact provenance; it cannot establish that the previously published binary matches changed source. The current log explicitly reports that the frozen Cargo.lock was behind manifests and refreshed, and that js-component-bindgen was fetched. No exact-input equivalence to the prior output was established.
+
+The Cargo log shows the shared release build/target directories and single-job configuration. This inspection found no separately authenticated low-memory recipe or supported way to claim a previous binary matches current inputs. The job completed normally, so no recovery intervention is necessary. Why a prior compiler observation was absent from the queried shared unit ledger was not established.

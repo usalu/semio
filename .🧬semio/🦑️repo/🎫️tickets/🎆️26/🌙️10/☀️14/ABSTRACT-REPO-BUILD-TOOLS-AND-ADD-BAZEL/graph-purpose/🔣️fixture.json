@@ -1451,8 +1451,8 @@
       "callback": true,
       "arity": 5,
       "operation": "publish",
-      "admitted": false,
-      "purpose": null
+      "admitted": true,
+      "purpose": "current-exact-publication"
     },
     {
       "platform": "darwin",

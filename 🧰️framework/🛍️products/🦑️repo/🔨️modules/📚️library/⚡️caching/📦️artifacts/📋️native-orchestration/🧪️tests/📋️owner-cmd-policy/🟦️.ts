@@ -23,7 +23,7 @@ function ownerInvocation(manifest: string, cwd: string, program: string, args: s
   return JSON.stringify({ version: 1, policy: { version: 1, owner: "native-owner-command-original-law", maximumElapsedMilliseconds }, deadlineEpochMilliseconds: started + maximumElapsedMilliseconds, capabilities: { version: 1, buildMode: mode, repositoryRoot: root, codeRoot: root, artifactDirectory, command: { kind: "native-owner-command", manifest, workingDirectory: cwd, program, arguments: args }, transport: { maximumBytes: 67108864, maximumLines: 65536 }, child: { maximumElapsedMilliseconds }, network: { offline: true } } });
 }
 
-const child = 'await Bun.write(process.env.SEMIO_OWNER_POLICY_RECEIPT, JSON.stringify({policy: process.env.SEMIO_CARGO_TEST_POLICY ? JSON.parse(process.env.SEMIO_CARGO_TEST_POLICY) : null, context: JSON.parse(process.env.SEMIO_PROCESS_OWNER_CONTEXT)})); console.log("[native-owner-command-policy] child=" + (process.env.SEMIO_CARGO_TEST_POLICY ? "owned" : "absent"));';
+const child = 'await Bun.write(process.env.SEMIO_OWNER_POLICY_RECEIPT, JSON.stringify({policy: process.env.SEMIO_CARGO_TEST_POLICY ? JSON.parse(process.env.SEMIO_CARGO_TEST_POLICY) : null, context: JSON.parse(process.env.SEMIO_PROCESS_OWNER_CONTEXT), workspace: process.env.SEMIO_WORKSPACE_ROOT})); console.log("[native-owner-command-policy] child=" + (process.env.SEMIO_CARGO_TEST_POLICY ? "owned" : "absent"));';
 
 test("native owner command portable corpus admits independent Ajv", () => {
   expect(new Set(corpus.cases.map(row => row.id)).size).toBe(corpus.cases.length);
@@ -47,7 +47,7 @@ for (const row of corpus.cases) test(row.id, () => {
   const document = toml.parse(readFileSync(resolve(root, manifest!), "utf8")) as { package?: { name?: string }; workspace?: object };
   const classification = document.package?.name ? "package" : document.workspace ? "workspace" : "invalid";
   expect(classification).toBe(row.classification);
-  const env = { ...process.env, SEMIO_SCRIPT_PROCESS_INVOCATION: ownerInvocation(manifest!, cwd!, process.execPath, ["--eval", child], output, 15000, started,row.callerMode), SEMIO_BUILD_MODE:row.environmentMode,CARGO_TARGET_DIR: output, SEMIO_CARGO_TEST_POLICY: JSON.stringify(foreignPolicy), SEMIO_TEST_LEVEL: "fundamental", SEMIO_OWNER_POLICY_RECEIPT: receiptPath, SEMIO_TEST_ARTIFACT_DIR: output };
+  const env = { ...process.env, SEMIO_WORKSPACE_ROOT: join(root,"unissued-pinned-lane"), SEMIO_SCRIPT_PROCESS_INVOCATION: ownerInvocation(manifest!, cwd!, process.execPath, ["--eval", child], output, 15000, started,row.callerMode), SEMIO_BUILD_MODE:row.environmentMode,CARGO_TARGET_DIR: output, SEMIO_CARGO_TEST_POLICY: JSON.stringify(foreignPolicy), SEMIO_TEST_LEVEL: "fundamental", SEMIO_OWNER_POLICY_RECEIPT: receiptPath, SEMIO_TEST_ARTIFACT_DIR: output };
   const command = [process.execPath, join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts"), "native", "owner-command", "--manifest", manifest!, "--cwd", cwd!, "--", process.execPath, "--eval", child];
   const result = Bun.spawnSync(command, { cwd: root, env, stdout: "pipe", stderr: "pipe" });
   writeFileSync(join(output, "stdout.log"), result.stdout);
@@ -60,9 +60,10 @@ for (const row of corpus.cases) test(row.id, () => {
     expect(result.exitCode, new TextDecoder().decode(result.stderr)).toBe(0);
     const receipt = JSON.parse(readFileSync(receiptPath, "utf8"));
     expect(receipt.context.cwd).toBe(resolve(root, cwd!));
+    expect(receipt.workspace).toBe(root);
     if (row.policy === "owned") {
       expect(validatePolicy(receipt.policy), JSON.stringify(validatePolicy.errors)).toBe(true);
-      expect(receipt.policy).toEqual(repositoryCargoTestPolicyV1(manifest!, resolve(root, cwd!), {...env,SEMIO_BUILD_MODE:row.callerMode}));
+      expect(receipt.policy).toEqual(repositoryCargoTestPolicyV1(manifest!, resolve(root, cwd!), {...env,SEMIO_WORKSPACE_ROOT:root,SEMIO_BUILD_MODE:row.callerMode}));
       expect(receipt.policy.mode).toBe(row.callerMode);
       expect(receipt.policy.manifestPath).toBe(resolve(root, manifest!));
       expect(receipt.policy).not.toEqual(foreignPolicy);

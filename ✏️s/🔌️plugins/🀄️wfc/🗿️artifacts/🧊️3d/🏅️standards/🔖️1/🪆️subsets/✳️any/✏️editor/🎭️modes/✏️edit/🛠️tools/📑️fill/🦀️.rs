@@ -2,7 +2,6 @@
 //! Puzzle 3d supplies the start/pause/resume/step/abort shell; energy supplies the tick-payload
 //! channel. The preview paints each tick; completion writes `SetSolve`; abort does not.
 
-use crate::editor::wfc3d::modes::edit::windows::preview::WFC_3D_PREVIEW_WINDOW;
 use crate::editor::wfc3d::transient::{SetSolve, Wfc3dTransientMutation};
 use crate::Wfc3dSnapshot;
 use semio_framework_job::{InteractiveJob, InteractiveJobCloseStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, Operation, RetainedCloneGrant, RetainedCloneProgress, StepContext};
@@ -30,6 +29,7 @@ use std::sync::Arc;
 pub const TOOL_ID: &str = "fill";
 pub const RUN_JOB_KIND: &str = "s.wfc.wfc3d.fill.run";
 pub const COMMIT_FILL_ACTION_ID: &str = "commit-fill";
+pub const WFC_3D_DEFAULT_RELATION: &str = "adjacent";
 pub const FILL_TICK_PAYLOAD_SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 const FILL_HOP_REQUEST: u64 = 0x0077_fc3d_f111;
 const MAX_ID_BYTES: usize = 1_024;
@@ -322,12 +322,12 @@ pub fn payload_from_commit(snapshot: &Wfc3dSnapshot, commit: &crate::inferences:
 
 //#region 🔖️Definition
 /// 🧱️ Stitched into the editor manifest by `crate::editor::wfc3d::create_wfc3d_editor`.
-pub fn definition() -> ToolDefinition {
-    ToolDefinition { run: Some(run_definition()), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Fill", "Füllen"), "paint-bucket")) }
+pub fn definition(preview_window: &str) -> ToolDefinition {
+    ToolDefinition { run: Some(run_definition(preview_window)), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Fill", "Füllen"), "paint-bucket")) }
 }
 
 /// ⏯️ Read-only collapse: restart on any base or settings change, no revalidate job, no trace subjects.
-pub fn run_definition() -> ToolRunDefinition {
+pub fn run_definition(preview_window: &str) -> ToolRunDefinition {
     ToolRunDefinition { receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
         mutating: false,
         rebase: ToolRunRebasePolicy::Restart,
@@ -343,7 +343,7 @@ pub fn run_definition() -> ToolRunDefinition {
         run_job: JobKindId::new(RUN_JOB_KIND),
         revalidate_job: None,
         settings: ToolRunSettingsReads::default(),
-        windows: vec![WFC_3D_PREVIEW_WINDOW.into()],
+        windows: vec![preview_window.into()],
         member: None,
     }
 }
@@ -433,7 +433,7 @@ impl FillPreparation {
         }
         self.relation_names.sort();
         if self.relation_names.is_empty() {
-            self.relation_names.push(crate::editor::wfc3d::WFC_3D_DEFAULT_RELATION.to_string());
+            self.relation_names.push(WFC_3D_DEFAULT_RELATION.to_string());
         }
         let mut builder = ModelBuilder::new();
         for weight in &self.raw_weights {
@@ -951,7 +951,7 @@ impl InteractiveJob for Wfc3dFillRunJob {
 
 //#region 🏗️Factory
 /// 🏗️ Builds the fill run job for the framework ledger.
-pub fn build_tool_run_job(request: ToolRunJobRequest<'_, semio_plugin::EditorApp<crate::editor::wfc3d::Wfc3dEditor>>) -> Result<Option<semio_plugin::ToolRunJob>, Fault> {
+pub fn build_tool_run_job<A: semio_plugin::ArtifactApp<Snapshot = Wfc3dSnapshot>>(request: ToolRunJobRequest<'_, A>) -> Result<Option<semio_plugin::ToolRunJob>, Fault> {
     if request.tool_id != TOOL_ID || request.purpose != ToolRunJobPurpose::Run {
         return Ok(None);
     }

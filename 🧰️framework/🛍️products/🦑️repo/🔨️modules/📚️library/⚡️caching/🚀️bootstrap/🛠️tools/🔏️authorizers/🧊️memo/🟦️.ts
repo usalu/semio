@@ -60,9 +60,9 @@ export function nxAuthorizerMemoBaseV1(environment:Readonly<Record<string,string
 }
 
 /** 🗂️ The memo file of one workspace and one capture entry. */
-export function nxAuthorizerMemoFileV1(base:string,root:string,entry:string,installed:boolean):string{
+export function nxAuthorizerMemoFileV1(base:string,root:string,entry:string,installed:boolean,catalogueData=false):string{
  const digest=(value:string)=>createHash("sha256").update(value).digest("hex").slice(0,20);
- return join(base,"source-memo",digest(resolve(root)),digest(entry+(installed?"\0installed":""))+".json");
+ return join(base,"source-memo",digest(resolve(root)),digest(entry+(installed?"\0installed":"")+(catalogueData?"\0catalogue-data":""))+".json");
 }
 
 const stamp=(row:{dev:bigint;ino:bigint;size:bigint;nlink:bigint;mtimeNs:bigint;ctimeNs:bigint})=>[row.dev,row.ino,row.size,row.nlink,row.mtimeNs,row.ctimeNs].join(":");

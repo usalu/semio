@@ -1,4 +1,5 @@
 import installBase from "../🧬️schema/📥️install.json" with {type:"json"};
+import ownership from "../../🧭️ownership/🔣️.json" with {type:"json"};
 import generationBase from "../../🧾️generation/🧬️schema/🔣️.json" with {type:"json"};
 import {materializeSchemaV1,schemaViewV1} from "../../🔌️managers/🧩️materialize/🟦️.ts";
 import {currentHostV1,selectPackageManagerV1} from "../../🔌️managers/📚️catalog/🟦️.ts";
@@ -12,7 +13,7 @@ const withManagerV1=(schema:any):any=>{
  return schema;
 };
 /** 📥️ The install schema of the selected JavaScript manager: the neutral base with every manager value filled in from its descriptor, plus the live manager under `$defs.ManagerProtocol.manager` and its runtime identity under `.const.runtime`. */
-export const javascriptInstallSchemaV1:any=withManagerV1(materializeSchemaV1(installBase,viewV1));
+export const javascriptInstallSchemaV1:any=withManagerV1(materializeSchemaV1({...installBase,$defs:{...installBase.$defs,SourceOwnerProtocol:ownership.definitions.SourceOwnerProtocol}},viewV1));
 /** 🐑️ Clones an install schema together with its live manager, which a structured clone cannot carry. */
 export const cloneJavascriptInstallSchemaV1=(schema:any):any=>withManagerV1(structuredClone(schema));
 /** 🧾️ The generation schema of the selected JavaScript manager, materialized the same way (without the live manager, which only the install schema carries). */

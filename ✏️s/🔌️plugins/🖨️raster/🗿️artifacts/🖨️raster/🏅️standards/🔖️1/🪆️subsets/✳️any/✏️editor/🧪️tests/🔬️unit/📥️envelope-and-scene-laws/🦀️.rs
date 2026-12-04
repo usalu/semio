@@ -29,7 +29,7 @@ fn raster_envelope_wire() -> Vec<u8> {
     ]))
     .into_bytes();
     let envelope = store::os_store::document_materialize::create_document_envelope::<RasterSnapshot, RasterMutation>(RASTER_DOCUMENT_SCHEMA, "raster-live-load", snapshot, None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
-    semio_s_artifact_raster_raster_model::close_raster_owner_cold(semio_s_artifact_raster_raster_host::raster_envelope_decode_owner_bundle().retire_envelope(envelope));
+    context::retire_raster_envelope(envelope);
     wire
 }
 
@@ -48,18 +48,27 @@ fn admit_raster_envelope(app: &mut RasterAppFixture, wire: &[u8]) -> semio_plugi
     handle
 }
 
-/// 🔄️ Pumps the load one bounded maintenance turn at a time and polls after each — never inline,
-/// never unbounded.
-fn drive_raster_live_load(app: &mut RasterAppFixture, handle: semio_plugin::ArtifactEnvelopeDecodeOperationHandle) -> semio_plugin::ArtifactEnvelopeDecodeOperationPoll {
+/// 🔄️ Drives the reactor worker, maintenance, and handoff on bounded original turns.
+async fn drive_raster_live_load(app: &mut RasterAppFixture, handle: semio_plugin::ArtifactEnvelopeDecodeOperationHandle) -> semio_plugin::ArtifactEnvelopeDecodeOperationPoll {
+    use semio_plugin::ArtifactEnvelopeDecodeOperationPoll::{Cancelled, Fault, Pending, Ready};
+
+    let grant = app.1.cx().original_turn_ceiling().0;
+    let fuel = artifact_app_laws::OriginalFixtureCaller::turn_fuel();
+    let policy = semio_s_artifact_raster_raster_editor::raster_mounted_owner_policy();
+    let mut poll = Pending;
     for _ in 0..100_000 {
-        app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("one Raster live maintenance turn");
-        let poll = app.0.advance_artifact_envelope_load(handle, app.1.cx()).expect("Raster live load advancement");
-        if matches!(poll, semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Ready | semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Cancelled | semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Fault) {
+        artifact_app_laws::fixture_renew_turn(app.1.cx(), fuel, grant).expect("renew the Raster reactor turn");
+        app.0.advance_typed_operation_publication(&mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("one Raster live reactor turn");
+        artifact_app_laws::fixture_renew_turn(app.1.cx(), fuel, grant).expect("renew the Raster maintenance turn");
+        app.0.maintenance_step(app.1.cx(), policy.maintenance).expect("one Raster live maintenance turn");
+        artifact_app_laws::fixture_renew_turn(app.1.cx(), fuel, grant).expect("renew the Raster handoff turn");
+        poll = app.0.advance_artifact_envelope_load(handle, app.1.cx()).expect("Raster live load advancement");
+        if matches!(poll, Ready | Cancelled | Fault) {
             return poll;
         }
-        std::thread::yield_now();
+        semio_framework_async::yield_once().await;
     }
-    panic!("Raster live envelope load did not reach terminal")
+    panic!("Raster live envelope load did not reach terminal: {poll:?}")
 }
 
 #[semio_framework_async_macros::async_test]
@@ -68,7 +77,7 @@ async fn raster_live_envelope_submit_pump_swap_displaced_store_and_exact_ack_suc
     let base_generation = app.artifact_generation_now();
     let handle = admit_raster_envelope(&mut app, &raster_envelope_wire());
     assert_eq!(handle.generation, base_generation);
-    assert_eq!(drive_raster_live_load(&mut app, handle), semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Ready);
+    assert_eq!(drive_raster_live_load(&mut app, handle).await, semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Ready);
     assert_eq!(app.artifact_generation_now().0, base_generation.0 + 1);
     assert!(app.acknowledge_artifact_store_replacement(handle).expect("first exact Raster load acknowledgement"));
     assert!(!app.acknowledge_artifact_store_replacement(handle).expect("duplicate Raster load acknowledgement is a no-op"));
@@ -87,7 +96,7 @@ async fn raster_live_envelope_cancel_closes_retained_pages_without_publication()
     let page = store::os_store::owned_schema_decode::ArtifactEnvelopeDecodePage::try_from_array(bytes, first.len()).expect("cancelled Raster first page");
     app.admit_artifact_envelope_ingress_page(handle, page).unwrap_or_else(|(fault, _page)| panic!("cancelled Raster page admission failed: {}: {}", fault.code.0, fault.message));
     app.cancel_artifact_envelope_load(handle).expect("cancel exact Raster ingress");
-    assert_eq!(drive_raster_live_load(&mut app, handle), semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Fault);
+    assert_eq!(drive_raster_live_load(&mut app, handle).await, semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Fault);
     assert_eq!(app.artifact_generation_now(), base_generation);
 }
 //#endregion 🔖️RetainedEnvelopeIngress
@@ -166,8 +175,9 @@ async fn renders_layers_tree() {
 async fn raster_labels_resolve_native_english_by_default() {
     let mut app = app().await;
     let layers_json = render(&mut app, document::RASTER_PLAY_BODY_LAYERS).await;
-    assert!(layers_json.contains("Add Pixel"));
-    assert!(layers_json.contains("Add Group"));
+    assert!(layers_json.contains("\"type\":\"tree\""));
+    assert!(!layers_json.contains("Add Pixel"));
+    assert!(!layers_json.contains("Add Group"));
     let masks_json = render(&mut app, masks::RASTER_PLAY_BODY_MASKS).await;
     assert!(masks_json.contains("Masks"));
     assert!(masks_json.contains("No masks"));
@@ -187,8 +197,9 @@ async fn raster_labels_resolve_german_locale() {
     let mut app = app().await;
     let view_state = semio_plugin::ViewModel { locale: semio_ui_locale::Locale::De, ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native) };
     let layers_json = render_with_view(&mut app, document::RASTER_PLAY_BODY_LAYERS, &view_state).await;
-    assert!(layers_json.contains("Pixel hinzufügen"));
-    assert!(layers_json.contains("Gruppe hinzufügen"));
+    assert!(layers_json.contains("\"type\":\"tree\""));
+    assert!(!layers_json.contains("Pixel hinzufügen"));
+    assert!(!layers_json.contains("Gruppe hinzufügen"));
     let masks_json = render_with_view(&mut app, masks::RASTER_PLAY_BODY_MASKS, &view_state).await;
     assert!(masks_json.contains("Masken"));
     assert!(masks_json.contains("Keine Masken"));

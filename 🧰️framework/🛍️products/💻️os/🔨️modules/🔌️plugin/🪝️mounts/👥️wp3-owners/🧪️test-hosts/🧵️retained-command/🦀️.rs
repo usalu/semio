@@ -487,6 +487,25 @@ pub async fn test_typed_operation_lands_its_edit_inside_the_admitting_call<A: Ar
         );
         close_fixture_app_to_terminal_emptiness(&mut app, mounted_policy, cx).await;
     }
+    /// 🧪️ One host turn drives pump, semantic, acknowledgement and resume of a worker back to back: the same typed operation spends far fewer host continuations under a batching grant than under a one-item grant that lends every lifecycle step its own turn, and every receipt still fits its grant.
+    #[doc(hidden)]
+pub async fn test_typed_operation_batches_worker_steps_into_few_crossings<A: ArtifactApp + Default, F, R>(mut registry: F, verb: &str, command: fn(&str, i32) -> A::Command, single: semio_plugin_mounted_owner::MountedOwnerPolicyV1, batched: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> [usize; 2] where F: FnMut() -> R, R: std::future::Future<Output = AppActionRegistry> {
+        const RECEIVER: u32 = 7;
+        let mut crossings = [0usize; 2];
+        for (index, policy) in [single, batched].into_iter().enumerate() {
+            let mut original_scope = artifact_app_laws::OriginalFixtureScope::admit();
+            let cx = original_scope.cx();
+            let mut app = VcsArtifactApp::<A>::with_registry(A::default(), registry().await, protocol::ActorId("fixture".into()), policy, identity).await.expect("the reference snapshot births");
+            app.bind_instance_id(RECEIVER).await;
+            let meta = ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: RECEIVER, view_state: None };
+            admit_fixture_typed_action(&mut app, verb, Box::new(command("batched-crossings", 3)), &meta, identity, cx).await;
+            let census = drive_host_call_with_deferred_acks(&mut app, RECEIVER, 8_192, false, policy, identity, cx).await;
+            assert!(census.terminal.is_some(), "the operation reaches its terminal page under a {:?}-item turn grant", policy.preparation.maximum_items);
+            crossings[index] = census.spent;
+            close_fixture_app_to_terminal_emptiness(&mut app, policy, cx).await;
+        }
+        crossings
+    }
     fn released_slot_census<A: ArtifactApp>(app: &VcsArtifactApp<A>, continuations: usize) -> String {
         let owners: Vec<String> = (0..ARTIFACT_LIVE_OUTPUT_SLOTS)
             .filter(|slot| !app.media.typed_operation_slot_is_vacant(&app.pending, &app.tools, *slot))

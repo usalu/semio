@@ -4,7 +4,17 @@
   "sourceRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator",
   "metadata": {
     "semio": {
-      "vitestConfigs": ["{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"]
+      "vitestConfigs": [
+        {
+          "config": "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts",
+          "environment": "node",
+          "files": [
+            "../../🧪️tests/🌐️landing/🟦️.ts",
+            "../../🧪️tests/🔬️schema/🟦️.ts",
+            "../../🧪️tests/🔬️server-persistence/🟦️.ts"
+          ]
+        }
+      ]
     }
   },
   "namedInputs": {

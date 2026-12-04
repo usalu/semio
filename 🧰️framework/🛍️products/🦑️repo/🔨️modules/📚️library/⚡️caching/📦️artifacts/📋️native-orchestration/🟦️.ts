@@ -1,4 +1,4 @@
-import{ownerEnvironmentV1}from"./🌱️environment/🟦️.ts";
+import{nativeOwnerWorkspaceEnvironmentV1,ownerEnvironmentV1}from"./🌱️environment/🟦️.ts";
 import{cargoProfileCompilerConsumptionV1}from"../../../🏗️build/🎚️mode/🦀️profile/🟦️.ts";
 import {verifyCapturedCargoArtifactsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import {withRepositoryCargoInputsV1,repositoryCargoNetworkV1,repositoryCargoConsumptionV1} from "../../../🏃️process/🦀️cargo/📥️dependencies/🟦️.ts";
@@ -59,7 +59,7 @@ export class NativeScript extends BundleScript {
       retain();
       const cargo = runtimeParseTomlV1(readFileSync(path, "utf8")) as { package?: { name?: string }; workspace?: object };
       if (!cargo.package?.name && !cargo.workspace) throw Error(`Native owner requires a package or workspace manifest: ${manifest}`);
-      const callerEnvironment={...transported.environment,SEMIO_BUILD_MODE:original.buildMode};
+      const callerEnvironment=nativeOwnerWorkspaceEnvironmentV1(original,this.repoRoot,{...transported.environment,SEMIO_BUILD_MODE:original.buildMode});
       const env: Record<string,string|undefined>={...callerEnvironment,...ownerEnvironmentV1(cwd,["process","cargo"],undefined,callerEnvironment)};
       delete env.SEMIO_CARGO_TEST_POLICY;
       if (cargo.package?.name) Object.assign(env, { SEMIO_CARGO_TEST_POLICY: JSON.stringify(repositoryCargoTestPolicyV1(path,cwd,callerEnvironment)) });

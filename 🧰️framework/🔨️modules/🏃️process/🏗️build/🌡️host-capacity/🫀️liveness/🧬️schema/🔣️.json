@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/host-capacity/liveness/v1",
+  "title": "Liveness owner of every reservation: a row stands only while the process (pid and start time) it funds lives and speaks, is shrunk to the footprint observed for it, and leaves no orphan sidecar behind",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "footprintTtlMilliseconds": 3000,
+        "commandMilliseconds": 3000,
+        "shrinkHeadroomBasisPoints": 2500,
+        "shrinkFloorMegabytes": 64,
+        "sidecarGraceMilliseconds": 120000,
+        "sweepIntervalMilliseconds": 10000,
+        "deadOwnerGraceMilliseconds": 5000,
+        "tableCommand": ["ps", "-axo", "pid=,ppid=,rss="]
+      }
+    },
+    "Identity": {
+      "description": "What one read of the process table says about the owner a record names: the same process (same), no process at the pid (gone), another process at the pid (reused), a table that cannot be read (unknown), or a record written without a start time that therefore cannot tell its process from a successor (unrecorded).",
+      "enum": ["same", "gone", "reused", "unknown", "unrecorded"]
+    },
+    "Reason": {
+      "description": "Why a row stops counting: its machine booted again (stale-boot), its owner is gone (owner-gone), another process took its pid (pid-reused), or its owner stayed silent past the bound while not waiting in a queue (silent).",
+      "enum": ["stale-boot", "owner-gone", "pid-reused", "silent"]
+    },
+    "Basis": {
+      "description": "Why a row stands: its owner spoke within the bound (fresh), its owner waits in a queue that has its own liveness (queued), or the table cannot say and the owner spoke (unreadable).",
+      "enum": ["fresh", "queued", "unreadable"]
+    },
+    "Messages": {
+      "const": {
+        "en": {
+          "released": "{what} {id} of process {pid} is released: {reason}",
+          "reasons": {
+            "stale-boot": "the machine booted again since",
+            "owner-gone": "its process ended",
+            "pid-reused": "another process took its pid",
+            "silent": "its process stayed silent for {seconds} s"
+          },
+          "shrunk": "{what} {id} is counted at its observed {observed} MB instead of the reserved {reserved} MB"
+        },
+        "de": {
+          "released": "{what} {id} von Prozess {pid} wird freigegeben: {reason}",
+          "reasons": {
+            "stale-boot": "der Rechner ist seitdem neu gestartet",
+            "owner-gone": "sein Prozess ist beendet",
+            "pid-reused": "ein anderer Prozess hat seine Pid übernommen",
+            "silent": "sein Prozess blieb {seconds} s stumm"
+          },
+          "shrunk": "{what} {id} zählt mit den beobachteten {observed} MB statt der reservierten {reserved} MB"
+        }
+      }
+    }
+  }
+}

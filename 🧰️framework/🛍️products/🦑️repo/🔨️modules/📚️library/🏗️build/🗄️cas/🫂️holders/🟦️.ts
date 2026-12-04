@@ -1,3 +1,4 @@
+import {appendUnitHistoryV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/history.ts";
 import {createHash} from "node:crypto";
 import {existsSync,linkSync,lstatSync,readdirSync,mkdirSync,renameSync,rmdirSync,unlinkSync,writeFileSync} from "node:fs";
 import {appendFile,lstat,mkdir,readdir,readFile,unlink} from "node:fs/promises";
@@ -120,10 +121,12 @@ export function readCasHeldCachedV1(root:string,policy:Pick<CasPolicyV1,"holderC
 export const resetCasHeldCacheV1=():void=>{cached.clear();};
 
 /** 🫂️ Appends the capacity eviction of a holder to its own eviction log, with the reason `capacity`, the evicting process and its role (`guard`, `operator`, `recovery` or `collector`) so a loss can be attributed. Best effort, never throws. */
-export async function recordCasHolderEvictionV1(holder:CasHolderV1,counts:Readonly<{entries:number;bytes:number}>,nowMs:number,role:string="collector"):Promise<void>{
+export async function recordCasHolderEvictionV1(holder:CasHolderV1,counts:Readonly<{entries:number;bytes:number;unitKeys?:readonly string[];omittedUnitKeys?:number}>,nowMs:number,role:string="collector"):Promise<void>{
  try{
-  await mkdir(dirname(holder.evictionLog),{recursive:true});
-  await appendFile(holder.evictionLog,JSON.stringify({version:1,atMs:nowMs,pid:process.pid,role,capacity:counts.entries,capacityBytes:counts.bytes,reason:"capacity"})+"\n");
+  const line=JSON.stringify({version:1,atMs:nowMs,pid:process.pid,role,capacity:counts.entries,capacityBytes:counts.bytes,reason:"capacity",
+   ...(counts.unitKeys?{unitKeys:counts.unitKeys,omittedUnitKeys:counts.omittedUnitKeys}:{})});
+  if(holder.kind==="unit-cache")appendUnitHistoryV1(holder.evictionLog,line);
+  else{await mkdir(dirname(holder.evictionLog),{recursive:true});await appendFile(holder.evictionLog,line+"\n");}
  }catch{}
 }
 

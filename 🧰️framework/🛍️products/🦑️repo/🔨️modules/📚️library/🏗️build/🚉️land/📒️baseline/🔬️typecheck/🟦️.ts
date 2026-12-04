@@ -8,7 +8,7 @@ import {typecheckTextV1} from "../../../🔬️typecheck/📖️texts/🟦️.ts
 import {LAND_BASELINE_POLICY_V1,landBaselineLedgerNameV1,landBaselineLedgerPathV1,landBaselineReadV1,landBaselineTextV1,landBaselineWriteV1,type LandBaselineLanguageV1,type LandBaselineLedgerV1,type LandBaselinePolicyV1,type LandBaselineTypecheckRedV1} from "../🟦️.ts";
 
 export type LandTypecheckDiagnosticV1=Readonly<{file:string;line:number;column:number;code:string;message:string}>;
-export type LandTypecheckKnownV1=Readonly<{code:string;message:string}>;
+export type LandTypecheckKnownV1=Readonly<{code:string;message:string;anchor?:string}>;
 export type LandTypecheckVerdictV1="unknown"|"new"|"live-red";
 export type LandTypecheckParsedV1=Readonly<{rows:readonly LandTypecheckDiagnosticV1[];errors:number;drift:number}>;
 export type LandTypecheckLiveRowV1=Readonly<{file:string;status:"passed"|"failed"|"unknown";diagnostics:readonly LandTypecheckKnownV1[];reason?:string;cached:boolean}>;
@@ -49,20 +49,27 @@ export function landTypecheckNormalizeV1(message:string,roots:readonly string[]=
  return roots.reduce((text,root)=>text.split(root).join(""),message).replace(/(\.(?:d\.ts|[cm]?[jt]sx?)):\d+(?::\d+)?/gu,"$1").replace(/\s+/gu," ").trim();
 }
 
-/** 🔑️ What identifies a diagnostic across runs: its file, code and normalized message, never its line. */
-export const landTypecheckKeyV1=(file:string,code:string,message:string,roots:readonly string[]=[]):string=>`${file}\n${code}\n${landTypecheckNormalizeV1(message,roots)}`;
+/** ⚓️ The anchor of a diagnostic: the content of the line it is reported at, whitespace collapsed and cut at 400 characters, so it survives a line shift, an edit elsewhere in the file and a changed message, and changes when the stage edits that very line. `undefined` when the line cannot be read or is blank (the identity then falls back to the normalized message). */
+export function landTypecheckAnchorV1(source:string|undefined,line:number):string|undefined{
+ if(source===undefined||!Number.isInteger(line)||line<1)return undefined;
+ const text=source.split(/\r\n|\r|\n/u)[line-1]?.replace(/\s+/gu," ").trim();
+ return text===undefined||text.length===0?undefined:text.slice(0,400);
+}
 
-/** ⚖️ The verdict on each error row of a stage run, in order, by the identity of the diagnostic alone (file, code, normalized message; a file the stage touches or an importer of a changed declaration is judged like any other): `unknown` when the live tree gave no verdict for the file (`null`), `live-red` when the live file has the same diagnostic (every live diagnostic excuses at most one row, so a second copy is new), else `new`. */
-export function landTypecheckClassifyV1(input:Readonly<{rows:readonly Pick<LandTypecheckDiagnosticV1,"file"|"code"|"message">[];live:Readonly<Record<string,readonly LandTypecheckKnownV1[]|null>>;roots?:readonly string[]}>):readonly LandTypecheckVerdictV1[]{
+/** 🔑️ What identifies a diagnostic across runs: its file, code and anchor, never its line and never its message (the message only prints the types around the error and moves when an added field or a reordered union changes them); `message` is the identity only when no anchor is known. */
+export const landTypecheckKeyV1=(file:string,code:string,anchor:string|undefined,message:string,roots:readonly string[]=[]):string=>`${file}\n${code}\n${anchor===undefined?"~"+landTypecheckNormalizeV1(message,roots):"@"+anchor}`;
+
+/** ⚖️ The verdict on each error row of a stage run, in order, by the identity of the diagnostic alone (file, code, anchor; a file the stage touches or an importer of a changed declaration is judged like any other, and an error on a line the stage edited has another anchor, so it is the stage's): `unknown` when the live tree gave no verdict for the file (`null`), `live-red` when the live file has the same diagnostic (every live diagnostic excuses at most one row, so a second copy is new), else `new`. */
+export function landTypecheckClassifyV1(input:Readonly<{rows:readonly Readonly<{file:string;code:string;message:string;anchor?:string}>[];live:Readonly<Record<string,readonly LandTypecheckKnownV1[]|null>>;roots?:readonly string[]}>):readonly LandTypecheckVerdictV1[]{
  const roots=input.roots??[],left=new Map<string,Map<string,number>>();
  for(const [file,known] of Object.entries(input.live)){
   if(known===null)continue;
   const counts=new Map<string,number>();
-  for(const row of known){const key=landTypecheckKeyV1(file,row.code,row.message,roots);counts.set(key,(counts.get(key)??0)+1);}
+  for(const row of known){const key=landTypecheckKeyV1(file,row.code,row.anchor,row.message,roots);counts.set(key,(counts.get(key)??0)+1);}
   left.set(file,counts);
  }
  return input.rows.map((row):LandTypecheckVerdictV1=>{
-  const counts=left.get(row.file),key=landTypecheckKeyV1(row.file,row.code,row.message,roots),count=counts?.get(key)??0;
+  const counts=left.get(row.file),key=landTypecheckKeyV1(row.file,row.code,row.anchor,row.message,roots),count=counts?.get(key)??0;
   if(counts===undefined)return "unknown";
   if(count===0)return "new";
   counts.set(key,count-1);
@@ -70,8 +77,9 @@ export function landTypecheckClassifyV1(input:Readonly<{rows:readonly Pick<LandT
  });
 }
 
+const sourceOf=(root:string,file:string):string|undefined=>{try{return readFileSync(join(root,file),"utf8");}catch{return undefined;}};
 
-/** ✂️ Splits the error rows of a failed type check of the overlay into the errors the stage causes (refused, each row with a bilingual reason) and the errors the live tree has too, in any file (warned, one line per file, recorded in the ledger by the port): the stage passes when it introduces no diagnostic, compared per file, code and normalized message. `undefined` when the result cannot be read completely (no totals line, a cut tail, declaration drift, a row count that differs from the error count): then nothing is excused and the gate keeps its refusal. The live verdict of a file comes from `port` once per live revision of the file's inputs. */
+/** ✂️ Splits the error rows of a failed type check of the overlay into the errors the stage causes (refused, each row with a bilingual reason) and the errors the live tree has too, in any file (warned, one line per file, recorded in the ledger by the port): the stage passes when it introduces no diagnostic, compared per file, code and the anchor of the line (`landTypecheckAnchorV1`). `undefined` when the result cannot be read completely (no totals line, a cut tail, declaration drift, a row count that differs from the error count): then nothing is excused and the gate keeps its refusal. The live verdict of a file comes from `port` once per live revision of the file's inputs. */
 export async function landTypecheckSplitV1(input:Readonly<{lines:readonly string[];root:string;overlay:string;port:LandTypecheckBaselinePortV1;language:LandBaselineLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal}>):Promise<LandTypecheckSplitV1|undefined>{
  const parsed=landTypecheckParseV1(input.lines);
  if(parsed===undefined||parsed.drift>0||parsed.errors===0||parsed.rows.length!==parsed.errors)return undefined;
@@ -80,7 +88,7 @@ export async function landTypecheckSplitV1(input:Readonly<{lines:readonly string
  if(asked.length)try{live=await input.port({files:asked,language:input.language,...input.notice?{notice:input.notice}:{},...input.signal?{signal:input.signal}:{}});}
  catch(error){if(input.signal?.aborted)throw error;live=asked.map(file=>({file,status:"unknown" as const,diagnostics:[],reason:text("typecheck.unknown.incomplete")+": "+String((error as Error)?.message??error).slice(0,200),cached:false}));}
  const known=Object.fromEntries(asked.map(file=>{const row=live.find(found=>found.file===file);return [file,row===undefined||row.status==="unknown"?null:row.diagnostics] as const;}));
- const roots=[...new Set([input.overlay,realpathSync(input.overlay),input.root,realpathSync(input.root)])],verdicts=landTypecheckClassifyV1({rows:parsed.rows,live:known,roots});
+ const roots=[...new Set([input.overlay,realpathSync(input.overlay),input.root,realpathSync(input.root)])],sources=new Map(asked.map(file=>[file,sourceOf(input.overlay,file)] as const)),anchored=parsed.rows.map(row=>({...row,anchor:landTypecheckAnchorV1(sources.get(row.file),row.line)})),verdicts=landTypecheckClassifyV1({rows:anchored,live:known,roots});
  const refused:string[]=[],excused=new Map<string,string[]>();
  parsed.rows.forEach((row,index)=>{
   const verdict=verdicts[index]!;
@@ -136,11 +144,11 @@ export function landTypecheckCurrentV1(root:string,policy:LandBaselinePolicyV1=L
  return (landBaselineReadV1<LandBaselineLedgerV1>(landBaselineLedgerPathV1(root,policy),"Ledger")?.typecheck??[]).filter(red=>landTypecheckLiveKeyV1(root,red.file,toolchain)===red.key);
 }
 
-function interpret(files:readonly string[],answer:Readonly<{passed:boolean;lines:readonly string[]}>,language:LandBaselineLanguageV1,policy:LandBaselinePolicyV1):Map<string,MeasureV1>{
+function interpret(root:string,files:readonly string[],answer:Readonly<{passed:boolean;lines:readonly string[]}>,language:LandBaselineLanguageV1,policy:LandBaselinePolicyV1):Map<string,MeasureV1>{
  const parsed=landTypecheckParseV1(answer.lines),reason=landBaselineTextV1(language,"typecheck.unknown.incomplete");
  if(parsed===undefined||parsed.drift>0||parsed.rows.length!==parsed.errors||answer.passed!==(parsed.errors===0))return new Map(files.map(file=>[file,{status:"unknown",diagnostics:[],reason}]));
  return new Map(files.map(file=>{
-  const diagnostics=parsed.rows.filter(row=>row.file===file).map(row=>({code:row.code,message:row.message}));
+  const source=sourceOf(root,file),diagnostics=parsed.rows.filter(row=>row.file===file).map(row=>{const anchor=landTypecheckAnchorV1(source,row.line);return {code:row.code,message:row.message,...anchor===undefined?{}:{anchor}};});
   return [file,storable(diagnostics,policy)?{status:diagnostics.length?"failed":"passed",diagnostics}:{status:"unknown",diagnostics:[],reason}] as const;
  }));
 }
@@ -154,7 +162,7 @@ export function landTypecheckBaselineV1(setup:LandTypecheckBaselineSetupV1):Land
   const missing=landTypecheckMeasureV1({files:request.files.map(file=>({file,cached:hit(file)!==undefined,keyed:keys.get(file)!==undefined,exists:existsSync(join(root,file))})),limit:policy.typecheckUncachedMaximumFiles}),measured=new Map<string,MeasureV1>(),fresh:RowV1[]=[];
   if(missing.length){
    request.notice?.(landBaselineTextV1(request.language,"typecheck.progress",{count:missing.length,cached:request.files.length-missing.length}));
-   try{for(const [file,row] of interpret(missing,await setup.run({root,files:missing,language:request.language,...request.signal?{signal:request.signal}:{}}),request.language,policy))measured.set(file,row);}
+   try{for(const [file,row] of interpret(root,missing,await setup.run({root,files:missing,language:request.language,...request.signal?{signal:request.signal}:{}}),request.language,policy))measured.set(file,row);}
    catch(error){
     if(request.signal?.aborted)throw error;
     const reason=landBaselineTextV1(request.language,"unknown.fault",{detail:String((error as Error)?.message??error).slice(0,200)});

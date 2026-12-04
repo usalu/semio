@@ -20,6 +20,17 @@ def trim(case):
     return victims
 
 
+def collection(case):
+    candidates = sorted((lane for lane in case["lanes"] if not lane["live"] and not lane.get("held")), key=lambda lane: (lane["lastUsedMs"], lane["id"]))
+    removed, total = [], 0
+    for lane in candidates:
+        if total >= case["demandBytes"]:
+            break
+        removed.append(lane["id"])
+        total += lane["bytes"]
+    return {"removeLanes": sorted(removed), "removeIncremental": []}
+
+
 def acquire(case):
     lanes, bounds = case["lanes"], case["bounds"]
     free = [lane for lane in lanes if not lane["claimed"] and not lane.get("product")]
@@ -42,4 +53,5 @@ if __name__ == "__main__":
         "retained": [retained(policy, row["id"], row["lastUsedMs"], row["nowMs"], row.get("holdUntilMs")) for row in corpus["retained"]],
         "trim": [trim(case) for case in corpus["trim"]],
         "acquire": [acquire(case) for case in corpus["acquire"]],
+        "collection": [collection(case) for case in corpus["collection"]],
     }))

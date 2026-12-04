@@ -67,6 +67,7 @@
         "maximumFileBytes": 4194304,
         "maximumSourceBytes": 67108864,
         "maximumSnapshotBytes": 100663296,
+        "maximumLoaderBytes": 65536,
         "readChunkBytes": 65536,
         "progressFiles": 16,
         "traceLines": 65536

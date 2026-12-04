@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "declared",
+      "existing": false,
+      "set": [],
+      "accepted": true
+    },
+    {
+      "id": "oversize-new",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.capacityBytes",
+          35433480192
+        ],
+        [
+          "maximumBytes",
+          274877906944
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "oversize-existing",
+      "existing": true,
+      "set": [
+        [
+          "partitions.graph.capacityBytes",
+          35433480192
+        ],
+        [
+          "maximumBytes",
+          274877906944
+        ]
+      ],
+      "accepted": true
+    },
+    {
+      "id": "oversize-shard-limit",
+      "existing": true,
+      "set": [
+        [
+          "partitions.rust.capacityBytes",
+          104857600000
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "duplicate-case",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.directory",
+          ".CACHE/B/L"
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "overlap",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.directory",
+          ".cache/b/l/child"
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "control-overlap",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.directory",
+          ".cache/b/c/child"
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "unaligned",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.capacityBytes",
+          6442450945
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "negative-headroom",
+      "existing": false,
+      "set": [
+        [
+          "maximumBytes",
+          1048576
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "max-overflow",
+      "existing": false,
+      "set": [
+        [
+          "maximumBytes",
+          274877906945
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "string-capacity",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.capacityBytes",
+          "6442450944"
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "fractional-capacity",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.capacityBytes",
+          6442450944.5
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "boolean-share",
+      "existing": false,
+      "set": [
+        [
+          "partitions.leases.hostSharePercent",
+          true
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "artifact-too-large",
+      "existing": false,
+      "set": [
+        [
+          "partitions.nx.maximumArtifactBytes",
+          1610612736
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "tiny-logical-too-large",
+      "existing": false,
+      "set": [
+        [
+          "partitions.leases.maximumLogicalBytes",
+          67108864
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "artifact-minimum",
+      "existing": false,
+      "set": [
+        [
+          "partitions.nx.maximumArtifactBytes",
+          1
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "unknown-field",
+      "existing": false,
+      "set": [
+        [
+          "partitions.leases.claimType",
+          "shared"
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "zero-headroom",
+      "existing": false,
+      "set": [
+        [
+          "maximumBytes",
+          182075785216
+        ]
+      ],
+      "accepted": true
+    },
+    {
+      "id": "maximum-headroom",
+      "existing": false,
+      "set": [
+        [
+          "maximumBytes",
+          274877906944
+        ]
+      ],
+      "accepted": true
+    },
+    {
+      "id": "minimum-artifact",
+      "existing": false,
+      "set": [
+        [
+          "partitions.nx.maximumArtifactBytes",
+          33554432
+        ]
+      ],
+      "accepted": true
+    }
+  ]
+}

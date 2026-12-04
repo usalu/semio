@@ -1,6 +1,50 @@
 /// 🖼️ Windows, focus and sessions: tab titles, mouse operation, restored output, terminal sizes, shutdown, copy, repainting, context menus, compounds, daemon errors and replays.
 
 #[test]
+fn unchanged_task_rows_are_reused_and_session_updates_replace_them() {
+    let (mut dashboard, mut tui) = view();
+    let task = label("test", "retained-task", "");
+    dashboard.update_session(&mut tui, session("archive", task.clone(), SessionStatus::Running, None));
+    dashboard.frame(&mut tui);
+    fn task_row(dashboard: &Dashboard) -> &str {
+        dashboard.windows[0].pane.rows.iter().find(|(row, _)| row.contains("retained-task")).unwrap().0.as_str()
+    }
+    let before = task_row(&dashboard).as_ptr();
+    dashboard.frame(&mut tui);
+    assert_eq!(task_row(&dashboard).as_ptr(), before);
+    dashboard.update_session(&mut tui, session("archive", task, SessionStatus::Exited, Some(19)));
+    dashboard.frame(&mut tui);
+    assert!(task_row(&dashboard).contains("19"));
+}
+
+#[test]
+fn disconnected_agent_observation_is_stale_and_cannot_stop_a_local_session() {
+    let (mut dashboard, mut tui) = view();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🌀️control-plane/🔣️.json")).unwrap();
+    let value = fixture["valid"].as_array().unwrap().iter().find(|row| row["type"] == "observe_agent_job").unwrap();
+    let ClientMsg::ObserveAgentJob { job, .. } = serde_json::from_value(value.clone()).unwrap() else { panic!("job vector required") };
+    let workspace = dashboard.agent_scope.clone();
+    let observed_ms = dashboard_wire::ipc::now_ms();
+    dashboard.apply(&mut tui, Message::Control(ServerMsg::AgentJobs { workspace: workspace.clone(), jobs: vec![dashboard_wire::agent_jobs::Observed { job, observed_ms }] }));
+    dashboard.frame(&mut tui);
+    let agent = dashboard.windows[0].pane.rows.iter().position(|(text, _)| text.contains("fleet_run_test_file")).unwrap();
+    dashboard.windows[0].pane.selected = agent;
+    assert!(dashboard.selected_session_id(0).is_none());
+    dashboard.perform(&mut tui, Action::StopTask);
+    assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::Stop { .. } | ClientMsg::StopRun { .. } | ClientMsg::StopLaunch { .. })));
+    dashboard.apply(&mut tui, Message::Disconnected("fixture connection".into()));
+    dashboard.frame(&mut tui);
+    assert!(dashboard.windows[0].pane.rows.iter().any(|(text, _)| text.contains("awaiting a fresh observation")));
+    let other = if workspace == "0000000000000000" { "ffffffffffffffff" } else { "0000000000000000" };
+    dashboard.apply(&mut tui, Message::Control(ServerMsg::AgentJobs { workspace: other.into(), jobs: Vec::new() }));
+    dashboard.frame(&mut tui);
+    assert!(dashboard.windows[0].pane.rows.iter().any(|(text, _)| text.contains("fleet_run_test_file")));
+    dashboard.apply(&mut tui, Message::Control(ServerMsg::AgentJobs { workspace, jobs: Vec::new() }));
+    dashboard.frame(&mut tui);
+    assert!(!dashboard.windows[0].pane.rows.iter().any(|(text, _)| text.contains("fleet_run_test_file")));
+}
+
+#[test]
 fn tabs_and_titles_come_from_the_task_label_with_status_as_a_glyph() {
   let (mut dashboard, mut tui) = view();
   dashboard.update_session(&mut tui, session("a", label("dev", "puzzle3d·react", "#sphere"), SessionStatus::Running, None));
@@ -205,11 +249,14 @@ fn a_missing_launch_replays_with_the_original_epoch_and_sequence() {
             dashboard.apply(&mut tui, Message::Control(ServerMsg::Sessions { sessions: vec![session], more: false }));
         }
         dashboard.apply(&mut tui, Message::Control(ServerMsg::ReplayComplete { session_id: Some(id.clone()) }));
-        assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::SpawnGroup { .. })));
+        assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::SpawnGroup { .. } | ClientMsg::StopLaunch { .. })));
         dashboard.apply(&mut tui, Message::Control(ServerMsg::ReplayComplete { session_id: None }));
         let actual: Vec<_> = dashboard.link.outbox.iter().filter(|message| matches!(message, ClientMsg::SpawnGroup { .. })).collect();
         assert_eq!(actual, if row["resend"] == true { vec![&original] } else { Vec::new() }, "{}", row["name"]);
         assert_eq!(serde_json::to_value(dashboard.sessions[&id].status).unwrap(), row["status"]);
+        let stops: Vec<_> = dashboard.link.outbox.iter().filter(|message| matches!(message, ClientMsg::StopLaunch { .. })).collect();
+        let expected_stop = ClientMsg::StopLaunch { session_id: id, receipt: receipt.clone().unwrap() };
+        assert_eq!(stops, if row["stop"] == true { vec![&expected_stop] } else { Vec::new() }, "{}", row["name"]);
     }
 }
 

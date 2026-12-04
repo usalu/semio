@@ -1,0 +1,5 @@
+# PDF Acceptance Dependency Preflight
+
+The baseline `🗑️generated/n-gate-hDZJrh/cargo-pdf-workspace.log` shows two E0433 diagnostics at the same `page-editor-tests` FitWindow line: the `semio_framework_pack_json` function and macro references. The current source no longer contains that reference after the targeted repair.
+
+A bounded read-only check compared the 16 selected PDF package manifests with their explicitly rooted Rust source and path-declared test modules, and searched PDF test trees for further `semio_framework_pack_json` references. No additional definite undeclared reference in the selected PDF 1.7 package test modules was identified. Other textual references occur in separate 1.4 mutation test trees; their ownership and selection were not established here. An initial lexical scan of editor-kit macro bodies yielded many caller-resolved paths and is not evidence of missing kit dependencies. This is not a compiler or exhaustive macro-expansion proof; the current managed gate is authoritative. No production source was changed or Cargo launched in this audit.

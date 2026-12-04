@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "shellVariant": "forms",
+  "maxScopedVariants": 6,
+  "ignoredPrefixes": [".🧬semio/", ".cache/", "dist/", "node_modules/", "tmp/", "🏢️semio-tech/🎡️play/dist/", "🏢️semio-tech/🎡️play/node_modules/", "🏢️semio-tech/🎡️play/🧪️tests/"],
+  "ignoredSuffixes": [".md"],
+  "shellPrefixes": ["🏢️semio-tech/🎡️play/"],
+  "fullPrefixes": ["🧰️framework/"]
+}

@@ -1,4 +1,4 @@
-import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../../🚪️door/🚀️launch/🟦️.ts";
+import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../../📥️caller/🚪️command/🟦️.ts";
 import {spawn} from "node:child_process";
 import {INODE_PRESSURE_V1,inodePressureFactsV1,type InodePressureV1} from "../../../🧹️cache-gc/🔢️inode-pressure/🟦️.ts";
 import {processRecordAliveV1,readProcessStartV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -17,14 +17,15 @@ import {nativeShardHoldV1} from "../🧱️native-shards/🔒️hold/🟦️.ts"
 import {freeSpaceSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts";
 import {handleTextV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {formatDiskBytesV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
-import {DISK_RECOVERY_POLICY_V1,DISK_RECOVERY_TEXTS_V1,DISK_WRITERS_V1,diskReliefV1,relieveVolumeFloorV1,requireDiskWritersV1,type DiskLanguageV1,type DiskWriterRowV1,type DiskWriterV1} from "../🟦️.ts";
+import {DISK_RECOVERY_POLICY_V1,DISK_RECOVERY_TEXTS_V1,DISK_WRITERS_V1,collectInOrderV1,diskReliefV1,relieveVolumeFloorV1,requireDiskWritersV1,type DiskLanguageV1,type DiskWriterRowV1,type DiskWriterV1} from "../🟦️.ts";
 import {sweepWorkspaceSandboxImagesV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts";
 import {ownerPoolStagingIoV1,ownerPoolStagingSweepV1} from "../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧹️staging-sweep/🟦️.ts";
 import {casHostAreasV1} from "../../../🗄️cas/📂️areas/🟦️.ts";
 import {collectImageSlackV1,describeImageSlackV1,measureImagesV1,type ImageOutcomeV1,type ImageReclaimOutcomeV1} from "../🖼️image-slack/🟦️.ts";
 import {collectReplicaStoreV1,readReplicaStoreRoleV1,type ReplicaCompactionV1} from "../🗃️replica-store/🟦️.ts";
 import {collectCasV1} from "../../../🗄️cas/🧹️collector/🟦️.ts";
-import {casPartitionPolicyForV1,measureCasPartitionV1} from "../../../🗄️cas/🌡️partition/🟦️.ts";
+import {casMeasuredPathV1,casPartitionPolicyForV1,casReserveBytesV1,measureCasPartitionV1} from "../../../🗄️cas/🌡️partition/🟦️.ts";
+import {volumeMountOfV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
 import {CAS_POLICY_V1} from "../../../🗄️cas/🧬️schema/🟦️.ts";
 import {casUsageV1} from "../../../🗄️cas/🗃️store/📏️usage/🟦️.ts";
 import {LAND_CHECKOUT_PROTOCOL_V1,landCheckoutRecordPathV1,landOverlayBaseLockedV1,landOverlayBaseOrphanedV1} from "../../../🚉️land/🏷️checkout/🟦️.ts";
@@ -174,7 +175,7 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
    case "stale-waves":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectExpiredV1(entries,now(),bounds.waves)})).freedBytes};
    case "task-views":{
     const place=async():Promise<string>=>{const{taskViewsDirectoryV1}=await import("../../../🏞️task-view/🟦️.ts");return taskViewsDirectoryV1(context.workspace);};
-    return{...base,measure:async signal=>(await boundedBytesV1(await place(),limit,signal)).bytes,collect:async({signal})=>{const{collectTaskViewsV1}=await import("../../../🏞️task-view/🟦️.ts");return (await collectTaskViewsV1({directory:await place(),dryRun,signal,now,alive})).freedBytes;}};
+    return{...base,describe:async()=>({root:await place()}),measure:async signal=>(await boundedBytesV1(await place(),limit,signal)).bytes,collect:async({signal})=>{const{collectTaskViewsV1}=await import("../../../🏞️task-view/🟦️.ts");return (await collectTaskViewsV1({directory:await place(),dryRun,signal,now,alive})).freedBytes;}};
    }
    case "replica-lost":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectExpiredV1(entries,now(),bounds.replicaLost)})).freedBytes};
    case "footprint-logs":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectRotatedV1(entries,now(),bounds.footprintLogs)})).freedBytes};
@@ -256,10 +257,47 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
  return Object.freeze(rows.map(bind));
 }
 
-/** 🌊️ The volume floor of this machine for the cache host's service tick: frees the `floor` classes (compiled Wasmtime cache, staging directories of the shared store, leaked staging) oldest first until the volume that holds `root` has `targetFreeBytes` free, reading the volume with the store's own partition measurement; a volume that cannot be measured yields nothing. */
+function deviceOf(path:string):number|undefined{
+ try{return statSync(path,{throwIfNoEntry:false})?.dev;}catch{return undefined;}
+}
+
+/** 🌊️ Relieves the cache volume with the ordinary floor collectors, then the bounded backing-floor writers on the image's own filesystem if its reserve is still short. */
 export async function relieveMachineVolumeV1(context:RealDiskContextV1,request:Readonly<{root:string;targetFreeBytes:number;signal?:AbortSignal}>):Promise<void>{
- const facts=()=>{const partition=measureCasPartitionV1(request.root);return partition===undefined?undefined:{partition:partition.partition,totalBytes:partition.totalBytes,freeBytes:partition.freeBytes};};
- await relieveVolumeFloorV1({facts,targetFreeBytes:request.targetFreeBytes,writers:realDiskWritersV1(context),language:context.language??"en",...context.report===undefined?{}:{report:context.report},...request.signal===undefined?{}:{signal:request.signal}});
+ const initial=measureCasPartitionV1(request.root);
+ if(initial===undefined||initial.freeBytes>=request.targetFreeBytes)return;
+ const imageReserve=casReserveBytesV1(CAS_POLICY_V1,initial);
+ const backingPath=initial.ownedVolume===undefined?undefined:casMeasuredPathV1(request.root);
+ const backing=backingPath!==undefined&&initial.hostTotalBytes!==undefined&&request.targetFreeBytes>imageReserve?{
+  path:backingPath,
+  partition:volumeMountOfV1(backingPath),
+  targetFreeBytes:casReserveBytesV1(CAS_POLICY_V1,{totalBytes:initial.hostTotalBytes,...initial.role===undefined?{}:{role:initial.role}})+request.targetFreeBytes-imageReserve,
+ }:undefined;
+ let first:ReturnType<typeof measureCasPartitionV1>=initial;
+ const facts=()=>{
+  const partition=first??measureCasPartitionV1(request.root);
+  first=undefined;
+  if(partition===undefined)return undefined;
+  if(backing===undefined)return{partition:partition.partition,totalBytes:partition.totalBytes,freeBytes:partition.freeBytes};
+  if(partition.ownedVolume===undefined||partition.hostTotalBytes===undefined)return undefined;
+  return{partition:backing.partition,totalBytes:partition.hostTotalBytes,freeBytes:partition.ownedVolume.backingFreeBytes};
+ };
+ const control={facts,targetFreeBytes:backing?.targetFreeBytes??request.targetFreeBytes,language:context.language??"en",...context.report===undefined?{}:{report:context.report},...request.signal===undefined?{}:{signal:request.signal}} as const;
+ const registered=realDiskWritersV1(backing===undefined?context:{...context,pressure:{path:backing.path,requiredFreeBytes:backing.targetFreeBytes},free:()=>facts()?.freeBytes});
+ const floor=await relieveVolumeFloorV1({...control,writers:registered});
+ if(floor.reached||backing===undefined)return;
+ const current=facts(),device=deviceOf(backing.path);
+ if(current===undefined||current.freeBytes>=backing.targetFreeBytes||device===undefined)return;
+ const writers:DiskWriterV1[]=[];
+ for(const writer of registered){
+  if(!writer.row.backingFloor||writer.row.relief!=="host"||writer.collect===undefined)continue;
+  request.signal?.throwIfAborted();
+  const description=writer.describe===undefined?undefined:await writer.describe(request.signal).catch(()=>null);
+  request.signal?.throwIfAborted();
+  if(description===null)continue;
+  const root=description?.root??writer.root,collect=writer.collect;
+  if(deviceOf(root)===device)writers.push({...writer,collect:input=>deviceOf(root)===device?collect(input):Promise.resolve(0)});
+ }
+ if(writers.length>0)await collectInOrderV1({...control,current,writers,steps:[]});
 }
 
 /** 🧺️ Applies the in-process bounds of the machine (waves, footprint logs, read verdicts, staging and temporary directories, the files the replica overwrote) as `repo cache gc` does after the ledger: each bound answers the bytes it freed, or would free in a dry run, and the line that says so in the language asked for. */

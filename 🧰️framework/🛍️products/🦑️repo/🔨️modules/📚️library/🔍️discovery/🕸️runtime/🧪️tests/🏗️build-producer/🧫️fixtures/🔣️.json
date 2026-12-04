@@ -1,1 +1,55 @@
-{"project":"runtime-probe","target":"run","arguments":["exact value"],"policy":{"version":1,"owner":"runtime:original-producer","maximumElapsedMilliseconds":120000},"expected":{"tool":"bazel","arguments":["exact value"]}}
+{
+  "project": "runtime-probe",
+  "target": "run",
+  "arguments": [
+    "exact value"
+  ],
+  "policy": {
+    "version": 1,
+    "owner": "runtime:original-producer",
+    "maximumElapsedMilliseconds": 120000
+  },
+  "expected": {
+    "tool": "bazel",
+    "arguments": [
+      "exact value"
+    ]
+  },
+  "scopeActions": [
+    {
+      "target": "build",
+      "workerKind": "build",
+      "semioKind": "none"
+    },
+    {
+      "target": "generate-source",
+      "workerKind": "generate",
+      "semioKind": "source"
+    },
+    {
+      "target": "run-source",
+      "workerKind": "script",
+      "semioKind": "source"
+    },
+    {
+      "target": "build-source",
+      "workerKind": "build",
+      "semioKind": "source"
+    },
+    {
+      "target": "check",
+      "workerKind": "check",
+      "semioKind": "none"
+    },
+    {
+      "target": "generate",
+      "workerKind": "generate",
+      "semioKind": "none"
+    },
+    {
+      "target": "run",
+      "workerKind": "script",
+      "semioKind": "none"
+    }
+  ]
+}

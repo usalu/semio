@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "tables", "metadata", "edits", "realComparison"],
+  "properties": {
+    "schema": { "const": "semio.raster.sqlite.independent-complete-domain.v1" },
+    "realComparison": { "const": "numeric-zero-with-exact-ieee-bit-companion" },
+    "tables": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^raster_[a-z0-9_]+$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["columns", "rows", "count"],
+        "properties": {
+          "columns": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
+          "rows": { "type": "array", "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/cell" } } },
+          "count": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["columns", "id", "artifactKind", "standard", "subset", "schemaVersion", "encodings"],
+      "properties": {
+        "columns": { "const": ["id", "artifact_kind", "standard", "subset", "schema_version", "native_encoding"] },
+        "id": { "type": "integer", "minimum": 1 },
+        "artifactKind": { "const": "s.raster.raster" },
+        "standard": { "const": "1" },
+        "subset": { "const": "*" },
+        "schemaVersion": { "type": "integer", "minimum": 1 },
+        "encodings": { "const": ["binary", "text"] }
+      }
+    },
+    "edits": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "expected"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "expected": { "$ref": "#/definitions/cell" },
+          "bits": { "type": "string", "pattern": "^-?[0-9]+$" },
+          "class": { "const": "finite" }
+        },
+        "dependencies": { "bits": ["class"], "class": ["bits"] }
+      }
+    }
+  },
+  "definitions": {
+    "cell": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "number" },
+        { "type": "string" },
+        { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
+      ]
+    }
+  }
+}

@@ -70,8 +70,12 @@ const root="/build/",edits:readonly Readonly<{path:string;own:boolean}>[]=[
  {path:"🌐️remote-cache/🖥️server/🟦️.ts",own:true},{path:"🌐️remote-cache/💾️store/🟦️.ts",own:true},{path:"🗄️cas/🧊️volume/🧬️schema/🔣️.json",own:true},
  {path:"🌐️remote-execution/🛰️sidecar/🗄️cache/🟦️.ts",own:true},{path:"🌐️remote-execution/🛰️sidecar/🟦️.ts",own:true},{path:"🌐️remote-execution/🛰️sidecar/🧰️shared/🟦️.ts",own:true},{path:"🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts",own:true},
  {path:"⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json",own:true},
+ {path:"🧺️fleet-collect/🟦️.ts",own:true},{path:"🧺️fleet-collect/🔌️real/🟦️.ts",own:true},{path:"🧺️fleet-collect/🧬️schema/🔣️.json",own:true},
+ {path:"🧺️fleet-collect/🧪️tests/🟦️.ts",own:false},{path:"🧺️fleet-collect/⌨️command/🟦️.ts",own:false},
  {path:"🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json",own:false},{path:"🌐️remote-execution/🛰️sidecar/👷️agent/🟦️.ts",own:false},{path:"🌐️remote-execution/🛰️sidecar/🗓️scheduler/🟦️.ts",own:false},{path:"🌐️remote-execution/🛰️sidecar/🚦️ready/💓️beat/🟦️.ts",own:false},
- {path:"🕸️graph/🕰️generations/🔌️load/🟨️.mjs",own:false},{path:"🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts",own:false},{path:"🌡️host-capacity/🧹️disk-watermark/🟦️.ts",own:false},{path:"🚉️land/🏷️checkout/🟦️.ts",own:false},
+ {path:"🕸️graph/🕰️generations/🔌️load/🟨️.mjs",own:false},{path:"🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts",own:true},
+ {path:"🌡️host-capacity/🧹️disk-recovery/🟦️.ts",own:true},{path:"🌡️host-capacity/🧹️disk-recovery/🧬️schema/🔣️.json",own:true},
+ {path:"🌡️host-capacity/🧹️disk-recovery/🧪️tests/🟦️.ts",own:false},{path:"🌡️host-capacity/🧹️disk-watermark/🟦️.ts",own:false},{path:"🚉️land/🏷️checkout/🟦️.ts",own:false},
 ];
 for(const row of edits)test(`an edit of ${row.path} ${row.own?"restarts the cache server by its own rule":"waits for the foreign rule of a day"}`,()=>{
  expect(sidecarOwnPathV1(sidecarRestartScopeV1("cache").own,root+row.path)).toBe(row.own);
@@ -83,5 +87,8 @@ test("the real closure of the cache server is mostly libraries: its own digest h
  expect(closure.ownDigest).not.toBe(closure.digest);
  expect(owned.length).toBeGreaterThan(0);expect(owned.length,"the libraries it imports are the larger part").toBeLessThan(paths.length*0.5);
  expect(paths.some(path=>path.includes("/🌐️remote-cache/🖥️server/")&&sidecarOwnPathV1(own,path))).toBe(true);
+ for(const row of edits.filter(row=>row.own&&(row.path.startsWith("🧺️fleet-collect/")||row.path.startsWith("🌡️host-capacity/🧹️disk-recovery/")))){
+  expect(owned.some(path=>path.endsWith(row.path)),row.path).toBe(true);
+ }
  expect(paths.filter(path=>/[\\/]🚦️ready[\\/]/u.test(path)).every(path=>!sidecarOwnPathV1(own,path)),"the readiness role is not part of the cache").toBe(true);
 });

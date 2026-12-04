@@ -21,6 +21,7 @@
    "expect": ["p000002"]
   }
  ],
+ "collection": [{"capacityBytes": 2000, "volumeBytes": 2000, "freeBytes": 1000, "nowMs": 100000000, "demandBytes": 100, "lanes": [{"id": "p000001", "bytes": 1000, "incrementalBytes": 50, "lastUsedMs": 1, "live": false, "held": true, "retained": true}, {"id": "p000002", "bytes": 60, "incrementalBytes": 0, "lastUsedMs": 2, "live": false}], "expect": {"removeLanes": ["p000002"], "removeIncremental": []}}],
  "acquire": [
   {
    "id": "the held lane of the same crate set is taken again whatever the bounds say",

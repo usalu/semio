@@ -1,5 +1,5 @@
 from pathlib import Path
-import argparse, json, re, sys
+import argparse, json, os, re, sys
 
 def inspect_pages(events, window, requested_generation=None):
     lanes = {}
@@ -120,17 +120,40 @@ def inspect(lines, surface, window, generation=None):
             'nativeEndToEndPass': False,
             'remaining': ['confirm the actual on-screen Family House visually', 'verify executable and model publication receipts and source freshness', 'close and reopen the same window and verify retirement']}
 
+def bounded_log_lines(source, start, end=None):
+    """📏️ Reads an immutable byte interval of complete trace lines from a growing log."""
+    size = os.fstat(source.fileno()).st_size
+    stop = size if end is None else end
+    if not 0 <= start <= stop <= size:
+        raise ValueError('outside diagnostic log')
+    if stop - start > 64 * 1024 * 1024:
+        raise ValueError('diagnostic interval exceeds 64 MiB')
+    for boundary in (start, end):
+        if boundary:
+            source.seek(boundary - 1)
+            if source.read(1) != b'\n':
+                raise ValueError('diagnostic interval must end and start at line boundaries')
+    source.seek(start)
+    while source.tell() < stop:
+        line = source.readline(stop - source.tell())
+        if not line:
+            raise ValueError('diagnostic log was truncated while reading')
+        yield line.decode('utf-8', errors='replace')
+
 def main():
     parser = argparse.ArgumentParser(description='Check native diagnostic census and page drain; never certifies end-to-end rendering.')
     parser.add_argument('log', type=Path)
     parser.add_argument('--surface', required=True, help='Exact surface id observed in the native run')
     parser.add_argument('--window', required=True, help='Exact runtime window id in resource events')
     parser.add_argument('--generation', type=int, help='Exact observed window generation; restrict evidence to its ingress interval')
+    parser.add_argument('--start-byte', type=int, default=0, help='First byte of a complete trace line, inclusive')
+    parser.add_argument('--end-byte', type=int, help='Boundary after a complete trace line, exclusive')
     args = parser.parse_args()
-    if args.log.stat().st_size > 64 * 1024 * 1024:
-        raise ValueError('diagnostic log exceeds 64 MiB')
-    with args.log.open(encoding='utf-8', errors='replace') as source:
-        result = inspect(source, args.surface, args.window, args.generation)
+    try:
+        with args.log.open('rb') as source:
+            result = inspect(bounded_log_lines(source, args.start_byte, args.end_byte), args.surface, args.window, args.generation)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
     print(json.dumps(result, indent=2))
     return 0 if result['censusPass'] and result['pageDrainPass'] else 1
 

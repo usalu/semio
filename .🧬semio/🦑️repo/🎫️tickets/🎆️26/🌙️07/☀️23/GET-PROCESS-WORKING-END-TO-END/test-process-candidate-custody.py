@@ -74,6 +74,10 @@ class CandidateCustodyTest(unittest.TestCase):
   valid=output(*rows,bound)
   self.assertEqual(C.exact_law_snapshot(valid),"a40aac025ec0")
   self.assertEqual(C.exact_law_snapshot(output(*reversed(rows),bound)),"a40aac025ec0")
+  period="Waiting in the scheduler writer queue, position 2; no holder record available"
+  interleaved=rows[0].removesuffix("ok")+period+"\nok"
+  self.assertEqual(C.exact_law_snapshot(output(interleaved,rows[1],bound)),"a40aac025ec0")
+  self.assertIsNone(C.exact_law_snapshot(output(interleaved.replace(period,"Unexpected compiler error"),rows[1],bound)))
   for text in (output(*rows),output(*rows,bound,bound),output(rows[0],rows[0],bound),
                output(*rows,"test extra ... ok",bound),valid.replace(" ... ok"," ... FAILED"),
                valid.replace("running 2 tests","running 0 tests"),valid.replace("2 passed","0 passed")):

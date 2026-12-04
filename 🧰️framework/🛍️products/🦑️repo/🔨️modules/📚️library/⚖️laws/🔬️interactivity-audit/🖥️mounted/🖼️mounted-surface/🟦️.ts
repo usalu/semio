@@ -101,16 +101,18 @@ export function interactivityMountedEngineSurfaceLifetimeFailures(
     "EngineGpuBuildPhase::Stage",
     "EngineGpuBuildPhase::Publish",
     "fn publish_candidate",
-    "return slot.publish_candidate(packet, expected, primary_metrics_generation);",
+    "return slot.publish_candidate(packet, expected, primary_metrics_generation).map(",
     "candidate.matches(packet, expected, primary_metrics_generation)",
     "candidate.begin_close()",
     "candidate.close_step(gpu)",
     "engine_gpu_freshness_matches(self.surface, self.document_generation, self.scene_revision, self.metrics_generation, live)",
+    "if !self.matches_live(live) { self.begin_close(); return EngineCanvasRealize::Superseded; }",
   ], "P3mn GPU presenter lacks fixed staged realization, atomic publish, or retained candidate/live close");
   requireAll(realize, [
     "candidate.begin_close()",
     "engine_surface_live_freshness(packet.surface.token)",
-    "if !build.matches_live(live)",
+    "build.check_live_publication(live) == EngineCanvasRealize::Superseded",
+    "return Ok(EngineCanvasRealize::Superseded)",
   ], "P3mn ordinary replacement or live CPU-slot publication freshness is not mounted in the GPU grant");
   requireAll(cpuClose, [
     "fn engine_surface_live_freshness(token: EngineSurfaceToken)",

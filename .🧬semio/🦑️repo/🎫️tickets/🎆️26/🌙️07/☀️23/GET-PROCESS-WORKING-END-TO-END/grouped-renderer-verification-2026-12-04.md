@@ -1,0 +1,9 @@
+# Grouped Renderer Verification
+
+A candidate renderer manifest activates independent grouped verification. Before preflight the runner records the manifest digest and validates each declared source. It repeats that verification after preflight and at publication boundaries, including after the composite. The composite requires the Viewer report to carry that exact manifest digest and the three expected World3dHost module entries, each with a lowercase SHA-256 and a URL on the configured HTTP preview origin. A missing or malformed proof fails the composite; standalone groups without a manifest retain their previous scope.
+
+Focused tests cover absent and malformed proofs, incorrect origin and module inventory, manifest drift, and non-module source drift. The V11 manifest validated against current workspace bytes. Composite, renderer-input, grouped phase, grouped guard, and source custody regression tests passed without starting browser or heavy jobs.
+
+The coordinator added an independent resource-URL check shared by the Firefox composite and Chromium controller. A valid same-origin URL for one renderer module cannot fill another module's entry. The check accepts the canonical source URL and Vite's exact workspace `/@fs` path, including a query string. Both suites initially accepted the same-origin wrong-module test and reject it after the repair. Chromium also passes a positive `/@fs` witness and rejects a different port. The workspace-input test now uses real renderer sources and only a short temporary fixture for drift, avoiding a long duplicated Windows path.
+
+The live V11 Chromium controller was already waiting before this independent controller-side strengthening. At browser launch it will still use the current Chromium entry script and the original shared browser proof helper, which independently matches the exact module paths. The current Firefox grouped oracle will load the strengthened verifier when that phase starts.

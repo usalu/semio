@@ -1,3 +1,4 @@
+import {capturedLoaderArgumentsV1} from "../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
@@ -35,7 +36,7 @@ test("CPU profiling accepts only declared requests and explicit bounded artifact
 test("live and sealed launchers retain the loader and parent operation behind CPU flags",()=>{
  for(const path of ["../../../📥️source/🔏️closure/🚪️command/🟦️.ts","../../../🏛️sealed/📥️execution/🟦️.ts"]){
   const source=readFileSync(new URL(path,import.meta.url),"utf8");
-  expect(source).toContain('...prepareRepoCpuProfileArgumentsV1(environment),"--eval"');
+  expect(source).toContain('...prepareRepoCpuProfileArgumentsV1(environment),...capturedLoaderArgumentsV1(');
   expect(source).toContain("scriptResourceProcessEnvironmentV1(control,environment)");
   expect(source).toContain("signal:control.signal");
   expect(source).toContain("auxiliaryInput:{version:1,text}");
@@ -83,7 +84,7 @@ test("both launcher ports retain exact custody and add only the closed profiler 
   await run("/repo","entry.ts",["run","target"],original,control,environment);
   expect(calls.length).toBe(1);const call=calls[0]!;
   expect(call.command).toBe(process.execPath);expect(call.budget).toBe(12345);
-  expect(call.args).toEqual([...repoCpuProfileArgumentsV1(environment,{platform:"linux",pid:123,sequence:1}),"--eval","loader","--",fixture.sha256,"run","target"]);
+  expect(call.args).toEqual([...repoCpuProfileArgumentsV1(environment,{platform:"linux",pid:123,sequence:1}),...capturedLoaderArgumentsV1("loader",[fixture.sha256,"run","target"])]);
   expect(call.options.control).toBe(control);expect(call.options.signal).toBe(control.signal);
   expect(call.options.auxiliaryInput).toEqual({version:1,text:fixture.text});
   expect(call.options.env).toEqual({FORWARDED:"unchanged",...graphChildEnvironmentV1(),BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"});

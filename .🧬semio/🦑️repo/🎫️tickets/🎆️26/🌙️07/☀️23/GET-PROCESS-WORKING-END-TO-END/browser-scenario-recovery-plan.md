@@ -33,3 +33,15 @@ For every selected result, independently require: terminal runner status `0`; re
 Before and after every recovery, run the existing read-only publication verification for both components (`publish-hub.ts <component> --verify --with-provenance`) and served activation verification; compare both identities with the captured cut8 pair and with the scenario report. A change or failed verification invalidates mixing results across that boundary. The existing aggregate checks status, `run.passed`, counts and both pair identities, plus pre/post publication checks; it does not explicitly check the scenario digest, tag, or ordered names, so the composite oracle must add those checks.
 
 The handoff also requires three distinct successful `run-wu-chain.sh` executions. Each chain runs three utility probes and a world scenario, checks complete reports and identical pair before/after, and must finish `done fail=0`; retain all four per-chain status/report pairs, compare identities and independently verify their scenario digests and ordered step names as above. Passing a world scenario alone is not the three-chain proof. No source or receipt rewrite should convert the failed full aggregate to green; record a separate final mapping and each chain's receipt.
+
+## Recovery for the live V10 publication
+
+Use the grouped V10 run’s retained fixture receipt and Process/Robotic identities for recovery. The existing serial batch selects exact named light or heavy scenarios with a fresh prefix, and the composite oracle accepts explicit per-scenario attempt mappings. Keep the primary errors and logs intact, and wait for the primary controller to release its Firefox and preview leases before starting an independent recovery. Reverify all selected reports and all three World chains as one composite against the original activated publication.
+
+### Updated Steps requires a new grouped fixture receipt
+
+The original grouped fixture receipt includes the scenario inventory as well as assets, and the composite oracle accepts one fixture receipt digest for all selected reports. The corrected Steps bytes no longer match the original scenario digest. Run a fresh full grouped suite against the same activated publication under a new tag and new fixture receipt. The original reports and receipt remain available for diagnosis.
+
+### Corrected fixture preflight verified
+
+The full corrected Firefox preflight completed with both History modes. It validated 1,182 steps across 30 scenarios and staged 50 fixtures. All 50 asset digests match the original run. After normalizing the per-run History capability path, the Steps file is the only scenario whose digest changed. The original fixture receipt remains untouched.

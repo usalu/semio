@@ -391,6 +391,16 @@ impl LauncherState {
         }
     }
 
+    /// 🎯️ Opens a declared command with one text value inherited from the active view.
+    pub fn open_with(&mut self, id: &str, parameter: &str, value: String) {
+        let Some(entry) = self.registry.as_ref().and_then(|registry| registry.entries().iter().position(|entry| entry.id == id)) else { return };
+        self.open_form(entry);
+        let Some(form) = self.form.as_mut() else { return };
+        if let Some(field) = form.fields.iter_mut().find(|field| field.parameter.id == parameter && field.parameter.kind == ParameterKind::Text) { field.value = Some(value); }
+        form.focus = form.fields.iter().position(|field| field.parameter.required && Form::effective(field).is_none_or(str::is_empty)).unwrap_or_else(|| form.start_slot());
+        self.reveal();
+    }
+
     fn open_form(&mut self, entry: usize) {
         let Some(registry) = self.registry.clone() else { return };
         registry.release_suggestions(self.source_session);

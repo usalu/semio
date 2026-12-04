@@ -4,8 +4,9 @@ import {readFileSync} from "node:fs";
 import {readdir,readFile} from "node:fs/promises";
 import {cpus,freemem,loadavg,platform as osPlatform,totalmem} from "node:os";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {formatHostCapacityV1,hostCapacityErrorV1,type HostCapacityPolicyV1,type HostSampleV1} from "../📏️decision/🟦️.ts";
+import {formatHostCapacityV1,hostCapacityErrorV1,readHostCapacityPolicyV1,type HostCapacityPolicyV1,type HostSampleV1} from "../📏️decision/🟦️.ts";
 import {hostProfileV1} from "../🪞️profile/🟦️.ts";
+import buildPolicy from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
 import {systemDarwinFootprintPortV1,type DarwinFootprintPortV1} from "../🍏️native-footprint/🟦️.ts";
 import {systemWindowsMemoryPortV1,type WindowsMemoryFactsV1,type WindowsMemoryPortV1,type WindowsMemoryUnknownV1} from "../🪟️native-memory/🟦️.ts";
 import {refuseProcessV1} from "../../../📖️texts/🟦️.ts";
@@ -169,16 +170,17 @@ export async function readHostCountersV1(probe:HostProbeV1):Promise<HostCounters
 }
 
 /** 🔌️ The ports of the one synchronous reader of the memory a host can still give out; every one defaults to the running machine. */
-export type HostAvailablePortsV1=Readonly<{platform?:NodeJS.Platform;read?:(path:string)=>string;run?:()=>string;free?:()=>number;total?:()=>number;environment?:Readonly<Record<string,string|undefined>>;now?:()=>number;notify?:(line:string)=>void}>;
+export type HostAvailablePortsV1=Readonly<{platform?:NodeJS.Platform;read?:(path:string)=>string;run?:()=>string;pressure?:()=>string;policy?:HostCapacityPolicyV1;free?:()=>number;total?:()=>number;environment?:Readonly<Record<string,string|undefined>>;now?:()=>number;notify?:(line:string)=>void}>;
 
-/** 🌡️ Makes the one reader of the memory this host can still give out in bytes, the single answer every build-system memory decision starts from (the capacity gate samples the same counters with `readHostCountersV1`): macOS parses `vm_stat` (free pages plus the larger of the inactive and speculative pages and the file-backed and purgeable pages: `os.freemem()` counts the free pages alone, 100 to 300 MB on a healthy 16 GB Mac that has 7 GB to give), Linux `MemAvailable` of `/proc/meminfo`, Windows the operating system's available physical memory (`os.freemem()` there), any other platform the same; a simulated host (`SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES`) never has more available than its total; an answer is reused for `Limits.availableAgeMilliseconds` and a source that cannot be read answers undefined (said once in every language), never a wrong number.
+/** 🌡️ Makes the one reader of the memory this host can still give out in bytes, the single answer every build-system memory decision starts from (the capacity gate samples the same counters with `readHostCountersV1`): macOS parses `vm_stat` and reduces it with the very function of the capacity gate and the warden (`reduceHostSampleV1`: free pages plus the larger of the inactive and speculative pages and the file-backed and purgeable pages, plus the policy share of the compressor's physical pages while the pressure is normal: `os.freemem()` counts the free pages alone, 100 to 300 MB on a healthy 16 GB Mac that has 7 GB to give), Linux `MemAvailable` of `/proc/meminfo`, Windows the operating system's available physical memory (`os.freemem()` there), any other platform the same; a simulated host (`SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES`) never has more available than its total; an answer is reused for `Limits.availableAgeMilliseconds` and a source that cannot be read answers undefined (said once in every language), never a wrong number.
  * @see ../🧬️schema/🔣️.json */
 export function createHostAvailableBytesV1(ports:HostAvailablePortsV1={}):()=>number|undefined{
  const platform=ports.platform??osPlatform(),read=ports.read??((path:string)=>readFileSync(path,"utf8")),free=ports.free??freemem,total=ports.total??totalmem,environment=ports.environment??process.env,now=ports.now??(()=>performance.now());
  const run=ports.run??((()=>{const result=spawnSync("vm_stat",[],{encoding:"utf8",timeout:LIMITS.availableCommandMilliseconds});if(result.error!==undefined||result.status!==0)throw result.error??Error("vm_stat exited with "+result.status);return result.stdout;}));
+ const policy=ports.policy??readHostCapacityPolicyV1(buildPolicy.hostCapacity),level=ports.pressure??((()=>{const result=spawnSync("sysctl",["-n","kern.memorystatus_vm_pressure_level"],{encoding:"utf8",timeout:LIMITS.availableCommandMilliseconds});return result.error===undefined&&result.status===0?result.stdout:"";}));
  const source=():number|undefined=>{
   if(platform==="linux")return parseLinuxCountersV1(read("/proc/meminfo"),"",null,null,null).availableBytes??undefined;
-  if(platform==="darwin"){const text=run();if(!/^Pages free:/mu.test(text))throw Error("vm_stat names no free pages");return parseDarwinCountersV1(text,"","").availableBytes??undefined;}
+  if(platform==="darwin"){const text=run();if(!/^Pages free:/mu.test(text))throw Error("vm_stat names no free pages");const counters=parseDarwinCountersV1(text,"",level()),size=Math.floor(total()/MEGABYTE);return reduceHostSampleV1(policy,{platform:"darwin",cores:1,totalMegabytes:size,atMs:0,load:null},counters).availableMegabytes*MEGABYTE;}
   const bytes=free();return Number.isFinite(bytes)&&bytes>=0?bytes:undefined;
  };
  let at=-Infinity,value:number|undefined;

@@ -12,7 +12,7 @@ use semio_ui_tui_widgets::widget::WidgetState;
 
 /// 🎬️ What activating a row does.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum RowAction { None, Files, NewTask, Settings, Help, Refresh, CancelDiscovery, Session(String), OpenReady(String), CancelOpenReady, Language, Appearance, Terminology, Renderer, Layout, SaveScope, Diagnostics, Diagnostic(usize), EditKeymap, EditPrefix, Editor(dashboard_keymap_editor::Action), CancelPreference, Back, FleetOrigin(String) }
+pub enum RowAction { None, Files, NewTask, Settings, Help, Refresh, CancelDiscovery, Session(String), AgentJob(String), OpenReady(String), CancelOpenReady, Language, Appearance, Terminology, Renderer, Layout, SaveScope, Diagnostics, Diagnostic(usize), EditKeymap, EditPrefix, Editor(dashboard_keymap_editor::Action), CancelPreference, Back, FleetOrigin(String) }
 
 /// 🪧️ The rows of one list window and where the selection and the visible slice are.
 #[derive(Default)]
@@ -23,6 +23,26 @@ pub struct Pane {
     pub offset: usize,
     pub page: usize,
     fleet_projection: Option<super::fleet::FleetProjection>,
+    tasks_projection: Option<TasksProjection>,
+    session_search: Option<SessionSearch>,
+}
+
+struct SessionSearch {
+    key: (u64, ui_locale::Locale, u16),
+    fields: Vec<String>,
+}
+
+#[derive(PartialEq, Eq)]
+struct TasksProjection {
+    sessions: u64,
+    agent_jobs: u64,
+    agent_jobs_current: bool,
+    agent_jobs_aged: usize,
+    discovering: bool,
+    opening_url: bool,
+    locale: ui_locale::Locale,
+    width: u16,
+    query: String,
 }
 
 #[derive(Default)]
@@ -35,10 +55,12 @@ impl Filter {
         self.query = query;
     }
     pub(super) fn active(&self) -> bool { !self.terms.is_empty() }
-    pub(super) fn matches(&self, fields: &[&str]) -> bool {
+    pub(super) fn matches(&self, fields: &[&str]) -> bool { self.matches_with(fields, |_| None) }
+
+    fn matches_with(&self, fields: &[&str], select: impl Fn(&str) -> Option<bool>) -> bool {
         if !self.active() { return true; }
         let fields = fields.iter().map(|value| value.to_lowercase()).collect::<Vec<_>>();
-        self.terms.iter().all(|term| fields.iter().any(|field| field.contains(term)))
+        self.terms.iter().all(|term| select(term).unwrap_or_else(|| fields.iter().any(|field| field.contains(term))))
     }
 }
 
@@ -57,7 +79,7 @@ impl Pane {
     pub fn current(&self) -> Option<&RowAction> { self.rows.get(self.selected).map(|(_, action)| action) }
 
     fn first_result(&self) -> Option<usize> {
-        self.rows.iter().position(|(_, action)| matches!(action, RowAction::Session(_) | RowAction::FleetOrigin(_)))
+        self.rows.iter().position(|(_, action)| matches!(action, RowAction::Session(_) | RowAction::AgentJob(_) | RowAction::FleetOrigin(_)))
     }
 }
 
@@ -153,12 +175,37 @@ impl Dashboard {
                 if self.opening_url.is_some() { rows.push((text.action_cancel_open_ready.as_str().into(), RowAction::CancelOpenReady)); }
                 let filter = &self.windows[index].pane.filter;
                 if filter.active() { rows.clear(); }
-                for session in self.sessions.values() {
-                    let rendered = self.session_row(session);
-                    if !filter.matches(&[&rendered, &session.session_id, &session.command.label.subject, &session.command.cmd]) { continue; }
-                    rows.push((rendered, RowAction::Session(session.session_id.clone())));
+                let search = self.windows[index].pane.session_search.as_ref();
+                for (position, session) in self.sessions.values().enumerate() {
+                    let matches = filter.terms.iter().all(|term| {
+                        if let Some(wanted) = term.strip_prefix("worker=") {
+                            super::fleet::requested_test(session).is_some_and(|(worker, _)| worker.eq_ignore_ascii_case(wanted))
+                        } else {
+                            search.is_some_and(|index| index.fields[position].contains(term))
+                        }
+                    });
+                    if !matches { continue; }
+                    rows.push((String::new(), RowAction::Session(session.session_id.clone())));
                     if let Some(url) = dashboard_cli::browser::ready_url(session.status, session.ready_url.as_deref()) { rows.push((format!("  {}: {url}", text.action_open_ready.as_str()), RowAction::OpenReady(session.session_id.clone()))); }
                 }
+                let start = rows.len();
+                let now = dashboard_wire::ipc::now_ms();
+                for observed in &self.agent_jobs {
+                    use dashboard_wire::agent_jobs::{POLICY, Status};
+                    let job = &observed.job;
+                    let recent = self.agent_jobs_current && now.saturating_sub(observed.observed_ms) < POLICY.observation_stale_ms;
+                    let status = match job.status {
+                        Status::Running if recent => text.status_running.as_str().into(),
+                        Status::Running => text.agent_job_unseen.as_str().into(),
+                        Status::Finished => text.exit_code.fill(&[("code", &job.exit_code.unwrap_or_default().to_string())]).into_string(),
+                        Status::Cancelled => text.agent_job_cancelled.as_str().into(),
+                        Status::FailedToStart => text.agent_job_failed_start.as_str().into(),
+                        Status::OutcomeUnavailable => text.agent_job_unsettled.as_str().into(),
+                    };
+                    let rendered = text.agent_job_line.fill(&[("tool", &job.tool), ("agent", &job.agent), ("status", &status), ("updates", &job.updates.to_string())]).into_string();
+                    if filter.matches(&[&rendered, &job.id]) { rows.push((rendered, RowAction::AgentJob(job.id.clone()))); }
+                }
+                if rows.len() > start { rows.insert(start, (text.agent_jobs_title.as_str().into(), RowAction::None)); }
                 if rows.is_empty() { rows.push((text.filter_no_matches.as_str().into(), RowAction::None)); }
                 rows
             }
@@ -198,7 +245,7 @@ impl Dashboard {
         }
     }
 
-    fn session_row(&self, session: &dashboard_wire::ipc::SessionInfo) -> String {
+    fn session_row(&self, session: &dashboard_wire::ipc::SessionInfo, requested_test: Option<(&str, &str)>, width: u16) -> String {
         let text = self.text();
         let word = match session.status {
             SessionStatus::Pending => text.status_pending,
@@ -213,7 +260,19 @@ impl Dashboard {
         let code = session.code.map(|code| format!(" · {}", text.exit_code.fill(&[("code", &code.to_string())]).as_str())).unwrap_or_default();
         let label = &session.command.label;
         let name = if label.verb.is_empty() && label.subject.is_empty() { session.command.cmd.clone() } else { dashboard_labels::tab_text(label, self.locale, 48) };
-        format!("{name}   {}{code}", word.as_str())
+        if let Some((worker, file)) = requested_test {
+            use semio_ui_tui_core::text::{display_width, elide_middle};
+            let requested = text.task_requested_worker.fill(&[("worker", worker)]);
+            let mut row = format!("{requested} · {}{code} · {name}", word.as_str());
+            let room = width.saturating_sub(display_width(&row).saturating_add(5));
+            if room > 0 {
+                row.push_str(" · ");
+                row.push_str(&elide_middle(file, room, (room / 2).min(18)));
+            }
+            row
+        } else {
+            format!("{name}   {}{code}", word.as_str())
+        }
     }
 
     fn help_rows(&self) -> Vec<(String, RowAction)> {
@@ -255,8 +314,43 @@ impl Dashboard {
         }
         let area = tui.scene.rect(window.list);
         let fleet_projection = self.fleet_projection(index, &window.pane.filter.query, area.width);
-        let rows = (fleet_projection.is_none() || fleet_projection != window.pane.fleet_projection)
-            .then(|| self.pane_rows(index, area.width));
+        let tasks_projection = matches!(window.body, Body::Overview).then(|| TasksProjection {
+            sessions: self.sessions.revision(),
+            agent_jobs: self.agent_jobs_revision,
+            agent_jobs_current: self.agent_jobs_current,
+            agent_jobs_aged: self.agent_jobs_aged,
+            discovering: self.inventory.is_some(),
+            opening_url: self.opening_url.is_some(),
+            locale: self.locale,
+            width: area.width,
+            query: window.pane.filter.query.clone(),
+        });
+        let changed = match (&fleet_projection, &tasks_projection) {
+            (Some(projection), _) => window.pane.fleet_projection.as_ref() != Some(projection),
+            (_, Some(projection)) => window.pane.tasks_projection.as_ref() != Some(projection),
+            _ => true,
+        };
+        if let Some(projection) = &tasks_projection {
+            let key = (projection.sessions, projection.locale, projection.width);
+            let needs_search = window.pane.filter.terms.iter().any(|term| !term.starts_with("worker="));
+            if needs_search && window.pane.session_search.as_ref().is_none_or(|search| search.key != key) {
+                let fields = self.sessions.values().map(|session| {
+                    let requested = super::fleet::requested_test(session);
+                    let mut fields = self.session_row(session, requested, area.width);
+                    let file = requested.map_or("", |(_, file)| file);
+                    fields.reserve(session.session_id.len() + session.command.label.subject.len() + session.command.cmd.len() + file.len() + 4);
+                    for value in [session.session_id.as_str(), &session.command.label.subject, &session.command.cmd, file] {
+                        fields.push(' ');
+                        fields.push_str(value);
+                    }
+                    if fields.is_ascii() { fields.make_ascii_lowercase(); fields } else { fields.to_lowercase() }
+                }).collect();
+                self.windows[index].pane.session_search = Some(SessionSearch { key, fields });
+            } else if !needs_search && window.pane.session_search.as_ref().is_some_and(|search| search.key != key) {
+                self.windows[index].pane.session_search = None;
+            }
+        }
+        let rows = changed.then(|| self.pane_rows(index, area.width));
         let age = rows.is_none().then(|| self.fleet_observation_age(index)).flatten();
         let page = usize::from(area.height).max(1);
         let window = &mut self.windows[index];
@@ -264,6 +358,7 @@ impl Dashboard {
             let keep = window.pane.current().cloned();
             window.pane.rows = rows;
             window.pane.fleet_projection = fleet_projection;
+            window.pane.tasks_projection = tasks_projection;
             let restored = keep.filter(|action| *action != RowAction::None).and_then(|action| window.pane.rows.iter().position(|(_, candidate)| *candidate == action));
             let origin = if let Body::Fleet(view) = &mut window.body {
                 view.back_to.as_ref().and_then(|origin| window.pane.rows.iter().position(|(_, candidate)| matches!(candidate, RowAction::FleetOrigin(id) if id == origin))).inspect(|_| { view.back_to = None; })
@@ -278,10 +373,30 @@ impl Dashboard {
         window.pane.page = page;
         window.pane.reveal();
         let (offset, selected) = (window.pane.offset, window.pane.selected);
-        let items: Vec<String> = window.pane.rows.iter().skip(offset).take(page).map(|(text, _)| text.clone()).collect();
-        let statuses: Vec<Option<semio_ui_tui_core::theme::Status>> = window.pane.rows.iter().skip(offset).take(page).map(|(_, action)| match action { RowAction::Session(id) => self.sessions.get(id).map(Self::status_of), _ => None }).collect();
-        let dims: Vec<bool> = self.windows[index].pane.rows.iter().skip(offset).take(page).map(|(_, action)| self.fleet_marks(action).1).collect();
-        let statuses: Vec<Option<semio_ui_tui_core::theme::Status>> = statuses.into_iter().zip(self.windows[index].pane.rows.iter().skip(offset).take(page)).map(|(status, (_, action))| status.or(self.fleet_marks(action).0)).collect();
+        let visible = self.windows[index].pane.rows.iter().skip(offset).take(page);
+        let mut items = Vec::with_capacity(page);
+        let mut statuses = Vec::with_capacity(page);
+        let mut dims = Vec::with_capacity(page);
+        for (text, action) in visible {
+            let (item, status, dim) = match action {
+                RowAction::FleetOrigin(origin) => self.fleet_worker_row(index, origin, text),
+                RowAction::Session(id) => {
+                    let session = self.sessions.get(id);
+                    let item = if text.is_empty() {
+                        session.map(|row| self.session_row(row, super::fleet::requested_test(row), area.width)).unwrap_or_default()
+                    } else { text.clone() };
+                    (item, session.map(Self::status_of), false)
+                }
+                _ => (text.clone(), None, false),
+            };
+            items.push(item);
+            statuses.push(status);
+            dims.push(dim);
+        }
+        let visible = self.windows[index].pane.rows.iter_mut().skip(offset).take(page);
+        for ((text, action), item) in visible.zip(&items) {
+            if matches!(action, RowAction::FleetOrigin(_) | RowAction::Session(_)) && text.is_empty() { text.clone_from(item); }
+        }
         let node = self.windows[index].list;
         let unchanged = matches!(&tui.scene.node(node).content, semio_ui_tui_frame::scene::NodeContent::Widget(WidgetState::List(list)) if list.items == items && list.selected == selected - offset && list.statuses == statuses && list.dimmed == dims);
         if unchanged { return; }
@@ -314,6 +429,7 @@ impl Dashboard {
             RowAction::Refresh => self.refresh_inventory(),
             RowAction::CancelDiscovery => self.cancel_inventory(),
             RowAction::Session(id) => self.reveal_session(tui, &id),
+            RowAction::AgentJob(_) => self.notice = Some(self.text().agent_job_owner_controls.as_str().into()),
             RowAction::OpenReady(id) => self.request_open_ready(&id),
             RowAction::CancelOpenReady => self.cancel_open_ready(),
             RowAction::Language => self.queue_preference(Change { language: Some(if self.preferences.language.as_deref() == Some("en") { "de" } else { "en" }.into()), ..Default::default() }),

@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../../../../../../../../../../.."
+name = "semio-framework-repo-graph-snapshot-records"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Verified bounded readers for pinned build graph records."
+
+[package.metadata.semio]
+role = "library"
+id = "repo-graph-snapshot-records"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-process-stdio = { path = "../../../../../../../../../../../../🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust" }
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-hash = { workspace = true }
+semio-framework-pack-gzip = { path = "../../../../../../../../../../../../🔨️modules/🎒️pack/🗜️gzip/📦️packages/🦀️rust" }
+semio-framework-repo-task-model = { path = "../../../../../../../../🏗️build/🧮️task-model/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

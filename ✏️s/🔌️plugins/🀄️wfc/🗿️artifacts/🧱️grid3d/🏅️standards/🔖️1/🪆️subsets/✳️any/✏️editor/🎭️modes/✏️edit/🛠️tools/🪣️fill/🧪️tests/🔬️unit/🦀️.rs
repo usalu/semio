@@ -53,7 +53,7 @@ fn tick_payload(outcome: Stepped) -> Option<Grid3dFillPayload> {
 
 #[test]
 fn the_tool_declares_the_read_only_grid3d_fill_run() {
-    let tool = definition();
+    let tool = definition(preview::WINDOW_KIND_ID);
     assert_eq!(tool.id, TOOL_ID);
     assert_eq!(tool.label, LocalizedLabel::native("Fill", "Füllen"));
     let run = tool.run.expect("fill declares a run");
@@ -145,11 +145,11 @@ fn aborting_mid_run_cancels_and_never_stores_residency() {
 }
 
 #[test]
-fn the_final_payload_matches_solve_for_blocks() {
+fn grid3d_axis_completed_fill_matches_rules_and_reference() {
     let snapshot = Arc::new(crate::examples::blocks::snapshot());
     let oracle = solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("blocks solves");
     let port=semio_plugin::ToolRunJobPort::default();
-    let mut job = Grid3dFillRunJob::new(identity(), snapshot, port.clone());
+    let mut job = Grid3dFillRunJob::new(identity(), snapshot.clone(), port.clone());
     let (operation, generation, cancel) = (semio_framework_job::allocate_operation_id(), Generation(1), semio_framework_job::root_cancel_token());
     let mut driver = TestJobDriver::new(operation, generation);
     for _ in 0..500_000 {
@@ -161,6 +161,15 @@ fn the_final_payload_matches_solve_for_blocks() {
                 got.sort_by_key(|row| (row.z, row.y, row.x));
                 want.sort_by_key(|row| (row.z, row.y, row.x));
                 assert_eq!(got, want);
+                assert_eq!(got.len(), 47);
+                let mut vertical_pairs = 0;
+                for below in &got {
+                    if let Some(above) = got.iter().find(|row| row.x == below.x && row.y == below.y + 1 && row.z == below.z) {
+                        vertical_pairs += 1;
+                        assert!(snapshot.rules.iter().any(|rule| rule.direction == crate::schema::snapshot::Grid3dDirection::Top && rule.allowed && rule.tile_a_id == below.tile_id && rule.tile_b_id == above.tile_id), "invalid vertical pair: {below:?} then {above:?}");
+                    }
+                }
+                assert_eq!(vertical_pairs, 31);
                 assert_eq!(payload.contradiction, !oracle.satisfiable);
                 assert!(port.has_effects(), "completion dispatches the instance-local transient commit");
                 assert_eq!(payload.source_revision, identity().base_revision);

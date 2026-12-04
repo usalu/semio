@@ -2,7 +2,7 @@
 use semio_framework_value::paged::Utf8Text;
 use semio_framework_value_persistent::work::RetainedWorkLedger;
 use semio_framework_value::{RetainedAllocationEffect, RetirementDemand};
-use semio_framework_job::{StepContext,OriginalWorkFailure};
+use semio_framework_job::{ClockStride,StepContext,OriginalWorkFailure};
 use semio_s_artifact_draw_drawing_model::fill_rule::FillRule;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_s_artifact_draw_drawing_model::{DrawingLayerNode, FillStyle, StrokeStyle, PathSegment};
@@ -129,38 +129,97 @@ fn close_progress(poll: OriginalRetirementPoll, complete: bool) -> OriginalRetir
     }
 }
 
-/// 🎟️ Applies one scene producer turn under the caller's issued allocation and work authority.
+/// 🧮️ The most producer units one original effect batches: the most declared work units a calibrated clock stride answers from one reading, so a batch never outruns the deadline sampling.
+pub const SCENE_BATCH_UNITS: usize = ClockStride::MAXIMUM_STRIDE as usize;
+
+/// 🧩️ One producer unit: its result, the CPU and semantic work it reported, and whether the batch must stop after it.
+pub struct SceneUnit<P> {
+    pub result: Result<P, DocumentSceneError>,
+    pub cpu: u64,
+    pub semantic: u64,
+    pub stop: bool,
+}
+
+impl<P> SceneUnit<P> {
+    /// 🧩️ Stops after the unit when it failed or `done` accepts its progress.
+    pub fn new(result: Result<P, DocumentSceneError>, cpu: u64, semantic: u64, done: impl FnOnce(&P) -> bool) -> Self {
+        let stop = result.as_ref().map_or(true, done);
+        Self { result, cpu, semantic, stop }
+    }
+}
+
+/// 🧾️ One batched scene turn: the settled result and the exact work it spent.
+pub struct SceneTurn<P> {
+    pub result: Result<P, OriginalWorkFailure<DocumentSceneError>>,
+    pub cpu: u64,
+    pub semantic: u64,
+}
+
+impl<P> SceneTurn<P> {
+    /// 🧾️ Publishes the spent work to the producer's turn counters and yields the result.
+    pub fn settle(self, cpu: &mut u64, semantic: &mut u64) -> Result<P, OriginalWorkFailure<DocumentSceneError>> {
+        *cpu = self.cpu;
+        *semantic = self.semantic;
+        self.result
+    }
+}
+
+/// 🎟️ Applies one scene producer turn under the caller's issued allocation and work authority: one original effect and one receipt fold batch as many units as the fuel, the clock stride and the deadline admit.
 pub fn advance_original_scene<P>(
     cx: &mut StepContext<'_>,
     idle: P,
-    run: impl FnOnce(&mut RetainedWorkLedger, &mut RetainedAllocationEffect<'_>) -> (Result<P, DocumentSceneError>, u64),
-) -> Result<P, OriginalWorkFailure<DocumentSceneError>> {
-    OriginalWorkFailure::qualify(cx)?;
+    mut run: impl FnMut(&mut RetainedWorkLedger, &mut RetainedAllocationEffect<'_>) -> SceneUnit<P>,
+) -> SceneTurn<P> {
+    if let Err(error) = OriginalWorkFailure::qualify(cx) {
+        return SceneTurn { result: Err(error), cpu: 0, semantic: 0 };
+    }
     let grant = cx.retained_grant();
+    let fuel = cx.fuel_remaining();
     let mut work = RetainedWorkLedger::new(grant);
+    let mut idle = Some(idle);
     let mut turn = None;
     let effect = if cx.is_cancelled() {
-        turn = Some((Err(DocumentSceneError::Cancelled), 0));
+        turn = Some((Err(DocumentSceneError::Cancelled), 0, 0));
         Ok(None)
     } else if cx.should_yield() {
         Ok(None)
     } else {
-        cx.with_original_effect(grant, |_, effect| {
-            let (result, cpu) = run(&mut work, effect);
-            let performed = u64::try_from(effect.performed_work()).unwrap_or(u64::MAX);
-            turn = Some((result, cpu.max(performed)));
+        cx.with_original_effect(grant, |cx, effect| {
+            let (mut cpu, mut semantic) = (0u64, 0u64);
+            let mut result = Ok(idle.take().expect("idle progress is taken once"));
+            for _ in 0..SCENE_BATCH_UNITS {
+                if cx.is_cancelled() {
+                    result = Err(DocumentSceneError::Cancelled);
+                    break;
+                }
+                if cpu >= fuel || cx.should_yield() || effect.actual().is_some() {
+                    break;
+                }
+                let before = work.receipt();
+                let performed = effect.performed_work();
+                let remaining = work.remaining();
+                let unit = run(&mut work, &mut effect.nested_within(remaining, fuel - cpu));
+                let spent = unit.cpu.max(u64::try_from(effect.performed_work() - performed).unwrap_or(u64::MAX));
+                semantic = semantic.saturating_add(unit.semantic);
+                cpu = cpu.saturating_add(spent);
+                let mut clock = cx.clock_stride();
+                clock.note_work(spent);
+                cx.restore_clock_stride(clock);
+                result = unit.result;
+                if result.is_err() || unit.stop || work.blocked() || spent == 0 && before == work.receipt() {
+                    break;
+                }
+            }
+            turn = Some((result, cpu, semantic));
         })
     };
-    let (result, cpu) = turn.unwrap_or((Ok(idle), 0));
+    let (result, cpu, semantic) = turn.unwrap_or_else(|| (Ok(idle.take().expect("idle progress is taken once")), 0, 0));
     let refusal = effect.err();
-    match result {
-        Ok(progress) => {
-            OriginalWorkFailure::fold_effect(cx, None, work.receipt(), cpu, refusal)?;
-            Ok(progress)
-        }
-        Err(error) => Err(OriginalWorkFailure::fold_effect(cx, Some(error), work.receipt(), cpu, refusal)
-            .expect_err("an original scene failure remains owned")),
-    }
+    let result = match result {
+        Ok(progress) => OriginalWorkFailure::fold_effect(cx, None, work.receipt(), cpu, refusal).map(|()| progress),
+        Err(error) => Err(OriginalWorkFailure::fold_effect(cx, Some(error), work.receipt(), cpu, refusal).expect_err("an original scene failure remains owned")),
+    };
+    SceneTurn { result, cpu, semantic }
 }
 
 fn scene_vector_slot<T>(values:&mut Vec<T>,work:&mut semio_framework_2d_text_font::work::RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,DocumentSceneError>{
@@ -460,10 +519,12 @@ impl<'a> DocumentVectorJob<'a>{
  pub fn advance(&mut self,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentVectorProgress,DocumentSceneError>{let source=self.source.take().ok_or_else(||DocumentSceneError::literal("Borrowed scene producer requires its real source each turn"))?;let result=self.advance_scene_source(source.document(),budget,work,effect);self.source=Some(source);result}
  pub fn advance_original(&mut self,cx:&mut StepContext<'_>)->Result<DocumentVectorProgress,OriginalWorkFailure<DocumentSceneError>>{
   self.last_turn_work=0;self.last_turn_semantic_work=0;
-  advance_original_scene(cx, self.progress.clone(), |work, effect| {
+  let idle=self.progress.clone();
+  let turn=advance_original_scene(cx, idle, |work, effect| {
    let result = self.advance(1,work, effect);
-   (result, self.last_turn_work)
-  })
+   SceneUnit::new(result, self.last_turn_work, self.last_turn_semantic_work, |progress| progress.done)
+  });
+  turn.settle(&mut self.last_turn_work,&mut self.last_turn_semantic_work)
  }
  /// 🧹️ Retain actual source authority while all child and intermediate plan owners drain.
  pub fn into_retirement(mut self)->(DocumentVectorRetirement<'a>,Option<DocumentScenePlan>){
@@ -532,10 +593,12 @@ impl DocumentVectorPreparationJob{
  pub fn failure_pending(&self)->bool{self.job.failure_pending()}
  pub fn advance_original(&mut self,source:&impl DrawingSceneSource,cx:&mut StepContext<'_>)->Result<DocumentVectorProgress,OriginalWorkFailure<DocumentSceneError>>{
   self.job.last_turn_work=0;self.job.last_turn_semantic_work=0;
-  advance_original_scene(cx, self.job.progress.clone(), |work, effect| {
+  let idle=self.job.progress.clone();
+  let turn=advance_original_scene(cx, idle, |work, effect| {
    let result = self.advance(source,1,work, effect);
-   (result, self.last_turn_work())
-  })
+   SceneUnit::new(result, self.job.last_turn_work, self.job.last_turn_semantic_work, |progress| progress.done)
+  });
+  turn.settle(&mut self.job.last_turn_work,&mut self.job.last_turn_semantic_work)
  }
  pub fn cancel(&mut self){self.job.cancel();}
  pub fn result(&mut self)->Result<DocumentScenePlan,DocumentSceneError>{self.job.result()}
@@ -613,29 +676,12 @@ impl<'a> DocumentRasterJob<'a>{
  }
  pub fn advance_original(&mut self,cx:&mut StepContext<'_>)->Result<DocumentRasterProgress,OriginalWorkFailure<DocumentSceneError>>{
   self.last_turn_work=0;self.last_turn_semantic_work=0;
-  advance_original_scene(cx, self.progress(), |work, effect| {
+  let idle=self.progress();
+  let turn=advance_original_scene(cx, idle, |work, effect| {
    let result = self.advance(1,work, effect);
-   (result, self.last_turn_work)
-  })
- }
- /// 🏎️ Advances a bounded raster turn under one original effect and its existing deadline.
- pub fn advance_original_batch(&mut self,cx:&mut StepContext<'_>)->Result<DocumentRasterProgress,OriginalWorkFailure<DocumentSceneError>>{
-  OriginalWorkFailure::qualify(cx)?;
-  self.last_turn_work=0;self.last_turn_semantic_work=0;
-  let grant=cx.retained_grant();let fuel=cx.fuel_remaining();let mut work=RetainedWorkLedger::new(grant);let mut turn=None;
-  let effect=if cx.is_cancelled(){turn=Some((Err(DocumentSceneError::Cancelled),0));Ok(None)}else if cx.should_yield(){Ok(None)}else{cx.with_original_effect(grant,|cx,effect|{
-   let(mut cpu,mut semantic)=(0u64,0u64);let mut result=Ok(self.progress());
-   for _ in 0..64{
-    if cx.is_cancelled(){result=Err(DocumentSceneError::Cancelled);break;}if cpu>=fuel||cx.should_yield()||effect.actual().is_some(){break;}
-    let before=work.receipt();let performed=effect.performed_work();let mut child=effect.nested_within(work.remaining(),fuel-cpu);result=self.advance(1,&mut work,&mut child);drop(child);
-    let unit=self.last_turn_work.max(u64::try_from(effect.performed_work()-performed).unwrap_or(u64::MAX));semantic=semantic.saturating_add(self.last_turn_semantic_work);cpu=cpu.saturating_add(unit);
-    let mut clock=cx.clock_stride();clock.note_work(unit);cx.restore_clock_stride(clock);
-    if result.is_err()||result.as_ref().is_ok_and(|progress|progress.done)||work.blocked()||unit==0&&before==work.receipt(){break;}
-   }
-   self.last_turn_work=cpu;self.last_turn_semantic_work=semantic;turn=Some((result,cpu));
-  })};
-  let(result,cpu)=turn.unwrap_or((Ok(self.progress()),0));let refusal=effect.err();
-  match result{Ok(progress)=>{OriginalWorkFailure::fold_effect(cx,None,work.receipt(),cpu,refusal)?;Ok(progress)},Err(error)=>Err(OriginalWorkFailure::fold_effect(cx,Some(error),work.receipt(),cpu,refusal).expect_err("an original scene failure remains owned"))}
+   SceneUnit::new(result, self.last_turn_work, self.last_turn_semantic_work, |progress| progress.done)
+  });
+  turn.settle(&mut self.last_turn_work,&mut self.last_turn_semantic_work)
  }
  pub fn cancel(&mut self){self.cancelled=true;}
  pub fn result(&mut self)->Result<semio_framework_pixels::RasterImage,DocumentSceneError>{if self.cancelled{return Err(DocumentSceneError::Cancelled);}if let Some(e)=&self.failure{return Err(e.clone());}if self.phase!="complete"{return Err(DocumentSceneError::Incomplete);}self.output.take().ok_or(DocumentSceneError::Incomplete)}

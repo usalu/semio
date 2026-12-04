@@ -88,9 +88,9 @@ export function offeredVisibleExampleIdV1(exampleId: string, offered: readonly {
   return offered.some((option) => option.id === exampleId) ? exampleId : EMPTY_EXAMPLE_ID;
 }
 
-/** 🚦️ Whether a program command must go through the shell input funnel, which records the active example for the picker, instead of straight to the plugin: every route that loads an example (navbar, action form, command bar) takes the one funnel path. */
-export function commandRoutesThroughInputFunnelV1(commandId: string): boolean {
-  return commandId === SET_ACTIVE_EXAMPLE_ACTION_ID;
+/** 🚦️ Routes example selection and mutation commands through the input funnel to settle their operations. */
+export function commandRoutesThroughInputFunnelV1(commandId: string, kind?: string): boolean {
+  return commandId === SET_ACTIVE_EXAMPLE_ACTION_ID || kind === "mutation";
 }
 
 /** 🎨️ Restores the picker from the applied state of example edits. Whole-document load commands

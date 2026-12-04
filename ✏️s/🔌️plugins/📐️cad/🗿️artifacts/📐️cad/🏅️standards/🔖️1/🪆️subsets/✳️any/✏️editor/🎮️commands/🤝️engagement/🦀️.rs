@@ -7,8 +7,8 @@ use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
 use semio_s_artifact_cad_cad_interaction::{accepts_selection, apply_event, inject_selection, CadEngagementScratch};
 use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
 use semio_s_artifact_cad_cad_transform::{cad_pane_models, cad_tool_entries_emit, CadToolEntry};
-use semio_s_artifact_cad_cad_kit::{cad_commit_scene, cad_pane_id_from_suffix, engagement_submit_entries, publish_engagement, start_interaction_session, try_commit_session_entries, CadPlayRuntime};
-use semio_s_artifact_cad_cad_modes::windows::config::runtime_of;
+use semio_s_artifact_cad_cad_kit::{cad_commit_scene, engagement_submit_entries, publish_engagement, start_interaction_session, try_commit_session_entries, CadPlayRuntime};
+use semio_s_artifact_cad_cad_modes::windows::config::{cad_pane_for_command, runtime_of};
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
 use semio_s_artifact_cad_cad_model::snapshot::CadSnapshot;
@@ -45,8 +45,8 @@ pub mod engagement_submit {
     }
 
     pub fn handle(payload: &EngagementSubmit, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+        let pane_id = cad_pane_for_command(ctx, payload.pane.as_deref())?;
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
-        let pane_id = payload.pane.as_deref().map_or(CadPaneId::Shape, cad_pane_id_from_suffix);
         if let Some(session) = runtime.engagement_session.as_mut() {
             inject(session, doc, pane_id, &ctx.interaction.ids);
         }
@@ -88,8 +88,8 @@ pub mod engagement_possible_select {
     }
 
     pub fn handle(payload: &EngagementPossibleSelect, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+        let pane_id = cad_pane_for_command(ctx, payload.pane.as_deref())?;
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
-        let pane_id = payload.pane.as_deref().map_or(CadPaneId::Shape, cad_pane_id_from_suffix);
         let step = runtime.engagement_session.as_mut().and_then(|session| {
             inject(session, doc, pane_id, &ctx.interaction.ids);
             apply_event(session, &payload.possible_id, None).then(|| (session.state.clone(), session.clone()))
@@ -123,8 +123,8 @@ pub mod engagement_repeat_last {
     }
 
     pub fn handle(payload: &EngagementRepeatLast, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+        let pane_id = cad_pane_for_command(ctx, payload.pane.as_deref())?;
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
-        let pane_id = payload.pane.as_deref().map_or(CadPaneId::Shape, cad_pane_id_from_suffix);
         if runtime.engagement_session.is_none() {
             if let Some(interaction_id) = runtime.last_finalized_interaction_id.clone() {
                 start_interaction_session(&mut runtime, pane_id, &interaction_id);
@@ -170,8 +170,8 @@ pub mod world_pointer_down {
     }
 
     pub fn handle(payload: &WorldPointerDown, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+        let pane_id = cad_pane_for_command(ctx, payload.pane.as_deref().or(payload.surface_id.as_deref()))?;
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
-        let pane_id = payload.pane.as_deref().map(cad_pane_id_from_suffix).or_else(|| payload.surface_id.as_deref().and_then(|surface_id| surface_id.rsplit('/').next()).map(cad_pane_id_from_suffix)).unwrap_or(CadPaneId::Shape);
         let point_value =
             (payload.x.is_some() || payload.y.is_some() || payload.z.is_some()).then(|| DslValue::Array(vec![DslValue::float(payload.x.unwrap_or(0.0)), DslValue::float(payload.y.unwrap_or(0.0)), DslValue::float(payload.z.unwrap_or(0.0))]));
         let commit = runtime.engagement_session.as_mut().and_then(|session| {

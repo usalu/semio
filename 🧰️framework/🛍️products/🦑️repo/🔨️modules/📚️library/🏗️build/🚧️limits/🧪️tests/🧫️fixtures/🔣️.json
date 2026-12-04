@@ -104,6 +104,16 @@
    "expected": []
   },
   {
+   "name": "a missing lock of an untracked package workspace",
+   "patch": {
+    "x/📦️packages/Cargo.toml": "[workspace]\n\n[package]\nname = \"t\"\nversion = \"0.1.0\"\n"
+   },
+   "manifests": [
+    "x/📦️packages/Cargo.toml"
+   ],
+   "expected": []
+  },
+  {
    "name": "a missing lock",
    "patch": {
     "Cargo.lock": null

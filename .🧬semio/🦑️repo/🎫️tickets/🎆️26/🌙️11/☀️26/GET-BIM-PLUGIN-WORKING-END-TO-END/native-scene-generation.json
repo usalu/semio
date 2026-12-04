@@ -26,5 +26,34 @@
     "oldEvidence": true,
     "newEvidence": true,
     "expected": false
+  },
+  {
+    "name": "old-window-cannot-borrow-reopened-draws",
+    "requested": 7,
+    "oldEvidence": true,
+    "oldFrames": false,
+    "newEvidence": true,
+    "replacementWindow": "w2",
+    "bounded": true,
+    "expected": false
+  },
+  {
+    "name": "old-window-has-its-own-bounded-draws",
+    "requested": 7,
+    "oldEvidence": true,
+    "newEvidence": true,
+    "replacementWindow": "w2",
+    "bounded": true,
+    "expected": true
+  },
+  {
+    "name": "reopened-window-has-independent-draws",
+    "requested": 8,
+    "oldEvidence": true,
+    "newEvidence": true,
+    "replacementWindow": "w2",
+    "window": "w2",
+    "bounded": false,
+    "expected": true
   }
 ]

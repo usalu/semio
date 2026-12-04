@@ -1,0 +1,13 @@
+# Hub Cut 32546a530889 Progress
+
+At the sampled read of supervisor-1796405014090-80755-hub.log, the Cargo stream had 627 compiler-artifact events, all fresh=false; no Binary mutation or editor artifact, Cargo build-finished, or terminal compiler error had appeared. The latest compiler heartbeat reported 2421 seconds. These are changing observed counts, not a completion estimate.
+
+The recorded cargo:artifact-plan milestone reports 2219 total planned graph units and 31,176,089 plan bytes. The separate source-admission counter 1593 counts only graph units with workspace provenance (admission/🟦️.ts:64); it is not the whole graph. Neither is an exact denominator for compiler-artifact events: the graph includes build-script-run units and different unit kinds emit different events, and identity matching has not been done. No reliable percentage or ETA can be calculated from these numbers.
+
+Older logs emitted the pre-split Binary mutation artifact at event 741 (supervisor-1796376261960-5419-hub.log) and event 2239 (supervisor-1796359518223-37696-hub.log). They include different cuts and repeated build phases, so these tagged milestones do not predict this run. The current snapshot plugin prelude and Binary editor root and manifest matched live SHA-256 prefixes 5a84ab67e9ce, ad870e71c73a and 504a9d4a76f8 respectively; the earlier missing-framework prelude diagnostic affected a different cut.
+
+Remaining supervisor gates are Hub readiness, shell readiness, local session broker, shell-first acceptance (signed Map-only capture then full flow), shell acceptance and shell-index acceptance. None has a measured duration from this compiler count. The current supervisor and its child logs are separate: only their actual ready and pass markers establish those milestones.
+
+## Binary release milestone
+
+At 18:31 UTC on December 4, cut `32546a530889` produced the opt-level 3, non-fresh `semio_s_artifact_stdio_binary_mutations` library at compiler-artifact event 741. The new separate `semio_s_artifact_stdio_binary_editor` library followed as event 742 by 18:36 UTC, also with opt-level 3 and `fresh: false`. Cargo immediately began the Binary I/O registry. This clears the former mutation-crate Warden stop and the missing plugin prelude export seen in an earlier frozen prototype cut. The remaining optimized graph, Hub catalog, signed session, GIS Map Editor and Viewer capture, and full Terrain route are still pending. The active build remained local after a verified fresh fleet upload returned 507 even after guarded reclaim. See [Fleet CAS recovery](central-fleet-cas-recovery-audit.md).

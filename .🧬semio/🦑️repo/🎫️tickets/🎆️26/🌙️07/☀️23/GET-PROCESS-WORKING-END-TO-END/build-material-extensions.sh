@@ -7,10 +7,6 @@ tag=${1:-}
 export SEMIO_LANGUAGE=en HUB_CPU=1 HUB_MEMORY=2560 HUB_ATTEMPTS=1
 components=(process-extension-wood process-extension-concrete process-extension-metal)
 for component in "${components[@]}"; do
- print -r -- "preflight $component"
- "$T/hub-build.sh" "$component" --preflight > "$G/$tag-$component-preflight.log" 2>&1 || exit 1
-done
-for component in "${components[@]}"; do
  print -r -- "building $component"
  "$T/hub-build.sh" "$component" > "$G/$tag-$component-build.log" 2>&1 || exit 1
 done

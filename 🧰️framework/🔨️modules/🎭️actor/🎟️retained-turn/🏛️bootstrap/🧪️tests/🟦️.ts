@@ -9,6 +9,7 @@ import portSchema from "../📮️port/🧬️schema/🔣️.json";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import composition from "./🧫️fixtures/📋️composition.json";
+import orderedReceipts from "./🧫️fixtures/ordered-receipts.json";
 test("Actual original bootstrap keeps one pool through finite sibling draws and paid source close",()=>{
  expect(new Ajv({strict:true}).compile(schema)(fixture)).toBe(true);expect(new Ajv({strict:true}).compile(schema)(composition)).toBe(true);const bootstrap=new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(fixture));const first=bootstrap.admit(),second=bootstrap.admit();expect(first.operation).toBe(1n);expect(second.operation).toBe(2n);expect(bootstrap.fuelRemaining).toBe(0);expect(()=>bootstrap.admit()).toThrow("kernel-resource-denied");let now=12000n;const source=new OriginalOperationSource(first,()=>now);const turn=source.issue();source.cancel();const receipt={input:turn.input,spent:{copiedItems:1,copiedBytes:3,retainedCapacityBytes:4,releasedBytes:5},workUnitsSpent:4};source.receive(receipt);now=12344n;const retry=source.issue();expect(retry.deadlineUs).toBe(12345n);expect(retry.cancelled).toBe(true);expect(retry.fuel).toBe(3);source.receive({input:retry.input,spent:{copiedItems:0,copiedBytes:0,retainedCapacityBytes:0,releasedBytes:0},workUnitsSpent:0});source.close();expect(bootstrap.closeStep({maximumItems:1,maximumCopyBytes:0,maximumCapacityBytes:0,maximumReleaseBytes:0,maximumDepth:1}).complete).toBe(false);expect(()=>bootstrap.returnClosed({...first},true)).toThrow("original-bootstrap.foreign-admission");bootstrap.returnClosed(first,true);bootstrap.returnClosed(second,true);expect(bootstrap.closeStep({maximumItems:0,maximumCopyBytes:0,maximumCapacityBytes:0,maximumReleaseBytes:0,maximumDepth:1}).complete).toBe(false);const closed=bootstrap.closeStep({maximumItems:1,maximumCopyBytes:0,maximumCapacityBytes:0,maximumReleaseBytes:0,maximumDepth:1});expect(closed.complete).toBe(true);expect(closed.spent.copiedItems).toBe(1);expect(()=>bootstrap.admit()).toThrow("original-bootstrap.closed");const db=new Database(":memory:");try{expect(db.query("SELECT ?-?-? AS remaining").get(fixture.stock.fuel,first.fuel,second.fuel)).toEqual({remaining:0});}finally{db.close();}
 });
@@ -28,3 +29,61 @@ test("batch port validates each epoch and reports the accepted prefix",async()=>
  await remote.receive(admission,receipts[2]!);source.close();await remote.returnClosed(admission,true);expect(stock.liveSources).toBe(0);
 });
 
+
+test("original issuer and worker mirror account the same ordered receipts", async () => {
+  const validate = new Ajv({strict:true}).compile(portSchema);
+  const stock = new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(fixture));
+  let parent!: OriginalBootstrapRootPort;
+  const remote = new RemoteOriginalBootstrapOwner(request => { void parent.receive(structuredClone(request)); });
+  parent = new OriginalBootstrapRootPort(new RootOriginalBootstrapOwner(stock), response => remote.receiveResponse(structuredClone(response)));
+  const admission = await remote.admit();
+  const mirror = new OriginalOperationSource(admission, () => 12000n);
+  const database = new Database(":memory:");
+  try {
+    const oracle = database.query([
+      "SELECT $items - SUM(json_extract(value, '$.receipt.spent.copiedItems')) AS maximumItems,",
+      "$copy - SUM(json_extract(value, '$.receipt.spent.copiedBytes')) AS maximumCopyBytes,",
+      "$capacity - SUM(json_extract(value, '$.receipt.spent.retainedCapacityBytes')) AS maximumCapacityBytes,",
+      "$release - SUM(json_extract(value, '$.receipt.spent.releasedBytes')) AS maximumReleaseBytes,",
+      "$fuel - SUM(json_extract(value, '$.receipt.workUnitsSpent')) AS fuel",
+      "FROM json_each($receipts) WHERE key <= $index",
+    ].join(" "));
+    for (const [index, entry] of orderedReceipts.entries()) {
+      expect(validate(entry)).toBe(true);
+      const turn = mirror.issue();
+      const raw = entry.receipt.input;
+      const receipt = {
+        ...entry.receipt,
+        input: {...raw, operation:BigInt(raw.operation), generation:BigInt(raw.generation), epoch:BigInt(raw.epoch)},
+      };
+      expect(receipt.input).toEqual(turn.input);
+      const foreign = {...receipt, input:{...receipt.input, grant:{...receipt.input.grant, maximumCopyBytes:0}}};
+      await expect(remote.receive(admission, foreign)).rejects.toThrow("foreign-grant");
+      expect(mirror.outstanding).toBe(true);
+      expect(mirror.retainedRemaining).toEqual(turn.input.grant);
+      expect(mirror.fuelRemaining).toBe(turn.fuel);
+      expect(() => mirror.issue()).toThrow("source-not-ready");
+      await remote.receive(admission, receipt);
+      mirror.receive(receipt);
+      const balance = oracle.get({
+        $items:admission.grant.maximumItems, $copy:admission.grant.maximumCopyBytes,
+        $capacity:admission.grant.maximumCapacityBytes, $release:admission.grant.maximumReleaseBytes,
+        $fuel:admission.fuel, $receipts:JSON.stringify(orderedReceipts), $index:index,
+      });
+      const {fuel, ...retained} = balance as {fuel:number;maximumItems:number;maximumCopyBytes:number;maximumCapacityBytes:number;maximumReleaseBytes:number};
+      expect(mirror.retainedRemaining).toEqual({...retained, maximumDepth:admission.grant.maximumDepth});
+      expect(mirror.fuelRemaining).toBe(fuel);
+      await expect(remote.receive(admission, receipt)).rejects.toThrow("foreign-receipt");
+    }
+    const last = mirror.issue();
+    expect(last.fuel).toBe(0);
+    const finalReceipt = {input:last.input, spent:{copiedItems:0,copiedBytes:0,retainedCapacityBytes:0,releasedBytes:0},workUnitsSpent:0};
+    await remote.receive(admission, finalReceipt);
+    mirror.receive(finalReceipt);
+    mirror.close();
+    await remote.returnClosed(admission, true);
+    expect(stock.liveSources).toBe(0);
+  } finally {
+    database.close();
+  }
+});

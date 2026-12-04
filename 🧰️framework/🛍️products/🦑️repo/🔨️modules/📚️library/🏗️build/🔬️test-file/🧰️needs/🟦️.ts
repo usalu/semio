@@ -1,5 +1,7 @@
-import {spawn,spawnSync} from "node:child_process";
-import {mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,statfsSync,writeFileSync,existsSync,type Dirent} from "node:fs";
+import {execFile,spawn} from "node:child_process";
+import {mkdtempSync,readFileSync,realpathSync,rmSync,statfsSync,writeFileSync,existsSync,type Dirent} from "node:fs";
+import {readdir} from "node:fs/promises";
+import {promisify} from "node:util";
 import {freemem,homedir,tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import {type TestFileNeedV1,type TestFilePolicyV1,type TestFileUnmetV1} from "../🟦️.ts";
@@ -10,7 +12,7 @@ type Condition=Conditions[keyof Conditions];
 type Platform="darwin"|"linux"|"win32";
 
 /** 🔌️ The seams of a machine's answer to the needs of a test file: which managed tools match their pin (`present`), the repository tool setup that provisions missing ones (`provision`), a system tool (`system`) and a condition of the machine (`condition`). Tests replace them with a fake fleet; production asks the machine itself. */
-export type TestFileNeedsPortsV1=Readonly<{platform:NodeJS.Platform;present:(ids:readonly string[],signal:AbortSignal)=>Promise<readonly string[]>;provision:(ids:readonly string[],signal:AbortSignal)=>Promise<void>;system:(name:string,args:readonly string[])=>Promise<boolean>;condition:(name:string,rule:Condition)=>Promise<boolean>}>;
+export type TestFileNeedsPortsV1=Readonly<{platform:NodeJS.Platform;present:(ids:readonly string[],signal:AbortSignal)=>Promise<readonly string[]>;provision:(ids:readonly string[],signal:AbortSignal)=>Promise<void>;system:(name:string,args:readonly string[],signal?:AbortSignal)=>Promise<boolean>;condition:(name:string,rule:Condition,signal?:AbortSignal)=>Promise<boolean>}>;
 
 /** 🏁️ Whether a machine meets the needs of a file: `met` with the managed tools it provisioned first, or the needs it cannot meet (a typed answer, never a guess). */
 export type TestFileNeedsOutcomeV1=Readonly<{met:true;provisioned:readonly string[]}>|Readonly<{met:false;unmet:readonly TestFileUnmetV1[];provisioned:readonly string[]}>;
@@ -18,21 +20,27 @@ export type TestFileNeedsOutcomeV1=Readonly<{met:true;provisioned:readonly strin
 /** ✅️ Checks the needs of one test file on a machine through `ports`: a system tool or a condition that is absent (or not applicable on this platform) is unmet and never provisioned; a managed tool that does not match its pin is provisioned through the repository tool setup, then checked again; every need that still fails is named. The order of the answer follows the declaration, so it is deterministic.
  * @see ../🧬️schema/🔣️.json */
 export async function ensureTestFileNeedsV1(need:TestFileNeedV1,ports:TestFileNeedsPortsV1,signal:AbortSignal,rules:TestFilePolicyV1=toolPolicy as TestFilePolicyV1):Promise<TestFileNeedsOutcomeV1>{
+ signal.throwIfAborted();
  const unmet:TestFileUnmetV1[]=[],applies=(platforms:readonly string[]|undefined):boolean=>platforms===undefined||platforms.includes(ports.platform),provisioned:string[]=[];
  for(const name of need.system??[]){
   const rule=(rules.needs.system as Readonly<Record<string,{arguments:readonly string[];platforms?:readonly Platform[]}>>)[name];
-  if(rule===undefined||!applies(rule.platforms)||!await ports.system(name,rule.arguments))unmet.push({kind:"system",id:name});
+  if(rule===undefined||!applies(rule.platforms)||!await ports.system(name,rule.arguments,signal))unmet.push({kind:"system",id:name});
+  signal.throwIfAborted();
  }
  for(const name of need.conditions??[]){
   const rule=(rules.needs.conditions as Readonly<Record<string,Condition>>)[name];
-  if(rule===undefined||!applies((rule as {platforms?:readonly string[]}).platforms)||!await ports.condition(name,rule))unmet.push({kind:"condition",id:name});
+  if(rule===undefined||!applies((rule as {platforms?:readonly string[]}).platforms)||!await ports.condition(name,rule,signal))unmet.push({kind:"condition",id:name});
+  signal.throwIfAborted();
  }
  const wanted=need.managed??[];
  if(wanted.length>0){
   const have=new Set(await ports.present(wanted,signal)),missing=wanted.filter(id=>!have.has(id));
+  signal.throwIfAborted();
   if(missing.length>0){
    await ports.provision(missing,signal).catch(()=>undefined);
+   signal.throwIfAborted();
    const after=new Set(await ports.present(missing,signal));
+   signal.throwIfAborted();
    for(const id of missing){if(after.has(id))provisioned.push(id);else unmet.push({kind:"managed",id});}
   }
  }
@@ -40,22 +48,27 @@ export async function ensureTestFileNeedsV1(need:TestFileNeedV1,ports:TestFileNe
 }
 
 /** 🔌️ How a git command is run for the checkout condition: its arguments, the folder, the environment; the exit status and the text it printed. */
-export type TrackedCheckoutRunV1=(args:readonly string[],cwd:string,environment:Readonly<Record<string,string>>)=>Readonly<{status:number|null;stdout:string}>;
+export type TrackedCheckoutRunV1=(args:readonly string[],cwd:string,environment:Readonly<Record<string,string>>,signal?:AbortSignal)=>Promise<Readonly<{status:number|null;stdout:string}>>;
 
-const runGitV1:TrackedCheckoutRunV1=(args,cwd,environment)=>{
- const run=spawnSync("git",[...args],{cwd,env:{...environment},encoding:"utf8",timeout:30000,maxBuffer:1<<20});
- return {status:run.status,stdout:run.stdout??""};
+const executeFile=promisify(execFile);
+const runGitV1:TrackedCheckoutRunV1=async(args,cwd,environment,signal)=>{
+ try{
+  const {stdout}=await executeFile("git",[...args],{cwd,env:environment,encoding:"utf8",timeout:30000,maxBuffer:1<<20,signal});
+  return {status:0,stdout};
+ }catch{signal?.throwIfAborted();return {status:null,stdout:""};}
 };
 
 /** 🌿️ Whether `root` is a git checkout of its own that tracks its files: git, searching no folder above `root`, names `root` the top of a work tree and its index tracks the policy file of the test-file tool. A land overlay and the replica of a worker carry no index, so only the live checkout meets it: the laws that read the tracked file set of the checkout (`git ls-files`, `git grep`) ask for it. */
-export function trackedCheckoutV1(root:string,home:string=toolPolicy.home,environment:Readonly<Record<string,string|undefined>>=process.env,run:TrackedCheckoutRunV1=runGitV1):boolean{
+export async function trackedCheckoutV1(root:string,home:string=toolPolicy.home,environment:Readonly<Record<string,string|undefined>>=process.env,run:TrackedCheckoutRunV1=runGitV1,signal?:AbortSignal):Promise<boolean>{
+ signal?.throwIfAborted();
  let real:string;
  try{real=realpathSync(root);}catch{return false;}
  const env=Object.fromEntries(Object.entries(environment).filter((row):row is [string,string]=>row[1]!==undefined&&!row[0].startsWith("GIT_")));
- const guarded={...env,GIT_CEILING_DIRECTORIES:dirname(real)},top=run(["rev-parse","--show-toplevel"],real,guarded);
+ const guarded={...env,GIT_CEILING_DIRECTORIES:dirname(real)},top=await run(["rev-parse","--show-toplevel"],real,guarded,signal);
+ signal?.throwIfAborted();
  if(top.status!==0)return false;
  try{if(realpathSync(top.stdout.trim())!==real)return false;}catch{return false;}
- return run(["ls-files","--error-unmatch","--",home],real,guarded).status===0;
+ return (await run(["ls-files","--error-unmatch","--",home],real,guarded,signal)).status===0;
 }
 
 /** 🏠️ The needs ports of this machine with its own `repo` binary (the one of the account, as the worker finds it). */
@@ -78,46 +91,59 @@ function pointedV1(root:string,file:string,pointer:string):unknown{
 }
 
 /** 🗂️ Whether a directory holds TypeScript source at any depth (the first file found ends the walk): a root that exists but holds nothing, like the manifest-only folders of a land overlay, does not count. */
-export function holdsTypeScriptV1(directory:string):boolean{
- let entries:Dirent[];
- try{entries=readdirSync(directory,{withFileTypes:true});}catch{return false;}
- return entries.some(entry=>entry.isFile()&&/\.m?ts$/u.test(entry.name))||entries.some(entry=>entry.isDirectory()&&entry.name!=="node_modules"&&holdsTypeScriptV1(join(directory,entry.name)));
+export async function holdsTypeScriptV1(directory:string,signal?:AbortSignal):Promise<boolean>{
+ const pending=[directory];
+ while(pending.length){
+  signal?.throwIfAborted();
+  const current=pending.pop()!;
+  let entries:Dirent[];
+  try{entries=await readdir(current,{withFileTypes:true});}catch{continue;}
+  signal?.throwIfAborted();
+  for(const entry of entries){
+   if(entry.isFile()&&/\.m?ts$/u.test(entry.name))return true;
+   if(entry.isDirectory()&&entry.name!=="node_modules")pending.push(join(current,entry.name));
+  }
+ }
+ signal?.throwIfAborted();
+ return false;
 }
 
 /** 🏭️ The needs ports of this machine: managed tools are verified and provisioned by the `repo` binary (`repo tools verify <id>`, `repo tools setup toolchains <ids>`), system tools by running them, the conditions by looking at the temporary volume of the machine and at the source roots the checkout declares. Without a `repo` binary no managed tool is present and none can be provisioned. */
 export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;repo:string|undefined;environment:Readonly<Record<string,string|undefined>>;platform?:NodeJS.Platform}>):TestFileNeedsPortsV1{
  const environment=Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined));
- async function toolCommand(args:readonly string[],signal:AbortSignal):Promise<boolean>{
-  signal.throwIfAborted();
-  const repo=input.repo;
-  if(repo===undefined)return false;
+ async function command(program:string|undefined,args:readonly string[],signal?:AbortSignal,timeout?:number):Promise<boolean>{
+  signal?.throwIfAborted();
+  if(program===undefined)return false;
   const status=await new Promise<number|null>(done=>{
-   const child=spawn(repo,[...args],{cwd:input.root,env:environment,stdio:"ignore",signal});
+   const child=spawn(program,[...args],{cwd:input.root,env:environment,stdio:"ignore",signal,timeout});
    child.on("error",()=>undefined);
    child.once("close",done);
   });
-  signal.throwIfAborted();
+  signal?.throwIfAborted();
   return status===0;
  }
  return Object.freeze({
   platform:input.platform??process.platform,
   async present(ids,signal){
    const present:string[]=[];
-   for(const id of ids)if(await toolCommand(["tools","verify",id],signal))present.push(id);
+   for(const id of ids)if(await command(input.repo,["tools","verify",id],signal))present.push(id);
    return present;
   },
-  async provision(ids,signal){await toolCommand(["tools","setup","toolchains",...ids],signal);},
-  async system(name,args){return spawnSync(name,[...args],{stdio:"ignore",timeout:10000}).status===0;},
-  async condition(_name,rule){
+  async provision(ids,signal){await command(input.repo,["tools","setup","toolchains",...ids],signal);},
+  async system(name,args,signal){return command(name,args,signal,10000);},
+  async condition(_name,rule,signal){
+   signal?.throwIfAborted();
    if(rule.kind==="case-sensitive-file-system"){
     const directory=mkdtempSync(join(tmpdir(),"semio-case-"));
     try{writeFileSync(join(directory,"a"),"");return !existsSync(join(directory,"A"));}finally{rmSync(directory,{recursive:true,force:true});}
    }
    if(rule.kind==="source-roots"){
     const reference=(rule as {reference?:{file:string;pointer:string}}).reference,roots=reference===undefined?undefined:pointedV1(input.root,reference.file,reference.pointer);
-    return Array.isArray(roots)&&roots.length>0&&roots.every(name=>typeof name==="string"&&holdsTypeScriptV1(join(input.root,name)));
+    if(!Array.isArray(roots)||!roots.length)return false;
+    for(const name of roots)if(typeof name!=="string"||!await holdsTypeScriptV1(join(input.root,name),signal))return false;
+    return true;
    }
-   if(rule.kind==="tracked-checkout")return trackedCheckoutV1(input.root,toolPolicy.home,input.environment);
+   if(rule.kind==="tracked-checkout")return trackedCheckoutV1(input.root,toolPolicy.home,input.environment,runGitV1,signal);
    if(rule.kind==="memory-headroom")return memoryHeadroomMetV1(freemem(),rule as unknown as {megabytes:number;floorMegabytes?:number});
    const reference=(rule as {reference?:{file:string;pointer:string}}).reference,needed=reference===undefined?0:pointedV1(input.root,reference.file,reference.pointer);
    if(typeof needed!=="number")return false;

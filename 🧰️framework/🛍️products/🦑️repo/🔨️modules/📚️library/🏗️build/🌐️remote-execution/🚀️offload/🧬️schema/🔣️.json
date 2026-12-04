@@ -105,7 +105,6 @@
             "maximumClosureFiles",
             "maximumArgumentBytes",
             "maximumCheckConfigurationBytes",
-            "tokenWaitMilliseconds",
             "admissionMemoMilliseconds",
             "unitMegabytes",
             "declineMemoMilliseconds",
@@ -165,10 +164,6 @@
             "maximumCheckConfigurationBytes": {
               "type": "integer",
               "minimum": 1
-            },
-            "tokenWaitMilliseconds": {
-              "type": "integer",
-              "minimum": 0
             },
             "admissionMemoMilliseconds": {
               "type": "integer",
@@ -921,7 +916,6 @@
       "maximumClosureFiles": 32768,
       "maximumArgumentBytes": 262144,
       "maximumCheckConfigurationBytes": 1048576,
-      "tokenWaitMilliseconds": 30000,
       "admissionMemoMilliseconds": 2000,
       "unitMegabytes": 768,
       "declineMemoMilliseconds": 3000,

@@ -217,12 +217,29 @@
       "additionalProperties": false,
       "required": [
         "writerPreferenceMilliseconds",
+        "preferenceCases",
         "cases"
       ],
       "properties": {
         "writerPreferenceMilliseconds": {
           "type": "integer",
           "minimum": 1000
+        },
+        "preferenceCases": {
+          "type": "array",
+          "minItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "resource", "nowMs", "arrivalMs", "proceeds"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "resource": { "type": "string", "minLength": 1 },
+              "nowMs": { "type": "integer", "minimum": 0 },
+              "arrivalMs": { "type": "integer", "minimum": 0 },
+              "proceeds": { "type": "boolean" }
+            }
+          }
         },
         "cases": {
           "type": "array",

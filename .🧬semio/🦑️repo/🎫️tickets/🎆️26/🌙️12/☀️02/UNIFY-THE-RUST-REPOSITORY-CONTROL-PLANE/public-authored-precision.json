@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mode": "authored",
+      "rulesExist": true,
+      "status": 0
+    },
+    {
+      "mode": "absent",
+      "rulesExist": false,
+      "status": 0
+    },
+    {
+      "mode": "invalid",
+      "rulesExist": true,
+      "status": 1,
+      "error": "Input precision document refused"
+    }
+  ]
+}

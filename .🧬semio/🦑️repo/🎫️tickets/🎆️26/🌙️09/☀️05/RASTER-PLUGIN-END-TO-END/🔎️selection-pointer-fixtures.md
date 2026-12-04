@@ -1,0 +1,5 @@
+# Selection Pointer Fixtures
+
+The four failing editor companion laws call synchronous cold leaf builders for paint stroke, fill region, fill selection and apply filter. `paint-stroke/🦀️.rs` `selection_for` calls `selection.spans.clone()`, and the other cold builders use that helper. `schema/selection/coverage/🦀️.rs` explicitly implements `RasterSelectionSpans::clone` by building fresh packed pages: a root cannot be aliased without its original source lease. Pointer inequality therefore follows the authored cold ownership contract. Each test already compares every expected span, so removing its pointer identity assertion preserves the semantic coverage and existing explicit retirement. The separate `coverage/receiving/tests` projection law tests same-root aliasing through the actual original source lease.
+
+The retained `pixel-edit/🦀️.rs` also invokes the cold clone inside its producer; whether that path should instead perform a bounded original source projection is a separate work-accounting and performance audit. These pointer failures alone do not prove that retained production path is correct. No files outside this report were changed and no build was run.

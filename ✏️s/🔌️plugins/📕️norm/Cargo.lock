@@ -1456,7 +1456,6 @@ dependencies = [
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-derive",
- "semio-framework-value-native-owned",
 ]
 
 [[package]]

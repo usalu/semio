@@ -18,7 +18,7 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-deflate = { path = "../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
-semio-framework-value = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive-root = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
 semio-framework-hash = { workspace = true }
 semio-plugin = { workspace = true }

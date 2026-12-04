@@ -1,7 +1,7 @@
 import toolSetupSchema from "../../../🧰️tool-setup/🧬️schema/🔣️.json" with {type:"json"};
 import {INODE_PRESSURE_V1} from "../../../🧹️cache-gc/🔢️inode-pressure/🟦️.ts";
 import {toolHookSafePhaseV1,toolHookSafeParentPhaseV1} from "../../../🧰️tool-setup/⏱️hook-bound/🟦️.ts";
-import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
+import {storeGateV1,type StoreGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {processPidExistsV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
 import{TERMINATION_POLICY_V1}from"../../../../../../../../🔨️modules/🏃️process/🪓️termination/🟦️.ts";
 import{parseToolsSetupAllV1,toolsStageArgumentsV1}from"../../../🧰️tool-setup/🎯️role-scope/🟦️.ts";
@@ -1077,37 +1077,38 @@ export function readyWriteStoreFileV1(file:string,text:string,rename:(from:strin
 
 let readyStoreTemporaryId=0;
 
-/** 🗃️ Publishes the latest pending text for each file through a private temporary path. A timed-out rename loses its temporary file before the next publication can proceed. A direct fallback that has already started must settle before a newer record can be written. `flush` waits for the current queue.
+/** 🗃️ Publishes the latest pending text for each file through a private temporary path. A timed-out private preparation cleans up independently. A timed-out rename loses its temporary file before the next publication can proceed. A direct fallback that has already started must settle before a newer record can be written. `flush` waits for the current queue.
  * @see ./🧪️tests/🗃️store-writer/🟦️.ts */
-export function createReadyStoreWriterV1(input:Readonly<{rename?:(from:string,to:string)=>Promise<void>;deadlineMilliseconds?:number}>={}):ReadyStoreWriterV1{
- const rename=input.rename??renameFileV1,deadline=input.deadlineMilliseconds??P.storeWriteDeadlineMilliseconds,slots=new Map<string,{text:string|undefined}>(),waiting:(()=>void)[]=[];
+export function createReadyStoreWriterV1(input:Readonly<{rename?:(from:string,to:string)=>Promise<void>;write?:(file:string,text:string)=>Promise<void>;remove?:(file:string)=>Promise<void>;deadlineMilliseconds?:number}>={}):ReadyStoreWriterV1{
+ const rename=input.rename??renameFileV1,write=input.write??writeFile,remove=input.remove??((file:string)=>removeFileV1(file,{force:true})),deadline=input.deadlineMilliseconds??P.storeWriteDeadlineMilliseconds,slots=new Map<string,{text:string|undefined}>(),waiting:(()=>void)[]=[];
  const run=async(file:string,slot:{text:string|undefined}):Promise<void>=>{
   while(slot.text!==undefined){
    const text=slot.text,temporary=`${file}.${process.pid}-${(++readyStoreTemporaryId).toString(16)}.tmp`;
    slot.text=undefined;
-   let expired=false,directWrite:Promise<void>|undefined;
-   const remove=()=>removeFileV1(temporary,{force:true});
+   let expired=false,publishing=false,directWrite:Promise<void>|undefined;
    const attempt=(async():Promise<void>=>{
     try{
      await mkdir(dirname(file),{recursive:true});
      if(expired)return;
-     await writeFile(temporary,text);
+     await write(temporary,text);
      if(!expired){
+      publishing=true;
       try{await rename(temporary,file);return;}
       catch{
-       if(!expired){directWrite=writeFile(file,text).catch(()=>undefined);await directWrite;}
+       if(!expired){directWrite=write(file,text).catch(()=>undefined);await directWrite;}
       }
      }
     }catch{}
-    try{await remove();}catch{}
+    try{await remove(temporary);}catch{}
    })();
    let expire:ReturnType<typeof setTimeout>|undefined;
    const finished=await Promise.race([attempt.then(()=>true),new Promise<false>(done=>{expire=setTimeout(()=>done(false),deadline);expire.unref?.();})]);
    clearTimeout(expire);
    if(!finished){
     expired=true;
+    if(!publishing)continue;
     await directWrite;
-    try{await remove();}catch{await attempt;}
+    try{await remove(temporary);}catch{await attempt;}
    }
   }
   slots.delete(file);
@@ -1646,8 +1647,10 @@ export function readyMemoryFloorMegabytesV1(hostMegabytes:number):number{
 }
 
 /** 🔌️ The real ports of a machine: the files below the worktree, the free memory by the memory gate of the graph (`fleetHostReadingV1` against `memoryFloorMegabytes`), the stage runner and `ready.json` in the store of the fleet. */
-export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;facts?(path:string):ReadyFilesystemFactsV1|null;root:string;environment:Readonly<Record<string,string|undefined>>;origin:string;group:string|undefined;home?:string;stages?:readonly ReadyStageV1[];work?:{busy:boolean;running?:number;wake?:()=>void};drain?:AbortSignal;writer?:ReadyStoreWriterV1;say(line:string):void}>):Promise<ReadyPortsV1>{
+export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;facts?(path:string):ReadyFilesystemFactsV1|null;root:string;environment:Readonly<Record<string,string|undefined>>;origin:string;group:string|undefined;home?:string;stages?:readonly ReadyStageV1[];storeGate?:Pick<StoreGateV1,"open">;work?:{busy:boolean;running?:number;drainGate?:boolean;wake?:()=>void};drain?:AbortSignal;writer?:ReadyStoreWriterV1;say(line:string):void}>):Promise<ReadyPortsV1>{
  const directory=machinePathV1(input.root,...P.directory),stateFile=join(directory,P.stateName),marker=machinePathV1(input.root,".cache","f",P.markerName),windows=process.platform==="win32";
+ const store=input.environment.SEMIO_FLEET_STORE_ROOT,gate=input.storeGate??storeGateV1;
+ const openStore=():string|undefined=>store!==undefined&&store!==""&&gate.open(store)?store:undefined;
  const status=createReadyStatusV1({store:input.environment.SEMIO_FLEET_STORE_ROOT,origin:input.origin,report:line=>{input.say(line);},...input.writer===undefined?{}:{writer:input.writer}}),put=(file:string,text:string):void=>{if(input.writer!==undefined){input.writer.write(file,text);return;}if(!storeGateV1.open(input.environment.SEMIO_FLEET_STORE_ROOT))return;mkdirSync(dirname(file),{recursive:true});readyWriteStoreFileV1(file,text);};
  const inputHashes=new Map<string,{stamp:string;hash:string}>(),dependencyHashes=new Map<string,{stamp:string;hash:string}>();
  const stamp=(row:BigIntStats)=>[row.dev,row.ino,row.mode,row.size,row.mtimeNs,row.ctimeNs].join(":");
@@ -1732,13 +1735,13 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
   }),
    digests:async()=>measure(plan),
    root:input.root,
-   tree:()=>{const store=input.environment.SEMIO_FLEET_STORE_ROOT;if(store===undefined||store===""||!storeGateV1.open(store))return null;try{return readdirSync(join(store,"v1",P.treeStampDirectory)).filter(name=>!name.startsWith(".")).sort().join("|");}catch{return null;}},
+   tree:()=>{const store=openStore();if(store===undefined)return null;try{return readdirSync(join(store,"v1",P.treeStampDirectory)).filter(name=>!name.startsWith(".")).sort().join("|");}catch{return null;}},
    state,
   marker:{exists:()=>existsSync(marker),write:()=>{mkdirSync(machinePathV1(input.root,".cache","f"),{recursive:true});writeFileSync(marker,new Date().toISOString()+"\n");}},
   repoPresent:()=>readyRepoBinaryV1(input.home??homedir(),input.environment)!==undefined,
   human:()=>readyHumanActiveV1(directory),
   releaseBuild:()=>releaseBuildRunningV1(),
-  herd:(stage,digest,waitedMilliseconds)=>readyHerdV1({stage,digest,origin:input.origin,peers:readReadyHerdPeersV1(input.environment.SEMIO_FLEET_STORE_ROOT),nowMs:Date.now(),waitedMilliseconds}),
+  herd:(stage,digest,waitedMilliseconds)=>readyHerdV1({stage,digest,origin:input.origin,peers:READY_HERD_POLICY_V1.stages.includes(stage)?readReadyHerdPeersV1(openStore()):[],nowMs:Date.now(),waitedMilliseconds}),
   lease,
   inflight:()=>{const row=readInflightV1(join(directory,P.inflightName));return row!==undefined&&(stageProcessAliveV1(directory,row)||existsSync(row.exitFile))?row.stage:undefined;},
    disk:stage=>readyDiskShortV1({stage,paths:[machinePathV1(input.root,".cache"),tmpdir()],facts:input.facts??readyFilesystemFactsV1,runs:recentRuns(),identity:path=>{const digest=measure(plan).stages.find(row=>row.name===stage)?.digest,device=readyInodeDeviceV1(path);return digest===undefined||device===undefined?undefined:{origin:input.origin,digest,device};},derivedInodes:readyDerivedInodesV1(stage,input.root,readyScopesOfStageV1(plan,stage))})??readyImageShortV1(readyImageFactsV1(input.root,stage,input.facts??readyFilesystemFactsV1)),
@@ -1777,7 +1780,7 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
     return{grown:rows.filter(row=>row.state==="grown").length,small:small===null?null:{...small,path:machinePathV1(input.root,...directoryOf(small.image).split("/"))},unfit:request.stage==="dependencies"&&unfit?.state==="skipped"?{path:machinePathV1(input.root,...cachePolicy.partitions.dependencies.directory.split("/")),neededMegabytes:Number(unfit.values.needed),availableMegabytes:Number(unfit.values.free)}:null};
    },
    discardDependencies:()=>{const directory=machinePathV1(input.root,...cachePolicy.partitions.dependencies.directory.split("/"));return withNativeImageSharedReadV1({leaseDirectory:machinePathV1(input.root,".cache/b/l/m/data"),imageDirectory:directory,signal:AbortSignal.timeout(NATIVE_IMAGE_SHARED_READ_POLICY_V1.sampleWaitMilliseconds*2),timeoutMs:NATIVE_IMAGE_SHARED_READ_POLICY_V1.sampleWaitMilliseconds},()=>discardDependencyGenerationsV1(join(directory,"m")));},
- plan:{ceilingMegabytes:planCeilingMegabytesV1(Math.floor(totalmem()/1048576)),self:input.origin,peers:()=>input.environment.SEMIO_FLEET_STORE_ROOT===undefined||input.environment.SEMIO_FLEET_STORE_ROOT===""?[]:[...readPlanPeersV1({store:input.environment.SEMIO_FLEET_STORE_ROOT,now:Date.now()}),...readServerPlanPeersV1({store:input.environment.SEMIO_FLEET_STORE_ROOT,now:Date.now()})],want:row=>{const store=input.environment.SEMIO_FLEET_STORE_ROOT;if(store!==undefined&&store!=="")put(join(store,"v1","origins",input.origin,PLAN_PRODUCER_POLICY_V1.wantedName),JSON.stringify(planWantV1({origin:input.origin,now:Date.now(),...row})));},offer:request=>{const repo=readyRepoBinaryV1(input.home??homedir(),input.environment);return repo===undefined?Promise.reject(Error("repo binary missing / repo-Programm fehlt")):realPlanProduceV1({repo,root:input.root,environment:input.environment})({arguments:request.arguments,neededMegabytes:0,pass:1,signal:request.signal});}},
+ plan:{ceilingMegabytes:planCeilingMegabytesV1(Math.floor(totalmem()/1048576)),self:input.origin,peers:()=>{const store=openStore(),now=Date.now();return store===undefined?[]:[...readPlanPeersV1({store,now}),...readServerPlanPeersV1({store,now})];},want:row=>{const store=input.environment.SEMIO_FLEET_STORE_ROOT;if(store!==undefined&&store!=="")put(join(store,"v1","origins",input.origin,PLAN_PRODUCER_POLICY_V1.wantedName),JSON.stringify(planWantV1({origin:input.origin,now:Date.now(),...row})));},offer:request=>{const repo=readyRepoBinaryV1(input.home??homedir(),input.environment);return repo===undefined?Promise.reject(Error("repo binary missing / repo-Programm fehlt")):realPlanProduceV1({repo,root:input.root,environment:input.environment})({arguments:request.arguments,neededMegabytes:0,pass:1,signal:request.signal});}},
  memory:()=>{const reading=fleetHostReadingV1({environment:input.environment}),free=reading.availableMegabytes,floor=readyMemoryFloorMegabytesV1(reading.hostMegabytes),held=(()=>{try{const state=readHostWardenStateV1(undefined,Date.now());return state!==null&&hostWardenHoldsV1(HOST_WARDEN_POLICY_V1,state,floor,Date.now(),"run");}catch{return false;}})();return{availableMegabytes:free,ok:(free===null||free>=floor)&&!held,floorMegabytes:floor,heldByWarden:held};},
   run:(stage,options)=>runReadyStageV1({completion,origin:input.origin,root:input.root,environment:input.environment,stage,...input.home===undefined?{}:{home:input.home},...input.facts===undefined?{}:{facts:input.facts},orphans:{registryRoot:readyRegistryRootV1(input.environment,process.platform,input.home??homedir()),windows:()=>{try{return readyStoppedWindowsV1(recentRuns().filter(run=>run.attempts!==null));}catch{return[];}},human:()=>{try{return readyHumanRecordV1(readFileSync(join(directory,P.humanName),"utf8"));}catch{return null;}}},...options}),
   status,say:input.say,
@@ -1843,7 +1846,7 @@ export async function runReady(context:RemoteExecutionSidecarContextV1):Promise<
  try{ports=await createReadyPortsV1({root:context.root,environment:context.environment,origin,group,writer,...context.environment.HOME===undefined?{}:{home:context.environment.HOME},...context.work===undefined?{}:{work:context.work},...context.drain===undefined?{}:{drain:context.drain},say:context.write,signal:context.signal});}
  catch(error){if(context.signal.aborted)return;throw error;}
  finally{clearTimeout(announcing);}
- const stopMetrics=startFleetMetricsV1(context,origin),codes=createSidecarCodeMirrorV1({root:context.root,store:context.environment.SEMIO_FLEET_STORE_ROOT,origin,roles:P.codeRoles,asynchronous:true});
+ const stopMetrics=startFleetMetricsV1(context,origin),codes=createSidecarCodeMirrorV1({root:context.root,store:context.environment.SEMIO_FLEET_STORE_ROOT,origin,roles:P.codeRoles,writer});
  if(ports.server){
   context.write("the group server is never set up by this service / der Gruppenserver wird von diesem Dienst nie eingerichtet");
   const repo=readyRepoBinaryV1(context.environment.HOME??homedir(),context.environment),mirror=createReadyMemoryMirrorV1({store,origin,writer,ensure:()=>undefined}),producer=store===undefined||store===""||repo===undefined?undefined:createPlanProducerV1({store,origin,ceilingMegabytes:planCeilingMegabytesV1(Math.floor(totalmem()/1048576)),signal:context.signal,say:line=>context.write(line),produce:realPlanProduceV1({repo,root:context.root,environment:context.environment})});
@@ -1859,5 +1862,5 @@ export async function runReady(context:RemoteExecutionSidecarContextV1):Promise<
  })(),collect=createRealFleetCollectPickupV1({root:context.root,environment:context.environment,origin,say:context.write,signal:context.signal,busy:()=>context.drain?.aborted===true?"restarting / Neustart":null}),timer=setInterval(()=>{mirror.tick();codes.tick();void census.tick();if(collect!==undefined)void collect.tick();if(context.drain?.aborted!==true){context.work!==undefined&&(context.work.running=(context.work.running??0)+1);void sweep.tick().finally(()=>{if(context.work!==undefined)context.work.running=Math.max(0,(context.work.running??1)-1);});void watermark().then(row=>row.tick()).catch(()=>undefined);}},P.memoryMirrorPollMilliseconds);
  timer.unref?.();mirror.tick();
  const liveness=startReadyLivenessV1(ports.status,P.livenessMilliseconds),profile=await createStallProfilerV1(),lag=createLoopLagWatchV1({intervalMilliseconds:1000,thresholdMilliseconds:1500,attributeMilliseconds:400,summaryMilliseconds:300000,...profile===undefined?{}:{profile},report:line=>context.write(`ready: ${line}`)}),lagTimer=setInterval(()=>{lag.tick();},1000);lagTimer.unref();
- try{await runReadyV1(ports,context.signal);}finally{clearInterval(timer);clearInterval(lagTimer);liveness.stop();stopMetrics();await Promise.race([writer.flush(),new Promise<void>(done=>{setTimeout(done,Math.floor(P.terminateGraceMilliseconds/3)).unref?.();})]);}
+ try{await runReadyV1(ports,context.signal);}finally{clearInterval(timer);clearInterval(lagTimer);liveness.stop();stopMetrics();await collect?.stop();await Promise.race([writer.flush(),new Promise<void>(done=>{setTimeout(done,Math.floor(P.terminateGraceMilliseconds/3)).unref?.();})]);}
 }

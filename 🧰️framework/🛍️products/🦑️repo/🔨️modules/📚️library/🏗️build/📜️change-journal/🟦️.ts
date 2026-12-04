@@ -10,7 +10,7 @@ export type JournalEditorV1=Readonly<{origin:string;atMs:number;path:string}>;
 /** 🧭️ How far the journal of every origin has been read: the segment and the byte offset. */
 export type JournalCursorV1=Readonly<Record<string,Readonly<{segment:number;offset:number}>>>;
 /** 📜️ One change of the replica journal. */
-export type JournalEventV1=Readonly<{origin:string;atMs:number;path:string;operation:string;sha256?:string}>;
+export type JournalEventV1=Readonly<{origin:string;atMs:number;path:string;operation:string;sha256?:string;executable?:boolean}>;
 
 const rules=policy as JournalPolicyV1;
 const closed=(store:string):boolean=>!storeGateV1.open(store);
@@ -50,8 +50,8 @@ export function journalReadV1(store:string,cursor:JournalCursorV1|undefined,limi
    for(const line of text.slice(0,cut).split("\n")){
     if(line==="")continue;
     try{
-     const row=JSON.parse(line) as {hlc?:string;path?:string;operation?:string;sha256?:string},clock=row.hlc===undefined?undefined:journalClockV1(row.hlc);
-     if(clock!==undefined&&typeof row.path==="string")events.push({origin:clock.origin,atMs:clock.atMs,path:row.path,operation:row.operation??"put",...typeof row.sha256==="string"?{sha256:row.sha256}:{}});
+     const row=JSON.parse(line) as {hlc?:string;path?:string;operation?:string;sha256?:string;executable?:boolean},clock=row.hlc===undefined?undefined:journalClockV1(row.hlc);
+     if(clock!==undefined&&typeof row.path==="string")events.push({origin:clock.origin,atMs:clock.atMs,path:row.path,operation:row.operation??"put",...typeof row.sha256==="string"?{sha256:row.sha256}:{},...typeof row.executable==="boolean"?{executable:row.executable}:{}});
     }catch{}
    }
    position={segment,offset:start+Buffer.byteLength(text.slice(0,cut+1))};

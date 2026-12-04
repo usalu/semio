@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "languages": ["en", "de"],
+  "targets": ["app:build", "app:empty", "app:configured:dev"],
+  "parentMarker": "inputs.native-ingress.served",
+  "runtimeMarker": "door.runtime"
+}

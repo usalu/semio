@@ -1,0 +1,226 @@
+{
+  "cases": [
+    {
+      "name": "empty Products",
+      "plan": {
+        "permissions": [],
+        "remove": []
+      },
+      "request": {
+        "version": 1,
+        "operation": "semio-products-reset-plan",
+        "rows": []
+      }
+    },
+    {
+      "name": "nested temporary files and hard-link leaves",
+      "plan": {
+        "permissions": [
+          2,
+          4
+        ],
+        "remove": [
+          0,
+          4,
+          5,
+          6,
+          1,
+          2,
+          3
+        ]
+      },
+      "request": {
+        "version": 1,
+        "operation": "semio-products-reset-plan",
+        "rows": [
+          {
+            "path": "cas/分/📦",
+            "kind": "leaf"
+          },
+          {
+            "path": "tmp",
+            "kind": "directory"
+          },
+          {
+            "path": "ac",
+            "kind": "read-only-directory"
+          },
+          {
+            "path": "cas",
+            "kind": "directory"
+          },
+          {
+            "path": "cas/分",
+            "kind": "read-only-directory"
+          },
+          {
+            "path": "tmp/cache",
+            "kind": "leaf"
+          },
+          {
+            "path": "ac/my-link",
+            "kind": "leaf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "link namespace is only a leaf",
+      "plan": {
+        "permissions": [],
+        "remove": [
+          0,
+          1
+        ]
+      },
+      "request": {
+        "version": 1,
+        "operation": "semio-products-reset-plan",
+        "rows": [
+          {
+            "path": "ac",
+            "kind": "leaf"
+          },
+          {
+            "path": "tmp",
+            "kind": "leaf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unowned lock",
+      "request": {
+        "version": 1,
+        "operation": "semio-products-reset-plan",
+        "rows": [
+          {
+            "path": "locks",
+            "kind": "leaf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ancestor is a link or file",
+      "request": {
+        "version": 1,
+        "operation": "semio-products-reset-plan",
+        "rows": [
+          {
+            "path": "tmp",
+            "kind": "leaf"
+          },
+          {
+            "path": "tmp/escape",
+            "kind": "leaf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing ancestor",
+      "request": {
+        "version": 1,
+        "operation": "semio-products-reset-plan",
+        "rows": [
+          {
+            "path": "cas",
+            "kind": "directory"
+          },
+          {
+            "path": "cas/missing/leaf",
+            "kind": "leaf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate path",
+      "request": {
+        "version": 1,
+        "operation": "semio-products-reset-plan",
+        "rows": [
+          {
+            "path": "ac",
+            "kind": "leaf"
+          },
+          {
+            "path": "ac",
+            "kind": "leaf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "traversal",
+      "request": {
+        "version": 1,
+        "operation": "semio-products-reset-plan",
+        "rows": [
+          {
+            "path": "ac",
+            "kind": "directory"
+          },
+          {
+            "path": "ac/..",
+            "kind": "directory"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty component",
+      "request": {
+        "version": 1,
+        "operation": "semio-products-reset-plan",
+        "rows": [
+          {
+            "path": "ac//leaf",
+            "kind": "leaf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Windows separator",
+      "request": {
+        "version": 1,
+        "operation": "semio-products-reset-plan",
+        "rows": [
+          {
+            "path": "ac\\leaf",
+            "kind": "leaf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Windows alternate stream",
+      "request": {
+        "version": 1,
+        "operation": "semio-products-reset-plan",
+        "rows": [
+          {
+            "path": "cas/leaf:outside",
+            "kind": "leaf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "malformed row",
+      "request": {
+        "version": 1,
+        "operation": "semio-products-reset-plan",
+        "rows": [
+          {
+            "path": "ac",
+            "kind": "leaf",
+            "device": 1
+          }
+        ]
+      }
+    }
+  ]
+}

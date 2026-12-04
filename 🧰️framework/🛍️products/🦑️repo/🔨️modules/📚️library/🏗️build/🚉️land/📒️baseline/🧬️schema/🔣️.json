@@ -21,7 +21,8 @@
         "typecheckMaximumAgeMs": 21600000,
         "typecheckUncachedMaximumFiles": 16,
         "maximumDiagnostics": 200,
-        "maximumMessageCharacters": 2000
+        "maximumMessageCharacters": 2000,
+        "loadTimeoutPerCpuMinimum": 2
       }
     },
     "Names": {"type": "array", "maxItems": 10000, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 2000}},
@@ -64,7 +65,8 @@
       "additionalProperties": false,
       "properties": {
         "code": {"type": "string", "pattern": "^TS[0-9]+$"},
-        "message": {"type": "string", "minLength": 1, "maxLength": 2000}
+        "message": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "anchor": {"type": "string", "minLength": 1, "maxLength": 400}
       }
     },
     "Diagnostics": {"type": "array", "maxItems": 200, "items": {"$ref": "#/definitions/Diagnostic"}},
@@ -135,9 +137,32 @@
       "additionalProperties": false,
       "properties": {
         "name": {"type": "string", "minLength": 1},
-        "rows": {"type": "array", "items": {"type": "object", "required": ["file", "code", "message"], "additionalProperties": false, "properties": {"file": {"type": "string", "minLength": 1}, "code": {"type": "string", "pattern": "^TS[0-9]+$"}, "message": {"type": "string", "minLength": 1}}}},
+        "rows": {"type": "array", "items": {"type": "object", "required": ["file", "code", "message"], "additionalProperties": false, "properties": {"file": {"type": "string", "minLength": 1}, "code": {"type": "string", "pattern": "^TS[0-9]+$"}, "message": {"type": "string", "minLength": 1}, "anchor": {"type": "string", "minLength": 1, "maxLength": 400}}}},
         "live": {"type": "object", "additionalProperties": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Diagnostics"}]}},
         "verdicts": {"type": "array", "items": {"type": "string", "enum": ["unknown", "new", "live-red"]}}
+      }
+    },
+    "ProgramCase": {
+      "type": "object",
+      "required": ["name", "live", "stage", "verdicts", "messageChanged"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "live": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string"}},
+        "stage": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string"}},
+        "verdicts": {"type": "array", "items": {"type": "string", "enum": ["unknown", "new", "live-red"]}},
+        "messageChanged": {"type": "boolean"}
+      }
+    },
+    "AnchorCase": {
+      "type": "object",
+      "required": ["name", "source", "line", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "source": {"type": ["string", "null"]},
+        "line": {"type": "integer"},
+        "expected": {"type": ["string", "null"]}
       }
     },
     "MeasureCase": {
@@ -192,6 +217,9 @@
         "live-red": {"en": "{file}: red on the live tree too, not caused by this stage ({count} failing test(s): {names}); the landing goes on, the live red is recorded in {ledger}", "de": "{file}: auch auf dem Live-Baum rot, nicht von dieser Stage verursacht ({count} fehlschlagende(r) Test(s): {names}); die Landung geht weiter, das Live-Rot steht in {ledger}"},
         "live-red.crashed": {"en": "{file}: fails on the live tree too without a named test, not caused by this stage; the landing goes on, the live red is recorded in {ledger}", "de": "{file}: scheitert auch auf dem Live-Baum ohne benannten Test, nicht von dieser Stage verursacht; die Landung geht weiter, das Live-Rot steht in {ledger}"},
         "flaky": {"en": "{file}: crashed once without a named test, passed on a second run here and passes on the live tree; counted as green (a load or capacity fault, not the stage)", "de": "{file}: ist einmal ohne benannten Test abgestürzt, lief beim zweiten Durchlauf hier durch und läuft auf dem Live-Baum durch; gilt als grün (ein Last- oder Kapazitätsfehler, nicht die Stage)"},
+        "load-timeout": {"en": "{file}: {count} test(s) timed out under host load ({load} runnable on {cpus} CPUs: {names}) and passed on a second run against the same stage; counted as a load timeout, not as a pass of the stage: make the test small enough to finish within its bound under load", "de": "{file}: {count} Test(s) liefen unter Rechnerlast in die Zeitgrenze ({load} lauffähig auf {cpus} CPUs: {names}) und liefen beim zweiten Durchlauf gegen dieselbe Stage durch; gilt als Lastzeitüberschreitung, nicht als bestandene Stage: den Test so klein machen, dass er unter Last in seiner Grenze fertig wird"},
+        "refused.timeout-quiet": {"en": " [timed out while the host was not loaded ({load} runnable on {cpus} CPUs): not a load timeout]", "de": " [Zeitüberschreitung bei unbelastetem Rechner ({load} lauffähig auf {cpus} CPUs): keine Lastzeitüberschreitung]"},
+        "refused.timeout-again": {"en": " [timed out again on a second run against the same stage ({load} runnable on {cpus} CPUs): not a load timeout]", "de": " [auch im zweiten Durchlauf gegen dieselbe Stage in die Zeitgrenze gelaufen ({load} lauffähig auf {cpus} CPUs): keine Lastzeitüberschreitung]"},
         "refused.stage": {"en": " [green on the live tree: caused by this stage]", "de": " [auf dem Live-Baum grün: von dieser Stage verursacht]"},
         "unknown.new-file": {"en": "the test file is not on the live tree, so its tests have no live verdict", "de": "die Testdatei liegt nicht auf dem Live-Baum, daher haben ihre Tests kein Live-Urteil"},
         "refused.unknown": {"en": " [no verdict on the live tree ({reason}), so the red counts as caused by this stage]", "de": " [kein Urteil auf dem Live-Baum ({reason}), daher gilt das Rot als von dieser Stage verursacht]"},

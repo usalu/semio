@@ -57,6 +57,34 @@ mod fleet_window {
     }
 
     #[test]
+    fn fleet_first_paint_formats_only_visible_workers_and_end_reveals_the_last() {
+        let vectors: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/🧭️journeys/🔣️.json")).unwrap();
+        let data = &vectors["fleetNavigation"];
+        let count = data["origins"].as_u64().unwrap() as usize;
+        let prefix = data["originPrefix"].as_str().unwrap();
+        let mut snapshot = golden("overview-5m.json");
+        let prototype = snapshot.rows[0].clone();
+        snapshot.rows = (0..count).map(|index| {
+            let mut row = prototype.clone();
+            row.origin = format!("{prefix}{index:03}");
+            row
+        }).collect();
+        let (mut dashboard, mut tui, index) = open("en");
+        feed(&mut dashboard, &mut tui, snapshot);
+        let pane = &mut dashboard.windows[index].pane;
+        let rendered = pane.rows.iter().filter(|(line, action)| matches!(action, RowAction::FleetOrigin(_)) && !line.is_empty()).count();
+        assert!((1..=pane.page).contains(&rendered));
+        assert_eq!(pane.rows.iter().filter(|(_, action)| matches!(action, RowAction::FleetOrigin(_))).count(), count);
+        let last = format!("{prefix}{:03}", count - 1);
+        assert!(pane.rows.last().unwrap().0.is_empty());
+        pane.select(isize::MAX / 2);
+        dashboard.frame(&mut tui);
+        let (line, action) = dashboard.windows[index].pane.rows.last().unwrap();
+        assert_eq!(action, &RowAction::FleetOrigin(last.clone()));
+        assert!(line.starts_with(&last));
+    }
+
+    #[test]
     fn a_drill_down_shows_one_chart_per_metric_of_every_group_with_a_tier_ruler() {
         let (mut dashboard, mut tui, index) = open("en");
         feed(&mut dashboard, &mut tui, golden("overview-5m.json"));

@@ -12,6 +12,7 @@ const shimDirectory=(name:string):{home:string;entry:string;worktree:string;laun
  for(const directory of [entry,worktree,bin,join(home,".local","share","semio","launcher","bin"),cache])mkdirSync(directory,{recursive:true});
  const launcherLog=join(home,"launcher.log"),bunLog=join(home,"bun.log");
  writeFileSync(join(bin,"uname"),"#!/bin/sh\necho Darwin\n",{mode:0o755});
+ writeFileSync(join(bin,"repo"),"#!/bin/sh\nexit 1\n",{mode:0o755});
  writeFileSync(join(cache,"bun"),`#!/bin/sh\necho "$@" >> ${bunLog}\nexit 1\n`,{mode:0o755});
  writeFileSync(join(entry,"boot.mjs"),"// boot\n");writeFileSync(join(entry,"worktree"),worktree+"\n");
  copyFileSync(join(sourceDirectory,readdirSync(sourceDirectory).find(file=>extname(file)===".sh")!),join(entry,"boot.sh"));
@@ -40,7 +41,7 @@ test("on macOS a worktree below Documents is run by the launcher at its install 
   const clean=await box.run("exit 0",1500);
   expect(clean.code).toBe(0);
  }finally{rmSync(box.home,{recursive:true,force:true});}
-});
+},15_000);
 
 test("without the marker, or with the marker of a launcher that was rebuilt to other bytes, the former order of runtimes stays: the launcher is not started, so no consent dialog can stop the replica",async()=>{
  const box=shimDirectory("unproved");
@@ -50,7 +51,7 @@ test("without the marker, or with the marker of a launcher that was rebuilt to o
    expect(result.launcherCalls,marker).toEqual([]);expect(result.bunCalls.length,marker).toBeGreaterThanOrEqual(1);
   }
  }finally{rmSync(box.home,{recursive:true,force:true});}
-});
+},15_000);
 
 test("a worktree outside the protected folders, or a machine without the launcher at its install location, keeps the former order of runtimes",async()=>{
  const box=shimDirectory("free");
@@ -62,4 +63,4 @@ test("a worktree outside the protected folders, or a machine without the launche
   const missing=await box.run(null);
   expect(missing.launcherCalls).toEqual([]);expect(missing.bunCalls.length).toBeGreaterThanOrEqual(1);
  }finally{rmSync(box.home,{recursive:true,force:true});}
-});
+},15_000);

@@ -4,13 +4,18 @@ import {frameworkOsViteArtifactInputsV1} from "../../../../🧰️framework/🛍
 import { repositoryCachePartitionRootV1 } from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import {readBuildMode} from "../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { BundleScript, ScriptRouter } from "../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { serveVite, closeServiceSession, openServiceSession, publishServiceReady, readServiceSession } from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎮️playground/🟦️.ts";
-import { playRuntimeModuleLayout } from "./🟦️.ts";
+import { PLAY_RUNTIME_TARGETS, playRuntimeComponentIds, playRuntimeModuleLayout, playScopeTargets } from "./🟦️.ts";
+import { PLAY_SELECTION_RULES, selectPlayScopeV1, type PlaySelectionV1 } from "../🎯️selection/🟦️.ts";
+import { activationTargetV1, parseChangedPathsV1, playSelectionGraphOfV1, runActivationsV1 } from "../🎯️selection/🔌️adapters/🟦️.ts";
+import { EXTENSION_TARGETS, PLUGIN_BUILD_TARGETS } from "@semio-tech/s-dev-catalog-ts/generated/plugins";
+import { componentOwnerRootV1 } from "@semio-tech/plugin-registry/deployment";
 import { PLAY_RUNTIME_PANES } from "./📇️catalog/🟦️.ts";
-import { readPlayActivation } from "./♻️activation/🟦️.ts";
+import { playActivationLanes, readPlayActivation } from "./♻️activation/🟦️.ts";
 import { playE2eInvocationPid, playE2eServiceV1 } from "./🧪️e2e/🟦️.ts";
 import { builtPluginModulesRootIn } from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/♻️activation/🟦️.ts";
 
@@ -52,6 +57,45 @@ class ServeScript extends BundleScript {
   }
 }
 
+/** 🎯️ The changed paths named by `--changed <path...>`, `--journal <file>` or, with neither, the working tree as `git status` lists it (read only). */
+function changedPathsOf(repoRoot: string, args: readonly string[]): readonly string[] {
+  const journal = args.indexOf("--journal"), changed = args.indexOf("--changed");
+  if (journal >= 0) return parseChangedPathsV1(readFileSync(resolve(repoRoot, args[journal + 1] ?? ""), "utf8"), false);
+  if (changed >= 0) return args.slice(changed + 1).filter(value => !value.startsWith("--"));
+  const status = spawnSync("git", ["status", "--porcelain=v1", "-z"], { cwd: repoRoot, encoding: "utf8", maxBuffer: 1 << 28 });
+  if (status.status !== 0) throw new Error("git status failed; pass --changed <path...> or --journal <file>");
+  return parseChangedPathsV1(status.stdout, true);
+}
+
+/** 🎯️ The selection of the real play graph and the activation targets it needs: the union target for every pane, otherwise one lane target per merged lane. */
+function planOf(repoRoot: string, args: readonly string[]): { readonly selection: PlaySelectionV1; readonly targets: readonly string[] } {
+  const graph = playSelectionGraphOfV1(PLAY_RUNTIME_TARGETS.map(row => ({ variant: row.variant, components: playRuntimeComponentIds([row]) })), [...PLUGIN_BUILD_TARGETS, ...EXTENSION_TARGETS].map(row => ({ id: row.pluginId, ownerRoot: componentOwnerRootV1(row.cratePath) })));
+  const selection = selectPlayScopeV1(changedPathsOf(repoRoot, args), graph);
+  const scope = selection.scope ?? (selection.kind === "none" ? PLAY_SELECTION_RULES.shellVariant : null);
+  return { selection, targets: scope === null ? ["@semio-tech/semio-tech-play:activate-prototype"] : playActivationLanes(playScopeTargets(scope)).map(activationTargetV1) };
+}
+
+/** 🎯️ Prints the selection and its activation targets as JSON. */
+class SelectScript extends BundleScript {
+  async run(args: string[]): Promise<void> {
+    console.log(JSON.stringify(planOf(this.repoRoot, args), null, 2));
+  }
+}
+
+/** 🚀️ Activates only the lanes the changed files need (two at a time), then serves the grid scoped to them. */
+class ServeChangedScript extends ServeScript {
+  async run(args: string[]): Promise<void> {
+    const { selection, targets } = planOf(this.repoRoot, args), signal = this.invocation.control.signal;
+    console.log(`Play selection: ${selection.kind} ${selection.variants.join(", ")} through ${targets.length} activation target(s)`);
+    const result = await runActivationsV1(targets, target => new Promise<number>(done => spawn("repo", ["run", target], { cwd: this.repoRoot, stdio: "inherit", signal }).on("error", () => done(1)).on("close", code => done(code ?? 1))), 2, () => signal.aborted);
+    if (result.failed !== null) throw new Error(`Play activation failed: ${result.failed}`);
+    if (result.cancelled) return;
+    const scope = selection.scope ?? (selection.kind === "none" ? PLAY_SELECTION_RULES.shellVariant : undefined);
+    if (scope === undefined) delete process.env.SEMIO_TECH_PLAY_SCOPE; else process.env.SEMIO_TECH_PLAY_SCOPE = scope;
+    await super.run([]);
+  }
+}
+
 /** 🆕️ Prepares an invocation-specific E2E generation after its runtime and browser prerequisites. */
 class PrepareTestScript extends BundleScript {
   async run(args: string[]): Promise<void> {
@@ -80,5 +124,5 @@ class ServeTestScript extends BundleScript {
   }
 }
 
-const router = new ScriptRouter(import.meta.dir).register("prepare", PreparationScript).register("activate", ActivationScript).register("serve", ServeScript).register("prepare-test", PrepareTestScript).register("serve-test", ServeTestScript);
+const router = new ScriptRouter(import.meta.dir).register("prepare", PreparationScript).register("activate", ActivationScript).register("serve", ServeScript).register("select", SelectScript).register("serve-changed", ServeChangedScript).register("prepare-test", PrepareTestScript).register("serve-test", ServeTestScript);
 if (import.meta.main) await receiveScriptProcessInvocation(process.env, original => (router).run(process.argv.slice(2), original));

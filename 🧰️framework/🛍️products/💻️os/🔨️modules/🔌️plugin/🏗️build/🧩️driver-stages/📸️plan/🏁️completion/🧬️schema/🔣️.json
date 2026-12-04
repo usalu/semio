@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Prepared Browser Completion",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "sourceCutDigest",
+    "plugin",
+    "cratePath",
+    "package",
+    "profile",
+    "modelGeneration",
+    "emitterPin",
+    "browserReceiptSha256"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "sourceCutDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "plugin": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "cratePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "package": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "profile": {
+      "const": "prototype"
+    },
+    "modelGeneration": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{24}$"
+    },
+    "emitterPin": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "mode",
+            "platform",
+            "binarySha256",
+            "receiptSha256",
+            "indexSha256"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "mode": {
+              "const": "prototype"
+            },
+            "platform": {
+              "enum": [
+                "darwin",
+                "linux",
+                "win32"
+              ]
+            },
+            "binarySha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "receiptSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "indexSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "browserReceiptSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

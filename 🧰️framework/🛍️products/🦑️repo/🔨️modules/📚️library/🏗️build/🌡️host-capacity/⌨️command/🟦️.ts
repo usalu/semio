@@ -63,7 +63,8 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
  const {agentSessionAddressV1,currentAgentSessionV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts");
  const {newHostCapacityIdV1,readLiveHostCapacityReservationV1,withHostCapacityV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts");
  const unit=unitSpec(flag(head,"unit")),granted=unit===undefined?undefined:unitGrantMegabytesV1(UNIT_CEILING_POLICY_V1,unit,context.unitHistory===undefined?undefined:unitLearnedPeakMegabytesV1(await context.unitHistory(),unit)),asked=positive(flag(head,"memory"),"memory"),memory=granted===undefined?asked:Math.max(asked??0,granted),cpu=positive(flag(head,"cpu"),"cpu"),jobs=positive(flag(head,"jobs"),"jobs"),operation=flag(head,"operation")??"command";
- const sized:HostRequestV1|undefined=memory!==undefined?requireHostCapacityV1<HostRequestV1>("Request",{id:newHostCapacityIdV1(),operation:"command",priority:hostEnvironmentPriorityV1(context.environment)??"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,minimumMegabytes:memory,perJobMegabytes:memory,cpuPerJob:cpu??1,retainReservation:true}):sizeHostRequestV1(policy,{id:newHostCapacityIdV1(),operation,environment:context.environment,...jobs!==undefined?{preferredJobs:jobs}:{}});
+ if(operation==="interactive-service"&&asked===undefined)throw Error("Interactive service requires --memory");
+ const sized:HostRequestV1|undefined=memory!==undefined?requireHostCapacityV1<HostRequestV1>("Request",{id:newHostCapacityIdV1(),operation:operation==="interactive-service"?operation:"command",priority:operation==="interactive-service"?"interactive":hostEnvironmentPriorityV1(context.environment)??"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,minimumMegabytes:memory,perJobMegabytes:memory,cpuPerJob:cpu??1,retainReservation:true}):sizeHostRequestV1(policy,{id:newHostCapacityIdV1(),operation,environment:context.environment,...jobs!==undefined?{preferredJobs:jobs}:{}});
  if(!sized)throw Error(`Unknown capacity operation: ${operation}`);
  const waiting=createCapacityControlV1(),waitSignal=signal===undefined?waiting.control.signal:AbortSignal.any([waiting.control.signal,signal]),control={...waiting.control,signal:waitSignal};
  try{
@@ -73,7 +74,7 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
    const environment={...context.environment,...handle.environment,...handle.plan.jobs>0&&sized.perJobMegabytes>0?{SEMIO_BUILD_PARALLEL:String(handle.jobs)}:{}};
    if(memory!==undefined){
     const grant=handle.bypassed?undefined:readLiveHostCapacityReservationV1({...environment,SEMIO_HOST_CAPACITY_DIRECTORY:directory},policy);
-    if(grant?.id!==handle.id||grant.retainReservation!==true||grant.reservedMegabytes<memory||grant.cpu<sized.cpuPerJob){
+    if(grant?.id!==handle.id||grant.retainReservation!==true||grant.reservedMegabytes<memory||grant.cpu<sized.cpuPerJob||operation==="interactive-service"&&(handle.inherited||handle.adopted)){
      throw hostCapacityErrorV1("exactGrantRequired",{minimum:memory,cores:sized.cpuPerJob,reserved:grant?.reservedMegabytes??0,availablecores:grant?.cpu??0},environment);
     }
    }

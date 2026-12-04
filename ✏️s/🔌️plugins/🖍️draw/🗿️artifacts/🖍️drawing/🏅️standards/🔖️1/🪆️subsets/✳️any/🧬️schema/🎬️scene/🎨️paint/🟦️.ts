@@ -25,25 +25,21 @@ function own(s:PaintedSourceSegment):PathGeometrySegment{switch(s.kind){case"clo
 type OwnedContour={points:Point[];closed:boolean};
 function retireContours(contours:(OwnedContour|Point[])[]):boolean{const c=contours.at(-1);if(!c)return true;const points=Array.isArray(c)?c:c.points;if(points.length)points.pop();else contours.pop();return false;}
 type StrokeRegion={contours:Point[][];points:number};
-function retireStrokeRegions(groups:(StrokeRegion|null)[]):boolean{const group=groups.at(-1);if(group){if(!retireContours(group.contours))return false;}if(groups.length){groups.pop();return false;}return true;}
 /** ⛓️ A child cursor advances inside the parent turn and posts its own actual work once. */
 export function advanceCursor(child:RetainedWorkRetirementCursor|null,work:RetainedWorkLedger,turn:RetainedWorkTurn):boolean{if(child===null||child.terminalIsEmpty())return false;try{child.advance(1,work);}finally{turn.commitActualWork(child.lastTurnWork());}return !child.terminalIsEmpty()||turn.actualWork()>0;}
-/** 🪵️ Bounded union waves discard internal stroke edges while preserving each operand's holes. */
+/** 🪵️ Every primitive contour is positively oriented, so one Nonzero union pass yields the exact stroke region. */
 class StrokeCanonicalJob{
- private source:Point[][];private current:(StrokeRegion|null)[]=[];private next:(StrokeRegion|null)[]=[];private active:(StrokeRegion|null)[]=[];private combined:Point[][]=[];private combinedGroup=0;private combinedContour=0;private region:StrokeRegion={contours:[],points:0};private child:BooleanJob|null=null;private childRetirement:RetainedWorkRetirementCursor|null=null;private retiredChildren:RetainedWorkRetirementCursor[]=[];private retiredSources:Point[][][]=[];private retiredSegments:KernelPathSegment[][]=[];private retiredGroups:(StrokeRegion|null)[][]=[];private segments:KernelPathSegment[]=[];private phase="grouping";private first=true;private at=0;private emitted=0;private wavePoints=0;private waveContours=0;private work=0;private cancelled=false;private transferred=false;private failure:unknown=null;#runtime=new RetainedWorkProducerRuntime();#owner:RetainedWorkProducerOwner<any>|null=null;#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};
- constructor(source:Point[][],private epsilon:number,private maxWork:number){this.source=source;}
- private reserve(points:number,contours:number):void{if(this.wavePoints+points>262144||this.waveContours+contours>65536)invalid("Painted stroke union exceeds frontier limit");this.wavePoints+=points;this.waveContours+=contours;}
+ private source:Point[][];private points:number;private operands:{contours:[number,number][][];fillRule:"nonzero"}[]=[];private region:StrokeRegion={contours:[],points:0};private child:BooleanJob|null=null;private childRetirement:RetainedWorkRetirementCursor|null=null;private segments:KernelPathSegment[]=[];private phase="operand";private emitted=0;private work=0;private cancelled=false;private transferred=false;private failure:unknown=null;#runtime=new RetainedWorkProducerRuntime();#owner:RetainedWorkProducerOwner<any>|null=null;#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};
+ constructor(source:Point[][],private epsilon:number,private maxWork:number){this.source=source;this.points=source.reduce((sum,contour)=>sum+contour.length,0);}
+ private reserve(points:number,contours:number):void{if(this.region.points+points>262144||this.region.contours.length+contours>65536)invalid("Painted stroke union exceeds frontier limit");}
  private unit():void{switch(this.phase){
-  case"grouping":{const c=this.source.pop();if(c)this.current.push({contours:[c],points:c.length});else this.phase="merging";break;}
-  case"merging":{if(this.at===this.current.length){this.phase="waveCleanup";break;}const count=Math.min(this.first?4:16,this.current.length-this.at);for(let index=0;index<count;index++){this.active.push(this.current[this.at+index]!);this.current[this.at+index]=null;}if(count===1&&!this.first){const group=this.active.at(-1)!;this.reserve(group.points,group.contours.length);this.active.pop();this.next.push(group);this.at++;break;}this.combinedGroup=0;this.combinedContour=0;this.phase="operands";break;}
-  case"waveCleanup":if(this.current.length)this.current.pop();else{this.retiredGroups.push(this.current);this.current=this.next;this.next=[];this.at=0;this.wavePoints=0;this.waveContours=0;this.first=false;if(this.current.length<=1){this.region=this.current.pop()??{contours:[],points:0};this.phase="complete";}else this.phase="merging";}break;
-  case"operands":{const group=this.active[this.combinedGroup];if(group){const contour=group.contours[group.contours.length-1-this.combinedContour++];if(contour)this.combined.push(contour);else{this.combinedGroup++;this.combinedContour=0;}}else{this.child=new BooleanJob({operation:"union",operands:[{contours:this.combined as[number,number][][],fillRule:"nonzero"}],epsilon:this.epsilon,maxEdges:262144,maxParameters:1048576,maxAtomicEdges:262144,maxSegments:327680,maxWork:this.maxWork});this.phase="canonicalizing";}break;}
+  case"operand":this.operands.push({contours:this.source as[number,number][][],fillRule:"nonzero"});this.phase="unionBirth";break;
+  case"unionBirth":{const edges=Math.min(Math.max(this.points,1),262144),atomic=Math.min(Math.max(edges*32,65536),262144);this.child=new BooleanJob({operation:"union",operands:this.operands,epsilon:this.epsilon,maxEdges:edges,maxParameters:atomic*4,maxAtomicEdges:atomic,maxSegments:atomic+Math.floor(atomic/4),maxWork:this.maxWork});this.phase="canonicalizing";break;}
   case"canonicalCleanup":this.emitted=0;this.phase="canonicalContours";break;
-  case"canonicalContours":{const s=this.segments[this.emitted++];if(!s){this.phase="canonicalSourceCleanup";break;}if(s.kind==="move"){this.reserve(0,1);this.region.contours.push([]);}if(s.kind==="move"||s.kind==="line"){this.reserve(1,0);this.region.contours.at(-1)!.push([...s.to]);this.region.points++;}break;}
-  case"canonicalSourceCleanup":this.retiredSources.push(this.combined);this.combined=[];this.retiredSegments.push(this.segments);this.segments=[];this.retiredGroups.push(this.active);this.active=[];this.next.push(this.region);this.region={contours:[],points:0};this.at+=Math.min(this.first?4:16,this.current.length-this.at);this.phase="merging";break;
+  case"canonicalContours":{const s=this.segments[this.emitted++];if(!s){this.phase="complete";break;}if(s.kind==="move"){this.reserve(0,1);this.region.contours.push([]);}if(s.kind==="move"||s.kind==="line"){this.reserve(1,0);this.region.contours.at(-1)!.push([...s.to]);this.region.points++;}break;}
  }}
  private step(c:RetainedWorkProducerStep):void{
-  if(this.phase==="canonicalizing"){if(c.advanceChild(this.child!).done){const moved=this.child!.intoRetirement();this.child=null;if(this.childRetirement)this.retiredChildren.push(this.childRetirement);this.childRetirement=moved.job;this.segments=moved.output!;this.phase="canonicalCleanup";}return;}
+  if(this.phase==="canonicalizing"){if(c.advanceChild(this.child!).done){const moved=this.child!.intoRetirement();this.child=null;this.childRetirement=moved.job;this.segments=moved.output!;this.phase="canonicalCleanup";}return;}
   this.unit();c.commitSemanticWork();
  }
  lastTurnWork():number{return this.#runtime.lastTurnWork();}
@@ -51,24 +47,19 @@ class StrokeCanonicalJob{
  nextWorkDemand():RetainedWorkDemand{return this.#demand;}
  failurePending():boolean{return this.failure!==null||this.child?.failurePending()===true;}
  settlementPending():boolean{return this.phase==="complete"||(this.phase==="canonicalizing"&&this.child?.settlementPending()===true);}
+
  advance(items:number,work:RetainedWorkLedger):boolean{try{return this.#runtime.advance(items,work,this.#owner??={maximumWork:this.maxWork,workLimitMessage:"Painted stroke union exceeds work limit",validate:()=>{if(this.cancelled||this.transferred)throw new DOMException("Painted stroke union cancelled","AbortError");if(this.failure!==null)throw this.failure;},stopped:()=>this.phase==="complete",settlementPending:()=>this.settlementPending(),failurePending:()=>this.failurePending(),semanticWork:()=>this.work,recordSemanticWork:n=>{this.work+=n;},step:c=>{try{this.step(c);}catch(error){this.failure=error;throw error;}finally{this.#demand=c.work.nextDemand;}},progress:()=>this.phase==="complete"});}catch(error){if(Number.isSafeInteger(items)&&items>=1&&this.failure===null&&!this.cancelled)this.failure=error;throw error;}}
  cancel():void{this.cancelled=true;}
- intoRetirement():{job:RetainedWorkRetirementCursor;output:Point[][]|null}{if(this.transferred)invalid("Painted stroke union ownership already transferred");this.transferred=true;const output=!this.cancelled&&this.phase==="complete"?this.region.contours:null;if(output)this.region={contours:[],points:0};if(this.child){const moved=this.child.intoRetirement();if(this.childRetirement)this.retiredChildren.push(this.childRetirement);this.childRetirement=moved.job;this.retiredSegments.push(this.segments);this.segments=moved.output??[];this.child=null;}this.cancelled=true;let slot=0;return{output,job:new RetainedWorkRetirement((work,turn)=>{
+ intoRetirement():{job:RetainedWorkRetirementCursor;output:Point[][]|null}{if(this.transferred)invalid("Painted stroke union ownership already transferred");this.transferred=true;const output=!this.cancelled&&this.phase==="complete"?this.region.contours:null;if(output)this.region={contours:[],points:0};if(this.child){const moved=this.child.intoRetirement();this.childRetirement=moved.job;this.segments=moved.output??[];this.child=null;}this.cancelled=true;let slot=0;return{output,job:new RetainedWorkRetirement((work,turn)=>{
   const again=():boolean=>{turn.commitActualWork();return false;};
-  if(slot===0&&advanceCursor(this.retiredChildren.at(-1)??this.childRetirement,work,turn))return false;
+  if(slot===0&&advanceCursor(this.childRetirement,work,turn))return false;
   if(!work.canStep())return false;
   switch(slot){
-   case 0:if(this.retiredChildren.length){this.retiredChildren.pop();return again();}if(this.childRetirement){this.childRetirement=null;return again();}break;
+   case 0:if(this.childRetirement){this.childRetirement=null;return again();}break;
    case 1:if(this.segments.length){this.segments.pop();return again();}break;
    case 2:if(!retireContours(this.source))return again();break;
-   case 3:if(!retireStrokeRegions(this.active))return again();break;
-   case 4:if(!retireStrokeRegions(this.current))return again();break;
-   case 5:if(!retireStrokeRegions(this.next))return again();break;
-   case 6:if(!retireContours(this.region.contours))return again();break;
-   case 7:if(this.combined.length){this.combined.pop();return again();}break;
-   case 8:{const source=this.retiredSources.at(-1);if(source){if(retireContours(source))this.retiredSources.pop();return again();}break;}
-   case 9:{const segments=this.retiredSegments.at(-1);if(segments){if(segments.length)segments.pop();else this.retiredSegments.pop();return again();}break;}
-   case 10:{const groups=this.retiredGroups.at(-1);if(groups){if(retireStrokeRegions(groups))this.retiredGroups.pop();return again();}break;}
+   case 3:if(this.operands.length){this.operands.pop();return again();}break;
+   case 4:if(!retireContours(this.region.contours))return again();break;
    default:turn.commitActualWork();return true;
   }
   slot++;return again();

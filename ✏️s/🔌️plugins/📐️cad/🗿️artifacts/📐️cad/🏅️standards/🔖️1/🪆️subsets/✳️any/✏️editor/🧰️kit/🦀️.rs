@@ -317,18 +317,6 @@ pub fn ui_label(value: impl AsRef<str>) -> semio_plugin::UiAssemblyResult<semio_
 pub fn camera_json(camera: &CadCamera) -> String {
     world3d_camera_projection_json(camera.position, camera.target, None, camera.zoom, &cad_camera_projection_config(camera))
 }
-pub fn cad_pane_id_from_suffix(id_suffix: &str) -> CadPaneId {
-    match id_suffix {
-        "building" => CadPaneId::Building,
-        "energy" => CadPaneId::Energy,
-        "structure-classic" => CadPaneId::StructureClassic,
-        _ => CadPaneId::Shape,
-    }
-}
-pub fn cad_pane_id_from_surface_id(surface_id: &str) -> CadPaneId {
-    let suffix = surface_id.split('/').next_back().unwrap_or(surface_id);
-    cad_pane_id_from_suffix(suffix)
-}
 pub fn cad_pane_suffix(pane: CadPaneId) -> &'static str {
     match pane {
         CadPaneId::Shape => "shape",

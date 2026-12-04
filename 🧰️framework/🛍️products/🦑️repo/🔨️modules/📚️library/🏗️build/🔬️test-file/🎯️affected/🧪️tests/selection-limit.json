@@ -1,0 +1,35 @@
+[
+  {
+    "sizes": [
+      64
+    ],
+    "selected": 64
+  },
+  {
+    "sizes": [
+      67
+    ],
+    "refusedAt": 65
+  },
+  {
+    "sizes": [
+      33,
+      34
+    ],
+    "refusedAt": 67
+  },
+  {
+    "sizes": [
+      1,
+      67
+    ],
+    "refusedAt": 65
+  },
+  {
+    "sizes": [
+      67
+    ],
+    "underScan": true,
+    "refusedAt": 65
+  }
+]

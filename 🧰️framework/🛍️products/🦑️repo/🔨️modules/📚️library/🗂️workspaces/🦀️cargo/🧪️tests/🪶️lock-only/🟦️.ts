@@ -32,6 +32,14 @@ test("an offline lockfile-only invocation is recognised, nothing else is, and Py
  expect(expected).toEqual([true,true,false,false,false,false,false,false]);
 });
 
+test("Cargo option values and the argument boundary cannot impersonate offline flags",()=>{
+ expect(cargoLockOnlyInvocationV1(["--config","net.offline=true","update","--offline"])).toBe(true);
+ expect(cargoLockOnlyInvocationV1(["+stable","generate-lockfile","--frozen"])).toBe(true);
+ expect(cargoLockOnlyInvocationV1(["update","--manifest-path","--offline"])).toBe(false);
+ expect(cargoLockOnlyInvocationV1(["update","--","--offline"])).toBe(false);
+ expect(cargoLockOnlyInvocationV1(["test","--offline"])).toBe(false);
+});
+
 test("a repository workspace selects its owner preparation for every command except an offline lockfile-only one",()=>{
  const root=realpathSync(mkdtempSync(join(tmpdir(),"lock-only-")));
  try{

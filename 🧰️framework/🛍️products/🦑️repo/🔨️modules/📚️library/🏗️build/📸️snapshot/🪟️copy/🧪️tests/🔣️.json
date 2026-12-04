@@ -1,0 +1,1 @@
+{"entries":[["alpha/a.txt","one"],["alpha/nested/ü.txt","Grüße\n"],["beta/b.txt","two"],["gamma/c.txt","three"],["root.txt","root"],[".hidden","hidden"]],"parallelism":4,"danglingLinkTarget":"absent.txt"}

@@ -33,3 +33,10 @@ fn the_shared_inventory_has_one_budget_and_never_admits_links() {
     assert_eq!(aborted.kind(),io::ErrorKind::Interrupted);
     fs::remove_dir_all(box_).unwrap();
 }
+
+#[test]
+fn interrupted_io_is_not_cancellation_without_a_cancel_signal() {
+    assert_eq!(failure_status(&io::Error::from(io::ErrorKind::Interrupted), &|| false, 75),75);
+    assert_eq!(failure_status(&io::Error::from(io::ErrorKind::Interrupted), &|| true, 75),130);
+    assert_eq!(failure_status(&io::Error::from(io::ErrorKind::TimedOut), &|| false, 75),75);
+}

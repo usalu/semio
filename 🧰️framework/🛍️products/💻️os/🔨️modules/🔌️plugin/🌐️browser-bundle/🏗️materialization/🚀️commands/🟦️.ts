@@ -1,3 +1,4 @@
+import {captureBrowserReceiptV1,verifyBrowserReceiptV1} from "../🧾️browser-receipt/🟦️.ts";
 import {assertComponentCheckoutProvenanceV1} from "../../../📦️model/📸️provenance/🟦️.ts";
 import {requirePreparedComponentCutV1,requirePreparedComponentCutDeclarationV1,type PreparedComponentCutV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
 import { admitTranspileReceiptV1, verifyPublishedCoresV1, type TranspileObservationV1, type TranspileReceiptV1 } from "../🧾️transpile-receipt/🟦️.ts";
@@ -335,7 +336,44 @@ async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: str
     work.control.signal.throwIfAborted();
     const files=artifactFiles(module);
     componentBrowserProductsRootV1(work);
-    await withRepositoryCacheStoreV1(work.repoRoot,"products",work.invocation,work.control,(store,storePhase)=>withRepositoryArtifactDestinationV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,directory:output},destination=>stageRepositoryArtifacts(destination,componentModuleOwnerV1(work.target.cratePath),files)));
+    const owner = componentModuleOwnerV1(work.target.cratePath);
+    const cut = work.preparedCut === undefined ? undefined : requirePreparedComponentCutV1(work.preparedCut, work.invocation, work.control);
+    const identity = {
+      owner,
+      plugin: work.target.pluginId,
+      package: work.target.packageName,
+      profile: receipt.profile,
+      sourceTreeDigest: receipt.sourceTreeDigest,
+      provenanceSha256: receipt.provenanceSha256,
+      sourceCutDigest: cut?.sourceDigest ?? null,
+    };
+    const browserReceipt = await captureBrowserReceiptV1(files, identity, work.control.signal);
+    await withRepositoryCacheStoreV1(work.repoRoot, "products", work.invocation, work.control, async (store, storePhase) => {
+      await withRepositoryArtifactDestinationV1({
+        workspace: work.repoRoot, invocation: work.invocation, storage: store.storage,
+        control: store.control, phaseControl: storePhase, directory: output,
+      }, destination => stageRepositoryArtifacts(destination, owner, files));
+      await withRepositoryArtifactV1({
+        workspace: work.repoRoot, invocation: work.invocation, storage: store.storage,
+        control: store.control, phaseControl: storePhase,
+        request: { version: 1, path: output, owner, maximumBytes, maximumFiles },
+      }, reader => withRepositoryArtifactTaskV1(reader, work.invocation, async artifact => {
+        const published = new Map(artifact.files.map(name => [name, join(artifact.path, name)]));
+        if (!await verifyBrowserReceiptV1(published, browserReceipt, identity, artifact.control.signal)) {
+          throw Error("Published browser artifact differs from its receipt");
+        }
+        await artifact.recheck();
+        if (work.preparedCut !== undefined) requirePreparedComponentCutV1(work.preparedCut, work.invocation, artifact.control);
+        const receiptFile = join(dirname(module), "browser-receipt.json");
+        writeFileSync(receiptFile, JSON.stringify(browserReceipt) + "\n");
+        const receiptDirectory = join(componentBrowserProductsRootV1(work), ".r", work.target.directoryName!);
+        await withRepositoryArtifactDestinationV1({
+          workspace: work.repoRoot, invocation: work.invocation, storage: store.storage,
+          control: store.control, phaseControl: artifact.control, directory: receiptDirectory,
+        }, destination => stageRepositoryArtifacts(destination, "browser-receipt:" + work.target.cratePath, new Map([["receipt.json", receiptFile]])));
+        await artifact.recheck();
+      }));
+    });
     return output;
 }
 

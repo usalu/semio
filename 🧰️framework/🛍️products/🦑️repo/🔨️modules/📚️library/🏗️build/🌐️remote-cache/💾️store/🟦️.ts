@@ -8,7 +8,7 @@ import {entryReusedV1,keepValueV1,acquireRemoteCacheLockV1,planRemoteCacheBlobBo
 import {parseRemoteCacheActionResultV1} from "../🔬️action-result/🟦️.ts";
 import {RemoteCacheLedgerV1,type RemoteCacheRetentionStatusV1} from "../🧾️ledger/🟦️.ts";
 import {readCasPinsV1} from "../../🗄️cas/📌️pins/🟦️.ts";
-import {foldPinFingerprintV1,planRemoteCachePinsV1,remoteCacheOwnHolderV1,remoteCachePinPassDueV1,REMOTE_CACHE_PIN_FINGERPRINT_SEED_V1,type RemoteCachePinSourceV1} from "../⚖️pin-budget/🟦️.ts";
+import {type RemoteCacheUploadDemandV1,foldPinFingerprintV1,planRemoteCachePinsV1,remoteCacheOwnHolderV1,remoteCachePinPassDueV1,REMOTE_CACHE_PIN_FINGERPRINT_SEED_V1,type RemoteCachePinSourceV1} from "../⚖️pin-budget/🟦️.ts";
 import {createCasSlicerV1,sortSlicedV1,type CasSlicerV1} from "../../🗄️cas/⏳️slices/🟦️.ts";
 import {readCasHeldCachedV1} from "../../🗄️cas/🫂️holders/🟦️.ts";
 import {readRemoteCacheReferencesV1,removeRemoteCacheMetaV1,walkRemoteCacheMetaV1,writeRemoteCacheMetaV1,type RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
@@ -63,7 +63,7 @@ export type RemoteCacheStoreEventV1=Readonly<{stage:"scan";entries:number;bytes:
 export type RemoteCacheStalenessOptionsV1=Readonly<{mode:StalenessModeV1;tree:TreeDigestsV1;toolchains?:()=>ReadonlySet<string>|undefined;examples:number;recheckMilliseconds:number;manifestNames:readonly string[]}>;
 
 /** 🧱️ Authors the finite bounds of one store: total bytes, bytes per entry and the idle age after which an entry without a slot is dropped (0 keeps entries until space is needed), the grace in milliseconds that protects entries of builds in flight (default ten minutes), the staleness policy (absent judges nothing), the bytes the index may take in memory (`indexBytes`: the store holds at most as many entries as rows of the measured size of its index fit, the least valuable leave first), the predicate of entries an active claim holds and a hook that tests use to simulate a crash between the steps of a removal. */
-export type RemoteCacheStoreOptionsV1=Readonly<{indexBytes?:number;identity?:string;fileBudget?:number;scanRetryMilliseconds?:number;fullScanMilliseconds?:number;writeBudgetMilliseconds?:number;directory:string;startupScan?:"await"|"background";sliceMilliseconds?:number;slicer?:()=>CasSlicerV1;closeMilliseconds?:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeMilliseconds:number;host?:CasStoreV1;blobBoundBytes?():Promise<number|undefined>|number|undefined;graph?:Readonly<{sharePercent:number;supersedeGraceMilliseconds:number}>;graceMilliseconds?:number;retention?:RemoteCacheRetentionOptionsV1;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;staleness?:RemoteCacheStalenessOptionsV1;onStep?:(point:RemoteCacheStepV1)=>void;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1)=>void}>;
+export type RemoteCacheStoreOptionsV1=Readonly<{indexBytes?:number;identity?:string;fileBudget?:number;scanRetryMilliseconds?:number;fullScanMilliseconds?:number;writeBudgetMilliseconds?:number;directory:string;startupScan?:"await"|"background";sliceMilliseconds?:number;slicer?:()=>CasSlicerV1;closeMilliseconds?:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeMilliseconds:number;host?:CasStoreV1;blobBoundBytes?(upload?:RemoteCacheUploadDemandV1):Promise<number|undefined>|number|undefined;graph?:Readonly<{sharePercent:number;supersedeGraceMilliseconds:number}>;graceMilliseconds?:number;retention?:RemoteCacheRetentionOptionsV1;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;staleness?:RemoteCacheStalenessOptionsV1;onStep?:(point:RemoteCacheStepV1)=>void;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1)=>void}>;
 
 /** 📌️ What the last pin pass pinned: bytes and objects against the ceiling (the blob bound), the blobs each source lost to the ceiling and the blobs the host store does not hold. */
 export type RemoteCachePinStatsV1=Readonly<{bytes:number;objects:number;ceilingBytes:number|null;dropped:Readonly<Record<RemoteCachePinSourceV1,number>>;absent:number}>;
@@ -135,6 +135,7 @@ export class RemoteCacheStoreV1{
  private judgedRows=0;
  private queuedCollect:Promise<void>|undefined;
  private queuedNeed=0;
+ private queuedUpload:RemoteCacheUploadDemandV1|undefined;
  private readonly closing=new AbortController();
  private cursor=0;
  private pinTimer:ReturnType<typeof setTimeout>|undefined;
@@ -167,6 +168,7 @@ export class RemoteCacheStoreV1{
  private isGraph(relative:string):boolean{const row=this.index.row(relative);return row>=0&&protectedKindV1(this.index.declaredKindOf(row));}
  /** 🪙️ The most bytes one entry may hold (a constant of the store, so a request reads it without a census). */
  get maximumEntryBytes():number{return this.options.maximumEntryBytes;}
+ get blobBoundBytes():number|null{return this.lastBound;}
  private get grace():number{return this.options.graceMilliseconds??SLOT_GRACE_MILLISECONDS_V1;}
  private storedClock=0;
  private stamp():number{return this.storedClock=Math.max(Date.now(),this.storedClock+1);}
@@ -361,14 +363,24 @@ export class RemoteCacheStoreV1{
  }
 
  /** 🧹️ Plans and removes, in this order: unusable values, values that are stale against the synchronized tree or unreached (in enforce mode only; never one an active claim holds or one stored within the grace), values that declared nothing idle longer than the authored age, then the least valuable values (stale or unreached, undeclared, live; least recently used first) until the fill is at most nine tenths of the bound and, with an index budget, the entries at most nine tenths of the entry cap; every sweep records what it found (and, in dry-run mode, what it would retire) for `stalenessStatus`; afterwards it offers the blobs no remaining entry references to the host store, which keeps every blob a live pin, a recent access or a workspace hard link protects. Calls queue behind each other, and none runs before the index is complete. */
- collect(need:number=0):Promise<void>{
+ collect(need:number=0,upload?:RemoteCacheUploadDemandV1):Promise<void>{
   this.queuedNeed=Math.max(this.queuedNeed,need);
+  if(upload!==undefined)this.queuedUpload={
+   capBytes:Math.max(this.queuedUpload?.capBytes??0,upload.capBytes),
+   reserveBytes:Math.max(this.queuedUpload?.reserveBytes??0,upload.reserveBytes),
+  };
   if(this.queuedCollect!==undefined)return this.queuedCollect;
-  const start=():Promise<void>=>{const wanted=this.queuedNeed;this.queuedNeed=0;this.queuedCollect=undefined;return this.collectNow(wanted);},next=this.collecting.then(start,start);
+  const start=():Promise<void>=>{
+   const wanted=this.queuedNeed,requestedUpload=this.queuedUpload;
+   this.queuedNeed=0;
+   this.queuedUpload=undefined;
+   this.queuedCollect=undefined;
+   return this.collectNow(wanted,requestedUpload);
+  },next=this.collecting.then(start,start);
   this.queuedCollect=next;this.collecting=next.catch(()=>undefined);return next;
  }
 
- private async collectNow(need:number):Promise<void>{
+ private async collectNow(need:number,upload:RemoteCacheUploadDemandV1|undefined):Promise<void>{
   if(!this.scanned)return;
   const slicer=this.slice(),index=this.index,digests=index.digests;
   index.pause();
@@ -382,7 +394,7 @@ export class RemoteCacheStoreV1{
    const rows=function*():Generator<Readonly<{key:string;size:number;accessed:number}>>{for(const row of index.rows())if(index.alive(row))yield {key:index.key(row),size:index.sizeOf(row),accessed:index.accessedOf(row)};};
    const metas={get:(key:string)=>{const row=index.row(key),storedAt=row<0?undefined:index.storedAtOf(row);return storedAt===undefined?undefined:{storedAt};}},verdicts={get:(key:string)=>{const row=index.row(key);return row<0?undefined:index.verdictOf(row);}};
    const cap=this.entryCap,plan=planRemoteCacheCollectionV1(rows(),{maximumBytes:this.options.maximumBytes,maximumAgeMilliseconds:this.options.maximumAgeMilliseconds,now,need,reserved:this.reserved,...this.options.retention===undefined?{}:{minimumAgeMilliseconds:this.options.retention.minimumAgeMilliseconds},...cap===undefined?{}:{maximumEntries:cap}},dangling,{metas,graceMilliseconds:this.grace,claimed:relative=>claimed(relative)||this.isGraph(relative),...enforcing?{verdicts}:{}});
-   const blobDrops=await this.phase("blobBound",()=>this.planBlobBound(plan,enforcing,claimed,slicer));
+   const blobDrops=await this.phase("blobBound",()=>this.planBlobBound(plan,enforcing,claimed,slicer,upload));
    let removedEntries=0,removedBytes=0,retiredNow=0;const refs=new Set<string>(),tombstones=new Map<string,StaleCauseV1>(),graphRows:Record<string,unknown>[]=[],dropRows:Record<string,unknown>[]=[],reasons:Record<string,number>={};
    for(const drop of [...plan,...blobDrops]){
     if(this.stopping())break;
@@ -406,7 +418,7 @@ export class RemoteCacheStoreV1{
    if(removedEntries){this.evictedEntries+=removedEntries;this.evictedBytes+=removedBytes;this.options.onEvent?.({stage:"evict",entries:removedEntries,bytes:removedBytes});}
    const live=(hash:string):boolean=>{const id=digests.find(hash);return id>=0&&digests.referencedBy(id)>0;};
    if(this.options.host&&refs.size>0&&!this.stopping()){await this.learnRefs(slicer);for(const hash of refs)if(!live(hash)){const id=digests.find(hash);if(id>=0){this.fresh.delete(id);this.superseded.delete(id);this.overlap.delete(id);}}}
-   if(!this.stopping())await this.phase("pins",()=>this.pinLive(slicer)).catch(()=>undefined);
+   if(!this.stopping())await this.phase("pins",()=>this.pinLive(slicer,upload)).catch(()=>undefined);
    if(this.options.host&&(refs.size>0||this.released.size>0)&&!this.stopping()){
     await this.learnRefs(slicer);
     const orphaned=[...new Set([...refs,...this.released.hexes()])].filter(hash=>!live(hash)&&!this.fresh.holds(hash));
@@ -437,11 +449,11 @@ export class RemoteCacheStoreV1{
  }
 
  /** 🧷️ Makes room after the host store refused a write at its cap in force: one collection (the blob bound included) at most once per `CAPACITY_RELIEF_MILLISECONDS_V1`, in the background; the refused write is answered 507 as before and its retry meets the room. */
- private relieve():void{
+ private relieve(incomingBytes:number,transient:boolean):void{
   const now=Date.now();this.pressureUntil=now+CAPACITY_PRESSURE_WINDOW_MILLISECONDS_V1;
   if(now-this.relievedAt<CAPACITY_RELIEF_MILLISECONDS_V1)return;
   this.relievedAt=now;
-  const running=this.collect().catch(()=>undefined).finally(()=>{if(this.relief===running)this.relief=undefined;});this.relief=running;
+  const running=this.collect(0,{capBytes:transient?0:incomingBytes,reserveBytes:incomingBytes}).catch(()=>undefined).finally(()=>{if(this.relief===running)this.relief=undefined;});this.relief=running;
  }
  /** ⏳️ Backpressure instead of a refusal: while a capacity refusal is recent, a write waits (bounded) for the relief that refusal started, so the collection can evict the least valuable entries and unpin their blobs before the write meets the cap again. */
  private async awaitRelief():Promise<void>{
@@ -473,8 +485,8 @@ export class RemoteCacheStoreV1{
  }
 
  /** 🗝️ Keeps the bytes of the blobs the entries reference within the bound that follows the host store's cap in force: the entries of the plan are already leaving, so when the rest still references more than the bound the least valuable entries (stale or unreached, undeclared, declared; least recently used first) leave too, down to nine tenths of it; this is the size budget and applies in every retention mode, it never judges staleness. The rows carry digest ids, the sizes come from the digest table. Without a host store or a bound nothing is planned. */
- private async planBlobBound(plan:readonly RemoteCacheDropV1[],enforcing:boolean,claimed:(relative:string)=>boolean,slicer:CasSlicerV1):Promise<readonly RemoteCacheDropV1[]>{
-  const host=this.options.host,bound=host===undefined?undefined:await this.options.blobBoundBytes?.();
+ private async planBlobBound(plan:readonly RemoteCacheDropV1[],enforcing:boolean,claimed:(relative:string)=>boolean,slicer:CasSlicerV1,upload:RemoteCacheUploadDemandV1|undefined):Promise<readonly RemoteCacheDropV1[]>{
+  const host=this.options.host,bound=host===undefined?undefined:await this.options.blobBoundBytes?.(upload);
   if(host===undefined||bound===undefined){this.lastBound=null;this.referencedBlobBytes=null;return [];}
   this.lastBound=bound;
   const index=this.index,digests=index.digests,stamp=foldPinFingerprintV1(REMOTE_CACHE_PIN_FINGERPRINT_SEED_V1,index.size,index.bytes,index.slotted,bound,plan.length,this.judgedRows,enforcing?1:0);
@@ -503,9 +515,9 @@ export class RemoteCacheStoreV1{
 
  /** 🧿️ Pins the blobs of the live entries in the host store under this process's holder, so the host store's own eviction by age, cap or partition pressure, which knows no entries, cannot take a blob a live entry needs; the pin lives one hour at most and is renewed by every collection (the maintenance timer), and a dead process loses it at once. Every source counts against the one ceiling, the blob bound of the entries ({@link planRemoteCachePinsV1}): what does not fit is not pinned, so the pins never exceed what the entries may use. The sources are digest ids of the index. Answers the number of pinned blobs.
   * @see ../⚖️pin-budget/🧬️schema/🔣️.json */
- async pinLive(slicer:CasSlicerV1=this.slice()):Promise<number>{
+ async pinLive(slicer:CasSlicerV1=this.slice(),upload?:RemoteCacheUploadDemandV1):Promise<number>{
   const host=this.options.host;if(!host)return 0;
-  const now=Date.now(),bound=await this.options.blobBoundBytes?.()??undefined;
+  const now=Date.now(),bound=await this.options.blobBoundBytes?.(upload)??undefined;
   if(bound!==undefined)this.lastBound=bound;
   const fingerprint=this.pinFingerprint(now,bound);
   if(this.pinStats!==null&&!remoteCachePinPassDueV1(this.pinWritten,fingerprint,now))return this.lastPinned.size;
@@ -702,7 +714,7 @@ export class RemoteCacheStoreV1{
    let result;
    await this.awaitRelief();
    try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{hash:key,maxBytes:this.options.maximumEntryBytes,...(declared===undefined?{}:{size:declared}),...(input.transient===true?{transient:true}:{})},signal));}
-   catch(error){if(this.options.signal?.aborted)throw error;if(error instanceof CasCapRefusalV1)this.relieve();return hostPutFailureV1(error);}
+   catch(error){if(this.options.signal?.aborted)throw error;if(error instanceof CasCapRefusalV1)this.relieve(declared??0,input.transient===true);return hostPutFailureV1(error);}
    if(result.outcome==="created"){this.admitted+=result.digest?.size??declared??0;this.ledger?.volume(result.digest?.size??declared??0);if(input.transient!==true&&remoteCacheOrphanTrackedV1(this.created.size))this.created.set(key,Date.now());this.sizeTrigger();}
    void this.releaseOrphans().catch(()=>undefined);
    return result.outcome==="exists"?"exists":result.outcome;
@@ -714,7 +726,7 @@ export class RemoteCacheStoreV1{
    let result;
    await this.awaitRelief();
    try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{maxBytes:this.options.maximumEntryBytes,...(declared===undefined?{}:{size:declared})},signal));}
-   catch(error){if(this.options.signal?.aborted)throw error;if(error instanceof CasCapRefusalV1)this.relieve();return hostPutFailureV1(error);}
+   catch(error){if(this.options.signal?.aborted)throw error;if(error instanceof CasCapRefusalV1)this.relieve(declared??0,false);return hostPutFailureV1(error);}
    if(!result.digest)return result.outcome as RemoteCachePutOutcomeV1;
    if(result.outcome==="created")this.admitted+=result.digest.size;
    const target=this.path(relative),temporary=join(this.temporary,randomUUID());

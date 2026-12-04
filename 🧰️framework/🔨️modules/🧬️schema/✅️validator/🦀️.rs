@@ -24,6 +24,13 @@ pub use string_format::*;
 mod pattern;
 pub use pattern::*;
 
+fn instance_decode_error(error: semio_framework_pack_json::JsonError) -> SchemaError {
+    if matches!(&error, semio_framework_pack_json::JsonError::Native(error) if error.kind == semio_framework_value::ValueRefusalKind::Canceled) {
+        return SchemaError::Cancelled;
+    }
+    SchemaError::Validation(format!("invalid instance JSON: {error}"))
+}
+
 #[derive(Clone, semio_framework_value::RetireOwned)]
 struct SchemaIndex<V> {
     entries: Vec<(String, V)>,
@@ -272,7 +279,7 @@ impl OwnedJsonSchemaValidator {
         let mut traversal = Traversal::new(control);
         traversal.cancelled = cancelled;
         if traversal.is_cancelled() { return Err(SchemaError::Cancelled); }
-        let value = parse_json(value_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| SchemaError::Validation(format!("invalid instance JSON: {error}")))?;
+        let value = semio_framework_pack_json::parse_observing(value_json, semio_framework_pack_json::JsonMemberPolicy::Reject, &|| traversal.is_cancelled()).map_err(instance_decode_error)?;
         validate_value(Scope { root: &self.schema, base: &self.schema, documents: &self.documents, patterns: &self.patterns }, &self.schema, &value, "$", &mut traversal)?;
         Ok((value, traversal.progress()))
     }

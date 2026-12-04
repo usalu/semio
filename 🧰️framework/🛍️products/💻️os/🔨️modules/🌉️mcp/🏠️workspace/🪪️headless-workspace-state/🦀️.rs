@@ -207,14 +207,17 @@ impl HeadlessWorkspace {
                 };
                 Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }])
             },
-            Some("history") => match self.open_probes.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(artifact_id) {
-                Some(probe_store) => Ok(vec![ResourceContent {
-                    uri: uri.to_string(),
-                    mime_type: Some("application/json".to_string()),
-                    text: Some(serde_json::json!({ "appliedEditIds": probe_store.applied_edit_ids().iter().collect::<Vec<_>>() }).to_string()),
-                    blob: None,
-                }]),
-                None => Err(GatewayError::new(GatewayErrorCode::NotFound, format!("`{artifact_id}` has no open history in this workspace"))),
+            Some("history") => {
+                let probe_edit_ids: Option<Vec<String>> = self.open_probes.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(artifact_id).map(|probe_store| probe_store.applied_edit_ids().iter().map(|id| id.to_string()).collect());
+                let applied_edit_ids = match probe_edit_ids {
+                    Some(ids) => ids,
+                    None if self.plugin_artifact_binding(artifact_id).is_some() => match self.read_open_artifact_bytes(artifact_id)? {
+                        Some((_, spr)) => semio_framework_async::block_on(store::os_store::codec_registry::lane_edit_ids_from_spr(&spr)).ok_or_else(|| GatewayError::new(GatewayErrorCode::Internal, format!("`{artifact_id}` stores a history log this workspace cannot decode")))?,
+                        None => Vec::new(),
+                    },
+                    None => return Err(GatewayError::new(GatewayErrorCode::NotFound, format!("`{artifact_id}` has no open history in this workspace"))),
+                };
+                Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(serde_json::json!({ "appliedEditIds": applied_edit_ids }).to_string()), blob: None }])
             },
             Some(other) => Err(GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact sub-resource: {other}"))),
         }

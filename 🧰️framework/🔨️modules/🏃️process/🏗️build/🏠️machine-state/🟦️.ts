@@ -1,3 +1,4 @@
+import {mkdirSync,writeFileSync} from "node:fs";
 import {isAbsolute,join,normalize,sep} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -19,4 +20,11 @@ export function machinePathV1(root:string,...segments:string[]):string{
  if(own===base||base===join(own,".cache")||own.startsWith(base+sep))return join(root,...segments);
  const parts=join(".",...segments).split(sep),moved=P.moved.find(row=>row.prefix===parts[0]);
  return moved===undefined?join(root,...segments):join(directory,...moved.to,...parts.slice(1));
+}
+
+/** 🛸️ Keeps Spotlight out of one machine-local root: on the platforms of the protocol (macOS) it creates the directory when absent and an empty `.metadata_never_index` in it, idempotently and without ever failing the caller (`false` when the marker is not there). Elsewhere it does nothing. @see https://nodejs.org/api/fs.html#fswritefilesyncfile-data-options */
+export function machineStateUnindexedV1(directory:string,platform:string=process.platform):boolean{
+ if(!P.spotlightPlatforms.includes(platform))return false;
+ try{mkdirSync(directory,{recursive:true});writeFileSync(join(directory,P.spotlightMarker),"",{flag:"wx"});return true;}
+ catch(error){return (error as NodeJS.ErrnoException).code==="EEXIST";}
 }

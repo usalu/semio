@@ -19,7 +19,7 @@ fn vcs_guest_descriptor_has_one_canonical_native_openable_identity() {
     install_plugin_bundle_result(&runtime, Ok(bundle));
     let bytes = ::semio_framework_async::poll::resolve_ready(semio_plugin::describe::describe_plugin(&runtime));
     let wire = semio_os_kernel::pack_rt::decode_wire_value(&bytes).expect("guest descriptor bytes");
-    let descriptor: semio_framework::PackageDescriptor = semio_framework_value::FromValue::from_value(wire).expect("strict guest descriptor");
+    let descriptor: semio_framework::PackageDescriptor = semio_framework_value_intrinsic::FromValue::from_value(wire).expect("strict guest descriptor");
     assert_eq!(descriptor.package_id, authority["packageId"].as_str().unwrap());
     assert_eq!(descriptor.manifest.plugin_id, authority["pluginId"].as_str().unwrap());
     assert_eq!(descriptor.execution, semio_framework::ExecutionMode::Isolated);

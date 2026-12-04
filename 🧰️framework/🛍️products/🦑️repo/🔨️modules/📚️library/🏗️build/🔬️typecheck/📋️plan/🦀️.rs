@@ -1,5 +1,6 @@
 //! 📋️ Selects the TypeScript files and their direct importers from the authored policy.
 
+use semio_framework_ecma_syntax::{module_key as key, relative_import_keys as imports};
 use semio_framework_hash::sha256_hex;
 use serde_json::json;
 pub use serde_json::Value;
@@ -195,73 +196,6 @@ pub fn touched(
     Ok(Touched { files: sorted(files), pairs })
 }
 
-fn key(path: &str) -> &str {
-    [".d.mts", ".mts", ".mjs", ".tsx", ".ts", ".js", ".jsx", ".cjs", ".cts"].iter()
-        .find_map(|suffix| path.strip_suffix(suffix)).unwrap_or(path)
-}
-
-fn import_key(path: &str, specifier: &str) -> String {
-    let directory = path.rsplit_once('/').map_or("", |(dir, _)| dir);
-    let joined = if cfg!(windows) { specifier.replace('\\', "/") } else { specifier.to_owned() };
-    let mut parts = Vec::new();
-    for part in directory.split('/').chain(joined.split('/')) {
-        match part {
-            "" | "." => (),
-            ".." if parts.last().is_some_and(|last| *last != "..") => { parts.pop(); },
-            _ => parts.push(part),
-        }
-    }
-    if parts.is_empty() { return ".".to_owned(); }
-    let mut name = parts.join("/");
-    if specifier.ends_with('/') { name.push('/'); }
-    key(&name).to_owned()
-}
-
-fn whitespace(c: char) -> bool {
-    matches!(c, '\t'..='\r' | ' ' | '\u{00a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}' |
-        '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}')
-}
-
-fn import_start(text: &str) -> Option<usize> {
-    let mut prefix = text.trim_end_matches(whitespace);
-    let mut opens = 0;
-    while let Some(before) = prefix.strip_suffix('(') {
-        opens += 1;
-        if opens > 2 { return None; }
-        prefix = before.trim_end_matches(whitespace);
-    }
-    for (word, minimum, maximum) in [("import", 0, 2), ("from", 0, 1), ("require", 1, 2)] {
-        if let Some(before) = prefix.strip_suffix(word) {
-            let at_boundary = before.as_bytes().last().is_none_or(|byte| !byte.is_ascii_alphanumeric() && *byte != b'_');
-            return (at_boundary && (minimum..=maximum).contains(&opens)).then_some(before.len());
-        }
-    }
-    None
-}
-
-fn imports(path: &str, text: &str, cancelled: &dyn Fn() -> bool) -> Result<Vec<String>, Refusal> {
-    check(cancelled)?;
-    let mut imports = Vec::new();
-    let mut seen = HashSet::new();
-    let mut candidates = ["\"./", "\"../", "'./", "'../", "`./", "`../"].map(|prefix| text.match_indices(prefix).peekable());
-    let mut resume = 0;
-    loop {
-        let next = candidates.iter_mut().enumerate().filter_map(|(index, iterator)|
-            iterator.peek().map(|(offset, _)| (*offset, index))).min();
-        let Some((offset, index)) = next else { break; };
-        candidates[index].next();
-        check(cancelled)?;
-        if offset < resume || import_start(&text[..offset]).is_none_or(|start| start < resume) { continue; }
-        let specifier = &text[offset + 1..];
-        let Some(end) = specifier.find(['\'', '"', '`', '\n']) else { continue; };
-        if specifier.as_bytes()[end] == b'\n' { continue; }
-        resume = offset + end + 2;
-        let relative = import_key(path, &specifier[..end]);
-        if seen.insert(relative.clone()) { imports.push(relative); }
-    }
-    Ok(imports)
-}
-
 struct IndexRow {
     millis: f64,
     bytes: u64,
@@ -313,7 +247,7 @@ impl Write for IndexOutput<'_> {
     }
 }
 
-fn publish_index(path: &Path, next: &BTreeMap<String, Value>, maximum: usize, cancelled: &dyn Fn() -> bool) -> io::Result<()> {
+pub fn publish_index(path: &Path, next: &Value, maximum: usize, cancelled: &dyn Fn() -> bool) -> io::Result<()> {
     fs::create_dir_all(path.parent().expect("index directory"))?;
     let temporary = path.with_extension(format!("{}.{}.tmp", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos()));
     let file = OpenOptions::new().write(true).create_new(true).open(&temporary)?;
@@ -358,7 +292,7 @@ fn importers(root: &Path, wanted: &[String], cache: &Path, policy: &Value, cance
             } else {
                 changed = true;
                 let content = read_bounded(&path, maximum_source, cancelled)?;
-                IndexRow { millis, bytes, keys: imports(&name, &String::from_utf8_lossy(&content), cancelled)? }
+                IndexRow { millis, bytes, keys: imports(&name, &String::from_utf8_lossy(&content), cancelled).ok_or_else(|| Refusal::new("cancelled", Value::Null))? }
             };
             if !wanted.contains(key(&name)) && row.keys.iter().any(|key| wanted.contains(key.as_str())) {
                 found.push(name.clone());
@@ -369,7 +303,7 @@ fn importers(root: &Path, wanted: &[String], cache: &Path, policy: &Value, cance
     }
     check(cancelled)?;
     if changed || !index.is_empty() {
-        let _ = publish_index(&index_path, &next, maximum_index, cancelled);
+        let _ = publish_index(&index_path, &Value::Object(next.into_iter().collect()), maximum_index, cancelled);
     }
     Ok(sorted(found))
 }

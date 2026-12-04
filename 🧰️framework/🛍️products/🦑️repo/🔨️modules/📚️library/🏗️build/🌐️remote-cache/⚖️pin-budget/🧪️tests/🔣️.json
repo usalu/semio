@@ -1,0 +1,10 @@
+{
+  "pressure": [
+    {"name":"write at the physical reserve","usedBytes":80,"capBytes":100,"freeBytes":25,"reserveBytes":25,"incomingBytes":12,"transient":false,"expected":12},
+    {"name":"write at the role cap","usedBytes":95,"capBytes":100,"freeBytes":50,"reserveBytes":25,"incomingBytes":12,"transient":false,"expected":7},
+    {"name":"transient write above the role cap","usedBytes":95,"capBytes":100,"freeBytes":50,"reserveBytes":25,"incomingBytes":12,"transient":true,"expected":0},
+    {"name":"transient write above reserve with existing role pressure","usedBytes":105,"capBytes":100,"freeBytes":26,"reserveBytes":25,"incomingBytes":12,"transient":true,"expected":11},
+    {"name":"capacity recovered before the collection","usedBytes":75,"capBytes":100,"freeBytes":60,"reserveBytes":25,"incomingBytes":12,"transient":false,"expected":0},
+    {"name":"reserve known before the stock census","usedBytes":null,"capBytes":100,"freeBytes":25,"reserveBytes":25,"incomingBytes":12,"transient":false,"expected":12}
+  ]
+}

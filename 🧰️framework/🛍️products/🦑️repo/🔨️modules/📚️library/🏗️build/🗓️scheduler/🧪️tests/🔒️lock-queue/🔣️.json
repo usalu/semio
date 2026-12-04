@@ -146,7 +146,8 @@
     "operation": "heartbeat",
     "since": 0,
     "heartbeat": 0,
-    "alive": true
+    "alive": true,
+    "command": "repo run prototype"
    },
    "expected": {
     "action": "wait",
@@ -154,11 +155,12 @@
     "values": {
      "pid": 4242,
      "operation": "heartbeat",
+     "command": "repo run prototype",
      "seconds": 0,
      "position": 2
     },
-    "en": "Waiting in the scheduler writer queue, position 2; last recorded holder pid 4242 (heartbeat), record age 0s",
-    "de": "Wartet in der Schreibwarteschlange des Planers, Position 2; zuletzt eingetragener Halter Prozess 4242 (heartbeat), Eintragsalter 0s"
+    "en": "Queued in the scheduler writer queue, position 2; last recorded holder pid 4242 (heartbeat, running repo run prototype), record age 0s",
+    "de": "Wartet in der Schreibwarteschlange des Planers, Position 2; zuletzt eingetragener Halter Prozess 4242 (heartbeat, führt repo run prototype aus), Eintragsalter 0s"
    }
   },
   {
@@ -171,7 +173,8 @@
     "operation": "heartbeat",
     "since": 0,
     "heartbeat": 60000,
-    "alive": true
+    "alive": true,
+    "command": "repo run prototype"
    },
    "expected": {
     "action": "wait",
@@ -179,11 +182,12 @@
     "values": {
      "pid": 4242,
      "operation": "heartbeat",
+     "command": "repo run prototype",
      "seconds": 60,
      "position": 2
     },
-    "en": "Waiting in the scheduler writer queue, position 2; last recorded holder pid 4242 (heartbeat), record age 60s",
-    "de": "Wartet in der Schreibwarteschlange des Planers, Position 2; zuletzt eingetragener Halter Prozess 4242 (heartbeat), Eintragsalter 60s"
+    "en": "Queued in the scheduler writer queue, position 2; last recorded holder pid 4242 (heartbeat, running repo run prototype), record age 60s",
+    "de": "Wartet in der Schreibwarteschlange des Planers, Position 2; zuletzt eingetragener Halter Prozess 4242 (heartbeat, führt repo run prototype aus), Eintragsalter 60s"
    }
   },
   {
@@ -196,7 +200,8 @@
     "operation": "heartbeat",
     "since": 0,
     "heartbeat": 120000,
-    "alive": true
+    "alive": true,
+    "command": "repo run prototype"
    },
    "expected": {
     "action": "wait",
@@ -204,11 +209,12 @@
     "values": {
      "pid": 4242,
      "operation": "heartbeat",
+     "command": "repo run prototype",
      "seconds": 120,
      "position": 2
     },
-    "en": "Waiting in the scheduler writer queue, position 2; last recorded holder pid 4242 (heartbeat), record age 120s",
-    "de": "Wartet in der Schreibwarteschlange des Planers, Position 2; zuletzt eingetragener Halter Prozess 4242 (heartbeat), Eintragsalter 120s"
+    "en": "Queued in the scheduler writer queue, position 2; last recorded holder pid 4242 (heartbeat, running repo run prototype), record age 120s",
+    "de": "Wartet in der Schreibwarteschlange des Planers, Position 2; zuletzt eingetragener Halter Prozess 4242 (heartbeat, führt repo run prototype aus), Eintragsalter 120s"
    }
   },
   {
@@ -221,7 +227,8 @@
     "operation": "heartbeat",
     "since": 0,
     "heartbeat": 0,
-    "alive": true
+    "alive": true,
+    "command": "repo run prototype"
    },
    "expected": {
     "action": "wait",
@@ -229,11 +236,12 @@
     "values": {
      "pid": 4242,
      "operation": "heartbeat",
+     "command": "repo run prototype",
      "seconds": 45,
      "position": 1
     },
-    "en": "Waiting in the scheduler writer queue, position 1; last recorded holder pid 4242 (heartbeat), record age 45s",
-    "de": "Wartet in der Schreibwarteschlange des Planers, Position 1; zuletzt eingetragener Halter Prozess 4242 (heartbeat), Eintragsalter 45s"
+    "en": "Queued in the scheduler writer queue, position 1; last recorded holder pid 4242 (heartbeat, running repo run prototype), record age 45s",
+    "de": "Wartet in der Schreibwarteschlange des Planers, Position 1; zuletzt eingetragener Halter Prozess 4242 (heartbeat, führt repo run prototype aus), Eintragsalter 45s"
    }
   },
   {
@@ -246,7 +254,8 @@
     "operation": "heartbeat",
     "since": 0,
     "heartbeat": 0,
-    "alive": true
+    "alive": true,
+    "command": "repo run prototype"
    },
    "expected": {
     "action": "silent",
@@ -254,11 +263,12 @@
     "values": {
      "pid": 4242,
      "operation": "heartbeat",
+     "command": "repo run prototype",
      "seconds": 46,
      "position": 1
     },
-    "en": "The scheduler lock holder pid 4242 (heartbeat) is alive but silent for 46s; it is not stopped, stop or wait for it",
-    "de": "Der Halter der Planer-Sperre, Prozess 4242 (heartbeat), lebt, schweigt aber seit 46s; er wird nicht beendet, beenden oder abwarten"
+    "en": "The scheduler lock holder pid 4242 (heartbeat, running repo run prototype) is alive but silent for 46s; it is not stopped, stop it or let it finish",
+    "de": "Der Halter der Planer-Sperre, Prozess 4242 (heartbeat, führt repo run prototype aus), lebt, schweigt aber seit 46s; er wird nicht beendet, beenden oder abwarten"
    }
   },
   {
@@ -271,7 +281,8 @@
     "operation": "heartbeat",
     "since": 0,
     "heartbeat": 0,
-    "alive": false
+    "alive": false,
+    "command": "repo run prototype"
    },
    "expected": {
     "action": "wait",
@@ -279,11 +290,12 @@
     "values": {
      "pid": 4242,
      "operation": "heartbeat",
+     "command": "repo run prototype",
      "seconds": 90,
      "position": 1
     },
-    "en": "Waiting in the scheduler writer queue, position 1; last recorded holder pid 4242 (heartbeat), record age 90s",
-    "de": "Wartet in der Schreibwarteschlange des Planers, Position 1; zuletzt eingetragener Halter Prozess 4242 (heartbeat), Eintragsalter 90s"
+    "en": "Queued in the scheduler writer queue, position 1; last recorded holder pid 4242 (heartbeat, running repo run prototype), record age 90s",
+    "de": "Wartet in der Schreibwarteschlange des Planers, Position 1; zuletzt eingetragener Halter Prozess 4242 (heartbeat, führt repo run prototype aus), Eintragsalter 90s"
    }
   },
   {
@@ -296,7 +308,8 @@
     "operation": "complete",
     "since": 0,
     "heartbeat": 0,
-    "alive": false
+    "alive": false,
+    "command": "repo run prototype"
    },
    "expected": {
     "action": "take",
@@ -304,11 +317,12 @@
     "values": {
      "pid": 4242,
      "operation": "complete",
+     "command": "repo run prototype",
      "seconds": 5,
      "position": 1
     },
-    "en": "Reclaimed the scheduler lock left by pid 4242 (complete) that is gone",
-    "de": "Sperre des Planers zurückgewonnen, die Prozess 4242 (complete) hinterlassen hat und den es nicht mehr gibt"
+    "en": "Reclaimed the scheduler lock left by pid 4242 (complete, running repo run prototype) that is gone",
+    "de": "Sperre des Planers zurückgewonnen, die Prozess 4242 (complete, führte repo run prototype aus) hinterlassen hat und den es nicht mehr gibt"
    }
   },
   {
@@ -323,6 +337,7 @@
     "values": {
      "pid": "?",
      "operation": "?",
+     "command": "?",
      "seconds": 0,
      "position": 1
     }
@@ -340,10 +355,11 @@
     "values": {
      "pid": "?",
      "operation": "?",
+     "command": "?",
      "seconds": 0,
      "position": 3
     },
-    "en": "Waiting in the scheduler writer queue, position 3; no holder record available",
+    "en": "Queued in the scheduler writer queue, position 3; no holder record available",
     "de": "Wartet in der Schreibwarteschlange des Planers, Position 3; kein Haltereintrag verfügbar"
    }
   }

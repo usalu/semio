@@ -1,0 +1,6 @@
+[
+  { "name": "unrelated-foreign", "recent": false, "inspect": false, "remove": false },
+  { "name": "semio-staging-45678-AB12CD", "recent": false, "inspect": false, "remove": false },
+  { "name": "semio-staging-56789-AB12CD", "recent": true, "inspect": false, "remove": false },
+  { "name": "semio-staging-67890-AB12CD", "recent": false, "inspect": true, "remove": true }
+]

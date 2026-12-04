@@ -7,6 +7,15 @@ use protocol::{ColdMutation,Mutation};
 fn fixture()->serde_json::Value{serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap()}
 fn retire(document:RasterSnapshot){semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);}
 #[test]
+fn bake_workers_quote_their_actual_admitted_box_extent(){
+    use semio_s_artifact_raster_raster_editor::{RasterPlayApp,commands::flatten_layers::LayerBakeWork};
+    use semio_plugin::retained_command::ArtifactCommandWork;
+    type App=semio_plugin::EditorApp<RasterPlayApp>;
+    let flatten=LayerBakeWork::<false>::default();let merge=LayerBakeWork::<true>::default();
+    assert_eq!(<LayerBakeWork<false> as ArtifactCommandWork<App>>::terminal_frame_release_bytes(&flatten),Some(std::mem::size_of::<LayerBakeWork<false>>()));
+    assert_eq!(<LayerBakeWork<true> as ArtifactCommandWork<App>>::terminal_frame_release_bytes(&merge),Some(std::mem::size_of::<LayerBakeWork<true>>()));
+}
+#[test]
 fn flatten_preserves_the_composite_and_restores_every_original_layer(){
     let fixture=fixture();
     for capacity in fixture["assetCapacities"].as_array().unwrap(){
@@ -45,5 +54,5 @@ fn flatten_preparation_is_cancellable_and_validates_the_name(){
 }
 #[test]
 fn flatten_refuses_a_protected_descendant_without_changing_the_document(){
-    let fixture:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::repo_text!("🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();let before=document.clone();let command=RasterCommand::FlattenLayers(FlattenLayers{name:"Flattened".into()});let error=funded::bake::<false>(&command,&document,None).unwrap_err();assert!(error.contains("locked"));assert_eq!(document,before);retire(document);retire(before);
+    let fixture:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::repo_text!("🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();let before=document.clone();let command=RasterCommand::FlattenLayers(FlattenLayers{name:Some("Flattened".into())});let error=funded::bake::<false>(&command,&document,None).err().expect("protected layers must refuse flatten");assert!(error.contains("locked"));assert_eq!(document,before);retire(document);retire(before);
 }

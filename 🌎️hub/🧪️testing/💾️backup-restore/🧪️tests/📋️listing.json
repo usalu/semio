@@ -1,0 +1,65 @@
+[
+  {
+    "id": "exact-space",
+    "status": 200,
+    "body": [
+      {
+        "space": {
+          "id": "space-12"
+        }
+      }
+    ],
+    "expected": true
+  },
+  {
+    "id": "different-space-with-target-in-label",
+    "status": 200,
+    "body": [
+      {
+        "space": {
+          "id": "space-123",
+          "name": "Restored space-12"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "id": "same-id-outside-space-row",
+    "status": 200,
+    "body": [
+      {
+        "id": "space-12"
+      }
+    ],
+    "expected": false
+  },
+  {
+    "id": "same-id-in-error-response",
+    "status": 409,
+    "body": [
+      {
+        "space": {
+          "id": "space-12"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "id": "not-a-listing",
+    "status": 200,
+    "body": {
+      "space": {
+        "id": "space-12"
+      }
+    },
+    "expected": false
+  },
+  {
+    "id": "empty-listing",
+    "status": 200,
+    "body": [],
+    "expected": false
+  }
+]

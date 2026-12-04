@@ -6,7 +6,7 @@ import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {CargoLockRefusedV1} from "../../../../../🦀️cargo-workspace/🔒️lock/🟦️.ts";
 import {PhysicalLockErrorV1} from "../../../../../🔒️leases/📁️physical/🟦️.ts";
 import {ResourceLeaseTimeoutErrorV1} from "../../../../../🔒️leases/🟦️.ts";
-import {ToolHookTimeoutV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/⏱️hook-bound/🟦️.ts";
+import {ToolHookHeldV1,ToolHookTimeoutV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/⏱️hook-bound/🟦️.ts";
 import {ToolStepStalledV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/📈️step-progress/🟦️.ts";
 import {ToolDiskShortV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/💽️disk-preflight/🟦️.ts";
 import {NxRecipeRefusedV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/📐️projection/🟦️.ts";
@@ -24,6 +24,7 @@ const samples:Readonly<Record<string,Sample>>={
  "cargo-lock":{make:()=>new CargoLockRefusedV1("en",null,{en:"Short resolver refusal",de:"Kurze Resolver-Ablehnung"},{version:1,status:101,stderr:"",stdout:"",truncated:false}) as unknown as Error,text:language=>language==="en"?"Short resolver refusal":"Kurze Resolver-Ablehnung"},
  "nx-recipe":{make:()=>new NxRecipeRefusedV1(["/type is not allowed"]) as unknown as Error,text:language=>new NxRecipeRefusedV1(["/type is not allowed"]).texts[language]},
  "tool-hook-timeout":{make:()=>new ToolHookTimeoutV1("tectonic","verify","C:\\semio\\script.ts",300000) as unknown as Error,text:language=>new ToolHookTimeoutV1("tectonic","verify","C:\\semio\\script.ts",300000).texts[language]},
+ "tool-hook-held":{make:()=>new ToolHookHeldV1("tectonic","C:\\semio\\script.ts","wininit.exe (38800 MB, 452 processes)",1800) as unknown as Error,text:language=>new ToolHookHeldV1("tectonic","C:\\semio\\script.ts","wininit.exe (38800 MB, 452 processes)",1800).texts[language]},
  "tool-step-stalled":{make:()=>new ToolStepStalledV1("chromium","download",600,{received:104857600,total:209715200}) as unknown as Error,text:language=>new ToolStepStalledV1("chromium","download",600,{received:104857600,total:209715200}).texts[language]},
  "tool-disk-short":{make:()=>new ToolDiskShortV1("rust",6144,512,"C:\\semio\\.cache") as unknown as Error,text:language=>new ToolDiskShortV1("rust",6144,512,"C:\\semio\\.cache").texts[language]},
  "windows-rename":{make:windows,text:language=>windows().texts[language]},

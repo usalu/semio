@@ -1,0 +1,17 @@
+[package]
+workspace = "../../../../.."
+name = "semio-framework-pack-gzip"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded, cancellable gzip member decoding and stored-member encoding."
+
+[package.metadata.semio]
+role = "framework"
+id = "pack-gzip"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"

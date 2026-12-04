@@ -4778,11 +4778,11 @@
     "calmTicks": 0
    },
    "expect": {
-    "level": "danger",
+    "level": "guard",
     "calmTicks": 0,
     "swapMilliseconds": 0,
     "hold": true,
-    "trigger": "compressed",
+    "trigger": "available",
     "guardMegabytes": 1638,
     "dangerMegabytes": 819,
     "resumeMegabytes": 2457,
@@ -4792,9 +4792,9 @@
     "headroomDangerMegabytes": 2048,
     "actions": [
      {
-      "action": "cancel",
-      "id": "p103",
-      "reason": "danger"
+      "action": "suspend",
+      "id": "p101",
+      "reason": "guard"
      }
     ]
    }
@@ -6713,11 +6713,11 @@
     "swapMilliseconds": 10000
    },
    "expect": {
-    "level": "guard",
-    "calmTicks": 0,
+    "level": "calm",
+    "calmTicks": 1,
     "swapMilliseconds": 10500,
-    "hold": true,
-    "trigger": "compressed",
+    "hold": false,
+    "trigger": null,
     "guardMegabytes": 1638,
     "dangerMegabytes": 819,
     "resumeMegabytes": 2457,
@@ -6725,13 +6725,7 @@
     "headroomMegabytes": null,
     "headroomGuardMegabytes": 3440,
     "headroomDangerMegabytes": 2048,
-    "actions": [
-     {
-      "action": "suspend",
-      "id": "p103",
-      "reason": "guard"
-     }
-    ]
+    "actions": []
    },
    "policy": {
     "suspendFootprintMaximumMegabytes": 1048576
@@ -15040,7 +15034,7 @@
    }
   },
   {
-   "name": "unadmitted: a refused heavy tree is cancelled with reason unadmitted on a calm host",
+   "name": "unadmitted: a refused heavy tree is left alone on a calm host (the refusal is a queue, not a lack of memory: the 2026-12-04 graph service kills)",
    "host": {
     "totalMegabytes": 16384,
     "swapUsedMegabytes": 0,
@@ -15077,6 +15071,54 @@
     "swapMilliseconds": 0,
     "hold": false,
     "trigger": null,
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": []
+   }
+  },
+  {
+   "name": "unadmitted: a refused heavy tree is cancelled with reason unadmitted at guard",
+   "host": {
+    "totalMegabytes": 16384,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null,
+    "availableMegabytes": 1200
+   },
+   "subjects": [
+    {
+     "id": "p601",
+     "pid": 601,
+     "kind": "cargo",
+     "rank": 65,
+     "elapsedSeconds": 60,
+     "megabytes": 1200,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "unadmitted": "refused",
+     "admission": 1536
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
     "guardMegabytes": 1638,
     "dangerMegabytes": 819,
     "resumeMegabytes": 2457,

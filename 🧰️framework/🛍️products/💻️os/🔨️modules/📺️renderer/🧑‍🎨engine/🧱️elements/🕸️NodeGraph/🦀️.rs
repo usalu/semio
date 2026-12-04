@@ -667,6 +667,8 @@ mod wasm_session {
         width: u32,
         height: u32,
         dpr: f64,
+        gate: canvas::frame_gate::FrameGate,
+        scenes: canvas::frame_gate::RevisionCache<canvas::Scene>,
     }
 
     #[wasm_bindgen]
@@ -674,21 +676,29 @@ mod wasm_session {
         state: Rc<RefCell<GraphSessionInner>>,
     }
 
+    impl GraphSession {
+        fn mutate(&self) -> std::cell::RefMut<'_, GraphSessionInner> {
+            let mut state = self.state.borrow_mut();
+            state.gate.invalidate();
+            state
+        }
+    }
+
     #[wasm_bindgen]
     impl GraphSession {
         #[wasm_bindgen(constructor)]
         pub fn new() -> Self {
-            Self { state: Rc::new(RefCell::new(GraphSessionInner { host: GraphHost::default(), gpu: canvas::gpu_session::CanvasGpuSession::default(), width: 1, height: 1, dpr: 1.0 })) }
+            Self { state: Rc::new(RefCell::new(GraphSessionInner { host: GraphHost::default(), gpu: canvas::gpu_session::CanvasGpuSession::default(), width: 1, height: 1, dpr: 1.0, gate: canvas::frame_gate::FrameGate::default(), scenes: canvas::frame_gate::RevisionCache::default() })) }
         }
 
         #[wasm_bindgen(js_name = syncFromSceneJson)]
         pub fn sync_from_scene_json(&self, json: &str) -> Result<(), JsValue> {
-            self.state.borrow_mut().host.sync_from_scene_json(json).map_err(|e| JsValue::from_str(&e.to_string()))
+            self.mutate().host.sync_from_scene_json(json).map_err(|e| JsValue::from_str(&e.to_string()))
         }
 
         #[wasm_bindgen(js_name = syncFromScenePack)]
         pub fn sync_from_scene_pack(&self, bytes: &[u8]) -> Result<(), JsValue> {
-            self.state.borrow_mut().host.sync_from_scene_pack(bytes).map_err(|e| JsValue::from_str(&e.to_string()))
+            self.mutate().host.sync_from_scene_pack(bytes).map_err(|e| JsValue::from_str(&e.to_string()))
         }
 
         #[wasm_bindgen(js_name = attachCanvas)]
@@ -702,6 +712,7 @@ mod wasm_session {
             future_to_promise(async move {
                 let admission = canvas::gpu_session::CanvasGpuSession::create_canvas_surface(canvas.clone(), pw, ph).await.map_err(|err| JsValue::from_str(&err))?;
                 let mut g = inner.borrow_mut();
+                g.gate.invalidate();
                 g.width = lw;
                 g.height = lh;
                 g.dpr = dpr;
@@ -718,7 +729,7 @@ mod wasm_session {
 
         #[wasm_bindgen(js_name = setSize)]
         pub fn set_size(&mut self, width: u32, height: u32, dpr: f64) {
-            let mut inner = self.state.borrow_mut();
+            let mut inner = self.mutate();
             inner.width = width.max(1);
             inner.height = height.max(1);
             inner.dpr = dpr.max(1.0);
@@ -734,43 +745,49 @@ mod wasm_session {
             let mut accepted = |_| true;
             let mut control = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64 * 1024, &mut accepted);
             if let Ok(overlay) = semio_os_infinite::board::io::text::palette::decode_board_palette_overlay_json(json, &mut control) {
-                match &mut self.state.borrow_mut().host.dag { __host => dag_set_canvas_palette(&mut __host.viewport, &mut __host.paint, &overlay) };
+                match &mut self.mutate().host.dag { __host => dag_set_canvas_palette(&mut __host.viewport, &mut __host.paint, &overlay) };
             }
         }
 
         #[wasm_bindgen(js_name = renderFrame)]
         pub fn render_frame(&self) -> Result<(), JsValue> {
             let mut inner = self.state.borrow_mut();
-            let mut scene = canvas::Scene::new();
-            let clear = inner.host.dag.viewport.canvas_theme.raster_clear;
-            inner.host.paint_scene(&mut scene, inner.width, inner.height, inner.dpr);
-            let scene = canvas::render::scale_scene_for_device_pixel_ratio(scene, inner.dpr);
-            inner.gpu.render_frame(&scene, clear)
+            let GraphSessionInner { host, gpu, width, height, dpr, gate, scenes } = &mut *inner;
+            let pending = host.dag.paint.computing_active.is_some() || !host.dag.paint.computing_stale.is_empty();
+            gate.frame(pending, |revision| {
+                let clear = host.dag.viewport.canvas_theme.raster_clear;
+                let scene = scenes.get_or_build(revision, || {
+                    let mut scene = canvas::Scene::new();
+                    host.paint_scene(&mut scene, *width, *height, *dpr);
+                    canvas::render::scale_scene_for_device_pixel_ratio(scene, *dpr)
+                });
+                gpu.render_frame(revision, scene, clear)
+            }).map(|_| ())
         }
 
         #[wasm_bindgen(js_name = pointerDownScreen)]
         pub fn pointer_down_screen(&self, sx: f64, sy: f64, button: u8, shift: bool, ctrl_or_meta: bool, alt: bool) {
-            self.state.borrow_mut().host.pointer_down_screen([sx, sy], button, shift, ctrl_or_meta, alt, false);
+            self.mutate().host.pointer_down_screen([sx, sy], button, shift, ctrl_or_meta, alt, false);
         }
 
         #[wasm_bindgen(js_name = pointerMoveScreen)]
         pub fn pointer_move_screen(&self, sx: f64, sy: f64, shift: bool, ctrl_or_meta: bool, alt: bool) {
-            self.state.borrow_mut().host.dag.pointer_move_screen(sx, sy, shift, ctrl_or_meta, alt);
+            self.mutate().host.dag.pointer_move_screen(sx, sy, shift, ctrl_or_meta, alt);
         }
 
         #[wasm_bindgen(js_name = pointerUpScreen)]
         pub fn pointer_up_screen(&self, sx: f64, sy: f64, shift: bool, ctrl_or_meta: bool, alt: bool) {
-            self.state.borrow_mut().host.pointer_up_screen(sx, sy, shift, ctrl_or_meta, alt);
+            self.mutate().host.pointer_up_screen(sx, sy, shift, ctrl_or_meta, alt);
         }
 
         #[wasm_bindgen(js_name = pointerCancelScreen)]
         pub fn pointer_cancel_screen(&self) {
-            self.state.borrow_mut().host.pointer_cancel_screen();
+            self.mutate().host.pointer_cancel_screen();
         }
 
         #[wasm_bindgen(js_name = wheelScreen)]
         pub fn wheel_screen(&self, sx: f64, sy: f64, delta_x: f64, delta_y: f64, zoom_gesture: bool) {
-            self.state.borrow_mut().host.wheel_screen(sx, sy, delta_x, delta_y, zoom_gesture);
+            self.mutate().host.wheel_screen(sx, sy, delta_x, delta_y, zoom_gesture);
         }
 
         #[wasm_bindgen(js_name = labelOverlayPaintStateJson)]
@@ -844,28 +861,28 @@ mod wasm_session {
 
         #[wasm_bindgen(js_name = setAutomaticLod)]
         pub fn set_automatic_lod(&self, enabled: bool) {
-            self.state.borrow_mut().host.dag.viewport.set_automatic_lod(enabled);
+            self.mutate().host.dag.viewport.set_automatic_lod(enabled);
         }
 
         #[wasm_bindgen(js_name = setForcedDrawLodLabel)]
         pub fn set_forced_draw_lod_label(&self, label: &str) {
-            self.state.borrow_mut().host.dag.viewport.set_forced_draw_lod_label(label);
+            self.mutate().host.dag.viewport.set_forced_draw_lod_label(label);
         }
 
         #[wasm_bindgen(js_name = setGhostNodeJson)]
         pub fn set_ghost_node_json(&self, json: &str) {
             if json.trim().is_empty() {
-                self.state.borrow_mut().host.dag.pointer.set_ghost_node(None);
+                self.mutate().host.dag.pointer.set_ghost_node(None);
                 return;
             }
             if let Ok(node) = semio_framework_pack_json::from_json_str::<DagNodeSpec>(json, semio_framework_pack_json::JsonMemberPolicy::Reject) {
-                self.state.borrow_mut().host.dag.pointer.set_ghost_node(Some(node));
+                self.mutate().host.dag.pointer.set_ghost_node(Some(node));
             }
         }
 
         #[wasm_bindgen(js_name = clearGhostNode)]
         pub fn clear_ghost_node(&self) {
-            self.state.borrow_mut().host.dag.pointer.set_ghost_node(None);
+            self.mutate().host.dag.pointer.set_ghost_node(None);
         }
 
         #[wasm_bindgen(js_name = pickTargetsAtScreenJson)]
@@ -887,7 +904,7 @@ mod wasm_session {
             let ids: Vec<String> = if selected_ids_json.trim().is_empty() { Vec::new() } else { serde_json::from_str(selected_ids_json).map_err(|e| JsValue::from_str(&e.to_string()))? };
             let selection = DomainSelection { granularity: String::new(), ids, anchor_id: None };
             let hover = hovered_id.map(|id| DomainHover { channel: "pointer".into(), ids: vec![id] });
-            self.state.borrow_mut().host.sync_interaction(Some(&selection), hover.as_ref());
+            self.mutate().host.sync_interaction(Some(&selection), hover.as_ref());
             Ok(())
         }
 
@@ -895,18 +912,18 @@ mod wasm_session {
         /// this with its own modifier→merge policy and dispatches ONE `interactionSelect`.
         #[wasm_bindgen(js_name = takeSelectionGatherJson)]
         pub fn take_selection_gather_json(&self) -> Option<String> {
-            self.state.borrow_mut().host.take_selection_gather().map(|gather| serde_json::to_string(&gather).unwrap_or_else(|_| "null".into()))
+            self.mutate().host.take_selection_gather().map(|gather| serde_json::to_string(&gather).unwrap_or_else(|_| "null".into()))
         }
 
         #[wasm_bindgen(js_name = alignSelection)]
         pub fn align_selection(&self, mode: &str) -> Result<(), JsValue> {
-            self.state.borrow_mut().host.align_selection(mode).map_err(|e| JsValue::from_str(&e.to_string()))
+            self.mutate().host.align_selection(mode).map_err(|e| JsValue::from_str(&e.to_string()))
         }
 
         /// 🔗️ Drains the last gesture's (or align's) graph edits as the `nodeGraphEdit` arguments to dispatch.
         #[wasm_bindgen(js_name = takeGraphEditsJson)]
         pub fn take_graph_edits_json(&self) -> String {
-            self.state.borrow_mut().host.take_graph_edits_json()
+            self.mutate().host.take_graph_edits_json()
         }
 
         #[wasm_bindgen(js_name = hostSnapshotJson)]
@@ -916,7 +933,7 @@ mod wasm_session {
 
         #[wasm_bindgen(js_name = takePendingOpenInstanceId)]
         pub fn take_pending_open_instance_id(&self) -> Option<String> {
-            dag_take_pending_open_instance_id(&mut self.state.borrow_mut().host.dag.pointer)
+            dag_take_pending_open_instance_id(&mut self.mutate().host.dag.pointer)
         }
 
         #[wasm_bindgen(js_name = screenToWorld)]
@@ -935,17 +952,17 @@ mod wasm_session {
 
         #[wasm_bindgen(js_name = selectAll)]
         pub fn select_all(&self) {
-            self.state.borrow_mut().host.dag.graph.select_all();
+            self.mutate().host.dag.graph.select_all();
         }
 
         #[wasm_bindgen(js_name = deleteSelection)]
         pub fn delete_selection(&self) {
-            self.state.borrow_mut().host.dag.graph.delete_selected();
+            self.mutate().host.dag.graph.delete_selected();
         }
 
         #[wasm_bindgen(js_name = cancelAreaSelect)]
         pub fn cancel_area_select(&self) {
-            self.state.borrow_mut().host.dag.graph.cancel_area_select();
+            self.mutate().host.dag.graph.cancel_area_select();
         }
 
         #[wasm_bindgen(js_name = reorganize)]
@@ -954,7 +971,7 @@ mod wasm_session {
             let mut decoding=|p:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|report("decode",p.completed as u64);let mut decode=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(maximum_bytes as usize,&mut decoding);
             let opts=semio_os_infinite::board::io::text::layout::decode_dag_options_json(options_json,&mut decode).map_err(|e|JsValue::from_str(&e.to_string()))?;
             let mut working=|p:semio_os_infinite::board::schema::layout::LayoutProgress|report("layout",p.completed);let mut work=semio_os_infinite::board::schema::layout::LayoutControl::new(maximum_work as u64,&mut working);
-            self.state.borrow_mut().host.dag.graph.reorganize(&opts,&mut work).map_err(|e|JsValue::from_str(&e.to_string()))
+            self.mutate().host.dag.graph.reorganize(&opts,&mut work).map_err(|e|JsValue::from_str(&e.to_string()))
         }
     }
 }

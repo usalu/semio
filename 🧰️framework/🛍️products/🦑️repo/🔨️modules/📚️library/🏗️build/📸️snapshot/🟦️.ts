@@ -1,21 +1,25 @@
-import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../🚪️door/🚀️launch/🟦️.ts";
+import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../📥️caller/🚪️command/🟦️.ts";
 import {spawn,spawnSync} from "node:child_process";
+import {randomBytes} from "node:crypto";
 import {snapshotFillHashesV1,snapshotInsideTargetV1} from "./🧮️digest/📁️files/🟦️.ts";
-import {constants,copyFileSync,closeSync,existsSync,fstatSync,linkSync,lstatSync,openSync,mkdirSync,readFileSync,readdirSync,readlinkSync,readSync,realpathSync,renameSync,rmdirSync,rmSync,statSync,symlinkSync,writeFileSync,type BigIntStats} from "node:fs";
+import {chmodSync,constants,copyFileSync,closeSync,existsSync,fstatSync,linkSync,lstatSync,openSync,mkdirSync,readFileSync,readdirSync,readlinkSync,readSync,realpathSync,renameSync,rmdirSync,rmSync,statSync,symlinkSync,writeFileSync,type BigIntStats} from "node:fs";
 import {rm as removeSnapshotDirectory} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,normalize,relative,resolve,sep} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {SCRIPT_PROCESS_INVOCATION_ENV} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {MACHINE_STATE_PROTOCOL_V1,machineStateDirectoryV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {MACHINE_STATE_PROTOCOL_V1,machinePathV1,machineStateDirectoryV1,machineStateUnindexedV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {snapshotTextV1} from "./📖️texts/🟦️.ts";
+import {snapshotCloneHeartbeatV1} from "./⏱️heartbeat/🟦️.ts";
+import {snapshotRefresherSetV1} from "./📌️read/🟦️.ts";
 import {snapshotLeaseGuardV1,snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,snapshotRequireLeaseV1,withSnapshotLeaseMutationV1} from "./🔒️lease/🟦️.ts";
 import {neverInputDirectoryV1,NEVER_INPUT_V1} from "../🕸️graph/🧭️roster/🟨️.mjs";
 import type {SnapshotAdvancePortsV1} from "./⏩️advance/🟦️.ts";
 import {snapshotDigestRowsV1,snapshotSealedDigestV1} from "./🧮️digest/🟦️.ts";
 import {discardSnapshotChildV1,discardSnapshotProvisionalV1,publishSnapshotTerminalV1,snapshotTerminalRequestOfV1} from "./🧾️terminal/🟦️.ts";
 import {snapshotAdjustmentLimitV1,snapshotUnmaterializedEntriesV1,snapshotNativeDeltaV1,snapshotNativeFingerprintsV1,type SnapshotAdjustmentsV1} from "./📋️inventory/🟦️.ts";
+import {snapshotExecutableV1,snapshotIdentityV1} from "./📋️inventory/🪪️fingerprint/🟦️.ts";
 import {profilePhaseV1} from "../⏱️profile/🟨️.mjs";
 
 /** 📐️ The closed policy of the source snapshot: which commands run on it, the roots it copies, the capture bounds and where it lives.
@@ -27,6 +31,8 @@ export type SnapshotModeV1="root"|"digest";
 export type SnapshotReceiptV1=Readonly<{version:1;digest:string;files:number;copied:number;removed:number;rounds:number;consistent:boolean;moved?:readonly string[];seconds:number;liveRoot:string;snapshotRoot:string;mode:SnapshotModeV1;generation?:number;via?:"journal"|"listing";lagSeconds?:number;pending?:number;tool?:SnapshotToolV1}>;
 /** 📌️ The tool code a snapshot run is pinned to: the entry the child runs (checkout-relative, `/`), the SHA-256 of its bytes in the snapshot and the runtime that runs it. */
 export type SnapshotToolV1=Readonly<{entry:string;sha256:string;runtime:string}>;
+/** 🧭️ Evidence requiring a full source snapshot clone. */
+export type SnapshotCloneReasonV1="donor"|"pin-invalid"|"directory-missing"|"history-expired"|"history-unusable"|"overlapping-paths";
 /** 🔌️ The seams of a capture; tests replace them, the defaults touch the real tree. */
 export type SnapshotPortsV1=Readonly<{
  repoCommand?:RepoExecutableV1;
@@ -34,7 +40,7 @@ export type SnapshotPortsV1=Readonly<{
  beforeRound?:(round:number)=>void;afterCopy?:(path:string)=>void;changed?:(copied:readonly string[],removed:readonly string[])=>void;
  link?:(liveRoot:string,snapshotRoot:string)=>Promise<void>;
  clone?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;
- cloning?:(lane:string,files:number)=>void;
+ cloning?:(lane:string,files:number,reason:SnapshotCloneReasonV1,donor?:string)=>void;
  notice?:(line:string)=>void;
 }>;
 
@@ -42,7 +48,7 @@ const rules=policy as SnapshotPolicyV1;
 
 /** 🧲️ Names the ownership backup beside a lane until its writeback settles. */
 export const SNAPSHOT_OWN_BACKUP_SUFFIX_V1=".frozen";
-type StatV1=Readonly<{size:bigint;mtimeNs:bigint;ino:bigint;link?:string}>;
+type StatV1=Readonly<{size:bigint;mtimeNs:bigint;ino:bigint;executable:boolean;link?:string}>;
 export type ManifestV1={version:1;open:boolean;entries:Record<string,[string,string|null]>};
 
 /** 🛡️ Reads the policy under its closed schema. */
@@ -76,11 +82,11 @@ export function snapshotDueV1(operation:readonly string[],environment:NodeJS.Pro
 }
 
 export type SnapshotStatV1=StatV1;
-/** 🪪️ The identity string of one file: size, modification time (ns), inode and link target. */
-export const snapshotFingerprintV1=(stat:StatV1):string=>`${stat.size}:${stat.mtimeNs}:${stat.ino}:${stat.link??""}`;
+/** 🪪️ The identity string of one file: size, modification time, inode, execute classification and link target. */
+export const snapshotFingerprintV1=(stat:StatV1):string=>snapshotIdentityV1(stat.size,stat.mtimeNs,stat.ino,stat.executable,stat.link);
 /** 🔬️ Reads the identity of one file or link without following it; nothing when it is gone. */
 export const snapshotStatV1=(path:string):StatV1|undefined=>{
- try{const stat=lstatSync(path,{bigint:true}) as BigIntStats;return {size:stat.size,mtimeNs:stat.mtimeNs,ino:stat.ino,...stat.isSymbolicLink()?{link:readlinkSync(path)}:{}};}catch{return undefined;}
+ try{const stat=lstatSync(path,{bigint:true}) as BigIntStats;return {size:stat.size,mtimeNs:stat.mtimeNs,ino:stat.ino,executable:stat.isFile()&&snapshotExecutableV1(stat.mode),...stat.isSymbolicLink()?{link:readlinkSync(path)}:{}};}catch{return undefined;}
 };
 
 /** 🚷️ Whether a directory or file name never belongs to the closure: the declared excluded segments and the roster of names that are never build inputs (the one list of the build graph: ignored output a peer, a test or a tool fills while a command reads).
@@ -239,26 +245,22 @@ export function snapshotThawLinksV1(directory:string,heavyMembers:readonly strin
  }
 }
 
-const sameStat=(left:BigIntStats,right:BigIntStats):boolean=>left.size===right.size&&left.mtimeNs===right.mtimeNs&&left.ino===right.ino;
+const sameStat=(left:BigIntStats,right:BigIntStats):boolean=>left.size===right.size&&left.mtimeNs===right.mtimeNs&&left.ctimeNs===right.ctimeNs&&left.ino===right.ino&&left.mode===right.mode;
 
-/** 🪞️ Copies one file of the live tree into the snapshot, atomically (a hidden temporary file, then a rename) and only when the file did not move while it was copied; a copy-on-write clone where the file system can. Returns the identity of what was copied, `null` when the file is gone and `undefined` when it kept moving. */
+/** 🪞️ Atomically copies a stable source, retaining its execute classification and never replacing the lane on a concurrent change. */
 export function snapshotCopyFileV1(liveRoot:string,snapshotRoot:string,path:string,retries:number,afterCopy?:(path:string)=>void):string|null|undefined{
  const from=join(liveRoot,path),to=join(snapshotRoot,path);
  for(let attempt=0;attempt<retries;attempt++){
-  let before:BigIntStats;
-  try{before=lstatSync(from,{bigint:true}) as BigIntStats;}catch{return null;}
-  mkdirSync(dirname(to),{recursive:true});
-  if(before.isSymbolicLink()){
-   const target=readlinkSync(from),inside=snapshotInsideTargetV1(liveRoot,target);
-   rmSync(to,{force:true});symlinkSync(inside===undefined?target:join(snapshotRoot,inside),to);
-   return snapshotFingerprintV1({size:before.size,mtimeNs:before.mtimeNs,ino:before.ino,link:target});
-  }
-  const temporary=`${to}.snapshot-${process.pid}`;
-  try{copyFileSync(from,temporary,constants.COPYFILE_FICLONE);}catch{rmSync(temporary,{force:true});continue;}
+  let before:BigIntStats;try{before=lstatSync(from,{bigint:true}) as BigIntStats;}catch{return null;}
+  mkdirSync(dirname(to),{recursive:true});const temporary=`${to}.snapshot-${process.pid}-${randomBytes(8).toString("hex")}`;
+  let target:string|undefined;
+  try{
+   if(before.isSymbolicLink()){target=readlinkSync(from);const inside=snapshotInsideTargetV1(liveRoot,target);symlinkSync(inside===undefined?target:join(snapshotRoot,inside),temporary);}
+   else{copyFileSync(from,temporary,constants.COPYFILE_FICLONE|constants.COPYFILE_EXCL);if(process.platform!=="win32")chmodSync(temporary,Number(before.mode)&0o777);}
+  }catch{rmSync(temporary,{force:true});continue;}
   try{afterCopy?.(path);}catch(error){rmSync(temporary,{force:true});throw error;}
-  let after:BigIntStats;
-  try{after=lstatSync(from,{bigint:true}) as BigIntStats;}catch{rmSync(temporary,{force:true});return null;}
-  if(sameStat(before,after)){renameSync(temporary,to);return snapshotFingerprintV1({size:after.size,mtimeNs:after.mtimeNs,ino:after.ino});}
+  let after:BigIntStats;try{after=lstatSync(from,{bigint:true}) as BigIntStats;}catch{rmSync(temporary,{force:true});return null;}
+  if(sameStat(before,after)&&(!before.isSymbolicLink()||readlinkSync(from)===target)){renameSync(temporary,to);return snapshotFingerprintV1({size:after.size,mtimeNs:after.mtimeNs,ino:after.ino,executable:after.isFile()&&snapshotExecutableV1(after.mode),...target===undefined?{}:{link:target}});}
   rmSync(temporary,{force:true});
  }
  return undefined;
@@ -273,9 +275,13 @@ export function snapshotLaneNameV1(lane:string):string{
 
 /** 🗂️ The short folder that holds the snapshots of one checkout (below the root of the `repo land` overlays, so a socket path in it stays short): `<overlay base>/s`. */
 export async function snapshotBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:SnapshotPolicyV1=rules):Promise<string>{
- const {landOverlayBaseV1}=await import("../🚉️land/🟦️.ts");
- return join(landOverlayBaseV1(root,environment),limits.storage.directory);
+ const {landOverlayBaseV1}=await import("../🚉️land/🟦️.ts"),overlay=landOverlayBaseV1(root,environment);
+ machineStateUnindexedV1(overlay);
+ return join(overlay,limits.storage.directory);
 }
+
+/** 🛸️ Keeps Spotlight out of the machine-state root (`.cache`, or the declared directory) of one checkout: the snapshot lane base is marked by `snapshotBaseV1`. */
+export const snapshotMachineStateUnindexedV1=(root:string):boolean=>machineStateUnindexedV1(machinePathV1(root,".cache"));
 
 /** 🔒️ Takes the lease of the snapshot folder of a lane for one command: a lane another live command holds yields the first free numbered lane of the pool (`<lane>-2` ... up to the declared number of lanes, reused by later commands so each keeps its incremental state and its cheap journal refresh), the pid-named lane only when all are held. The lease belongs to the process and ends with the release (a crashed owner's lease is reclaimed by the next taker), and nothing removes or rewrites a lane while its lease is held.
  * @see ./🔒️lease/🟦️.ts */
@@ -570,9 +576,9 @@ export async function snapshotSeedV1(base:string,lane:string,directory:string,po
    if(!manifest)continue;
    const files=Object.keys(manifest.entries).length;
    if(!files)continue;
-   ports.cloning?.(lane,files);
+   ports.cloning?.(lane,files,"donor",donor.name);
    mkdirSync(dirname(directory),{recursive:true});
-   await (ports.clone??(async(source,target,signal)=>{const {landCloneTreeV1}=await import("../🚉️land/🪟️overlay/🟦️.ts");await landCloneTreeV1(source,target,signal);}))(join(base,donor.name),directory,ports.signal);
+   await (ports.clone??(async(source,target,signal)=>{const {snapshotCloneTreeV1}=await import("./🪟️copy/🟦️.ts");await snapshotCloneTreeV1(source,target,signal);}))(join(base,donor.name),directory,ports.signal);
    ports.signal?.throwIfAborted();
    for(const [path,row] of Object.entries(manifest.entries)){const target=snapshotLinkTargetV1(row[1]??"",directory);if(target!==undefined){rmSync(join(directory,path),{force:true});symlinkSync(target,join(directory,path));}}
    return manifest;
@@ -627,8 +633,13 @@ export function snapshotHeavyMemberOfV1(root:string,cwd:string,heavyMembers:read
 }
 
 /** ▶️ Runs one command on a snapshot: captures it (a failure is announced and the command runs live), then `root` mode starts the same command in a child whose checkout is the snapshot, with the live root, the digest and the receipt file in its environment (it neither captures again nor restarts on a peer edit: nothing it reads moves), forwards cancellation, and prints the digest of the result at the end; `digest` mode keeps the command in this process and binds it to the digest and to the snapshot folder, which its graph read takes as the tree to read (the frame of its plan request names both) while the lane stays leased until `finish`. */
-export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;operation:readonly string[];mode:SnapshotModeV1;entry:string;arguments:readonly string[];environment:NodeJS.ProcessEnv;lane?:string;extraPaths?:readonly string[];extraDirectories?:readonly string[]}>,ports:SnapshotAdvancePortsV1={},limits:SnapshotPolicyV1=rules):Promise<SnapshotRunV1>{
+export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;operation:readonly string[];mode:SnapshotModeV1;entry:string;arguments:readonly string[];environment:NodeJS.ProcessEnv;lane?:string;extraPaths?:readonly string[];extraDirectories?:readonly string[];expectedDigest?:string;isolated?:boolean;publish?:readonly string[]}>,ports:SnapshotAdvancePortsV1={},limits:SnapshotPolicyV1=rules):Promise<SnapshotRunV1>{
  const terminalRequest=snapshotTerminalRequestOfV1(asked.environment),terminalDirectory=asked.environment.SEMIO_TEST_ARTIFACT_DIR;
+ if(asked.isolated||asked.expectedDigest!==undefined){
+  const base=ports.base,inside=base===undefined?"":relative(resolve(asked.root),resolve(base));
+  if(!asked.isolated||!/^sha256:[a-f0-9]{64}$/u.test(asked.expectedDigest??"")||asked.mode!=="root"||asked.environment.SEMIO_SOURCE_SNAPSHOT_FRESH!=="1"||ports.store!==undefined||base===undefined||!isAbsolute(base)||!inside||!(inside.startsWith(".."+sep)||isAbsolute(inside))||realpathSync(asked.root)!==resolve(asked.root))throw Error("Isolated exact source snapshot required");
+  mkdirSync(base);
+ }
  if(terminalRequest&&(asked.operation[0]!=="test-file"||asked.mode!=="root"||!terminalDirectory))throw Error("Snapshot terminal receipt requires a root-mode test-file snapshot and owned directory");
  if(snapshotOverlayRootV1(asked.root)){if(terminalRequest||asked.environment.SEMIO_SOURCE_SNAPSHOT_FRESH==="1")throw Error("Fresh source snapshot is unavailable in an overlay");return {kind:"inline"};}
  const heavyMembers=ports.heavyMembers??await heavyMembersV1(),member=asked.mode==="root"?snapshotHeavyMemberOfV1(asked.root,asked.cwd,heavyMembers,limits):undefined,request={...asked,mode:member===undefined?asked.mode:"digest" as const};
@@ -636,7 +647,7 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  const fresh=terminalRequest!==undefined||environment.SEMIO_SOURCE_SNAPSHOT_FRESH==="1";
  if(terminalRequest&&request.mode!=="root")throw Error("Snapshot terminal receipt requires an immutable root");
  let store=ports.store;
- if(store===undefined){
+ if(store===undefined&&!asked.isolated){
   const{journalMachineV1,journalSettleV1}=await import("../📜️change-journal/🟦️.ts"),skipped=await journalSettleV1(request.root,environment);
   if(skipped!==undefined)for(const language of languages)notice(snapshotTextV1(language,"store.skipped",{reason:skipped[language]}));
   store=journalMachineV1(request.root,environment)?.store;
@@ -649,6 +660,7 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  let base:string,taken:Awaited<ReturnType<typeof snapshotTakeLaneV1>>,receipt:SnapshotReceiptV1;
  try{
   base=ports.base??await snapshotBaseV1(request.root,environment);
+  if(ports.base===undefined)snapshotMachineStateUnindexedV1(request.root);
   const preferred=request.lane??environment[names.agent]??"repo";
   taken=await snapshotTakeLaneV1(base,snapshotLaneNameV1(preferred)===limits.incremental.lane?"repo-"+limits.incremental.lane:preferred,limits);
  }catch(error){
@@ -656,17 +668,26 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
   if(fresh)throw error;
   return {kind:"inline"};
  }
+ const build=fresh||environment[names.mode]==="on"||environment[names.mode]===undefined&&request.mode==="root"&&limits.defaultMode==="on";
+ let cloning:{lane:string;files:number}|undefined;
+ const acquire=async(signal?:AbortSignal)=>(await import("./⏩️advance/🟦️.ts")).snapshotAcquireV1({root:request.root,lane:taken.lane,mode:request.mode,base,build},{...ports,...signal===undefined?{}:{signal},base,...store===undefined?{}:{store},extraPaths:request.extraPaths??[],extraDirectories:request.extraDirectories,fresh,cloning:(lane,files,reason,donor)=>{
+  cloning={lane,files};
+  for(const language of languages)notice(snapshotTextV1(language,"capture.clone",{lane,files,reason:snapshotTextV1(language,`capture.clone.reason.${reason}`,reason==="donor"?{donor:donor??""}:{})}));
+  ports.cloning?.(lane,files,reason,donor);
+ },clone:async(source,target,cloneSignal)=>{
+  const planned=cloning;
+  const clone=ports.clone??(async(source:string,target:string,signal?:AbortSignal)=>{const {snapshotCloneTreeV1}=await import("./🪟️copy/🟦️.ts");await snapshotCloneTreeV1(source,target,signal);});
+  if(planned===undefined)return clone(source,target,cloneSignal);
+  return snapshotCloneHeartbeatV1(()=>clone(source,target,cloneSignal),seconds=>{for(const language of languages)notice(snapshotTextV1(language,"capture.clone.wait",{...planned,seconds}));});
+ }},limits);
  try{
-  const {snapshotAcquireV1,snapshotBasePathsV1}=await import("./⏩️advance/🟦️.ts");
-  const build=fresh||environment[names.mode]==="on"||environment[names.mode]===undefined&&request.mode==="root"&&limits.defaultMode==="on";
+  const {snapshotBasePathsV1}=await import("./⏩️advance/🟦️.ts");
   if(build&&store!==undefined&&!existsSync(snapshotBasePathsV1(base,limits).state))for(const language of languages)notice(snapshotTextV1(language,"base.building"));
   for(const language of languages)notice(snapshotTextV1(language,"capture.begin",{command:request.operation[0]??""}));
-  const got=await snapshotAcquireV1({root:request.root,lane:taken.lane,mode:request.mode,base,build},{...ports,base,...store===undefined?{}:{store},extraPaths:request.extraPaths??[],extraDirectories:request.extraDirectories,fresh,cloning:(lane,files)=>{
-   for(const language of languages)notice(snapshotTextV1(language,"capture.clone",{lane,files}));
-   ports.cloning?.(lane,files);
-  }},limits);
+  const got=await acquire();
   if(got===undefined){if(fresh)throw Error("Fresh source snapshot required");taken.release();if(environment[names.mode]==="digest")for(const language of languages)notice(snapshotTextV1(language,"base.absent"));return {kind:"inline"};}
   if(fresh&&!got.consistent)throw Error("Consistent fresh source snapshot required");
+  if(asked.expectedDigest!==undefined&&got.digest!==asked.expectedDigest)throw Error("Expected source snapshot digest does not match");
   receipt=got;
  }catch(error){
   taken.release();
@@ -747,7 +768,7 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  for(const line of snapshotNoticesV1(sealed,languages))notice(line);
  if(tool!==undefined)for(const language of languages)notice(snapshotTextV1(language,"tool.pinned",{entry:tool.entry,sha:tool.sha256.slice(0,12),runtime:tool.runtime}));
  let own:ReturnType<typeof frozen.snapshotFreezeOwnV1>|undefined;
- try{own=frozen.snapshotFreezeOwnV1({base,lane:taken.lane,snapshotRoot:receipt.snapshotRoot,...selected?{owned:selected.owned}:{cut:admittedCut()}},limits);}catch{}
+ if(!asked.isolated)try{own=frozen.snapshotFreezeOwnV1({base,lane:taken.lane,snapshotRoot:receipt.snapshotRoot,...selected?{owned:selected.owned}:{cut:admittedCut()}},limits);}catch{}
  const nativeWire=environment.SEMIO_NATIVE_SOURCE_REQUEST;
  let native:Readonly<{request:import("../🌐️remote-execution/🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts").RemoteNativeSourceRequestV1;file:string;guard:Awaited<ReturnType<typeof import("../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧾️native-source/📸️held/🟦️.ts").beginHeldNativeV1>>}>|undefined;
  if(nativeWire!==undefined){
@@ -771,11 +792,19 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  const code=await new Promise<number>(done=>{child.on("error",()=>done(127));child.on("close",(status,signal)=>done(status??(signal==="SIGINT"?130:143)));});
  for(const [signal,handler] of handlers)process.off(signal,handler);
  snapshotRequireLeaseV1(taken.release,base,taken.lane,limits.storage.lockSuffix);
+ let publishFailed=false;
  try{
   const adoption=own===undefined?undefined:frozen.snapshotAdoptOwnV1({liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,frozen:own},limits);
+  const written=new Map(adoption?.adopted);
+  if(code===0&&asked.publish?.length)try{
+   const {snapshotPublishOutputsV1}=await import("./🎯️source/🟦️.ts"),publication=snapshotPublishOutputsV1({liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,outputs:asked.publish});
+   for(const [path,hash] of publication.published)written.set(path,hash);
+   for(const output of asked.publish)if(![...admittedCut().prints.keys()].some(path=>path===output||path.startsWith(output+"/")))rmSync(join(receipt.snapshotRoot,...output.split("/")),{recursive:true,force:true});
+   for(const language of languages)notice(snapshotTextV1(language,"output.published",{files:publication.published.size,removed:publication.removed.length}));
+  }catch(error){for(const language of languages)notice(snapshotTextV1(language,"output.failed",{reason:String((error as Error)?.message??error).slice(0,200),lane:taken.lane}));publishFailed=true;}
   if(adoption!==undefined&&adoption.adopted.size)for(const language of languages)notice(snapshotTextV1(language,"own.adopted",{files:[...adoption.adopted.keys()].join(", ")}));
   if(adoption!==undefined&&adoption.conflicts.length)for(const language of languages)notice(snapshotTextV1(language,"own.conflict",{files:adoption.conflicts.join(", ")}));
-  const verdict=await frozen.snapshotJudgeV1({liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,usedFile,adopted:adoption?.adopted??new Map(),readCut:admittedCut,files:receipt.files,reference,heavyMembers:heavy,environment},limits,ports.signal);
+  const verdict=await frozen.snapshotJudgeV1({liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,usedFile,adopted:written,readCut:admittedCut,files:receipt.files,reference,heavyMembers:heavy,environment},limits,ports.signal);
   if(verdict.kind==="valid")for(const language of languages)notice(snapshotTextV1(language,"verdict.valid",{used:verdict.used}));
   else for(const language of languages)notice(snapshotTextV1(language,"verdict.void",{changed:verdict.changed.length,used:verdict.used,first:verdict.changed[0]??"-"}));
   if(terminalRequest){
@@ -791,6 +820,6 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  }
  try{await snapshotPruneV1(base,Date.now(),limits);await snapshotPruneOrphansV1(dirname(dirname(base)),Date.now(),limits);}catch{}
  for(const language of languages)notice(snapshotTextV1(language,"run.report",{digest:receipt.digest.slice(0,19),mode:request.mode}));
- terminalCompleted=true;return {kind:"spawned",code,receipt:sealed};
+ terminalCompleted=true;return {kind:"spawned",code:code||(publishFailed?1:0),receipt:sealed};
  }finally{try{if(terminalRequest){await discardSnapshotChildV1(terminalRequest,terminalDirectory!);if(!terminalCompleted)await discardSnapshotProvisionalV1(terminalRequest,terminalDirectory!,terminalPublished);}}finally{try{reference?.close();}finally{if(!handedOff)taken.release();}}}
 }

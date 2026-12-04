@@ -46,5 +46,53 @@
     "shell-first",
     "shell",
     "shell-index"
+  ],
+  "grants": [
+    {
+      "value": null,
+      "valid": false
+    },
+    {
+      "value": {
+        "jobs": 1,
+        "reservedMegabytes": 0
+      },
+      "valid": false
+    },
+    {
+      "value": {
+        "jobs": 1,
+        "reservedMegabytes": 3071
+      },
+      "valid": false
+    },
+    {
+      "value": {
+        "jobs": 1,
+        "reservedMegabytes": 3072
+      },
+      "valid": true
+    },
+    {
+      "value": {
+        "jobs": 1,
+        "reservedMegabytes": 4096
+      },
+      "valid": true
+    },
+    {
+      "value": {
+        "jobs": 2,
+        "reservedMegabytes": 4096
+      },
+      "valid": false
+    },
+    {
+      "value": {
+        "jobs": 1,
+        "reservedMegabytes": "4096"
+      },
+      "valid": false
+    }
   ]
 }

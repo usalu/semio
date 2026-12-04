@@ -7,6 +7,33 @@
   },
   "cases": [
     {
+      "name": "rustc-read-only-after-global-options",
+      "args": [
+        "-C",
+        "/workspace",
+        "-Z",
+        "unstable-options",
+        "rustc",
+        "--",
+        "--cfg",
+        "original"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "rustc-output-after-global-options",
+      "args": [
+        "-C",
+        "/workspace",
+        "-Z",
+        "unstable-options",
+        "rustc",
+        "--",
+        "--out-dir=/outside"
+      ],
+      "accepted": false
+    },
+    {
       "name": "rustc-output",
       "args": [
         "rustc",

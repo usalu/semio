@@ -38,6 +38,13 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
       }
     }
     const command=resolved.args[0];if(command===undefined)throw Error("Build command required");
+    if(command==="inputs"&&selected.tool==="semio"&&process.env.SEMIO_BUILD_REUSE_GRAPH==="true"&&ancestor===undefined){
+      const {nativeTaskInputsEnabledV1,projectPinnedSemioTaskInputsV1}=await import("../../📥️inputs/⌨️command/🟦️.ts");
+      if(nativeTaskInputsEnabledV1(process.env)){
+        const document=await projectPinnedSemioTaskInputsV1(root,resolved.args,invocation,phaseControl);
+        phaseControl.signal.throwIfAborted();writeResultLineV1(document);return;
+      }
+    }
     if(["run","run-many","affected","exec","watch"].includes(command)){
       const {validateBuildTaskArgumentsV1}=await import("../../🧭️selection/🟦️.ts");
       profilePhaseV1("selection.validate",()=>validateBuildTaskArgumentsV1(resolved.args));
@@ -92,7 +99,7 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
       await(await(await import("../../🔌️backends/🚚️loading/🟦️.ts")).loadBuildBackendV1(selected.tool)).reset({root,invocation,phase:phaseControl,args:resolved.args,tool:selected.tool});
       return;
     }
-    if(!(await import("../../🧭️selection/🟦️.ts")).semioTaskPlanOnlyV1(selected.tool,resolved.args))await maintainTaskStoresV1(root,invocation,phaseControl);
+    if(!(await import("../../🧭️selection/🟦️.ts")).repositoryTaskPlanOnlyV1(selected.tool,resolved.args))await maintainTaskStoresV1(root,invocation,phaseControl);
     if(command==="graph"||command==="show"){await runBuildGraphQueryV1(root,resolved.args,invocation,phaseControl,selected.graphPolicy);return;}
     await runTaskGraphV1(root,args,parent,phaseControl,{capabilities,selected,resolved,original,ancestor,invocation,previous});
 

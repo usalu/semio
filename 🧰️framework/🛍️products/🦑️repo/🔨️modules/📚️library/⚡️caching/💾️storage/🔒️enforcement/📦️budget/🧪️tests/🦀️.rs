@@ -1,0 +1,52 @@
+use super::*;
+use serde_json::{json, Value};
+
+#[test]
+fn published_policy_funds_all_partitions() {
+    let ledger = RepositoryBudget::read(include_str!("../🔣️policy.json"), false, &|| false).unwrap();
+    assert_eq!(ledger.partitions.len(), 8);
+    assert_eq!(ledger.partitions["leases"].filesystem_bytes, 66_060_288);
+    assert_eq!(ledger.partition_bytes + ledger.maximum_control_bytes + ledger.headroom_bytes, ledger.maximum_bytes);
+}
+
+#[test]
+fn ledger_matches_original_reader() {
+    let cases: Value = serde_json::from_str(include_str!("🧫️fixtures/budget-reader.json")).unwrap();
+    for row in cases["cases"].as_array().unwrap() {
+        let mut policy: Value = serde_json::from_str(include_str!("../🔣️policy.json")).unwrap();
+        for pair in row["set"].as_array().unwrap() {
+            let mut slot = &mut policy;
+            for part in pair[0].as_str().unwrap().split('.') { slot = &mut slot[part]; }
+            *slot = pair[1].clone();
+        }
+        let result = RepositoryBudget::read(&policy.to_string(), row["existing"].as_bool().unwrap(), &|| false);
+        assert_eq!(result.is_ok(), row["accepted"].as_bool().unwrap(), "{row}");
+        let Ok(ledger) = result else { continue; };
+        let mut actual = json!({"maximumBytes": ledger.maximum_bytes, "maximumControlBytes": ledger.maximum_control_bytes,
+            "partitionBytes": ledger.partition_bytes, "headroomBytes": ledger.headroom_bytes});
+        for (id, part) in ledger.partitions {
+            for (key, value) in [("directory", json!(part.directory)), ("capacityBytes", json!(part.capacity_bytes)),
+                ("filesystemBytes", json!(part.filesystem_bytes)), ("usableBytes", json!(part.usable_bytes)),
+                ("maximumLogicalBytes", json!(part.maximum_logical_bytes)), ("maximumArtifactBytes", json!(part.maximum_artifact_bytes))] {
+                actual[format!("{id}.{key}")] = value;
+            }
+        }
+        let mut expected = cases["base"].clone();
+        for (name, value) in row["expectedChanges"].as_object().unwrap() { expected[name] = value.clone(); }
+        assert_eq!(actual, expected, "{row}");
+    }
+}
+
+#[test]
+fn published_sizes_preserve_budget_headroom_and_per_partition_fallback() {
+    let authored = RepositoryBudget::read(include_str!("../🔣️policy.json"), false, &|| false).unwrap();
+    let mut capacities: BTreeMap<_,_> = authored.partitions.iter().map(|(id,row)| (id.clone(),row.capacity_bytes)).collect();
+    capacities.insert("graph".into(), 12 << 30);
+    capacities.insert("leases".into(), 32 << 20);
+    let ledger = RepositoryBudget::for_existing_images(&capacities, &|| false).unwrap();
+    assert_eq!(ledger.partitions["graph"].capacity_bytes, 12 << 30);
+    assert_eq!(ledger.partitions["leases"], authored.partitions["leases"]);
+    assert_eq!(ledger.headroom_bytes, authored.headroom_bytes);
+    capacities.remove("rust");
+    assert_eq!(RepositoryBudget::for_existing_images(&capacities, &|| false), Err(BudgetError::Invalid));
+}

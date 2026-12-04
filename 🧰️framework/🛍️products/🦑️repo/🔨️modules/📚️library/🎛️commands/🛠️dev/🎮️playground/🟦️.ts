@@ -25,7 +25,7 @@ import { fontAssetPublicationRootV1 } from "../../../../../../../🔨️modules/
 import { publishedCargoArtifactDirectoryV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📤️published/🟦️.ts";
 import { repositoryCachePartitionRootDataV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
 import { rootDevPlaygroundRequestV1 } from "../🌱️birth/📨️playground-request/🟦️.ts";
-import { playgroundActivationRequiredV1, playgroundComponentPassesV1 } from "./🧮️passes/🟦️.ts";
+import { playgroundActivationRequiredV1, playgroundComponentPassesV1, runPlaygroundComponentPassesV1 } from "./🧮️passes/🟦️.ts";
 import { nativeHostFilesystemViewV1, nativeHostTaskV1 } from "../../../🎮️playground/🖥️native-host/🟦️.ts";
 import { createNativeHostSourceEditReceiverV1 } from "../../../🎮️playground/🖥️native-host/🔁️churn/🟦️.ts";
 import { issueStoreReceiptV1, settleStoreReceiptV1 } from "../../../🏗️build/🧾️store-receipt/🟨️.mjs";
@@ -238,7 +238,9 @@ async function ensureBootComponents(workspace: string, invocation: ScriptInvocat
   if ((freshLane || strategy === "per-component") && !host) throw Error(`Missing playground host component: ${variant}`);
   const passes = playgroundComponentPassesV1(host ?? "", selected, freshLane, strategy);
   if (passes.length) await ensurePlaygroundGeneratedInputsV1(workspace, invocation, generated);
-  for (const pass of passes) await preparePlaygroundModels(workspace, invocation, pass.selected, mode, "browser", [], emitterPin, pass.freshLane);
+  await runPlaygroundComponentPassesV1(passes, emitterPin !== undefined,
+    ids => new Set([...ids].filter(id => preparedComponentVerdict(stagedComponentFacts(modules, id, workspace), {}).kind !== "prepared")),
+    (ids, fresh) => preparePlaygroundModels(workspace, invocation, ids, mode, "browser", [], emitterPin, fresh));
   return { componentIds: boot, restaged: passes.length > 0 };
 }
 
@@ -415,14 +417,17 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
   process.env.SEMIO_PLUGIN_CATALOG = await ensurePlaygroundCatalogV1(workspace, invocation);
   try {
     const sessionRoot = join(playgroundSessionsRootV1(workspace, request.profile), request.variant);
+    await advanceScriptInvocation(invocation, "playground:catalog-projection", "loading");
     const { refreshPlaygroundSessionPublicationV1, stagePlaygroundSession } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/🟦️.ts");
     const projection = readGeneratedCatalogProjection();
     if (!projection.playgrounds.some(row => row.variant === request.variant)) throw Error(`Selected playground requires current compiled descriptors: ${request.variant}`);
     const sessionRefreshed = await refreshPlaygroundSessionPublicationV1(projection, async () => {
+      await advanceScriptInvocation(invocation, "playground:session-validation", "loading");
       if (publicationMissing(sessionRoot, [".semio-artifact.json"])) return undefined;
       const { retainedPlaygroundSessionProjectionV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts");
       return retainedPlaygroundSessionProjectionV1(workspace, invocation, request.variant);
     }, async current => {
+      await advanceScriptInvocation(invocation, "playground:session-staging", "running");
       const { session } = await stagePlaygroundSession(workspace, invocation, request.variant, current);
       console.log(`Playground session ${request.variant}: ${session.plugins.length} plugins staged`);
     });

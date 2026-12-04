@@ -1,0 +1,43 @@
+{
+  "nowMs": 1000000,
+  "grantMegabytes": 768,
+  "rows": [
+    {
+      "pid": 10,
+      "parent": 1,
+      "group": 10,
+      "memoryKilobytes": 10240,
+      "elapsedSeconds": 100,
+      "start": "start",
+      "command": "repo"
+    },
+    {
+      "pid": 11,
+      "parent": 10,
+      "group": 11,
+      "memoryKilobytes": 102400,
+      "elapsedSeconds": 100,
+      "start": "start",
+      "command": "wrapper"
+    },
+    {
+      "pid": 12,
+      "parent": 11,
+      "group": 12,
+      "memoryKilobytes": 307200,
+      "elapsedSeconds": 50,
+      "start": "start",
+      "command": "server"
+    },
+    {
+      "pid": 20,
+      "parent": 1,
+      "group": 20,
+      "memoryKilobytes": 819200,
+      "elapsedSeconds": 100,
+      "start": "start",
+      "command": "batch"
+    }
+  ],
+  "expectedMegabytes": 400
+}

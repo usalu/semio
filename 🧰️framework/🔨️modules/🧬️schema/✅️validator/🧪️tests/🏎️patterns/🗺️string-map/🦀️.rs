@@ -6,7 +6,7 @@ use crate::{OwnedJsonSchemaValidator, SchemaError, ValidationControl};
 fn compiled_string_maps_preserve_the_general_walk_verdict_and_resource_counts() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/string-map.json")).unwrap();
     let mut general = fixture["schema"].clone();
-    general["additionalProperties"]["description"] = "Generic schema walk";
+    general["additionalProperties"]["description"] = "Generic schema walk".into();
     let direct = OwnedJsonSchemaValidator::compile(&fixture["schema"].to_string()).unwrap();
     let previous = OwnedJsonSchemaValidator::compile(&general.to_string()).unwrap();
     for row in fixture["cases"].as_array().unwrap() {

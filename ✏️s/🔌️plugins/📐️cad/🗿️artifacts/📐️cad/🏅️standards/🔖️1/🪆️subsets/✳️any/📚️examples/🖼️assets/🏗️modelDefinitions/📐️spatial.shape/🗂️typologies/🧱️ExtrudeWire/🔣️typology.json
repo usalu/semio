@@ -1,0 +1,16 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.feature.extrude-wire",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Extrude Wire", "de": "Linienzug extrudieren" },
+    "reuse": { "en": "Extrude Wire", "de": "Linienzug extrudieren" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by feature.extrudeWire.", "de": "Typologie, die von feature.extrudeWire erzeugt wird." },
+    "reuse": { "en": "Typology produced by feature.extrudeWire.", "de": "Typologie, die von feature.extrudeWire erzeugt wird." }
+  },
+  "actions": ["feature.extrudeWireToSolid"],
+  "interactions": ["feature.extrudeWire"],
+  "primitiveKinds": ["solid"]
+}

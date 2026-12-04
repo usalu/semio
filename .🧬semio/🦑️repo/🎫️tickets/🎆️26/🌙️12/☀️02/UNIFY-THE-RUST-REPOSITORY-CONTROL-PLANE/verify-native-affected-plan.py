@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 import os
-import subprocess
+from planner_workspace import run as run_planner
 import sys
 
 candidate, reference = sys.argv[1:]
@@ -13,7 +13,7 @@ for language in ("en", "de"):
         args = ["test-file", "--lang="+language, "--affected", "--dry-run", *flags, "--", *reversed(mixed["inputs"]), mixed["inputs"][0]]
         outputs = []
         for position, executable in enumerate((candidate, reference)):
-            run = subprocess.run([executable, *args], env={**os.environ, "SEMIO_REPO_PROFILE":"1"}, capture_output=True, timeout=60, check=True)
+            run = run_planner([executable, *args], env={**os.environ, "SEMIO_REPO_PROFILE":"1"}, capture_output=True, timeout=60, check=True)
             lines = run.stderr.decode().splitlines()
             native = any("\tcli.native.served\t" in line and line.endswith("\ttest-file") for line in lines)
             assert native == (position == 0), (executable, native)

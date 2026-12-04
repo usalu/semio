@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "positive",
+      "mutation": "none",
+      "expected": "served-current"
+    },
+    {
+      "id": "missing-head",
+      "mutation": "missing-pointer",
+      "expected": "GENERATION_NONE_SEALED"
+    },
+    {
+      "id": "invalidated-with-older-manifest",
+      "mutation": "invalidate-pointer",
+      "expected": "GENERATION_NONE_SEALED"
+    },
+    {
+      "id": "missing-manifest",
+      "mutation": "missing-manifest",
+      "expected": "GENERATION_NONE_SEALED"
+    },
+    {
+      "id": "wrong-provider-identity",
+      "mutation": "identity",
+      "expected": "GENERATION_NONE_SEALED"
+    },
+    {
+      "id": "implementation-drift",
+      "mutation": "implementation",
+      "expected": "served-stale"
+    },
+    {
+      "id": "corrupt-manifest",
+      "mutation": "corrupt-manifest",
+      "expected": "GENERATION_CORRUPT"
+    },
+    {
+      "id": "missing-global",
+      "mutation": "missing-global",
+      "expected": "GENERATION_INCOMPLETE"
+    },
+    {
+      "id": "corrupt-global",
+      "mutation": "corrupt-global",
+      "expected": "GENERATION_INCOMPLETE"
+    },
+    {
+      "id": "missing-unavailable-fragment",
+      "mutation": "missing-unavailable",
+      "expected": "GENERATION_INCOMPLETE"
+    },
+    {
+      "id": "corrupt-unavailable-fragment",
+      "mutation": "corrupt-unavailable",
+      "expected": "GENERATION_CORRUPT"
+    }
+  ]
+}

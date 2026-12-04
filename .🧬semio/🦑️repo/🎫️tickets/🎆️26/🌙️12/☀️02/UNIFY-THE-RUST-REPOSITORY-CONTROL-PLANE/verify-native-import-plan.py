@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 import os
-import subprocess
+from planner_workspace import run as run_planner
 import sys
 
 root=Path.cwd()
@@ -21,7 +21,8 @@ for language in ["en","de"]:
     for output in ([],["--json"],["--remote-only"],["--remote-only","--json"]):
         results=[]
         for pos,binary in enumerate(sys.argv[1:]):
-            run=subprocess.run([binary,"--repo",root,"test-file","--dry-run","--lang="+language,*output,*files,files[0]],capture_output=True,check=True,timeout=60,env={**os.environ,"SEMIO_REPO_PROFILE":"1"})
+            run=run_planner([binary,"--repo",root,"test-file","--dry-run","--lang="+language,*output,*files,files[0]],capture_output=True,timeout=60,env={**os.environ,"SEMIO_REPO_PROFILE":"1"})
+            assert run.returncode==0,(pos,run.returncode,run.stderr.decode(errors="replace")[-8000:])
             assert any("\tcli.native.served\t" in line and line.endswith("\ttest-file") for line in run.stderr.decode().splitlines())==(pos==0),run.stderr
             results.append(run.stdout)
         assert results[0]==results[1]

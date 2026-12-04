@@ -1,22 +1,161 @@
 {
   "total": 16384,
-  "subject": {"id":"worker","pid":21,"kind":"slice-worker","rank":60,"elapsedSeconds":600,"suspended":false,"suspendedSeconds":0,"canSuspend":true,"canCancel":true,"capMegabytes":6144,"capCritical":true},
-  "calm": {"totalMegabytes":16384,"availableMegabytes":9000,"swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"compressedMegabytes":0,"pressure":"normal","swapFreeMegabytes":4096,"swapVolumeFreeMegabytes":50000},
+  "subject": {
+    "id": "worker",
+    "pid": 21,
+    "kind": "slice-worker",
+    "rank": 60,
+    "elapsedSeconds": 600,
+    "suspended": false,
+    "suspendedSeconds": 0,
+    "canSuspend": true,
+    "canCancel": true,
+    "capMegabytes": 6144,
+    "capCritical": true
+  },
+  "calm": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 9000,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": 4096,
+    "swapVolumeFreeMegabytes": 50000
+  },
   "cap": [
-    {"name":"within the static cap without a grant","megabytes":6000,"grant":null,"cancel":false},
-    {"name":"above the static cap without a grant","megabytes":6807,"grant":null,"cancel":true},
-    {"name":"above the static cap but within the grant","megabytes":6807,"grant":8000,"cancel":false},
-    {"name":"above the grant and the static cap but below the host cap share, the owner cuts it","megabytes":8100,"grant":8000,"cancel":false},
-    {"name":"a claimed worker above the host cap share","megabytes":9900,"grant":8000,"cancel":true},
-    {"name":"grant above the host cap share","megabytes":9900,"grant":12000,"cancel":true}
+    {
+      "name": "within the static cap without a grant",
+      "megabytes": 6000,
+      "grant": null,
+      "cancel": false
+    },
+    {
+      "name": "above the static cap without a grant",
+      "megabytes": 6807,
+      "grant": null,
+      "cancel": true
+    },
+    {
+      "name": "above the static cap but within the grant",
+      "megabytes": 6807,
+      "grant": 8000,
+      "cancel": false
+    },
+    {
+      "name": "above the grant and the static cap but below the host cap share, the owner cuts it",
+      "megabytes": 8100,
+      "grant": 8000,
+      "cancel": false
+    },
+    {
+      "name": "a claimed worker above the host cap share",
+      "megabytes": 9900,
+      "grant": 8000,
+      "cancel": true
+    },
+    {
+      "name": "grant above the host cap share",
+      "megabytes": 9900,
+      "grant": 12000,
+      "cancel": true
+    }
   ],
   "acute": {
-    "host": {"totalMegabytes":16384,"availableMegabytes":4329,"swapUsedMegabytes":3000,"swapOutMegabytesPerSecond":400,"intervalMilliseconds":10000,"compressedMegabytes":4800,"pressure":"warn","swapFreeMegabytes":1000,"swapVolumeFreeMegabytes":50000},
+    "host": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 4329,
+      "swapUsedMegabytes": 3000,
+      "swapOutMegabytesPerSecond": 400,
+      "intervalMilliseconds": 10000,
+      "compressedMegabytes": 4800,
+      "pressure": "warn",
+      "swapFreeMegabytes": 1000,
+      "swapVolumeFreeMegabytes": 50000
+    },
     "cases": [
-      {"name":"room above the guard line spares a sheltered worker","available":2300,"megabytes":5372,"grant":6839,"cancel":false},
-      {"name":"an unsheltered worker above its grant is still taken","available":2300,"megabytes":7000,"grant":6839,"cancel":true},
-      {"name":"4329 MB available is no shortage: even a worker above its grant is not taken","available":4329,"megabytes":7000,"grant":6839,"cancel":false},
-      {"name":"memory below the danger line takes a sheltered worker","available":600,"megabytes":5372,"grant":6839,"cancel":true}
+      {
+        "name": "room above the guard line spares a sheltered worker",
+        "available": 2300,
+        "megabytes": 5372,
+        "grant": 6839,
+        "cancel": false
+      },
+      {
+        "name": "an unsheltered worker above its grant is still taken",
+        "available": 2300,
+        "megabytes": 7000,
+        "grant": 6839,
+        "cancel": true
+      },
+      {
+        "name": "4329 MB available is no shortage: even a worker above its grant is not taken",
+        "available": 4329,
+        "megabytes": 7000,
+        "grant": 6839,
+        "cancel": false
+      },
+      {
+        "name": "memory below the danger line takes a sheltered worker",
+        "available": 600,
+        "megabytes": 5372,
+        "grant": 6839,
+        "cancel": true
+      }
+    ]
+  },
+  "critical": {
+    "host": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 2400,
+      "swapUsedMegabytes": 15668,
+      "swapOutMegabytesPerSecond": 250,
+      "compressedMegabytes": 7841,
+      "compressedOwnedMegabytes": 3664,
+      "compressedGrowthMegabytesPerMinute": 2262.9,
+      "swapGrowthMegabytesPerMinute": 175.1,
+      "pressure": "critical",
+      "swapFreeMegabytes": 797,
+      "swapVolumeFreeMegabytes": 19943,
+      "intervalMilliseconds": 550
+    },
+    "cases": [
+      {
+        "name": "a worker within its grant is not paused while the host has the memory, the kernel pressure critical",
+        "available": 2400,
+        "megabytes": 2260,
+        "grant": 3657,
+        "suspended": false,
+        "cancel": false,
+        "suspend": false
+      },
+      {
+        "name": "a worker within its grant is not cancelled after its pause while the host has the memory",
+        "available": 2400,
+        "megabytes": 2260,
+        "grant": 3657,
+        "suspended": true,
+        "cancel": false,
+        "suspend": false
+      },
+      {
+        "name": "a worker above its grant is still taken",
+        "available": 2400,
+        "megabytes": 4300,
+        "grant": 3657,
+        "suspended": true,
+        "cancel": true,
+        "suspend": false
+      },
+      {
+        "name": "a host below the guard line takes a worker within its grant after its pause",
+        "available": 1200,
+        "megabytes": 2260,
+        "grant": 3657,
+        "suspended": true,
+        "cancel": true,
+        "suspend": false
+      }
     ]
   }
 }

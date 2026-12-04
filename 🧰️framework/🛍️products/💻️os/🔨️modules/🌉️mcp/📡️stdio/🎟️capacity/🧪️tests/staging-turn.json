@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "same": {"manifest": "same/Cargo.toml", "mode": "prototype"},
+  "other": {"manifest": "other/Cargo.toml", "mode": "prototype"},
+  "otherMode": {"manifest": "same/Cargo.toml", "mode": "release"},
+  "settleMilliseconds": 350,
+  "nestedHoldMilliseconds": 16500,
+  "deadlineMilliseconds": 15000
+}

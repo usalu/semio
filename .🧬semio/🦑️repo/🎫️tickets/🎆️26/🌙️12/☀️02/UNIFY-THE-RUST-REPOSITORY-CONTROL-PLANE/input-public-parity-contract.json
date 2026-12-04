@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "declared", "target": "app:build", "exit": 0},
+    {"name": "empty", "target": "app:empty", "exit": 0},
+    {"name": "configuration", "target": "app:configured:dev", "exit": 0},
+    {"name": "cycle", "target": "app:cycle", "exit": 1},
+    {"name": "missing-configuration", "target": "app:configured:absent", "exit": 1},
+    {"name": "bad-dependency", "target": "app:bad-edge", "exit": 1}
+  ],
+  "languages": ["en", "de"],
+  "requiredEvidence": ["original", "issued-control", "store-opening", "graph-identity", "selection", "native-projection", "release"]
+}

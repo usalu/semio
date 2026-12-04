@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import cases from "./🔣️.json";
-import {osRunArgumentsV1,osWatchBundleV1} from "../🟦️.ts";
+import {osRunArgumentsV1,osRunHasFlagV1,osWatchBundleV1} from "../🟦️.ts";
 import {osRunnerArtifactV1} from "../👁️watch/🏗️build/🟦️.ts";
 import artifacts from "./🔣️runner-artifacts.json";
 import {readFileSync} from "node:fs";
@@ -27,4 +27,17 @@ test("watch selects the bundle without confusing option values and selects only 
  const nativePath=resolve(cwd,"semio-os-run.exe");
  expect(osRunnerArtifactV1({...artifacts[0],executable:nativePath})).toBe(nativePath);
  for(const row of artifacts.slice(1))expect(osRunnerArtifactV1(row)).toBeUndefined();
+});
+
+test("watch is selected only as a flag, never as an option value",()=>{
+ for(const option of ["--node","--param","--policy","--host-driver-policy"]){
+  expect(osRunHasFlagV1(["scene.studio",option,"--watch"],"--watch")).toBe(false);
+  expect(osRunHasFlagV1(["scene.studio",option,"--watch","--watch"],"--watch")).toBe(option==="--node"||option==="--host-driver-policy");
+ }
+ for(const invalid of ["--","--help","--unknown"]){
+  expect(osRunHasFlagV1(["scene.studio",invalid,"--watch"],"--watch")).toBe(false);
+  expect(osRunHasFlagV1(["scene.studio","--watch",invalid],"--watch")).toBe(false);
+ }
+ expect(osRunHasFlagV1(["scene.studio","--param","bad","--watch"],"--watch")).toBe(false);
+ expect(osRunHasFlagV1(["scene.studio","--policy","bad","--watch"],"--watch")).toBe(false);
 });

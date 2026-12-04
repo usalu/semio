@@ -46,6 +46,7 @@ fn every_command() -> Vec<RasterCommand> {
 #[semio_framework_async_macros::async_test]
 async fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape, ToolJobFactory};
+    use semio_plugin::ArtifactOwnedToolJobFactory;
     use std::collections::BTreeSet;
     assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 24);
     assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 35);

@@ -1,0 +1,208 @@
+{
+ "roots": [
+  "🧰️framework",
+  "✏️s"
+ ],
+ "taxonomy": {
+  "generatorContracts": {
+   "shell-typegen": {
+    "ownerPath": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/📦️packages/🦀️rust",
+    "target": "@semio-tech/framework-os-shell-rs:typegen",
+    "inputPatterns": [
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/📦️packages/🦀️rust/**/*.rs",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/📦️packages/🦀️rust/Cargo.toml",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/📦️packages/🦀️rust/📋️project.json",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/📦️packages/🦀️rust/📜️script.ts"
+    ],
+    "outputRoots": [
+     {
+      "path": "🧰️framework/🔨️modules/🐚️shell/🤖️generated",
+      "inclusion": "ignored"
+     }
+    ]
+   },
+   "stdio-format-claims": {
+    "ownerPath": "✏️s/🧑‍💻dev",
+    "target": "@semio-tech/s-dev-composition:generate-stdio-format-claims",
+    "inputPatterns": [
+     "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧭️format-claims/📜️generate.ts",
+     "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/*/📜️artifact-definition.json",
+     "✏️s/🧑‍💻dev/📋️project.json",
+     "✏️s/🧑‍💻dev/📜️script.ts",
+     "🌎️hub/🧩️compositions/🗄️stdio/🧪️tests/🧫️fixtures/✏️editor-catalog/🔣️.json"
+    ],
+    "outputRoots": [
+     {
+      "path": "✏️s/🧑‍💻dev/🚀️entry/🧭️format-catalog/🤖️generated",
+      "inclusion": "ignored"
+     }
+    ]
+   }
+  }
+ },
+ "projects": [
+  {
+   "directory": "🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust",
+   "project": {
+    "name": "@semio-tech/framework-surface-rs",
+    "targets": {
+     "wasm": {
+      "metadata": {
+       "semio": {
+        "wasmPackageSourceV1": {
+         "version": 1,
+         "sourceOwner": "🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust",
+         "compileOutputs": [
+          {
+           "specifier": "@semio-tech/framework-surface-rs",
+           "path": "🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/🕸️bindings/framework_surface.js",
+           "declarations": "🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/🕸️bindings/framework_surface.d.ts"
+          },
+          {
+           "specifier": "@semio-tech/framework-surface-rs/🕸️bindings/framework_surface.js",
+           "path": "🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/🕸️bindings/framework_surface.js",
+           "declarations": "🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/🕸️bindings/framework_surface.d.ts"
+          }
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "directory": "🧰️framework/🔨️modules/✍️editor/📦️packages/🦀️rust",
+   "project": {
+    "name": "@semio-tech/framework-editor-rs",
+    "targets": {
+     "wasm": {
+      "metadata": {
+       "semio": {
+        "wasmPackageSourceV1": {
+         "version": 1,
+         "sourceOwner": "🧰️framework/🔨️modules/✍️editor/📦️packages/🦀️rust",
+         "compileOutputs": [
+          {
+           "specifier": "@semio-tech/framework-editor-rs",
+           "path": "🧰️framework/🔨️modules/✍️editor/📦️packages/🦀️rust/pkg/framework_editor.js",
+           "declarations": "🧰️framework/🔨️modules/✍️editor/📦️packages/🦀️rust/pkg/framework_editor.d.ts"
+          },
+          {
+           "specifier": "@semio-tech/framework-editor-rs/pkg/framework_editor.js",
+           "path": "🧰️framework/🔨️modules/✍️editor/📦️packages/🦀️rust/pkg/framework_editor.js",
+           "declarations": "🧰️framework/🔨️modules/✍️editor/📦️packages/🦀️rust/pkg/framework_editor.d.ts"
+          }
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "directory": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎁️browser-package/📦️packages/🦀️rust",
+   "project": {
+    "name": "semio-framework-os-flow-browser-package",
+    "targets": {
+     "wasm": {
+      "metadata": {
+       "semio": {
+        "wasmPackageSourceV1": {
+         "version": 1,
+         "sourceOwner": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust",
+         "compileOutputs": [
+          {
+           "specifier": "@semio-tech/flow-core",
+           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎁️browser-package/🕸️bindings/flow_core.js",
+           "declarations": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎁️browser-package/🕸️bindings/flow_core.d.ts"
+          },
+          {
+           "specifier": "@semio-tech/flow-core/🌐️flow-browser.js",
+           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎁️browser-package/🕸️bindings/🌐️browser/🟨️.js",
+           "declarations": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎁️browser-package/🕸️bindings/🌐️browser/🟦️.d.ts"
+          },
+          {
+           "specifier": "@semio-tech/flow-core/🖥️flow-host.js",
+           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎁️browser-package/🕸️bindings/🖥️host/🟨️.js"
+          }
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "directory": "🧰️framework/🔨️modules/🔒️plain",
+   "project": {
+    "name": "@fixture/plain",
+    "targets": {
+     "build": {}
+    }
+   }
+  }
+ ],
+ "cases": [
+  {
+   "name": "the dev layer shell imports its typegen output",
+   "file": "🧰️framework/🔨️modules/🐚️shell/🟦️.ts",
+   "specifier": "./🤖️generated/🟦️.js",
+   "owners": [
+    "@semio-tech/framework-os-shell-rs:typegen"
+   ]
+  },
+  {
+   "name": "the open file format catalog imports the stdio format claims",
+   "file": "✏️s/🧑‍💻dev/🚀️entry/🧭️format-catalog/🟦️.ts",
+   "specifier": "./🤖️generated/stdio-format-claims.json",
+   "owners": [
+    "@semio-tech/s-dev-composition:generate-stdio-format-claims"
+   ]
+  },
+  {
+   "name": "the surface wasm binding package",
+   "file": "x.ts",
+   "specifier": "@semio-tech/framework-surface-rs",
+   "owners": [
+    "@semio-tech/framework-surface-rs:wasm"
+   ]
+  },
+  {
+   "name": "the editor wasm binding package",
+   "file": "x.ts",
+   "specifier": "@semio-tech/framework-editor-rs",
+   "owners": [
+    "@semio-tech/framework-editor-rs:wasm"
+   ]
+  },
+  {
+   "name": "a file of a wasm package behind its own specifier",
+   "file": "x.ts",
+   "specifier": "@semio-tech/flow-core/🌐️flow-browser.js",
+   "owners": [
+    "semio-framework-os-flow-browser-package:wasm"
+   ]
+  },
+  {
+   "name": "a relative import next to the output root, not under it",
+   "file": "🧰️framework/🔨️modules/🐚️shell/🟦️.ts",
+   "specifier": "./🤖️unowned/🟦️.js",
+   "owners": []
+  },
+  {
+   "name": "a package nobody declares",
+   "file": "x.ts",
+   "specifier": "left-pad",
+   "owners": []
+  },
+  {
+   "name": "a project without a wasm declaration owns nothing",
+   "file": "x.ts",
+   "specifier": "@fixture/plain",
+   "owners": []
+  }
+ ]
+}

@@ -18,3 +18,4 @@ include!("🧰️relay-session-helpers-and-waits/🦀️.rs");
 include!("🪂️dropped-futures-wake-fallback-and-cancellation/🦀️.rs");
 include!("💥️panics-and-cleanup-cancel-failures/🦀️.rs");
 include!("🛣️concurrent-routes-and-poisoned-slot/🦀️.rs");
+include!("⏩️crossing-batching/🦀️.rs");

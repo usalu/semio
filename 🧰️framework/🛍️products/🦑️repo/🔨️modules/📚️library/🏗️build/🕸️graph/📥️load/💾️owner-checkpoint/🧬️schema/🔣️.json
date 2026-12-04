@@ -9,8 +9,7 @@
         "slots": 256,
         "maximumPackBytes": 134217728,
         "maximumHeaderBytes": 16384,
-        "maximumRecords": 32,
-        "flushMilliseconds": 15000
+        "maximumRecords": 32
       }
     },
     "Digest": {

@@ -1,0 +1,24 @@
+[package]
+name = "semio-framework-repo-graph-registry"
+version = "0.1.0"
+edition = "2021"
+workspace = "../../../../../../../../../../.."
+rust-version.workspace = true
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-graph-registry"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-filesystem-workspace = { path = "../../../../../../../../../../🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
+semio-framework-hash = { workspace = true }
+semio-framework-schema-validator = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

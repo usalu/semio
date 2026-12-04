@@ -1,0 +1,35 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "copyBytes",
+    "items",
+    "work",
+    "cases"
+  ],
+  "properties": {
+    "copyBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "items": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "work": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "enum": [
+          "pending",
+          "semantic"
+        ]
+      }
+    }
+  }
+}

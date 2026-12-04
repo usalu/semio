@@ -1,3 +1,4 @@
+import bindingCases from "../../../📤️arguments/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
 /** 🐙️ The in-house build engine: its schema and constants, file selection against an independent implementation, the content-addressed store with its atomic writes and single-flight locks across real processes, the cache archive and its refusals, the shared-cache client against the repository's own server, the planner and input expansion against the Bazel adapter's, and the scheduler's behaviour on failures, cancellation, bounds and early cut-off. */
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
@@ -503,6 +504,10 @@ test("command lines honour programs, interpolation, forwarded arguments and noop
  expect(semioCommandsV1({...task({}),definition:{execution:{kind:"noop"}} as never},"/w","rt")).toEqual([]);
  expect(()=>semioCommandsV1(task({}),"/w","rt")).toThrow("Build command required");
  expect(semioInterpolateV1("{options.mode}",  "/w",{...task({mode:"fast"})})).toBe("fast");
+ const example=bindingCases.executionTokens,workspace=resolve(example.workspace);
+ const selected={...task({mode:example.mode}),root:example.root,project:example.project};
+ expect(semioInterpolateV1(example.output,workspace,selected)).toBe(resolve(workspace,example.root)+"/result.txt");
+ expect(semioInterpolateV1(example.template,workspace,selected)).toBe(example.rendered);
  expect(()=>semioInterpolateV1("{options.nope}","/w",task({}))).toThrow("requires option");
 });
 

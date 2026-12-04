@@ -4,6 +4,7 @@ from contextlib import ExitStack
 from pathlib import Path
 import argparse
 import fcntl
+import json
 import os
 import shutil
 import stat
@@ -13,6 +14,7 @@ import uuid
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--apply", action="store_true")
+parser.add_argument("--keep-latest", action="store_true")
 args = parser.parse_args()
 generated = Path(__file__).resolve().parent / "🗑️generated"
 entry = generated / "entry"
@@ -24,9 +26,10 @@ profiles = [
         "x86_64-unknown-linux-gnu",
     )),
 ]
-cutoff = time.time() - 90 * 60
+cutoff = time.time() - (15 if args.keep_latest else 90) * 60
 before = shutil.disk_usage(entry).free
 retired = []
+eligible = []
 size = 0
 
 with ExitStack() as locks:
@@ -53,6 +56,8 @@ with ExitStack() as locks:
         if cache.resolve() != cache or not cache.is_dir() or os.path.ismount(cache):
             raise ValueError(cache)
         alloc = count = 0
+        candidates = []
+        latest = {}
         for crate in cache.iterdir():
             if crate.is_symlink() or not crate.is_dir() or os.path.ismount(crate):
                 continue
@@ -60,15 +65,25 @@ with ExitStack() as locks:
                 if session.is_symlink() or not session.is_dir() or os.path.ismount(session):
                     continue
                 rows = [path.lstat() for path in [session, *session.rglob("*")]]
-                if any(row.st_mtime >= cutoff or row.st_dev != held.st_dev for row in rows):
+                if any(row.st_dev != held.st_dev for row in rows):
                     continue
+                modified = max(row.st_mtime for row in rows)
                 allocated = 512 * sum(row.st_blocks for row in rows)
-                count += 1
-                alloc += allocated
-                if args.apply:
-                    retirement = generated / ("retired-inc-" + uuid.uuid4().hex)
-                    session.rename(retirement)
-                    retired.append(retirement)
+                family = crate.name.rsplit("-", 1)[0]
+                candidate = (modified, session, allocated, family)
+                candidates.append(candidate)
+                if family not in latest or candidate[:2] > latest[family][:2]:
+                    latest[family] = candidate
+        for modified, session, allocated, family in candidates:
+            if modified >= cutoff or args.keep_latest and session == latest[family][1]:
+                continue
+            count += 1
+            alloc += allocated
+            eligible.append({"session": str(session.relative_to(entry)), "allocatedBytes": allocated})
+            if args.apply:
+                retirement = generated / ("retired-inc-" + uuid.uuid4().hex)
+                session.rename(retirement)
+                retired.append(retirement)
         size += alloc
         print(f"{profile.relative_to(entry)} eligible_sessions={count} allocated_bytes={alloc}", flush=True)
 
@@ -77,3 +92,4 @@ for retirement in retired:
 
 after = shutil.disk_usage(entry).free
 print(f"removed_sessions={len(retired)} eligible_allocated_bytes={size} free_before={before} free_after={after} free_delta={after-before}")
+print(json.dumps({"applied": args.apply, "keptLatest": args.keep_latest, "sessions": eligible, "freeBefore": before, "freeAfter": after}))

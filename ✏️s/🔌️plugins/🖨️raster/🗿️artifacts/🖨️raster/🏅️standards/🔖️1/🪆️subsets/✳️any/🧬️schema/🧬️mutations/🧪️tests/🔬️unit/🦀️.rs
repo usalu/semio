@@ -43,6 +43,17 @@ fn round_trip(snapshot: &RasterSnapshot, mutation: &RasterMutation) -> RasterSna
 /// ⚖️ One value per `RasterMutation` variant — the closed set the semantics/round-trip tests
 /// iterate, mirroring `din16798`'s own `every_mutation()` fixture.
 fn every_mutation() -> Vec<RasterMutation> {
+    let image = semio_s_artifact_raster_raster_io::semio_image_from_png_bytes(ABC_ASSET_PNG).expect("fixture image decodes");
+    let grant = semio_framework_value::RetainedCloneGrant {
+        maximum_items: 1,
+        maximum_copy_bytes: 4096,
+        maximum_capacity_bytes: 4096,
+        maximum_release_bytes: 4096,
+        maximum_depth: 64,
+    };
+    let (asset, _) = semio_s_artifact_raster_raster_model::RasterImagePayload::from_owned(image, grant)
+        .result
+        .unwrap_or_else(|(error, _)| panic!("{error}"));
     vec![
         RasterMutation::ChangeLayerAdjustmentParameter(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_adjustment_parameter::ChangeLayerAdjustmentParameter {layer_id:"adjust-1".into(),parameter:"brightness".into(),expected:None,value:Some(semio_s_artifact_raster_raster_model::RasterAdjustmentNumber::decimal(0.25))}),
         RasterMutation::CreateLayer(semio_s_artifact_raster_raster_mutations_layers::create_layer::mutation::CreateLayer { parent_id: None, index: 0, layer: Box::new(pixel_layer("l1", "Base")) }),
@@ -56,7 +67,7 @@ fn every_mutation() -> Vec<RasterMutation> {
         RasterMutation::MoveLayer(semio_s_artifact_raster_raster_mutations_layers::move_layer::mutation::MoveLayer { layer_id: "l1".into(), new_x: 10.0, new_y: 20.0 }),
         RasterMutation::ResizeLayer(semio_s_artifact_raster_raster_mutations_layers::resize_layer::mutation::ResizeLayer { layer_id: "l1".into(), new_width: 256, new_height: 256 }),
         RasterMutation::ChangeLayerAdjustmentKind(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_adjustment_kind::mutation::ChangeLayerAdjustmentKind { layer_id: "adjust-1".into(), new_adjustment_kind: "curves".into() }),
-        RasterMutation::AddLayerAsset(semio_s_artifact_raster_raster_mutations_pixels::add_layer_asset::mutation::AddLayerAsset { asset_id: "asset-1".into(), asset: semio_s_artifact_raster_raster_io::semio_image_from_png_bytes(ABC_ASSET_PNG).expect("fixture image decodes") }),
+        RasterMutation::AddLayerAsset(semio_s_artifact_raster_raster_mutations_pixels::add_layer_asset::mutation::AddLayerAsset { asset_id: "asset-1".into(), asset }),
         RasterMutation::RemoveLayerAsset(semio_s_artifact_raster_raster_mutations_pixels::remove_layer_asset::mutation::RemoveLayerAsset { asset_id: "asset-1".into() }),
         RasterMutation::ChangeLayerTransform(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_transform::ChangeLayerTransform {layer_id:"l1".into(),expected:RasterTransform::default(),transform:RasterTransform {x:3.0,y:-2.0,a:2.0,b:1.0,c:-2.0,d:1.0}}),
         RasterMutation::ChangeLayerMask(semio_s_artifact_raster_raster_mutations_pixels::change_layer_mask::ChangeLayerMask { layer_id: "l1".into(), expected: None, mask: Some(RasterLayerMask { enabled: true, linked: false, invert: true, width: None, height: None, image_key: None, transform: RasterTransform::default() }) }),
@@ -66,16 +77,27 @@ fn every_mutation() -> Vec<RasterMutation> {
         semio_s_artifact_raster_raster_mutations_pixels::apply_filter::apply_filter("l1", "blur", 2.0),
         semio_s_artifact_raster_raster_mutations_pixels::transform_image::rotate_image("l1", true),
         semio_s_artifact_raster_raster_mutations_pixels::fill_selection::fill_selection("l1", "pixels", [0.0, 0.5, 1.0, 1.0]),
+        RasterMutation::WritePixelRegion(semio_s_artifact_raster_raster_mutations_pixels::write_pixel_region::WritePixelRegion {
+            layer_id: "l1".into(),
+            target: "pixels".into(),
+            x: 0,
+            y: 0,
+            width: 1,
+            height: 1,
+            samples: vec![1, 2, 3, 255],
+        }),
     ]
 }
 
 #[semio_framework_async_macros::async_test]
 async fn every_variant_registers_an_approved_semantic_descriptor() {
-    for mutation in every_mutation() {
+    let mutations = every_mutation();
+    assert_eq!(<RasterMutation as protocol::SemanticMutation<RasterSnapshot>>::kinds().len(), mutations.len(), "kinds() must register exactly one descriptor per dispatch variant");
+    for mutation in mutations {
         let descriptor = protocol::SemanticMutation::semantics(&mutation);
         assert!(protocol::is_approved_verb(descriptor.verb), "unapproved verb {:?} on {mutation:?}", descriptor.verb);
+        protocol::Mutation::retire_cold(mutation);
     }
-    assert_eq!(<RasterMutation as protocol::SemanticMutation<RasterSnapshot>>::kinds().len(), every_mutation().len(), "kinds() must register exactly one descriptor per dispatch variant");
 }
 
 fn populated_base() -> RasterSnapshot {
@@ -94,6 +116,21 @@ fn populated_base() -> RasterSnapshot {
     let seed_asset = RasterImageAsset { mime: "image/png".into(), data: SEED_ASSET_PNG.to_vec() };
     base.assets.insert("asset-1".into(), semio_s_artifact_raster_raster_io::mint_raster_asset_child("asset-1", &seed_asset)).expect("bounded fixture operation succeeds");
     base
+}
+
+#[semio_framework_async_macros::async_test]
+async fn unbound_pixel_and_mask_writes_restore_absent_asset() {
+    let corpus:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    for case in corpus["cases"].as_array().unwrap() {
+        let target=case["target"].as_str().unwrap();let samples=case["samples"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap() as u8).collect();
+        let mut base=empty_raster_snapshot();let mut layer=pixel_layer("l1","Base");
+        if let RasterLayerNode::Pixel{width,height,mask,..}=&mut layer{*width=Some(2);*height=Some(2);if target=="mask"{*mask=Some(RasterLayerMask{enabled:true,linked:false,invert:false,width:Some(2),height:Some(2),image_key:None,transform:RasterTransform::default()});}}
+        base.layers.push(layer);
+        let mutation=RasterMutation::WritePixelRegion(semio_s_artifact_raster_raster_mutations_pixels::write_pixel_region::WritePixelRegion{layer_id:"l1".into(),target:target.into(),x:0,y:0,width:1,height:1,samples});
+        let inverse=mutation.inverse(&base).unwrap();assert_eq!(inverse.len(),2);assert!(matches!(&inverse[1],RasterMutation::RemoveLayerAsset(_)));assert!(match target{"pixels"=>matches!(&inverse[0],RasterMutation::ChangeLayerPixels(_)),"mask"=>matches!(&inverse[0],RasterMutation::ChangeLayerMask(_)),_=>false});for step in inverse{protocol::Mutation::retire_cold(step);}
+        semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(round_trip(&base,&mutation));protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation,&base).await;
+        protocol::Mutation::retire_cold(mutation);semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(base);
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -241,7 +278,7 @@ fn representative_raster_document() -> RasterSnapshot {
 #[semio_framework_async_macros::async_test]
 async fn raster_op_text_round_trips_every_variant() {
     for mutation in every_mutation() {
-        semio_os_store_test_support::assert_op_line_round_trip(&mutation);
+        semio_os_store_test_support::assert_op_line_round_trip_cold(&mutation, protocol::Mutation::retire_cold);
         protocol::Mutation::retire_cold(mutation);
     }
     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(representative_raster_document());

@@ -1,5 +1,5 @@
 """Identify the executable and source receipt used by a verification run."""
-from hashlib import file_digest, sha256
+from hashlib import sha256
 import json
 import os
 import re
@@ -9,7 +9,10 @@ def identify(executable):
     if executable.is_symlink() or not executable.is_file():
         raise ValueError("Physical executable required")
     with executable.open("rb") as stream:
-        binary_digest = file_digest(stream, "sha256").hexdigest()
+        digest = sha256()
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+        binary_digest = digest.hexdigest()
         size = os.fstat(stream.fileno()).st_size
     receipt = executable.with_name("release-source.json")
     if receipt.is_symlink():

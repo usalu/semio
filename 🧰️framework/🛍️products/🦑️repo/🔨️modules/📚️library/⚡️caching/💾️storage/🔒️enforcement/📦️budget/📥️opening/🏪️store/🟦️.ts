@@ -1,3 +1,8 @@
+import {nativeRecomputableRetirementPendingV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🟦️.ts";
+import {healNativeProcessBootV1,nativePartitionPublicationPendingV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🩹️recovery/🩺️heal/🟦️.ts";
+import {nativeStorageBackendsV1,nativeStorageBackendOfDirectoryV1,selectedNativeStorageDeclarationV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🟦️.ts";
+import {sameCallerCheckoutV1} from "../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {requireRepositoryWorkspaceRootV1} from "../../🧭️root/🟦️.ts";
 import {startNativeStorageVerificationPhaseV1,withNativeStorageVerificationObservationV1,type NativeStorageVerificationObserverV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/⏱️verification/🟦️.ts";
 import{machinePathV1}from"../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {profilePhaseV1} from "../../../../../../🏗️build/⏱️profile/🟨️.mjs";
@@ -6,17 +11,17 @@ import{requireRepositoryGraphStoreFormatV1,graphStoreDiscardedV1}from"./📇️f
 import{captureBoundedSourceRevisionV1,implementationPinnedV1,physicalSourceOriginV1,type PhysicalSourceModuleMetaV1}from"../../../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
 import{fileURLToPath}from"node:url";
 import {AsyncLocalStorage} from "node:async_hooks";
-import {randomBytes} from "node:crypto";
-import { lstatSync, realpathSync, mkdirSync } from "node:fs";
+import {createHash,randomBytes} from "node:crypto";
+import { constants as fsConstants,closeSync, fstatSync, openSync,readSync, lstatSync, realpathSync, mkdirSync } from "node:fs";
 import {join,resolve,relative,isAbsolute,dirname,basename,sep} from "node:path";
-import { repositoryCachePartitionRootV1 as imageRoot, repositoryCachePartitionNativeImageV1, withRepositoryCachePartitionDisposableChildStorageV1, withRepositoryCachePartitionChildStorageV1, withRepositoryCachePartitionFundedChildStorageV1, retireRepositoryCachePartitionFundedChildStorageV1, withRepositoryCachePartitionMaintenanceChildStorageV1 } from "../🟦️.ts"; import { openRepositoryCachePartitionV1, resetInactiveRepositoryCacheNamespaceV1 } from "../♻️reset/🟦️.ts";
-import {repositoryCacheBudgetV1,type RepositoryCachePartitionIdV1} from "../../🟦️.ts";
+import { repositoryCachePartitionRootV1 as imageRoot, repositoryCachePartitionNativeImageV1, withRepositoryCachePartitionDisposableChildStorageV1, withRepositoryCachePartitionChildStorageV1, withRepositoryCachePartitionFundedChildStorageV1, retireRepositoryCachePartitionFundedChildStorageV1, withRepositoryCachePartitionMaintenanceChildStorageV1,withExistingRepositoryLeaseNamespaceV1,repositoryLeaseDirectoryV1 } from "../🟦️.ts"; import {openRepositoryCachePartitionV1,resetInactiveRepositoryCacheNamespaceV1} from "../♻️reset/🟦️.ts";
+import {repositoryCacheBudgetV1,requireRepositoryPartitionFitsHostV1,type RepositoryCachePartitionIdV1} from "../../🟦️.ts";
 import { requireNativeStorageReservationV1, acquireNativeStorageV1, recoverNativeStorageReservationV1, type NativeStorageReservationV1 } from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1,nativeImageRootV1,nativeImageBackingFilenameV1,type NativeImageStorageV1,type NativeImageMaintenanceCustodyV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import { checkResourceLeaseControl, type ResourceLeaseControl } from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import { scriptInvocationEnvironment, requireIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, withRequestedIssuedResourceControlV1, requireIssuedResourceControlRefinementV1, type ScriptInvocation } from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { checkResourceLeaseControl,resourceLeasePathV1,type ResourceLeaseControl } from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import { scriptInvocationEnvironment, readIssuedResourceControlCapabilitiesV1, requireIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, withRequestedIssuedResourceControlV1, requireIssuedResourceControlRefinementV1, type ScriptInvocation } from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {nativePlatformImageBackendV1,openNativePlatformStorageV1,withNativePlatformChildStorageV1,withNativePlatformDisposableChildStorageV1,bindNativePlatformDisposableAllocationV1,withNativePlatformImageOperationV1,type NativeDisposableImageV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
+import {nativePlatformImageBackendV1,openNativePlatformStorageV1,withNativePlatformChildStorageV1,withNativePlatformDisposableChildStorageV1,bindNativePlatformDisposableAllocationV1,withNativePlatformImageOperationV1,requireNativePlatformImageWriterV1,type NativeDisposableImageV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import type {NativeStorageChildFundingV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🟦️.ts";
 import { schema, repositoryCacheStoreReservationV1, requireCurrentRepositoryCacheStoreSchemaV1 } from "./🎟️reservation/🟦️.ts";
 
@@ -39,6 +44,37 @@ const maintenanceStores=new WeakMap<object,{workspace:string;id:RepositoryCacheP
 
 /** 🔐️ Requires an exact store issued inside the actual live whole-image exclusive callback. */
 export function requireRepositoryCacheStoreMaintenanceV1(store:RepositoryCacheStoreV1,workspace:string,id:RepositoryCachePartitionIdV1):void{const issued=maintenanceStores.get(store);if(!issued?.live||issued.workspace!==workspace||issued.id!==id||store.root!==imageRoot(workspace,id))throw Error("Original whole cache image exclusive maintenance required");checkResourceLeaseControl(store.control);requireNativeStorageReservationV1(store.storage,store.control);}
+
+/** 🧷️ Records the exact original Products writer and physical objects for a borrowed native operation. */
+export function repositoryCacheStoreProductsWriterV1(store:RepositoryCacheStoreV1,workspace:string){
+ requireRepositoryCacheStoreMaintenanceV1(store,workspace,"products");
+ const owner=issuedStores.get(store);
+ if(owner?.kind!=="maintenance"||owner.custody.kind!=="kernel-ex")throw Error("Original Products writer required");
+ requireNativePlatformImageWriterV1(repositoryCachePartitionNativeImageV1(store.image),owner.custody);
+ const namespace=repositoryLeaseDirectoryV1(workspace),image=dirname(store.image.image),backing=store.image.image;
+ const leasePath=resourceLeasePathV1(namespace,"native-fixed-image:"+image),lease=lstatSync(leasePath,{bigint:true});
+ if(!lease.isFile()||lease.isSymbolicLink()||lease.nlink!==1n)throw Error("Original Products lease file required");
+ const receiptPath=join(image,"image.json"),fd=openSync(receiptPath,fsConstants.O_RDONLY|fsConstants.O_NOFOLLOW|fsConstants.O_NONBLOCK);
+ let receiptSha256:string;
+ try{
+  const before=fstatSync(fd,{bigint:true});
+  if(!before.isFile()||before.nlink!==1n||before.size<1n||before.size>4096n)throw Error("Original bounded Products receipt required");
+  const buffer=Buffer.alloc(Number(before.size));let read=0;
+  while(read<buffer.length){
+   checkResourceLeaseControl(store.control);
+   const count=readSync(fd,buffer,read,buffer.length-read,read);
+   if(count===0)throw Error("Original Products receipt changed");
+   read+=count;
+  }
+  const after=lstatSync(receiptPath,{bigint:true}),sealed=fstatSync(fd,{bigint:true});
+  const stamp=(row:typeof before)=>[row.dev,row.ino,row.nlink,row.mode,row.size,row.mtimeNs,row.ctimeNs].join(":");
+  if(stamp(before)!==stamp(sealed)||stamp(after)!==stamp(sealed))throw Error("Original Products receipt changed");
+  receiptSha256=createHash("sha256").update(buffer).digest("hex");
+ }finally{closeSync(fd);}
+ const identity=repositoryCacheStoreIdentityV1(store.image),at=identity.backing.lastIndexOf(":");
+ return{workspace,namespace,image,backing,rootIdentity:identity.root,backingIdentity:identity.backing.slice(0,at),
+  backingBytes:identity.backing.slice(at+1),leaseIdentity:lease.dev+":"+lease.ino,receiptSha256};
+}
 
 /** 🧵️ Registers accepted maintenance work before invocation and drains it under the same actual image EX. */
 export function withRepositoryCacheStoreMaintenanceTaskV1<T>(store:RepositoryCacheStoreV1,workspace:string,id:RepositoryCachePartitionIdV1,body:()=>Promise<T>):Promise<T>{requireRepositoryCacheStoreMaintenanceV1(store,workspace,id);const issued=maintenanceStores.get(store)!;if(!issued.accepting||typeof body!=="function")throw Error("Original cache maintenance admission closed");const task=Promise.resolve().then(()=>{requireRepositoryCacheStoreMaintenanceV1(store,workspace,id);return body();});issued.pending.push(task);void task.catch(()=>{});return task;}
@@ -95,6 +131,43 @@ export function retireRepositoryCacheStoreFundedChildStorageV1(store:RepositoryC
 }
 
 type RepositoryCacheConsumerPhaseV1="preVerify"|"body"|"postVerify";
+type ExistingGraphStoreV1=Readonly<{backend:"directory"|"mounted";image:string;namespace:string;capacityBytes:number;artifactBytes:number;filesystemBytes:number}>;
+
+/** 🧭️ Admits a read-only Graph partition request under the Original's actual command-lease image. */
+export function withExistingRepositoryGraphStoreV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(store:ExistingGraphStoreV1)=>Promise<T>):Promise<T|undefined>{
+ requireCurrentRepositoryCacheStoreV1();
+ requireIssuedResourceControlInvocationV1(control,invocation);
+ checkResourceLeaseControl(control);
+ if(consumerFrames.getStore()||originalCacheStores.getStore()?.size)return Promise.resolve(undefined);
+ if(!sameCallerCheckoutV1(readIssuedResourceControlCapabilitiesV1(control),workspace))return Promise.resolve(undefined);
+ requireRepositoryWorkspaceRootV1(workspace);
+ return withExistingRepositoryLeaseNamespaceV1(workspace,control,async namespace=>{
+  const declaration=repositoryCacheBudgetV1(workspace).partitions.graph,image=declaration.directory;
+  const selected=selectedNativeStorageDeclarationV1(),backend=selected.id==="directory-partition"?"directory":selected.id==="mounted-image"&&process.platform==="darwin"?"mounted":undefined;
+  const physical=()=>{
+   if(!backend||nativePartitionPublicationPendingV1(image)||nativeRecomputableRetirementPendingV1(image))return undefined;
+   try{
+    const present=nativeStorageBackendsV1.filter(row=>lstatSync(join(image,row.backingFilename),{throwIfNoEntry:false})!==undefined);
+    if(present.length!==1||nativeStorageBackendOfDirectoryV1(image).id!==selected.id)return undefined;
+    const backing=lstatSync(join(image,selected.backingFilename),{bigint:true,throwIfNoEntry:false});
+    const mounted=lstatSync(nativeImageRootV1(image),{bigint:true,throwIfNoEntry:false});
+    if(!backing?.isFile()||backing.isSymbolicLink()||backing.nlink!==1n||!mounted?.isDirectory()||mounted.isSymbolicLink())return undefined;
+    return [backing.dev,backing.ino,backing.size,backing.mtimeNs,backing.ctimeNs,mounted.dev,mounted.ino,mounted.mode].join(":");
+   }catch(error){if(["ENOENT","ENOTDIR","EACCES","EPERM"].includes((error as NodeJS.ErrnoException).code??""))return undefined;throw error;}
+  };
+  const expected=physical();
+  if(!backend||expected===undefined)return undefined;
+  requireRepositoryPartitionFitsHostV1(workspace,"graph");
+  await healNativeProcessBootV1({leaseDirectory:namespace,control});
+  checkResourceLeaseControl(control);
+  if(physical()!==expected)return undefined;
+  const value=await body({backend,image,namespace,capacityBytes:declaration.capacityBytes,artifactBytes:declaration.maximumArtifactBytes,filesystemBytes:declaration.filesystemBytes});
+  requireIssuedResourceControlInvocationV1(control,invocation);
+  checkResourceLeaseControl(control);
+  return value!==undefined&&physical()===expected?value:undefined;
+ });
+}
+
 export type RepositoryCacheNativeVerificationObserversV1=Readonly<Record<"preVerify"|"postVerify",NativeStorageVerificationObserverV1>>;
 
 /** 💾️ Enrolls only an existing private partition reader and retains its real image through accepted descendants. */

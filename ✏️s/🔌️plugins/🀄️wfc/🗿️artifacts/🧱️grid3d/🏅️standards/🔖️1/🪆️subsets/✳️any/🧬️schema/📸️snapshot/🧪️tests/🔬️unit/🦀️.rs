@@ -93,3 +93,21 @@ fn every_axis_carries_its_own_lowercase_wire_token() {
         assert_eq!(axis.label(), token);
     }
 }
+
+#[test]
+fn grid3d_axis_follows_rendered_world_and_reciprocal_stencil() {
+    let fixture: Vec<(String, [i32; 3])> = serde_json::from_str(include_str!("axis-directions.json")).unwrap();
+    let offsets = semio_s_plugin_wfc_engine::grid3d::Stencil3d::Face6.offsets();
+    for (name, expected) in fixture {
+        let direction = match name.as_str() {
+            "Right" => Grid3dDirection::Right, "Left" => Grid3dDirection::Left,
+            "Top" => Grid3dDirection::Top, "Bottom" => Grid3dDirection::Bottom,
+            "Back" => Grid3dDirection::Back, "Front" => Grid3dDirection::Front,
+            _ => panic!("unknown direction {name}"),
+        };
+        let actual = offsets[direction.stencil_index()];
+        let reverse = offsets[direction.opposite().stencil_index()];
+        assert_eq!([actual.0, actual.1, actual.2], expected, "{name}");
+        assert_eq!(reverse, (-actual.0, -actual.1, -actual.2), "{name} opposite");
+    }
+}

@@ -120,6 +120,7 @@ export type WorldHoverComponent = {
 type WorldContextMenuItem = ContextMenuItemSpec;
 
 export type WorldSelectionRecord = {
+  readonly interactive?: boolean;
   readonly method?: SelectionMarqueeMethod;
   readonly selectionMergeMode?: MergeMode;
   readonly ids?: readonly string[];

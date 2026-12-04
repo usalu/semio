@@ -1,3 +1,4 @@
+import {capturedLoaderArgumentsV1} from "../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 import{SqliteDatabaseV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import{withPartitionRootsV1}from"../🔀️partition/📌️retention/🟦️.ts";
 import{sealedEntryOfV1}from"../🟦️.ts";
@@ -77,7 +78,7 @@ export async function loadCheckOfSnapshotV1(workspace:string,text:string,digest:
 /** 🩺️ Runs one declared command line through the candidate's own front door (a light command: it needs no capacity and no graph) and answers the place that failed when it did not end with status 0: the candidate must be able to do something real, not only to load. */
 function runSelfCheckV1(workspace:string,text:string,digest:string,loader:string,command:readonly string[],environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1,signal:AbortSignal):Promise<SealedRowV1|undefined>{
  return new Promise(accept=>{
-  const child=spawn(process.execPath,["--eval",loader,"--",digest,"--semio-role=door",...command],{cwd:workspace,env:{...environment,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe","pipe","pipe"],windowsHide:true});
+  const child=spawn(process.execPath,capturedLoaderArgumentsV1(loader,[digest,"--semio-role=door",...command]),{cwd:workspace,env:{...environment,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe","pipe","pipe"],windowsHide:true});
   let err="",settled=false;
   const finish=(row:SealedRowV1|undefined)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener("abort",stop);accept(row);},stop=()=>{try{child.kill("SIGKILL");}catch{}finish({path:"(self-check)",line:0,column:0,message:"cancelled"});};
   const label=command.join(" "),timer=setTimeout(()=>{try{child.kill("SIGKILL");}catch{}finish({path:"(self-check)",line:0,column:0,message:sealedTextV1(sealedLanguagesV1(environment,policy),"selfCheckNotEnded",{command:label,milliseconds:policy.check.commandMilliseconds},policy)});},policy.check.commandMilliseconds);
@@ -93,7 +94,7 @@ function runSelfCheckV1(workspace:string,text:string,digest:string,loader:string
 const lastJsonV1=(output:string):unknown=>{for(const line of output.trim().split("\n").reverse()){try{return JSON.parse(line);}catch{}}return undefined;};
 function runCanaryV1(workspace:string,text:string,digest:string,loader:string,environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1,signal:AbortSignal):Promise<Readonly<{ok:boolean;output:string}>>{
  return new Promise(accept=>{
-  const child=spawn(process.execPath,["--eval",loader,"--",digest,policy.check.argument+digest],{cwd:workspace,env:{...environment,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe","pipe"],windowsHide:true});
+  const child=spawn(process.execPath,capturedLoaderArgumentsV1(loader,[digest,policy.check.argument+digest]),{cwd:workspace,env:{...environment,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe","pipe"],windowsHide:true});
   let out="",err="",settled=false;
   const finish=(ok:boolean,output:string)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener("abort",stop);accept({ok,output});},stop=()=>{try{child.kill("SIGKILL");}catch{}finish(false,"cancelled");};
   const timer=setTimeout(()=>{try{child.kill("SIGKILL");}catch{}finish(false,sealedTextV1(sealedLanguagesV1(environment,policy),"candidateNotLoadedWithin",{milliseconds:policy.check.maximumMilliseconds},policy));},policy.check.maximumMilliseconds);

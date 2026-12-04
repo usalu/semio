@@ -1,0 +1,9 @@
+# Warden Planning Capture Audit
+
+At the sampled host state, supervisor PID 4001 was queued for a retained one-job 4096 MB command grant, waiting on swap. A prior graph-plan had an elastic 1910 MB admitted grant with 6553 MB wanted. A queued request is not a reservation or shelter, and the sample does not establish that the graph-plan was admitted improperly.
+
+The Warden alarm at 1796389909516 records Hub cargo PID 98039 cancelled for danger/compressed at 762 MB within its 2376 MB grant, with kernel pressure critical, 2153 MB available and 81.52 MB/s swap. Current decision policy permits cancelling within-grant subjects in severe danger. This event is consistent with emergency handling, not evidence that the guards should be weakened. The inspected alarms did not name PID 88490, so the exact parent-child relationship needs independent evidence.
+
+A narrow resilience seam is typed recovery for an attributable Warden cancellation during Cargo planning before compiler dispatch. native-build/🕸️units/📥️capture/🟦️.ts routes configuration, metadata and unit-graph through an owned planning capture whose OwnedCommandFailure becomes a diagnostic failure. native-build/🧯️warden-retry/🟦️.ts already filters cancellations by actual process ancestry and start time, and provides bounded retry with a held-plan recheck. A correct integration must prove the failed command and its Warden cancellation are the same attempt, complete cleanup, wait for a calm host, acquire fresh admission and revalidate the pinned source, resolver lock and producer custody. Arbitrary SIGTERM, caller cancellation, cap/ceiling failures and unowned processes must not be retried as Warden events. This is a recommended design; current causal proof does not establish a fairness or victim-order bug.
+
+Static inspection and read-only capacity status only; no build, test, kill or production edit was performed.

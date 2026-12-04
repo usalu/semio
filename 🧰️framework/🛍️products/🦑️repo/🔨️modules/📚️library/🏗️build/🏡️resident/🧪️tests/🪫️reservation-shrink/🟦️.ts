@@ -124,11 +124,11 @@ test("a load that is cancelled while the warden holds the machine ends without e
  expect(workers).toHaveLength(0);expect(asks).toHaveLength(0);
 });
 
-test("a warden hold clears the silent-worker clock",()=>{
+test("a warden hold or predecessor wait clears the silent-worker clock",()=>{
  const db=new Database(":memory:");
  try{
   for(const [phase,key,observed,expected] of retry.quietClock){
-   const oracle=db.query("SELECT CASE WHEN ?1='queue' OR ?2='warden-held' OR ?3 THEN NULL ELSE 12 END since").get(phase,key,observed) as {since:number|null};
+   const oracle=db.query("SELECT CASE WHEN ?1='queue' OR ?2 IN ('warden-held','predecessor') OR ?3 THEN NULL ELSE 12 END since").get(phase,key,observed) as {since:number|null};
    expect(oracle.since).toBe(expected);
    expect(sliceQuietSinceV1(12,37,{phase,decision:{key}},Boolean(observed))??null).toBe(expected);
   }

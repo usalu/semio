@@ -9,6 +9,7 @@ import schema from "./🧬️schema/🔣️.json" with {type: "json"};
 import bootstrapPins from "../../../🔩️native/🥾️bootstrap/🧬️schema/🔣️.json" with {type: "json"};
 import document from "./🔣️.json" with {type: "json"};
 import {toolSetupRefusalLinesV1} from "./🛑️refusal/🟦️.ts";
+import {toolReceiptCurrentV1, toolReceiptKeptLineV1, type ToolReceiptStoreV1} from "./🧾️receipts/🟦️.ts";
 import {ToolStepStalledV1, retryToolStepV1, runToolStepV1, toolStepAttemptsV1, type ToolStepPortsV1, type ToolStepReporterV1} from "./📈️step-progress/🟦️.ts";
 
 if (validateJsonSchemaSubset(schema, document, schema).length) throw new Error("Closed pinned tool table required / Geschlossene Tabelle der gepinnten Werkzeuge erforderlich");
@@ -210,7 +211,7 @@ export async function verifyToolV1(row: ToolRowV1, context: ToolContextV1, signa
     return Object.freeze({id: row.id, pin, found, location, status: found === null ? "failed" : toolVersionMatchesV1(found, pin) ? "ok" : "differs"});
   } catch (error) {
     signal.throwIfAborted();
-    if ((error as Error).name === "ToolHookTimeout") throw error;
+    if ((error as Error).name === "ToolHookTimeout" || (error as Error).name === "ToolHookHeld") throw error;
     return Object.freeze({id: row.id, pin, found: null, location: location ?? null, status: "failed", message: (error as Error).message});
   }
 }
@@ -245,8 +246,11 @@ export function runningRuntimeLineV1(reports: readonly ToolReportV1[], running: 
 /** 🖥️ What setting up one tool needs from the machine: the provisioner of its kind, which tells the reporter the step it is in (`download`, `extract`, `verify`, `install`) and what it has handled. */
 export type ToolProvisionerV1 = (row: ToolRowV1, pin: string, signal: AbortSignal, report: ToolStepReporterV1) => Promise<void>;
 
-/** 🎛️ What a setup adds to the table: the ports of the watched steps (clock, timer, line sink, disk measurement), the check of the volume before a tool is downloaded, the removal of abandoned download areas (before the first tool and after each provisioning) and the ports of a retry after a stall. */
-export type ToolSetupOptionsV1 = Readonly<{steps?: ToolStepPortsV1; preflight?: (row: ToolRowV1) => void; cleanup?: (signal: AbortSignal) => Promise<unknown>; retry?: Parameters<typeof retryToolStepV1>[2]}>;
+/** 🧾️ The receipts a setup keeps: the store, the fingerprint of the located copy of a tool (`undefined` when it cannot be read) and the clock. A tool whose receipt is current is not verified again, so a stopped stage resumes at the tool that did not finish. */
+export type ToolSetupReceiptsV1 = Readonly<{store: ToolReceiptStoreV1; fingerprint: (row: ToolRowV1, location: string | null) => string | undefined; now: () => number}>;
+
+/** 🎛️ What a setup adds to the table: the ports of the watched steps (clock, timer, line sink, disk measurement), the check of the volume before a tool is downloaded, the removal of abandoned download areas (before the first tool and after each provisioning), the ports of a retry after a stall and the receipts of the verified tools. */
+export type ToolSetupOptionsV1 = Readonly<{steps?: ToolStepPortsV1; preflight?: (row: ToolRowV1) => void; cleanup?: (signal: AbortSignal) => Promise<unknown>; retry?: Parameters<typeof retryToolStepV1>[2]; receipts?: ToolSetupReceiptsV1}>;
 
 /** ⛓️ Whether the pin of a row is written in a package of the installed dependencies and those are not installed yet. */
 export function toolPinAwaitsDependenciesV1(row: ToolRowV1, context: Pick<ToolContextV1, "root" | "exists">): boolean {
@@ -258,12 +262,36 @@ export async function setupToolsV1(rows: readonly ToolRowV1[], context: ToolCont
   const reports: ToolReportV1[] = [];
   const verify = (row: ToolRowV1): Promise<ToolReportV1> => row.probe.mode === "hook" ? verifyToolV1(row, context, signal) : runToolStepV1({tool: row.id, step: "verify", signal}, stop => verifyToolV1(row, context, stop), options.steps);
   await options.cleanup?.(signal).catch(() => undefined);
+  const receipts = options.receipts;
+  const kept = (row: ToolRowV1): ToolReportV1 | undefined => {
+    if (receipts === undefined) return undefined;
+    try {
+      const pin = resolvePinV1(row, context), receipt = receipts.store.read(row.id), nowMs = receipts.now();
+      if (receipt === undefined || !toolReceiptCurrentV1(receipt, {id: row.id, pin, fingerprint: receipts.fingerprint(row, receipt.location), nowMs})) return undefined;
+      log(toolReceiptKeptLineV1(receipt, nowMs));
+      return Object.freeze({id: row.id, pin, found: receipt.found, location: receipt.location, status: "ok" as const});
+    } catch {
+      return undefined;
+    }
+  };
+  const remember = (row: ToolRowV1, report: ToolReportV1): void => {
+    if (receipts === undefined || report.status !== "ok" || report.found === null) return;
+    const fingerprint = receipts.fingerprint(row, report.location);
+    if (fingerprint === undefined) return;
+    try { receipts.store.write({version: 1, id: row.id, pin: report.pin, found: report.found, location: report.location, fingerprint, verifiedAtMs: receipts.now()}); } catch {}
+  };
   for (const row of rows) {
     signal.throwIfAborted();
+    const settled = kept(row);
+    if (settled !== undefined) {
+      reports.push(settled);
+      continue;
+    }
     log(toolSetupMessageV1("verifying", {tool: row.id}, context.environment));
     const before = await verify(row);
     if (before.status === "ok") {
       log(toolSetupMessageV1("skipped", {tool: row.id, found: before.found ?? before.pin}, context.environment));
+      remember(row, before);
       reports.push(before);
       continue;
     }
@@ -299,6 +327,7 @@ export async function setupToolsV1(rows: readonly ToolRowV1[], context: ToolCont
     const after = await verify(row);
     if (after.status !== "ok") throw new Error(toolSetupMessageV1("mismatch", {tool: row.id, found: after.found ?? "-", pin: after.pin}, context.environment) + (after.message === undefined ? "" : toolSetupMessageV1("mismatchReason", {message: after.message}, context.environment)));
     log(toolSetupMessageV1("done", {tool: row.id, found: after.found ?? after.pin}, context.environment));
+    remember(row, after);
     reports.push(after);
   }
   return Object.freeze(reports);

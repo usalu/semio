@@ -17,36 +17,9 @@ fn main() {
         Ok(None) => {}
         Err(error) => finish_installation(Err(error)),
     }
-    if original.len() == 1 && original[0].as_encoded_bytes().starts_with(b"--materialize-") {
-        if let Some(code) = repo_cli::source_materialization::try_run(&original, &|| false) { std::process::exit(code); }
+    if entrypoint::may_select_private_worker(original.first().map(OsString::as_os_str)) {
+        dispatch_private_worker(&original);
     }
-    if original.len() == 1 && original[0].as_encoded_bytes().starts_with(b"--project-") {
-        if let Some(code) = semio_framework_repo_library_build_graph::worker::try_run(&original, &|| false) { std::process::exit(code); }
-    }
-    if original.len() == 1 && original[0].as_encoded_bytes().starts_with(b"--inventory-") {
-        if let Some(code) = repo_cli::unit_source_inventory::try_run(&original, &|| false) { std::process::exit(code); }
-        if let Some(code) = repo_cli::snapshot_inventory::try_run(&original, &|| false) { std::process::exit(code); }
-        if let Some(code) = repo_cli::limits_inventory::try_run(&original, &|| false) { std::process::exit(code); }
-        if let Some(code) = repo_cli::source_digests::try_run(&original, &|| false) { std::process::exit(code); }
-    }
-    if original.len() == 1 && original[0].as_encoded_bytes().starts_with(b"--read-lease-status-") {
-        if let Some(code) = repo_cli::lease_status::worker::try_run(&original, &|| false) { std::process::exit(code); }
-    }
-    if let Some(code) = repo_cli::typecheck::compiler::try_run(&original) { std::process::exit(code); }
-    if let Some(code) = repo_cli::typecheck::local::try_run(&original) { std::process::exit(code); }
-    if let Some(code) = repo_cli::unit_plan::try_run(&original) { std::process::exit(code); }
-    if let Some(code) = repo_cli::capacity_observation::try_worker(&original) { std::process::exit(code); }
-    if original.len() == 1 && original[0] == "--verify-graph-members-v1" {
-        if let Some(stop) = repo_cli::observe_cache_verification_cancellation() {
-            if let Some(code) = semio_framework_repo_graph_verify::try_run(&original,&stop) { std::process::exit(code); }
-        }
-        std::process::exit(2);
-    }
-    if original.len() == 1 && original[0] == "--render-tool-verification-v1" {
-        if let Some(code) = semio_framework_repo_tool_report::try_run(&original) { std::process::exit(code); }
-    }
-    if let Some(code) = repo_cli::fleet::run_reader(&original) { std::process::exit(code); }
-    if let Some(code) = repo_cli::preflight_worker(&original) { std::process::exit(code); }
     if let Err(error) = profile_mode { refusal(&error); }
     if let Some(result) = repo_cli::installation::publish_invocation(&original) {
         finish_installation(result);
@@ -123,6 +96,55 @@ fn main() {
     finish(code);
 }
 
+fn dispatch_private_worker(original: &[OsString]) {
+    if original.len() == 1 && original[0].as_encoded_bytes().starts_with(b"--materialize-") {
+        if let Some(stop) = repo_cli::observe_cache_verification_cancellation() {
+            if let Some(code) = repo_cli::source_materialization::try_run(original, &stop) { std::process::exit(code); }
+        } else { std::process::exit(2); }
+    }
+    if original.len() == 1 && original[0].as_encoded_bytes().starts_with(b"--project-") {
+        if let Some(code) = repo_cli::graph_projection_worker(original) { std::process::exit(code); }
+    }
+    if original.len() == 1 && original[0].as_encoded_bytes().starts_with(b"--inventory-") {
+        let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
+        if let Some(code) = repo_cli::unit_source_inventory::try_run(original, &stop) { std::process::exit(code); }
+        if let Some(code) = repo_cli::snapshot_inventory::try_run(original, &stop) { std::process::exit(code); }
+        if let Some(code) = repo_cli::limits_inventory::try_run(original, &stop) { std::process::exit(code); }
+        if let Some(code) = repo_cli::source_digests::try_run(original, &stop) { std::process::exit(code); }
+    }
+    if original.len() == 1 && original[0].as_encoded_bytes().starts_with(b"--read-lease-status-") {
+        let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
+        if let Some(code) = repo_cli::lease_status::worker::try_run(original, &stop) { std::process::exit(code); }
+    }
+    if let Some(code) = repo_cli::typecheck::compiler::try_run(original) { std::process::exit(code); }
+    if let Some(code) = repo_cli::typecheck::local::try_run(original) { std::process::exit(code); }
+    if let Some(code) = repo_cli::test_file_go::try_run(original) { std::process::exit(code); }
+    if let Some(code) = repo_cli::unit_plan::try_run(original) { std::process::exit(code); }
+    if let Some(code) = repo_cli::capacity_observation::try_worker(original) { std::process::exit(code); }
+    if original.len() == 1 && original[0] == "--verify-graph-members-v1" {
+        if let Some(stop) = repo_cli::observe_cache_verification_cancellation() {
+            if let Some(code) = semio_framework_repo_graph_verify::try_run(original,&stop) { std::process::exit(code); }
+        }
+        std::process::exit(2);
+    }
+    if original.len() == 1 && original[0] == "--render-tool-verification-v1" {
+        if let Some(code) = semio_framework_repo_tool_report::try_run(original) { std::process::exit(code); }
+    }
+    if let Some(code) = repo_cli::fleet::run_reader(original) { std::process::exit(code); }
+    if let Some(code) = repo_cli::preflight_worker(original) { std::process::exit(code); }
+    if semio_framework_repo_dependency_ownership::worker::matches(original) {
+        let code = repo_cli::observe_cache_verification_cancellation()
+            .and_then(|stop| semio_framework_repo_dependency_ownership::worker::try_run(original, &stop));
+        std::process::exit(code.unwrap_or(2));
+    }
+    if original.first().is_some_and(|argument| argument == "--observe-dependency-generations-v1") {
+        if let Some(stop) = repo_cli::observe_cache_verification_cancellation() {
+            if let Some(code) = semio_framework_repo_dependency_facts::try_run(original, &stop) { std::process::exit(code); }
+        }
+        std::process::exit(2);
+    }
+}
+
 fn finish(code: i32) -> ! {
     profile::flush();
     std::process::exit(code)
@@ -158,10 +180,23 @@ fn serve_native_mcp(arguments: &[String], selected: Option<&std::path::Path>) ->
     };
     if options.dry_run { return root.map_or_else(|| select_mcp_root(&current, None, None, None).map(|_| ()), |_| Ok(())); }
     let profile = options.profile;
+    let observer = std::env::current_exe().ok().and_then(|executable| semio_framework_repo_dashboard::agent_activity::Publisher::new(executable).ok())
+        .map(|publisher| std::sync::Arc::new(move |root: &std::path::Path, activity: semio_framework_repo_mcp::BuildActivity| {
+            use semio_framework_repo_dashboard::agent_activity::{Job, Status};
+            use semio_framework_repo_mcp::BuildActivityOutcome;
+            let (status, exit_code) = match activity.outcome {
+                BuildActivityOutcome::Running => (Status::Running, None),
+                BuildActivityOutcome::Finished(code) => (Status::Finished, Some(code)),
+                BuildActivityOutcome::Cancelled => (Status::Cancelled, None),
+                BuildActivityOutcome::FailedToStart => (Status::FailedToStart, None),
+                BuildActivityOutcome::OutcomeUnavailable => (Status::OutcomeUnavailable, None),
+            };
+            publisher.observe(root, Job { id: activity.id, tool: activity.tool, agent: activity.agent, sequence: activity.sequence, updates: activity.updates, status, exit_code });
+        }) as semio_framework_repo_mcp::BuildObserver);
     match root {
-        Some(root) => serve_workspace(RepoRepository::open(&root, profile), profile, root),
+        Some(root) => serve_workspace(RepoRepository::open(&root, profile), profile, root, observer),
         None => serve_client_workspace(profile, move |root| RepoRepository::open(root, profile),
-            |uris| select_mcp_client_root(uris.iter().map(String::as_str))),
+            |uris| select_mcp_client_root(uris.iter().map(String::as_str)), observer),
     }.map_err(|error| error.to_string())
 }
 

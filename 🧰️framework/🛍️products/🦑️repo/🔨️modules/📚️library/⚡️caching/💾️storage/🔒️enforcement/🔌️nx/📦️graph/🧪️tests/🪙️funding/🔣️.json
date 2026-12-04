@@ -2,6 +2,11 @@
   "version": 1,
   "charge": 167903232,
   "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da",
+  "partitionBirthCases": [
+    { "availableBytes": 12884901888, "capacityBytes": 705691648 },
+    { "availableBytes": 42949672960, "capacityBytes": 1287651328 },
+    { "availableBytes": 85899345920, "capacityBytes": 1610612736 }
+  ],
   "capacityCases": [
     {
       "id": "observed-all-phase-pool-short-by-two-mib",

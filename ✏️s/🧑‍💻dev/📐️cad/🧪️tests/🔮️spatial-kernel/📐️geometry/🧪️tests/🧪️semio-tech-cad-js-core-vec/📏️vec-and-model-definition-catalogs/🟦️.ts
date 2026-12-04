@@ -19,7 +19,7 @@ export function registerVecAndModelDefinitionCatalogTests(kit: VecTestKit): void
       const properties = listModelDefinitionPropertyDefinitions();
       expect(attributes.length).toBeGreaterThanOrEqual(6);
       expect(properties.some((row) => row.id === "spatial.shape.volume")).toBe(true);
-      expect(loadAttributeDefinition("spatial.shape.material")?.field).toBe("material");
+      expect(loadAttributeDefinition("aec.building.material")?.field).toBe("material");
       expect(loadPropertyDefinition("spatial.shape.volume")?.unit).toBe("volume");
     });
     it("loads stat definition assets", () => {

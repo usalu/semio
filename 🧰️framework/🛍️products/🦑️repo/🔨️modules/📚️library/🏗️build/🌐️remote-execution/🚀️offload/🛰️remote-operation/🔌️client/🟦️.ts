@@ -5,12 +5,14 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fleetHeadersV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import type {RemoteExecutionPropertyV1} from "../../../🟦️.ts";
+import {RemoteExecutionContentErrorV1} from "../../../🗄️content/🟦️.ts";
 import {remoteExecutionOriginV1} from "../../../🌡️load/🟦️.ts";
 import {OFFLOAD_POLICY_V1} from "../../📐️policy/🟦️.ts";
 import {shipOffloadActionV1} from "../../📜️action/🟦️.ts";
 import {executeOffloadV1,offloadExecuteBudgetMillisecondsV1,readOffloadOutputsV1,runBoundedOffloadPhaseV1} from "../../🔌️client/🟦️.ts";
 import {openOffloadSessionV1,type OffloadSessionV1} from "../../🟦️.ts";
-import {CHECKOUT_TEST_POLICY_V1,checkoutExecutionHostV1,type CheckoutExecutionPlatformV1,checkoutTestChunkKeyV1,checkoutTestOverlayInputV1,checkoutTestPlatformV1,checkoutTestProgramV1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
+import {FLEET_STORE_FULL_REASON_V1} from "../../🈵️store-refusal/🟦️.ts";
+import {CHECKOUT_TEST_POLICY_V1,checkoutExecutionHostV1,type CheckoutExecutionPlatformV1,checkoutTestChunkKeyV1,checkoutTestLogNoticeV1,checkoutTestOverlayInputV1,checkoutTestPlatformV1,checkoutTestProgramV1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
 import {checkoutContentRecoveryV1,followCheckoutTestChunksV1,type CheckoutTestPortsV1} from "../../🔬️checkout-test/🔌️client/🟦️.ts";
 import {fleetCheckoutReplicaV1} from "../../🔬️checkout-test/🧭️replica/🟦️.ts";
 import {adoptRemoteGenerationV1,type RemoteAdoptPortV1} from "../🧲️adopt/🟦️.ts";
@@ -48,7 +50,7 @@ export type RemoteOperationOutcomeV1=Readonly<{kind:"done";worker:string;result:
 export type RemoteOperationPortsV1=CheckoutTestPortsV1&Readonly<{nativeVerify?:(origin:string,text:string,signature:string)=>Promise<boolean>;adopt?:RemoteAdoptPortV1;candidates?:(platform?:CheckoutExecutionPlatformV1)=>Promise<readonly RemoteCandidateV1[]>;load?:()=>Promise<FleetLoadPreferenceV1|undefined>;table?:ReturnType<typeof remoteOperationTableV1>}>;
 
 /** 🚀️ Runs one catalogue operation on a fleet worker: resolves it against the catalogue first (a refused operation or argument never leaves this machine), ships the request as the one input file of the checkout test action pinned to one worker at a time (with the capability as platform property), follows the live output (progress with rate and eta to `onProgress`), cancels the worker's process tree when the signal aborts (the scheduler cancels the action, the worker stops its recorded pids), and answers the structured result or a typed fault; a result that names a sealed generation is adopted by its digest through `ports.adopt`. */
-export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:string;environment:Readonly<Record<string,string|undefined>>;id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;target:RemoteTargetV1;platform?:CheckoutExecutionPlatformV1;nativeSource?:import("../📐️policy/🟦️.ts").RemoteNativeSourceRequestV1;budget:Readonly<{seconds:number;memoryMegabytes:number}>;language:"en"|"de";overlay?:Readonly<{entries:RemoteOperationRequestV1["overlay"];bytes:ReadonlyMap<string,Uint8Array>}>;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,worker:string)=>void;onProgress?:(progress:RemoteProgressV1,worker:string)=>void;onAccepted?:(worker:string)=>void;onDeclined?:(worker:string,category:string)=>void;ports?:RemoteOperationPortsV1}>):Promise<RemoteOperationOutcomeV1>{
+export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:string;environment:Readonly<Record<string,string|undefined>>;id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;target:RemoteTargetV1;platform?:CheckoutExecutionPlatformV1;nativeSource?:import("../📐️policy/🟦️.ts").RemoteNativeSourceRequestV1;budget:Readonly<{seconds:number;memoryMegabytes:number}>;language:"en"|"de";overlay?:Readonly<{entries:RemoteOperationRequestV1["overlay"];bytes:ReadonlyMap<string,Uint8Array>}>;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,worker:string)=>void;onLogUploadRefused?:(notice:string,worker:string)=>void;onProgress?:(progress:RemoteProgressV1,worker:string)=>void;onAccepted?:(worker:string)=>void;onDeclined?:(worker:string,category:string)=>void;ports?:RemoteOperationPortsV1}>):Promise<RemoteOperationOutcomeV1>{
  const ports=input.ports??{},cancelled=input.signal??new AbortController().signal,fault=(code:string,variables:Record<string,string|number>={}):RemoteOperationOutcomeV1=>({kind:"fault",fault:remoteFaultV1(code,variables)});
  const resolved=resolveRemoteOperationV1(ports.table??remoteOperationTableV1(),input.id,input.arguments);
  if(!resolved.ok)return{kind:"fault",fault:resolved.fault};
@@ -58,9 +60,9 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
  try{
   const replica=ports.replica??fleetCheckoutReplicaV1(input.root);
   if(replica===undefined)return fault("unavailable",{detail:"no fleet"});
-  const cut=await replica.cut();
+  const cut=await replica.cut(cancelled);
   if(cut===undefined)return fault("unavailable",{detail:"no cut"});
-  const host=checkoutExecutionHostV1(input.platform),ready=ports.candidates===undefined?(await replica.peers?.(input.platform)??[]).map(origin=>({origin})):await ports.candidates(input.platform);
+  const host=checkoutExecutionHostV1(input.platform),ready=ports.candidates===undefined?(await replica.peers?.(input.platform,cancelled,input.target.kind==="worker"?input.target.name:undefined)??[]).map(origin=>({origin})):await ports.candidates(input.platform);
   const readLoad=ports.load??(ports.candidates===undefined?async()=>{const {readRemoteExecutionFleetLoadV1}=await import("../../../🚢️status/🟦️.ts");return (await readRemoteExecutionFleetLoadV1({root:input.root,environment:input.environment,signal:cancelled,timeoutMilliseconds:1000}))?.table;}:undefined);
   const ranked=input.target.kind==="any"&&readLoad!==undefined?await rankRemoteWorkersByLoadV1(ready,readLoad):ready,workers=selectRemoteWorkersV1(input.target,ranked,input.claim??new Set());
   if(workers.length===0)return fault("unavailable",{detail:input.target.kind==="worker"?input.target.name:input.target.capability});
@@ -82,7 +84,7 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
      writeFileSync(join(staging,"request.json"),text);
      for(const [after,bytes] of input.overlay?.bytes??[]){const path=join(staging,after);writeFileSync(path,bytes);files.set(checkoutTestOverlayInputV1(after),path);}
      const capability:RemoteExecutionPropertyV1={name:REMOTE_OPERATION_PROPERTY_V1,value:resolved.row.spec.capability},platform=[...checkoutTestPlatformV1(host,origin,pin),capability,{name:OFFLOAD_POLICY_V1.property.peak,value:String(remoteBudgetV1(resolved.row,input.budget).memoryMegabytes)}].sort((left,right)=>left.name<right.name?-1:left.name>right.name?1:0);
-     const phase=await runBoundedOffloadPhaseV1(signal=>(ports.ship??shipOffloadActionV1)({spec:{files,arguments:[checkoutTestProgramV1()],environment:[],outputPaths:[],seconds},content:checkoutContentRecoveryV1(content,ports.now,ports.sleep),instance,platform,signal}),{cancelled,milliseconds:CHECKOUT_TEST_POLICY_V1.timeouts.uploadMilliseconds,discard:value=>{if(!("declined" in value))void value.release().catch(()=>{});}});
+     const phase=await runBoundedOffloadPhaseV1(signal=>(ports.ship??shipOffloadActionV1)({spec:{files,arguments:[checkoutTestProgramV1()],environment:[],outputPaths:[],seconds},content:checkoutContentRecoveryV1(content,ports.now,ports.sleep,{retryStoreFull:input.id==="test-file"}),instance,platform,signal}),{cancelled,milliseconds:CHECKOUT_TEST_POLICY_V1.timeouts.uploadMilliseconds,discard:value=>{if(!("declined" in value))void value.release().catch(()=>{});}});
      if(phase.kind==="cancelled")return fault("cancelled",{operation:input.id});
      if(phase.kind==="timeout"||"declined" in phase.value){input.onDeclined?.(pin,"refused");last=fault("unavailable",{detail:phase.kind==="timeout"?"upload":(phase.value as {detail:string}).detail});continue;}
      const built=phase.value,progress=createRemoteProgressV1(ports.now??Date.now);
@@ -114,6 +116,8 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
       else{const {readFleetMachineV1,createFleetRegistryV1,fleetIdentityDirectoryV1,verifyFleetDocumentV1}=await import("../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts"),{fleetStoreRootV1}=await import("../../../../🌐️remote-cache/🛰️fleet/🟦️.ts"),machine=readFleetMachineV1(input.root),store=input.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(input.root);if(!machine||!store)throw Error("Registered fleet verifier required");const registry=createFleetRegistryV1({storeRoot:store,group:machine.group,pinsPath:join(fleetIdentityDirectoryV1(input.root),"pins-native-source.json")});verified=await verifyFleetDocumentV1(registry,result.origin,"worker",NATIVE_SOURCE_SIGNATURE_LABEL_V1,text,result.nativeSignature);}
       if(!verified)throw Error("Worker signature differs");
      }catch{return fault("result-identity",{operation:input.id});}}
+     const notice=checkoutTestLogNoticeV1(execution.actionResult.execution_metadata,input.language);
+     if(notice!=="")input.onLogUploadRefused?.(notice,result.origin);
      const adopted=await adoptIfNamedV1(result.adoption,ports.adopt,cancelled);
      if(adopted!==undefined&&"fault" in adopted)return{kind:"fault",fault:adopted.fault,worker:result.origin};
      return{kind:"done",worker:result.origin,result,seconds:result.seconds,...adopted===undefined?{}:{adopted}};
@@ -123,7 +127,9 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
   return last;
  }catch(error){
   if(cancelled.aborted)return fault("cancelled",{operation:input.id});
-  return fault("unavailable",{detail:String((error as Error)?.message??error).slice(0,200)});
+  const full=error instanceof RemoteExecutionContentErrorV1&&error.status===507;
+  const detail=String((error as Error)?.message??error).slice(0,full?policy.limits.maximumTailCharacters:200);
+  return fault(full?FLEET_STORE_FULL_REASON_V1:"unavailable",{detail});
  }
 }
 

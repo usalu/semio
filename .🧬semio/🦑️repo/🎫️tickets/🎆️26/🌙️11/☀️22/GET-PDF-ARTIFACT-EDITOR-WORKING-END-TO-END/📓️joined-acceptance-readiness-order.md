@@ -1,0 +1,5 @@
+# Joined Acceptance Readiness Order
+
+The default invocation executes all gates before e2e (`acceptance.ts:118–145`). E2e then validates the staged and official-instance fingerprints and generates five fixtures (lines 147–168). Only after that setup does the worker perform one official-host fetch with a five-second timeout (lines 170–172), followed by the first browser suite under its 2048 MiB capacity grant (lines 31–32 and 173–179). A transient failed fetch can terminate the e2e stage without a retry; waiting for a browser grant after fixture generation is not evidence that the earlier host readiness check failed. The official process must stay available throughout gates and the matrix.
+
+The earlier deterministic save path refusal and the current short local-only development-state selection are documented in `📓️official-save-path-refusal.md` and `📓️official-serve-local-data.md`. An explicit data override must itself be short; a ticket-deep override reintroduces the length failure. The formal source and artifact custody limitation is documented in `📓️formal-acceptance-provenance-join.md`. No builds, browser processes or product changes were made.

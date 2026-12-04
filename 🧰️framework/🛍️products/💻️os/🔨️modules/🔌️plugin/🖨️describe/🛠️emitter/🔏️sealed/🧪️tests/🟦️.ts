@@ -24,3 +24,35 @@ test("sealed verification ignores live files, accepts the intact set and names p
   expect(absent?.message).toContain(index+" expected "+sha("index")+" actual absent");expect(absent?.message).toContain(binary);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+
+import {Database} from "bun:sqlite";
+import fixture from "./🔣️continuation.json" with {type:"json"};
+import {CurrentPhysicalOwnerV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
+import {recheckSealedFilesContinuedV1} from "../🟦️.ts";
+
+/** 🔁️ Each retained verification has finite renewed authority and still detects changed sealed bytes. */
+test("sealed rechecks renew bounded physical observation without losing custody",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"sealed-continuation-")),path=join(root,"witness"),control=()=>({maxWork:fixture.maxWork,maxBytes:fixture.maxBytes,chunkBytes:fixture.chunkBytes,cancelled:()=>false,remainingMs:()=>10000,onProgress:()=>{}});
+ try{
+  writeFileSync(path,fixture.content);const owner=new CurrentPhysicalOwnerV1(root,control());const measured=await owner.measure(path);expect(measured?.sha256).toBe(sha(fixture.content));
+  const oracle=new Database(":memory:");try{
+   const equal=oracle.query("select ?1 = ?2 as matches");
+   for(let i=0;i<fixture.rechecks;i++){await recheckSealedFilesContinuedV1(root,owner.custody,control,[{path,sha256:sha(fixture.content)}]);expect((equal.get(sha(readFileSync(path,"utf8")),sha(fixture.content)) as {matches:number}).matches).toBe(1);}
+   await expect(recheckSealedFilesContinuedV1(root,owner.custody,()=>({...control(),cancelled:()=>true}),[{path,sha256:sha(fixture.content)}])).rejects.toThrow("cancelled");
+   await expect(recheckSealedFilesContinuedV1(root,owner.custody,()=>({...control(),maxWork:1}),[{path,sha256:sha(fixture.content)}])).rejects.toThrow();
+   writeFileSync(path,fixture.changed);expect((equal.get(sha(readFileSync(path,"utf8")),sha(fixture.content)) as {matches:number}).matches).toBe(0);await expect(recheckSealedFilesContinuedV1(root,owner.custody,control,[{path,sha256:sha(fixture.content)}])).rejects.toThrow();
+  }finally{oracle.close();}
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+/** 🗃️ A real-size sealed compiler inventory stays within finite per-file observation authority. */
+test("sealed recheck admits the full descriptor compiler roster",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"sealed-roster-")),control=()=>({maxWork:fixture.largeMaxWork,maxBytes:16777216,chunkBytes:1024,cancelled:()=>false,remainingMs:()=>60000,onProgress:()=>{}}),owner=new CurrentPhysicalOwnerV1(root,control()),files:{path:string;sha256:string}[]=[];
+ try{
+  for(let i=0;i<fixture.largeFileCount;i++){const path=join(root,String(i));writeFileSync(path,fixture.content);await owner.measure(path);files.push({path,sha256:sha(fixture.content)});}
+  await recheckSealedFilesContinuedV1(root,owner.custody,control,files);
+  expect(files.length).toBe(fixture.largeFileCount);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},60000);

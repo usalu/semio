@@ -1,0 +1,11 @@
+# CAD native compilation and Jack recovery
+
+The native Paid run remains active on its existing snapshot. Its process tree reached Cargo PID 28924 and a real rustc child PID 91705. The child was suspended when sampled and had left the process table on the next sample. The parent runner stayed live and was waiting in the scheduler writer queue. Its log shows broker activity, including a libc unit that requested 1,722 MB against the 1,663 MB grant and did not receive growth during its one-minute window. There is still no terminal Paid suite or named assertion verdict.
+
+The compiler-image collector observed roughly 20.8 GiB available. It reported live build leases protecting the remaining units and that the current large macOS image did not return freed blocks in its 256 MiB verification. No active image, lease or build cache was changed. That physical limitation is independent of the current broker and memory pressure.
+
+Jack's targeted generator ended exit 124 after most of its timed window was spent behind graph resident PID 3384. The verified owner receipt lists the owning Repo generator command, observed live digest sha256:697bf3f08354 and the skipped editor check. Prior Jack owner 20002 was absent, and no active Jack replacement was detected. New owner 99452 is queued behind the authenticated Hub and current Flow owners. That keeps it out of the same graph wait that consumed the previous budget.
+
+The broader fleet-collect test process exited 137 after the macOS guard cancelled suspended PID 85334 at 70 MB (alarm 85334.ea305e01@1796395545491). It had already emitted seven passing tests, including the three focused cache-collector cases. The focused run is complete. There is no full-suite pass. Cache-host preview watcher 91018 is still following rollout, with no request submitted yet. The Linux replacement obtained another cache reply but did not submit. Windows remains on its readiness wait.
+
+Dev and the HTTP observer remain live. Its resident reports 151 completed owner checks, 142 restored checkpoints and 206,427 distinct observations in the latest slice inventory. Port 6020 still refuses a direct probe. Actor typegen still waits for the execution grant needed by the first of the stale TypeScript inputs.

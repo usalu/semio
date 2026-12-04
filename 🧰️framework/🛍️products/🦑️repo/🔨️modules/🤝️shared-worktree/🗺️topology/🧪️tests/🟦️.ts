@@ -14,7 +14,7 @@ import buildPolicy from "../../../📚️library/🏗️build/🔣️policy.json
 import {applyFleetAddressEnvironmentV1,bindFleetHostsV1,peerStorePathV1,clientProtocolV1,factsV1,worktreePathV1,groupV1,mountPartsV1,mountPlanV1,platformV1,readTopologyV1,serverPartsV1,serverPlanV1,windowsSuperviseScriptV1,workerPartsV1,workerServiceV1,type FleetGroupV1,type FleetPlatformV1,type FleetTopologyV1} from "../🟦️.ts";
 import {checkReachabilityV1,parseTopologyArgumentsV1,preflightLanguagesV1,preflightTextV1,preflightV1,PREFLIGHT_LIMITS_V1,renderFactsV1,runTopologyCommandAsyncV1,runTopologyCommandV1,type PreflightProbesV1,type ReachabilityPortsV1} from "../⌨️command/🟦️.ts";
 import {gitPinsHashV1,type GitGuardsV1} from "../../🌿️git/🟦️.ts";
-import {accessDirectoryV1} from "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🟨️.mjs";
+import {accessDirectoryV1,accessReceiptFileNameV1} from "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🟨️.mjs";
 import {parseReplicaArgumentsV1} from "../../🔁️replica/⌨️command/🟦️.ts";
 import type {StatusReportV1} from "../../🔁️replica/🟦️.ts";
 import {runTopologyScriptV1} from "../📜️script.ts";
@@ -1198,7 +1198,7 @@ test("the access check names the role that lacks the consent, in both languages,
  const flags="/Volumes/semio-store from nfs.b2.example.test:/Users/Shared/store-b\n -- Current mount parameters:\n    NFS parameters: vers=3,tcp,hard,nolocks,acregmin=1,acregmax=1,acdirmin=0,acdirmax=0,nonegnamecache\n";
  const listing="nfs.b2.example.test:/Users/Shared/store-b on /Volumes/semio-store (nfs, nodev, nosuid, mounted by op)\n";
  const commands=(command:string):{code:number;stdout:string}=>command==="/sbin/mount"?{code:0,stdout:listing}:command==="/usr/bin/nfsstat"?{code:0,stdout:flags}:command==="launchctl"?{code:0,stdout:"state = running\n"}:command==="/usr/sbin/systemsetup"?{code:0,stdout:"Network Time: On\n"}:{code:127,stdout:""};
- const run=async(files:Record<string,string>,language:"en"|"de"="en")=>preflightV1(topology,{platform:"macos",group:"b2",home,uid:501,timeoutMilliseconds:1000,languages:[language],signal:new AbortController().signal,progress:()=>{},probes:fake(macFiles(files),commands)});
+ const run=async(files:Record<string,string>,language:"en"|"de"="en",proved=false)=>preflightV1(topology,{platform:"macos",group:"b2",home,uid:501,timeoutMilliseconds:1000,languages:[language],signal:new AbortController().signal,progress:()=>{},probes:fake(macFiles(files),commands,{launcherConsent:async()=>proved})});
  expect(statusOf(await run({}))["access"]).toBe("ok:access.ok");
  expect(statusOf(await run({[`${directory}/service.json`]:receipt("service","ok"),[`${directory}/client.json`]:receipt("client","unprotected")}))["access"]).toBe("ok:access.ok");
  const denied=await run({[`${directory}/service.json`]:receipt("service","denied"),[`${directory}/client.json`]:receipt("client","ok")});
@@ -1207,8 +1207,11 @@ test("the access check names the role that lacks the consent, in both languages,
  const german=await run({[`${directory}/service.json`]:receipt("service","denied"),[`${directory}/client.json`]:receipt("client","denied")},"de");
  expect(german.text).toContain("client, service");expect(german.text).toContain("Dateien & Ordner");expect(german.text).toContain("Datenschutz & Sicherheit");
  expect(statusOf(await run({[`${directory}/client.json`]:receipt("client","waiting")}))["access"]).toBe("fail:access.role.waiting");
- const launcher=await run({[`${directory}/launcher.json`]:receipt("launcher","waiting")});
+ const launcher=await run({[`${directory}/${accessReceiptFileNameV1("launcher")}`]:receipt("launcher","waiting")});
  expect(statusOf(launcher)["access"]).toBe("fail:access.role.waiting");expect(launcher.text).toContain("launcher");expect(launcher.text).toContain("repo would like to access files in your Documents folder");
+ expect(statusOf(await run({[`${directory}/${accessReceiptFileNameV1("launcher")}`]:receipt("launcher","waiting")},"en",true))["access"]).toBe("ok:access.ok");
+ expect(statusOf(await run({[`${directory}/${accessReceiptFileNameV1("launcher")}`]:receipt("launcher","waiting"),[`${directory}/service.json`]:receipt("service","denied")},"en",true))["access"]).toBe("fail:access.role.denied");
+
  expect(statusOf(await run({[`${directory}/service.json`]:receipt("service","denied",NOW-7*3600_000)}))["access"]).toBe("ok:access.ok");
  expect(statusOf(await run({[`${directory}/service.json`]:"{broken"}))["access"]).toBe("ok:access.ok");
  expect(statusOf(await run({[`${directory}/service.json`]:receipt("client","denied")}))["access"]).toBe("ok:access.ok");

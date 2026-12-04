@@ -25,7 +25,10 @@ path = "../../🧪️tests/🌉️component-cold-map-patch/🦀️.rs"
 
 [dependencies]
 semio-framework-pack = { path = "../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
-semio-framework-value = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-control-contract = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-intrinsic = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust" }
+semio-framework-value-retained-clone = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-retirement = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️packages/🦀️rust" }
 semio-framework-async = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-s-artifact-gis-gismap = { workspace = true }

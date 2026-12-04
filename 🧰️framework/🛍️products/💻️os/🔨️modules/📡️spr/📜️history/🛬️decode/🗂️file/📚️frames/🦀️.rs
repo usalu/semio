@@ -19,6 +19,7 @@ fn fault(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind:
 fn permits(g:RetainedCloneGrant,d:RetirementDemand)->bool{g.maximum_items>0&&g.maximum_depth>=d.depth&&g.maximum_copy_bytes>=d.copy_bytes&&g.maximum_capacity_bytes>=d.capacity_bytes&&g.maximum_release_bytes>=d.release_bytes}
 fn scalar<S:RetainedWireByteSource+?Sized>(source:&S,position:&mut usize,end:usize)->Result<u64,ValueError>{let mut value=0;for index in 0..10{let byte=source.byte_at(*position).filter(|_|*position<end).ok_or_else(||fault("original verified frame scalar is absent"))?;if index==9&&byte>1{return Err(fault("original verified frame scalar overflows"))}*position+=1;value|=u64::from(byte&127)<<(index*7);if byte&128==0{return Ok(value)}}Err(fault("original verified frame scalar is unbounded"))}
 impl RetainedHistorySourceFrames{
+ pub fn verified(&self)->bool{self.verified}
  pub fn admit<S:RetainedWireByteSource+?Sized>(source:&S,range:(usize,usize),limits:HistoryReadLimits,control:&NativeDecodeControl<'_>,g:RetainedCloneGrant)->Result<Option<Self>,ValueError>{limits.validate()?;let identity=source.original_source_identity();if range.0>range.1||range.1>identity.extent||identity.extent>limits.file_bytes as usize{return Err(fault("original History frame source exceeds declared policy"))}if g.maximum_items==0||g.maximum_depth==0{return Ok(None)}let verifier=RetainedSprVerification::new((range.1-range.0)as u64,RetainedSprLimits{file_bytes:u64::from(limits.file_bytes),frame_body_bytes:u64::from(limits.frame_body_bytes),records:u64::from(limits.records)}).map_err(|_|fault("original History frame verification admission failed"))?;Ok(Some(Self{source:identity,control_identity:(control.ledger_identity(),control.retirement_recipient_identity()),range,limits,verifier:Some(verifier),position:range.0,sequence:0,records:0,pending:None,verified:false,closing:false,closed:false,receipt:Some((g,RetainedCloneProgress{copied_items:1,..Default::default()}))}))}
  fn validate<S:RetainedWireByteSource+?Sized>(&self,source:&S,control:&dyn NativeDecodeCloseControl)->Result<(),ValueError>{if self.source!=source.original_source_identity()||self.control_identity!=(control.ledger_identity(),control.retirement_recipient_identity()){return Err(fault("original History frames changed source or receiving owner"))}Ok(())}
  fn publish(&mut self,g:RetainedCloneGrant,p:RetainedCloneProgress)->Result<(),ValueError>{self.receipt=Some((g,p));if !p.fits(g){return Err(fault("original History frame receipt exceeded caller grant").with_retained_progress(p))}Ok(())}
@@ -41,6 +42,3 @@ impl RetainedHistorySourceFrames{
  pub fn terminal_is_empty(&self)->bool{self.closed&&self.verifier.is_none()&&self.pending.is_none()&&self.receipt.is_none()}
 }
 impl Drop for RetainedHistorySourceFrames{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original History frames abandoned receiving metadata")}}
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;

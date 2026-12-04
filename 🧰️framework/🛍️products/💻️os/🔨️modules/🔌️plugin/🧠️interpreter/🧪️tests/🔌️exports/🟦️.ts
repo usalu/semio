@@ -8,7 +8,7 @@ import { Database } from "bun:sqlite";
 import Parser from "web-tree-sitter";
 import fixture from "./🔣️.json" with { type: "json" };
 import schema from "./🧬️.json" with { type: "json" };
-import receipt from "../../../⚛️reactor/🎟️context/🌉️call/📤️receipt/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
+import receipt from "../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import { readPluginRuntimeSource } from "../../../⚛️reactor/🏃️runtime/📖️source-text/🟦️.ts";
 import { readModuleTreeSource } from "@semio-tech/framework-compiler-ts/syntax/module-tree";
 import { coreParameterVector } from "./core-signature.🟦️.ts";

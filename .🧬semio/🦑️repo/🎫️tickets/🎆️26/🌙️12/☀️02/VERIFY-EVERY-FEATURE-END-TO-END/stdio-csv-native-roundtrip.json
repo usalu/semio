@@ -1,0 +1,24 @@
+{
+  "records": [
+    [
+      "name",
+      "note",
+      "count"
+    ],
+    [
+      "Alp",
+      "quoted, comma",
+      "5"
+    ],
+    [
+      "水",
+      "line one\r\nline two",
+      "say \"hello\""
+    ],
+    [
+      "",
+      " leading space ",
+      "0"
+    ]
+  ]
+}

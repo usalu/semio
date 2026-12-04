@@ -48,13 +48,13 @@ test("the ciphertext of every vector opens with the keys of the oracle in an ind
  }
 });
 
-test("the shared secret of the one-time key and the converted identity key is the one that the OpenSSL command line derives",()=>{
- const openssl=Bun.which("openssl");
- if(openssl===null)return;
+const openssl=Bun.which("openssl");
+const canDeriveWithOpenSsl=openssl!==null&&Bun.spawnSync([openssl,"genpkey","-algorithm","X25519"],{stdout:"ignore",stderr:"ignore"}).exitCode===0;
+test.skipIf(!canDeriveWithOpenSsl)("the shared secret of the one-time key and the converted identity key is the one that the OpenSSL command line derives",()=>{
  const directory=mkdtempSync(join(tmpdir(),"sealed-openssl-"));scratch.push(directory);
  const server=identity(),asker=generateKeyPairSync("x25519"),serverPrivate=exchangePrivateKeyV1(server.privateKey),serverPublic=createPublicKey(serverPrivate);
  writeFileSync(join(directory,"asker.pem"),asker.privateKey.export({type:"pkcs8",format:"pem"}));writeFileSync(join(directory,"server.pem"),serverPublic.export({type:"spki",format:"pem"}));
- const derived=Bun.spawnSync([openssl,"pkeyutl","-derive","-inkey",join(directory,"asker.pem"),"-peerkey",join(directory,"server.pem"),"-hexdump"],{stdout:"pipe",stderr:"pipe"});
+ const derived=Bun.spawnSync([openssl!,"pkeyutl","-derive","-inkey",join(directory,"asker.pem"),"-peerkey",join(directory,"server.pem"),"-hexdump"],{stdout:"pipe",stderr:"pipe"});
  expect(derived.exitCode,derived.stderr.toString()).toBe(0);
  const text=derived.stdout.toString().split("\n").map(line=>line.replace(/^[0-9a-f]{4} - /u,"").slice(0,47).replace(/[\s-]/gu,"")).join("");
  expect(text).toBe(Buffer.from(diffieHellman({privateKey:asker.privateKey,publicKey:serverPublic})).toString("hex"));

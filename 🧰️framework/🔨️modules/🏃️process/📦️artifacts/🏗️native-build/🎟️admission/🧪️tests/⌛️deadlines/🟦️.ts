@@ -135,7 +135,7 @@ test("a fleet-only pass says so in its headroom probe, so that the wrapper never
 });
 
 
-test("managed Wasm finals are refused only when their grant cannot carry them; when only the physical room is short they hold the door and wait for it",async()=>{
+test("managed Wasm finals are refused only when their grant cannot carry them; one that fits the grant runs alone, at once when the foreign work leaves room for it and after the stall bound otherwise, whatever the physical room is",async()=>{
  const {default:Ajv}=await import("ajv"),{Database}=await import("bun:sqlite"),schema=await Bun.file(new URL("./wasm-schema.json",import.meta.url)).json(),cases=await Bun.file(new URL("./wasm-cases.json",import.meta.url)).json();
  expect(new Ajv().validate(schema,cases)).toBe(true);
  const wire=await Bun.file(new URL("../../🧬️schema/🔣️.json",import.meta.url)).json(),validRefusal=new Ajv({strict:true}).compile(wire.definitions.RefusalV1);
@@ -143,8 +143,9 @@ test("managed Wasm finals are refused only when their grant cannot carry them; w
  try{for(const row of cases){
   const request={...unit("wasm_final"),target:"wasm32-wasip2",crateTypes:["cdylib"],primary:true,emitsLink:true},key=unitKeyV1(request,pass.profile),rows=new Map<string,readonly UnitObservationV1[]>([[key,[{v:1,key,peakRssBytes:100*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]]]);
   const predictedMegabytes=256;
-  const oracle=db.query("select case when ?1 + ?2 - ?3 < ?4 then 'parent-memory' else 'alone' end reason").get(row.grant,row.growthMegabytes??0,row.overhead,predictedMegabytes) as {reason:string};
+  const oracle=db.query("select case when ?1 + ?2 < ?4 then 'parent-memory' else 'alone' end reason, case when ?1 + ?2 - ?3 < ?4 then 'stall' else 'at-once' end wait").get(row.grant,row.growthMegabytes??0,row.overhead,predictedMegabytes) as {reason:string;wait:string};
   expect(oracle.reason,row.name).toBe(row.reason);
+  if(row.reason==="alone")expect(oracle.wait,row.name).toBe(row.wait);
   let asks=0,released=0,availableNow=row.available;
   const amounts:number[]=[];
   const growth:GrantGrowthPortV1={local:()=>({origin:"test",totalMegabytes:32768,availableMegabytes:20000,floorMegabytes:2048,interactiveReserveMegabytes:4096,budgetBasisPoints:9000}),fleet:()=>[],acquire:async request=>{
@@ -157,12 +158,12 @@ test("managed Wasm finals are refused only when their grant cannot carry them; w
   broker.registerPass(pass);broker.observe({nonRustcBytes:row.overhead*MiB,swapOutBytesPerSecond:null});const client=connect(broker.endpoint,request);
   try{
    if(row.reason==="alone"){
-    await new Promise(done=>setTimeout(done,700));
-    expect(client.replies.some(reply=>reply.op==="refused"),row.name).toBe(false);
-    expect(client.replies.some(reply=>reply.admitted===true),row.name).toBe(false);
-    expect(broker.stats().waiting,row.name).toBe(1);
-    availableNow=20000;
+    if(row.wait==="stall"){
+     await new Promise(done=>setTimeout(done,20));
+     expect(client.replies.some(reply=>reply.admitted===true),row.name).toBe(false);
+    }
     expect(await eventually(()=>client.replies.some(reply=>reply.admitted===true)),row.name).toBe(true);
+    expect(client.replies.some(reply=>reply.op==="refused"),row.name).toBe(false);
     client.socket.destroy();
     expect(await eventually(()=>released===(row.growthMegabytes===undefined?0:1)),row.name).toBe(true);
    }else{

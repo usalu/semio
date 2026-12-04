@@ -1,5 +1,5 @@
 import { python } from "./command-python.ts";
-import { officialHost, officialReceiptsComplete } from "./acceptance-host.mjs";
+import { officialHost, officialReceiptsComplete, waitForOfficialHost } from "./acceptance-host.mjs";
 import { nativeGatePassed } from "./acceptance-native.mjs";
 import { productFingerprint } from "./browser-fingerprint.ts";
 import { createHash } from "node:crypto";
@@ -54,10 +54,12 @@ const checks: Check[] = [];
 const verdicts: Verdict[] = [];
 const children = new Set<ReturnType<typeof Bun.spawn>>();
 const servers = new Map<string, ReturnType<typeof Bun.spawn>>();
+const cancellation = new AbortController();
 let cancelled = false;
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
     cancelled = true;
+    cancellation.abort(new Error("Acceptance cancelled while waiting for the PDF host"));
     for (const child of [...children, ...servers.values()]) child.kill(signal);
   });
 }
@@ -117,7 +119,7 @@ let componentReceipt: unknown;
 try {
   if (stages.includes("gates")) {
     await run("gates", "acceptance-matrix-contract", ["repo", "tools", "exec", "--light", "node", "--", "--test", join(here, "acceptance-coverage.test.mjs")]);
-    const proofTests = ["worker-core-network.test.ts", "worker-cdp.test.ts", "proof-receipt.test.ts", "retirement-proof.test.ts", "acceptance-native.test.ts"];
+    const proofTests = ["worker-core-network.test.ts", "worker-cdp.test.ts", "proof-receipt.test.ts", "retirement-proof.test.ts", "acceptance-native.test.ts", "connected-runtime-path.test.ts"];
     await run("gates", "browser-proof-contract", ["repo", "tools", "exec", "--light", "bun", "--", "test", ...proofTests.map(file => join(here, file))]);
     for (const target of ["check", "build", "test"]) await run("gates", `repo-stdio-pdf-${target}`, ["repo", "--tool=semio", "--workers=off", "run", `@semio-tech/stdio-pdf:${target}`, "--lang=en", "--parallel=1"]);
     await run("gates", "typecheck-harness", ["repo", "capacity", "run", "--memory=3584", "--", process.execPath, join(here, "typecheck-pdf-harness.ts"), ...["acceptance.ts", "journey-kit.ts", ...suites.map(suite => suite.source), "serve-pdf-native.ts", "probe-connected-pdf-peers.ts", "probe-pdf-live-export.ts", "run-connected-pdf-native.ts", "connected-pdf-owner.ts"].map(file => join(here, file))]);
@@ -169,7 +171,7 @@ try {
     const pending = [...suites];
     const worker = async (slot: number) => {
       const address = official?.url ?? await loadHost(slot);
-      if (official && !await fetch(address, { signal: AbortSignal.timeout(5000) }).then(response => response.ok, () => false)) throw new Error("Official PDF host is not ready");
+      if (official) await waitForOfficialHost(address, cancellation.signal);
       for (let suite = pending.shift(); suite; suite = pending.shift()) {
         const { id, source, steps } = suite;
         const folder = join(generated, id);

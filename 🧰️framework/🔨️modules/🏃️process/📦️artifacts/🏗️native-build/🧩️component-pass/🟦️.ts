@@ -43,7 +43,7 @@ import {nativeImageBackingFilenameV1,nativeStatfsSyncV1} from "../💾️storage
 import {volumeMountOfV1} from "../../../🆓️free-space/💽️disk-full/🟦️.ts";
 import {nativeImageAvailabilityCorrectionMillisecondsV1, nativeImageContainerFreeBytesSyncV1, nativeImageRealAvailableBytesV1, nativeImageVolumeUsedBytesV1} from "../💾️storage/🍎️image/⚖️availability/🟦️.ts";
 import { availableParallelism, constants as osConstants, homedir } from "node:os";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -169,20 +169,31 @@ export function nativeBuildPassInputRequestsV1(plan: Pick<NativeBuildPlanV1, "pa
   return plan.passes.map(pass => Object.freeze({ manifest: pass.manifest, cwd: options.cwd, arguments: cargoConfigurationArgumentsV1(nativeBuildPassArgsV1(pass), undefined, options.build), environment: Object.freeze({ ...options.environment, CARGO_TARGET_DIR: options.target, CARGO_BUILD_BUILD_DIR: options.build }), control: options.control }));
 }
 
-/** 🧭️ Keeps host compiler control on the broker's source and Cargo configuration when component sources are frozen. */
-export function nativeBuildSchedulerSelectionV1(selected: Readonly<{ manifest: string; args: readonly string[] }>, options: Readonly<{ cwd: string; originCwd?: string }>): Readonly<{ manifest: string; args: readonly string[]; cwd: string }> {
-  return Object.freeze({ ...selected, cwd: options.originCwd ?? options.cwd });
+type NativeBuildSchedulerSourceV1 = Readonly<{ cwd: string; originCwd?: string; schedulerFromPreparedCut?: true }>;
+
+/** 🧭️ Selects the scheduler manifest and Cargo configuration from the same source generation. */
+export function nativeBuildSchedulerSelectionV1(selected: Readonly<{ manifest: string; args: readonly string[] }>, options: NativeBuildSchedulerSourceV1): Readonly<{ manifest: string; args: readonly string[]; cwd: string }> {
+  const origin = options.originCwd ?? options.cwd;
+  if (!options.schedulerFromPreparedCut) return Object.freeze({ ...selected, cwd: origin });
+  const distance = relative(origin, selected.manifest);
+  if (!distance || isAbsolute(distance) || distance === ".." || distance.startsWith(".." + sep) || resolve(origin) === resolve(options.cwd)) throw Error("Prepared scheduler source must project from its own workspace");
+  const manifest = join(options.cwd, distance);
+  const position = selected.args.indexOf("--manifest-path") + 1;
+  if (position === 0 || selected.args[position] !== selected.manifest) throw Error("Exact scheduler manifest argument required");
+  const args = [...selected.args];
+  args[position] = manifest;
+  return Object.freeze({ manifest, args: Object.freeze(args), cwd: options.cwd });
 }
 
 /** 🛡️ Requires the running broker schema for the same selected scheduler used by the build. */
-export function requireNativeBuildSchedulerCompatibilityV1(options:Readonly<{cwd:string;originCwd?:string;environment:Readonly<Record<string,string|undefined>>}>,read?:(path:string)=>string):Readonly<{manifest:string;args:readonly string[];cwd:string}>{
+export function requireNativeBuildSchedulerCompatibilityV1(options:NativeBuildSchedulerSourceV1 & Readonly<{environment:Readonly<Record<string,string|undefined>>}>,read?:(path:string)=>string):Readonly<{manifest:string;args:readonly string[];cwd:string}>{
   const selected=nativeBuildSchedulerSelectionV1(schedulerCargoSelectionV1(false,options.environment.SEMIO_BUILD_MODE==="prototype"?"prototype":"release"),options);
   requireAdmissionSchemaAtManifestV1(selected.manifest,read);
   return selected;
 }
 
 /** 🎟️ Declares the host scheduler beside the component inputs so one registry reader covers the whole driver. */
-export function nativeBuildSchedulerInputRequestV1(options: Readonly<{ cwd: string; originCwd?: string; build: string; target: string; environment: Readonly<Record<string, string | undefined>>; control: CompilerAdmissionControl }>): CargoCompilerInputsRequestV1 {
+export function nativeBuildSchedulerInputRequestV1(options: NativeBuildSchedulerSourceV1 & Readonly<{ build: string; target: string; environment: Readonly<Record<string, string | undefined>>; control: CompilerAdmissionControl }>): CargoCompilerInputsRequestV1 {
   const selected = nativeBuildSchedulerSelectionV1(schedulerCargoSelectionV1(false, options.environment.SEMIO_BUILD_MODE === "prototype" ? "prototype" : "release"), options);
   return Object.freeze({ manifest: selected.manifest, cwd: selected.cwd, arguments: cargoConfigurationArgumentsV1(selected.args, undefined, options.build), environment: Object.freeze({ ...options.environment, CARGO_TARGET_DIR: options.target, CARGO_BUILD_BUILD_DIR: options.build }), control: options.control });
 }
@@ -374,6 +385,7 @@ export type NativeBuildDriverOptionsV1 = Readonly<{
   withPassInputs?:<T>(requests:readonly CargoCompilerInputsRequestV1[],body:(control:CompilerAdmissionControl)=>Promise<T>)=>Promise<T>;
   cwd: string;
   originCwd?: string;
+  schedulerFromPreparedCut?: true;
   cacheRoot: string;
   shared: Readonly<{ target: string; build: string }>;
   generation: NativeBuildGenerationKindV1;

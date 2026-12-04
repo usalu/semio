@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "status": "passed",
+      "unverified": false,
+      "expected": 0
+    },
+    {
+      "status": "skipped",
+      "unverified": true,
+      "expected": 1
+    },
+    {
+      "status": "not-run",
+      "unverified": false,
+      "expected": 1
+    },
+    {
+      "status": "passed",
+      "unverified": true,
+      "expected": 1
+    }
+  ]
+}

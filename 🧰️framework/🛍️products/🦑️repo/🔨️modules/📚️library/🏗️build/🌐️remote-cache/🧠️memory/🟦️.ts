@@ -33,26 +33,30 @@ export function remoteCacheMemoryTextV1(key:keyof typeof texts.en,fields:Readonl
  return Object.freeze({en:fill("en"),de:fill("de")});
 }
 
-/** 🛡️ What the governor does with one sample: the level after it, whether it asked the runtime to collect (`reclaim`: `"full"` waits for the collection, `"async"` does not) and whether it dropped the caches (`shed`). */
-export type RemoteCacheMemoryDecisionV1=Readonly<{level:RemoteCacheMemoryLevelV1;reclaim:"full"|"async"|null;shed:boolean}>;
+/** 🛡️ What the governor does with one sample: the level after it, whether it asked the runtime to collect in the background (`reclaim`: `"async"`, never a collection that waits) and whether it dropped the caches (`shed`). */
+export type RemoteCacheMemoryDecisionV1=Readonly<{level:RemoteCacheMemoryLevelV1;reclaim:"async"|null;shed:boolean}>;
 
-/** 🛡️ Judges the heap of the process and never ends it: a sample above the hard bound is level 2, above the soft bound level 1, and a level ends only when the heap is at most `relaxPercent` of its bound (no flapping at the edge). At level 1 the runtime is asked to collect without waiting every `reclaimEverySamples` samples; at level 2 it collects at once and waits, every `reclaimEverySamples` samples, and the caches that are rebuilt on demand are dropped every `shedEverySamples` samples; entering a level acts at once. `level` tells the server how much to admit, `report` receives the typed record of every change of level, `tick` is one sample (the timer calls it, tests call it with an injected `measure` and clock).
+/** 🛡️ Judges the heap of the process and never ends it and never blocks it: a sample above the hard bound is level 2, above the soft bound level 1, and a level ends only when the heap is at most `relaxPercent` of its bound (no flapping at the edge). At level 1 and 2 the runtime is asked to collect in the background every `reclaimEverySamples` samples, at level 2 the caches that are rebuilt on demand are dropped every `shedEverySamples` samples; entering a level acts at once. An action that does not lower the heap by `gainPercent` of what it was at the previous collection request doubles the wait before the next one (at most `maxReclaimEverySamples` for collecting, `maxShedEverySamples` for shedding), an action that does resets the wait, so a live set above the bound costs one background collection a minute instead of a synchronous full collection a second. `level` tells the server how much to admit, `report` receives the typed record of every change of level, `tick` is one sample (the timer calls it, tests call it with an injected `measure` and clock).
  * @see ./🧪️tests/🐍️.py */
-export function createRemoteCacheMemoryGovernorV1(input:Readonly<{hostBytes:number;measure:()=>number;reclaim?:(full:boolean)=>void;shed?:()=>void;now?:()=>number;bounds?:RemoteCacheMemoryBoundsV1;report?:(record:RemoteCacheMemoryRecordV1)=>void}>):Readonly<{tick():RemoteCacheMemoryDecisionV1;level():RemoteCacheMemoryLevelV1;bounds:RemoteCacheMemoryBoundsV1;counts():Readonly<{reclaims:number;sheds:number}>}>{
+export function createRemoteCacheMemoryGovernorV1(input:Readonly<{hostBytes:number;measure:()=>number;reclaim?:()=>void;shed?:()=>void;now?:()=>number;bounds?:RemoteCacheMemoryBoundsV1;report?:(record:RemoteCacheMemoryRecordV1)=>void}>):Readonly<{tick():RemoteCacheMemoryDecisionV1;level():RemoteCacheMemoryLevelV1;bounds:RemoteCacheMemoryBoundsV1;counts():Readonly<{reclaims:number;sheds:number}>}>{
  const bounds=input.bounds??remoteCacheMemoryBoundsV1(input.hostBytes),clock=input.now??Date.now,relax=(limit:number):number=>share(limit,policy.relaxPercent);
- let level:RemoteCacheMemoryLevelV1=0,sinceReclaim=0,sinceShed=0,reclaims=0,sheds=0;
+ let level:RemoteCacheMemoryLevelV1=0,sinceReclaim=0,sinceShed=0,strikes=0,requested:number|undefined,reclaims=0,sheds=0;
+ const wait=(base:number,cap:number):number=>Math.min(cap,base*2**Math.min(strikes,30));
  const tick=():RemoteCacheMemoryDecisionV1=>{
   const heap=input.measure(),above:RemoteCacheMemoryLevelV1=heap>bounds.hardBytes?2:heap>bounds.softBytes?1:0;
   const held:RemoteCacheMemoryLevelV1=level===2&&heap>relax(bounds.hardBytes)?2:level>=1&&heap>relax(bounds.softBytes)?1:0,next:RemoteCacheMemoryLevelV1=Math.max(above,held) as RemoteCacheMemoryLevelV1;
   const entered=next>level;
-  if(next===0){sinceReclaim=0;sinceShed=0;}
+  if(next===0){sinceReclaim=0;sinceShed=0;strikes=0;requested=undefined;}
   else{
-   if(entered){sinceReclaim=policy.reclaimEverySamples;if(next===2)sinceShed=policy.shedEverySamples;}
+   if(entered){strikes=0;requested=undefined;sinceReclaim=policy.maxReclaimEverySamples;if(next===2)sinceShed=policy.maxShedEverySamples;}
    else{sinceReclaim++;if(next===2)sinceShed++;}
   }
-  let reclaim:"full"|"async"|null=null,shed=false;
-  if(next>=1&&sinceReclaim>=policy.reclaimEverySamples){sinceReclaim=0;reclaim=next===2?"full":"async";reclaims++;input.reclaim?.(next===2);}
-  if(next===2&&sinceShed>=policy.shedEverySamples){sinceShed=0;shed=true;sheds++;input.shed?.();}
+  let reclaim:"async"|null=null,shed=false;
+  if(next>=1&&sinceReclaim>=wait(policy.reclaimEverySamples,policy.maxReclaimEverySamples)){
+   if(requested!==undefined)strikes=heap*100>requested*(100-policy.gainPercent)?strikes+1:0;
+   sinceReclaim=0;requested=heap;reclaim="async";reclaims++;input.reclaim?.();
+  }
+  if(next===2&&sinceShed>=wait(policy.shedEverySamples,policy.maxShedEverySamples)){sinceShed=0;shed=true;sheds++;input.shed?.();}
   if(next!==level){
    const stage=next===0?"calm":next===2?"hard":"soft",fields={heap:size(heap),soft:size(bounds.softBytes),hard:size(bounds.hardBytes),host:size(input.hostBytes),percent:policy.softPercentOfHost};
    input.report?.(Object.freeze({version:1,stage,heapBytes:heap,softBytes:bounds.softBytes,hardBytes:bounds.hardBytes,hostBytes:input.hostBytes,reclaims,sheds,atMs:clock(),text:remoteCacheMemoryTextV1(stage,fields)}));
@@ -66,13 +70,13 @@ export function createRemoteCacheMemoryGovernorV1(input:Readonly<{hostBytes:numb
 /** 📡️ The heap the governor judges: the size of the runtime heap (`bun:jsc` `heapSize`, constant time; `heapStats` walks every object, 260 ms for 10 million of them, so sampling it four times a second kept a cache with 100 million objects busy for seconds at a time and starved the very work that frees memory), or the heap and external memory of the process where the runtime has no such report.
  * @see ./🧪️tests/🟦️.ts */
 export async function remoteCacheHeapMeasureV1():Promise<()=>number>{
- try{const specifier="bun:jsc",jsc=await import(specifier) as {heapSize():number};if(typeof jsc.heapSize!=="function")throw Error("no heapSize");jsc.heapSize();return ()=>jsc.heapSize();}
+ try{const jsc=await import("bun:jsc") as {heapSize():number};if(typeof jsc.heapSize!=="function")throw Error("no heapSize");jsc.heapSize();return ()=>jsc.heapSize();}
  catch{return ()=>{const usage=process.memoryUsage();return usage.heapUsed+usage.external;};}
 }
 
-/** 🫀️ Starts the governor on the real clock: a timer that samples the heap every `sampleMilliseconds`; the default collection asks the runtime (`Bun.gc`, waiting only when `full`). Returns `stop`, the live `level` and the bounds. The host memory is the total memory of the machine. */
-export async function startRemoteCacheMemoryGovernorV1(input:Readonly<{bounds?:RemoteCacheMemoryBoundsV1;shed?:()=>void;report?:(record:RemoteCacheMemoryRecordV1)=>void;hostBytes?:number;measure?:()=>number;reclaim?:(full:boolean)=>void;sampleMilliseconds?:number}>):Promise<Readonly<{stop():void;level():RemoteCacheMemoryLevelV1;bounds:RemoteCacheMemoryBoundsV1}>>{
- const governor=createRemoteCacheMemoryGovernorV1({hostBytes:input.hostBytes??totalmem(),measure:input.measure??await remoteCacheHeapMeasureV1(),...input.bounds===undefined?{}:{bounds:input.bounds},reclaim:input.reclaim??(full=>{Bun.gc(full);}),...input.shed===undefined?{}:{shed:input.shed},...input.report===undefined?{}:{report:input.report}}),timer=setInterval(()=>{governor.tick();},input.sampleMilliseconds??policy.sampleMilliseconds);
+/** 🫀️ Starts the governor on the real clock: a timer that samples the heap every `sampleMilliseconds`; the default collection asks the runtime to collect in the background (`Bun.gc(false)`, never waiting). Returns `stop`, the live `level` and the bounds. The host memory is the total memory of the machine. */
+export async function startRemoteCacheMemoryGovernorV1(input:Readonly<{bounds?:RemoteCacheMemoryBoundsV1;shed?:()=>void;report?:(record:RemoteCacheMemoryRecordV1)=>void;hostBytes?:number;measure?:()=>number;reclaim?:()=>void;sampleMilliseconds?:number}>):Promise<Readonly<{stop():void;level():RemoteCacheMemoryLevelV1;bounds:RemoteCacheMemoryBoundsV1}>>{
+ const governor=createRemoteCacheMemoryGovernorV1({hostBytes:input.hostBytes??totalmem(),measure:input.measure??await remoteCacheHeapMeasureV1(),...input.bounds===undefined?{}:{bounds:input.bounds},reclaim:input.reclaim??(()=>{Bun.gc(false);}),...input.shed===undefined?{}:{shed:input.shed},...input.report===undefined?{}:{report:input.report}}),timer=setInterval(()=>{governor.tick();},input.sampleMilliseconds??policy.sampleMilliseconds);
  timer.unref();
  return Object.freeze({stop(){clearInterval(timer);},level:governor.level,bounds:governor.bounds});
 }

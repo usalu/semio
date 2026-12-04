@@ -29,12 +29,12 @@ fn direct_native_selections_use_the_shared_runner_facts(){
         assert_eq!(&selected(selection,"runner.go-module"),expected);
     }
     for row in direct["cargo"].as_array().unwrap(){
-        let result=selected(cargo(row["file"].as_str().unwrap(),&rules["cargo"],&mut |name|read(&row["files"],name),&||false),"runner.cargo-manifest");
+        let result=selected(cargo(row["file"].as_str().unwrap(),&rules["cargo"],&mut |name|read(&row["files"],name),&|path| !row["files"].as_object().unwrap().keys().any(|file| file == path || file.starts_with(&format!("{path}/"))),&||false),"runner.cargo-manifest");
         let expected=if row["deferred"]==true {json!({"deferred":true})}
             else {row.get("selection").cloned().unwrap_or_else(||json!({"refusal":row["refusal"]}))};
         assert_eq!(result,expected);
     }
     for (group,file)in [("cargo","crates/a/🧪️tests/conditional.rs"),("cargoSibling","domain/tests/feature.rs")]{
-        assert!(cargo(file,&rules["cargo"],&mut |name|read(&retained[group]["files"],name),&||false).is_none());
+        assert!(cargo(file,&rules["cargo"],&mut |name|read(&retained[group]["files"],name),&|_| false,&||false).is_none());
     }
 }

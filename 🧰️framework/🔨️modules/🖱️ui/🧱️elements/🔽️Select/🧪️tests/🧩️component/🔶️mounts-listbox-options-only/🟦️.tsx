@@ -10,6 +10,40 @@ import retainedSelectAccessibilityFixture from "../../../../../🧪️tests/🧫
 
 /** 🔷 Registers the mounts listbox options only tests of the Select suite. */
 export function registerMountsListboxOptionsOnlyTests(): void {
+  it("focuses the first visible listbox and accepts the next option by keyboard", async () => {
+    const focus = HTMLElement.prototype.focus;
+    const browserFocus = vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (this: HTMLElement, options) {
+      if (getComputedStyle(this).visibility !== "hidden") focus.call(this, options);
+    });
+    const committed = vi.fn();
+    const { select } = retainedSelectAccessibilityFixture;
+    try {
+      render(
+        <Select id="retained-select-keyboard" defaultValue={select.value} onValueChange={committed}>
+          <SelectTrigger aria-label={select.label}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {select.options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+          </SelectContent>
+        </Select>,
+      );
+      const trigger = screen.getByRole("combobox", { name: select.label });
+      trigger.focus();
+      fireEvent.keyDown(trigger, { key: "Enter" });
+      const listbox = await screen.findByRole("listbox");
+      expect(document.activeElement).toBe(listbox);
+      fireEvent.keyDown(listbox, { key: "ArrowDown" });
+      const nextOption = select.options[1];
+      const next = screen.getByRole("option", { name: nextOption.label });
+      expect(listbox.getAttribute("aria-activedescendant")).toBe(next.id);
+      fireEvent.keyDown(listbox, { key: "Enter" });
+      expect(committed).toHaveBeenCalledExactlyOnceWith(nextOption.value);
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      browserFocus.mockRestore();
+    }
+  });
+
   it("mounts listbox options only while expanded and commits one option through the React authority", async () => {
     const committed = vi.fn();
     render(

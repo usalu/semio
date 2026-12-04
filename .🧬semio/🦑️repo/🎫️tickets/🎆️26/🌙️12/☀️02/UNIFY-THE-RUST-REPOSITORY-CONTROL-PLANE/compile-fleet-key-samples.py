@@ -10,6 +10,7 @@ variants = {
     "optimized-parallel": ("fkp", "parallel"),
     "optimized-paired": ("fkq", "paired"),
     "optimized-aligned": ("fka", "aligned"),
+    "optimized-adaptive": ("fkt", "adaptive"),
 }
 variant = arguments[0] if arguments else "debug"
 fast = variant in variants

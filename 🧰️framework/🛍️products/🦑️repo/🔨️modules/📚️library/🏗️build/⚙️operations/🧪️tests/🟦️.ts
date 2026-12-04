@@ -6,7 +6,7 @@ import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import {spawnSync} from "node:child_process";
 import {createRequire} from "node:module";
-import {mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createScriptProcessEnvelope,withScriptProcessEnvelope,createIssuedResourceControlV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -18,6 +18,7 @@ import {cacheArgumentsV1} from "../../🧹️cache-gc/⌨️command/🟦️.ts";
 import {validateBuildTaskArgumentsV1} from "../../🧭️selection/🟦️.ts";
 import snapshots from "./🧫️fixtures/📖️help/🔣️.json" with {type:"json"};
 import catalog from "../🔣️catalog.json" with {type:"json"};
+import taskArguments from "../../🧭️selection/🏃️run-many/🧬️schema/🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import scoping from "./🧫️fixtures/🧭️scoping/🔣️.json" with {type:"json"};
@@ -118,6 +119,50 @@ test("cache results and dry-run plans satisfy the neutral result schemas, with N
  expect(dry({tasks:{...nx,roots:"app:build"}})).toBe(false);
 },60_000);
 
+test("all exec backends plan the admitted owners without executing or changing targets",async()=>{
+ const {loadBuildBackendV1}=await import("../../🔌️backends/🚚️loading/🟦️.ts");
+ const {owners,cases}=fixture.execSelection,graph={version:1 as const,projects:Object.fromEntries(Object.entries(owners).map(([name,owner])=>[name,{name,...owner,targets:Object.freeze({})}])),dependencies:[]};
+ const database=new Database(":memory:"),previous=console.log;
+ try{
+  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"exec-plan-test",maximumElapsedMilliseconds:30_000},{},Date.now()),async invocation=>{
+   const phase=createIssuedResourceControlV1(invocation,"test:exec-plan",0);
+   for(const tool of ["semio","nx","bazel"] as const){
+    const backend=await loadBuildBackendV1(tool);
+    for(const row of cases){
+     const output:string[]=[];
+     console.log=(line:string)=>{output.push(line);};
+     const args=["exec","--dry-run",...row.projects.map(value=>"--projects="+value),...row.exclude.map(value=>"--exclude="+value)];
+     if(row.projects.length)args.push("--","--projects=other","--graph=unrequested");
+     await backend.execute({root,invocation,phase,args,tool,graph,release:async()=>{}});
+     expect(output).toHaveLength(1);
+     const expected=buildExecPlanV1(row.expected);
+     expect(output[0]).toBe(JSON.stringify(expected,null,2));
+     const roots=database.query("SELECT value AS id FROM json_each(?, '$.tasks.roots') ORDER BY key").all(output[0]!) as {id:string}[];
+     expect(roots.map(row=>row.id)).toEqual([...expected.tasks.roots]);
+    }
+   }
+  });
+ }finally{console.log=previous;database.close();}
+},60_000);
+
+test("concurrent exec selections retain their own commands and preserve declared targets",async()=>{
+ const {selectBuildTasksV1}=await import("../../🧭️selection/🟦️.ts"),{planBuildTasksV1}=await import("../../🧮️task-model/🟦️.ts"),{planBazelTasksV1}=await import("../../🔧️tools/🏗️bazel/📜️script.ts");
+ const {project,root:projectRoot,commands,declaredProgram}=fixture.concurrentExec,id=project+":repo-exec";
+ const declared={execution:{kind:"command" as const,program:declaredProgram}},graph={version:1 as const,projects:{[project]:{name:project,root:projectRoot,targets:{"repo-exec":declared}}},dependencies:[]};
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"concurrent-exec-plans",maximumElapsedMilliseconds:30_000},{},Date.now()),async original=>{
+  const selections=await Promise.all(commands.map(command=>selectBuildTasksV1(root,graph,["exec","--projects="+project,"--",...command],original)));
+  for(const plan of [planBuildTasksV1,planBazelTasksV1]){
+   for(const [index,selection] of selections.entries()){
+    const task=plan(graph,selection).tasks[id]!;
+    expect(task.definition.execution).toEqual({kind:"command",program:commands[index]![0]!,args:commands[index]!.slice(1),cwd:projectRoot,forwardAllArgs:true});
+    expect(task.args).toEqual([]);
+   }
+   expect(plan(graph,{tasks:[id]}).tasks[id]!.definition.execution).toEqual(declared.execution);
+  }
+  expect(graph.projects[project]!.targets["repo-exec"]).toBe(declared);
+ });
+});
+
 test("the cache operation validates its arguments and derives the clear result from before and after",async()=>{
  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"build-operations-clear-model",maximumElapsedMilliseconds:30000},{},Date.now()),async original=>{
   const context={root,invocation:original,phaseControl:createIssuedResourceControlV1(original,"test:build-operations-clear",0)},calls:string[]=[];
@@ -142,6 +187,29 @@ test("the help of every command and subcommand equals the language-agnostic snap
  }
 });
 
+test("operation flags agree in both directions with the flag catalogue",()=>{
+ const db=new Database(":memory:");
+ try{
+  const differences=db.query(`
+   WITH forward AS (
+    SELECT operation.value->>'$.name' AS operation, flag.value AS flag
+    FROM json_each(?1,'$.operations') operation, json_each(operation.value,'$.flags') flag
+    UNION
+    SELECT operation.value->>'$.name',flag.value
+    FROM json_each(?1,'$.operations') operation,json_each(operation.value,'$.subcommands') sub,json_each(sub.value,'$.flags') flag
+   ), reverse AS (
+    SELECT operation.value AS operation, flag.value->>'$.name' AS flag
+    FROM json_each(?1,'$.flags') flag,json_each(flag.value,'$.operations') operation
+   )
+   SELECT operation,flag FROM forward LEFT JOIN reverse USING(operation,flag) WHERE reverse.operation IS NULL
+   UNION ALL
+   SELECT operation,flag FROM reverse LEFT JOIN forward USING(operation,flag) WHERE forward.operation IS NULL
+   ORDER BY operation,flag
+  `).all(JSON.stringify(catalog));
+  expect(differences).toEqual([]);
+ }finally{db.close();}
+});
+
 test("every command prints its own usage, distinct from the root usage, and each language translates every text",()=>{
  const english=new Set<string>();
  for(const row of help.operations){
@@ -159,9 +227,8 @@ test("every command prints its own usage, distinct from the root usage, and each
 });
 
 test("the documented flags are exactly the flags the task validator and the other operations accept",()=>{
- const source=readFileSync(join(import.meta.dir,"../../🧭️selection/🟦️.ts"),"utf8"),validator=source.slice(source.indexOf("export function validateBuildTaskArgumentsV1"));
- const names=(label:string)=>[...validator.slice(validator.indexOf(`${label}=new Set([`)).match(/Set\(\[([^\]]*)\]/u)![1]!.matchAll(/"([^"]+)"/gu)].map(match=>match[1]!);
- const accepted=new Set([...names("const values"),...names("booleans"),...names("optional")]),documented=new Set<string>();
+ const {values,booleans,optional}=taskArguments.definitions.TaskArguments.const;
+ const accepted=new Set([...values,...booleans,...optional]),documented=new Set<string>();
  for(const flag of help.flags)if(flag.operations===undefined?flag.name==="--help":flag.operations.some(operation=>taskOperations.includes(operation)))for(const spelled of [flag.name,...(flag.aliases??[])].filter(candidate=>candidate!=="-h"))documented.add(spelled.replace(/^--?/u,""));
  expect([...accepted].sort()).toEqual([...documented].sort());
  for(const row of help.operations.filter(candidate=>taskOperations.includes(candidate.name)))for(const name of row.flags){

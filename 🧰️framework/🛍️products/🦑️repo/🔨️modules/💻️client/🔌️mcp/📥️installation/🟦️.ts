@@ -34,7 +34,7 @@ export async function probeNativeRepoToolDispatchV1(program:string,root:string,e
  checkScriptInvocation(invocation);
  const challenge=randomBytes(16).toString("hex");
  const result=await captureOwnedCommandResultV1(program,[...installationPolicy.toolProbe,challenge],root,{
-  control,signal:control.signal,env:scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(invocation,environment)),
+  control,env:scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(invocation,environment)),
   output:{maximumBytes:4096,maximumLines:16},
  });
  checkResourceLeaseControl(control);

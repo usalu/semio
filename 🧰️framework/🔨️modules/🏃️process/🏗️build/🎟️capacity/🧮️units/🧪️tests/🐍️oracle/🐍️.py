@@ -24,7 +24,7 @@ def load_classes(path):
 
 
 def units_fitting(classes, megabytes):
-    peaks, typical = classes["unitPeakClassesMegabytes"], classes["typicalUnitMegabytes"]
+    peaks, typical = [row["megabytes"] for row in classes["unitPeakClasses"]], classes["typicalUnitMegabytes"]
     best = 1
     for count in range(1, 4096):
         if sum(peaks[:count]) + max(0, count - len(peaks)) * typical <= megabytes:

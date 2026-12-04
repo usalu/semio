@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "cases": [
+    {"id":"active-key", "grants":[{"id":"holder","key":"alpha"}], "waiters":[{"id":"same","key":"alpha"},{"id":"other","key":"beta"},{"id":"free"}], "expected":{"same":["wait","occupied"],"other":["admit","fits"],"free":["admit","fits"]}},
+    {"id":"pending-key", "grants":[], "waiters":[{"id":"first","key":"alpha"},{"id":"second","key":"alpha"},{"id":"other","key":"beta"},{"id":"free"}], "expected":{"first":["admit","fits"],"second":["wait","occupied"],"other":["admit","fits"],"free":["admit","fits"]}},
+    {"id":"growth", "grants":[{"id":"holder","key":"alpha"}], "waiters":[{"id":"holder","key":"alpha","grow":true},{"id":"same","key":"alpha"}], "expected":{"holder":["admit","fits"],"same":["wait","occupied"]}},
+    {"id":"occupied-top", "grants":[{"id":"holder","key":"alpha"}], "waiters":[{"id":"same","key":"alpha","priority":"top"},{"id":"free"}], "expected":{"same":["wait","occupied"],"free":["admit","fits"]}},
+    {"id":"elastic-holder", "grants":[{"id":"parent","reserved":4096,"observed":100,"admitted":999000}], "waiters":[{"id":"child","key":"alpha","holder":"parent","elastic":true},{"id":"same","key":"alpha"}], "expected":{"child":["admit","lent"],"same":["wait","occupied"]}}
+  ]
+}

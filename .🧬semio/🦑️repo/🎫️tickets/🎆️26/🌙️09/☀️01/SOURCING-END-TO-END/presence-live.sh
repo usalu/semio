@@ -35,6 +35,9 @@ launch_owner() {
     SEMIO_SCRIPT_CAPABILITIES=$("$BUN" "$here/hub-owner-grant.ts" "$@") || exit 1
     export SEMIO_SCRIPT_CAPABILITIES
   fi
+  if [ -n "${S_PRESENCE_HUB_MEMORY_MB:-}" ]; then
+    exec repo capacity run --memory="$S_PRESENCE_HUB_MEMORY_MB" --cpu=1 -- repo "$@"
+  fi
   exec repo "$@"
 }
 wait_log() {

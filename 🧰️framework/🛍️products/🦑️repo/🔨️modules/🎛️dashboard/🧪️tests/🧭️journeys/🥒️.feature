@@ -40,6 +40,9 @@ Feature: The dashboard is the only control plane for developer processes
     Then the independent terminal model shows output from the task with the original session identifier
     When the developer withdraws a different unresolved launch before reconnecting
     Then the overview reports the withdrawal and the daemon has not run that task
+    When the relay delivers the launch but disconnects before the dashboard receives its acknowledgement
+    And the developer presses the localized Stop shortcut before reconnecting
+    Then the overview and daemon report that exact launch ended without another Stop or a duplicate start
 
   @pty
   Scenario: The fleet shows live detail and store loss in both languages
@@ -458,6 +461,33 @@ Feature: The dashboard is the only control plane for developer processes
     When a person previews a test named with a leading dash, space and Unicode in English or German
     Then the actual native Repo gate reports the exact file and runner in the task's retained output
     And the daemon records the preview as a successful process
+
+  @pty
+  Scenario: An agent test is visible read only after dashboard reattachment
+    Given a native MCP client and a dashboard attached to the same checkout
+    When the client previews a test file through the repository gate
+    Then Tasks shows the agent's observed result without adding a controllable dashboard session
+    And the keyboard continues to work during a short connection loss
+    And reattaching shows the same observation
+
+  @pty
+  Scenario: The selected fleet worker is prefilled and receives the exact test path
+    Given two workers are visible in Fleet and the worktree declares a worker test command
+    When the developer selects one worker and opens the worker test form
+    Then the selected origin is prefilled and the localized test file field is focused
+    When the developer enters a file with an option-shaped path and starts the test
+    Then the exact path arrives as one positional argument and the selected worker remains the target
+    When the developer stops that running test from Tasks
+    Then the same session and start time yield the cancellation receipt
+
+  @pty
+  Scenario: Concurrent tests on different workers are distinguishable in Tasks
+    Given the same file was launched through Fleet on two workers
+    When a person returns to Tasks
+    Then each running test shows the exact requested worker and file in either language
+    When the person filters by the requested worker and presses Stop
+    Then the other task remains running even if the file name includes the selected worker
+    And reattaching shows the selected task's unchanged start time and terminal receipt
 
   @pty
   Scenario: Require a fleet worker and cancel the exact supervised file test

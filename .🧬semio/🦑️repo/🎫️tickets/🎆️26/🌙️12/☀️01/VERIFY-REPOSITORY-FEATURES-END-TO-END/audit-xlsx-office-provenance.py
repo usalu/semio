@@ -1,11 +1,13 @@
 """🧾 Exercise Office publication evidence using deterministic fixture digests."""
 
 from hashlib import sha256
+import os
 import importlib.util
 import json
 from pathlib import Path
 import runpy
-from subprocess import CompletedProcess
+import signal
+from subprocess import CompletedProcess, Popen
 import sys
 import tempfile
 from unittest.mock import patch
@@ -35,11 +37,22 @@ def verify_replay_admission(replay, digest, *, admitted):
 def verify_build_wrapper(ticket, evidence):
     """🪟 Stop a successfully built component when its publication check refuses."""
     script = TICKET / "run-xlsx-office-and-browser.py"
-    for witness_status, commands, reason in ((1, 2, "publication check failed"), (0, 3, 0)):
-        build = CompletedProcess([], 0)
-        witness = CompletedProcess([], witness_status, json.dumps(evidence), "")
-        browser = CompletedProcess([], 0)
-        with patch.object(sys, "argv", [str(script), str(ticket), "fixture-build.log"]), patch("subprocess.run", side_effect=[build, witness, browser]) as run:
+    successful = CompletedProcess([], 0)
+    failed = CompletedProcess([], 1)
+    witness = CompletedProcess([], 0, json.dumps(evidence), "")
+    rejected = CompletedProcess([], 1, json.dumps(evidence), "")
+    cases = (
+        ([failed], "schema setup failed"),
+        ([successful, failed], "input schema validation failed"),
+        ([successful, successful, failed], "Office iteration failed"),
+        ([successful, successful, successful, rejected], "publication check failed"),
+        ([successful, successful, successful, witness, failed], 1),
+        ([successful, successful, successful, witness, successful, rejected], "Office final publication check failed"),
+        ([successful, successful, successful, witness, successful, CompletedProcess([], 0, json.dumps({**evidence, "source_tree_sha256": "1" * 64}), "")], "changed during browser replay"),
+        ([successful, successful, successful, witness, successful, witness], 0),
+    )
+    for results, reason in cases:
+        with patch.object(sys, "argv", [str(script), str(ticket), "fixture-build.log"]), patch("subprocess.run", side_effect=results) as run:
             try:
                 runpy.run_path(str(script), run_name="__main__")
             except SystemExit as error:
@@ -49,10 +62,90 @@ def verify_build_wrapper(ticket, evidence):
                     assert error.code == reason, error
             else:
                 raise AssertionError("build wrapper did not return a verdict")
-            assert run.call_count == commands
-            if witness_status == 0:
-                command = run.call_args.args[0]
+            assert run.call_count == len(results)
+            assert run.call_args_list[0].args[0][-1].endswith("restore-xlsx-schema-inputs.py")
+            if len(results) >= 2:
+                assert "--inputs-only" in run.call_args_list[1].args[0]
+            if reason == 0:
+                command = run.call_args_list[-2].args[0]
+                assert run.call_args_list[-1].args[0][-1] == "--publication-check"
                 assert command[command.index("--sealed-source-tree") + 1] == evidence["source_tree_sha256"]
+                options = run.call_args_list[1].args[0]
+                assert options[options.index("--inputs-only") + 1:] == command[command.index("--strict-marketplace"):]
+
+
+def verify_batched_inputs(replay, directory):
+    """🧪 Every distinct retained input is admitted once under the same schema process."""
+    first = directory / "shared.xlsx"
+    second = directory / "other.xlsx"
+    first.write_bytes(b"fixture")
+    second.write_bytes(b"fixture")
+    cases = [("one", first), ("another", second), ("shared", first)]
+    with patch.object(replay, "run") as run:
+        audit = replay.validate_inputs("strict", cases, directory)
+        assert audit.name == "audit-xlsx-ecma-schema.py"
+        run.assert_called_once_with(replay.schema(audit, "--profile", "strict", first, second), directory / "strict-input-schema.log")
+    with patch.object(replay, "run") as run:
+        try:
+            replay.validate_inputs("strict", [*cases, ("missing", directory / "missing.xlsx")], directory)
+        except FileNotFoundError:
+            pass
+        else:
+            raise AssertionError("missing input was accepted")
+        run.assert_not_called()
+
+
+def verify_storage_link(replay, directory):
+    """🗂️ Check owned data remains intact when either platform removes its alias."""
+    data = directory / "private-data"
+    alias = directory / "x"
+    data.mkdir()
+    witness = data / "retained"
+    witness.write_bytes(b"fixture")
+    with replay.replay_storage_link(data, alias) as linked:
+        assert linked == alias and (alias / witness.name).read_bytes() == b"fixture"
+    assert not alias.exists() and witness.is_file()
+    previous = signal.getsignal(signal.SIGTERM)
+    try:
+        with replay.replay_interrupts(), replay.replay_storage_link(data, alias):
+            signal.raise_signal(signal.SIGTERM)
+    except replay.ReplayInterrupted as error:
+        assert error.number == signal.SIGTERM
+    else:
+        raise AssertionError("SIGTERM did not unwind replay ownership")
+    assert signal.getsignal(signal.SIGTERM) == previous
+    assert not alias.exists() and witness.read_bytes() == b"fixture"
+    with patch.object(replay, "os", type("Windows", (), {"name": "nt"})()), patch.object(replay.subprocess, "run") as run, patch.object(replay.Path, "rmdir") as remove:
+        with replay.replay_storage_link(data, alias):
+            run.assert_called_once()
+            assert run.call_args.args[0][-2:] == [str(data), str(alias)]
+            assert run.call_args.kwargs["check"] is True
+        remove.assert_called_once()
+
+
+def verify_signal_stops_process(replay, directory):
+    """🛑 Unwind a real process group and remove its owned alias after SIGTERM."""
+    if os.name == "nt":
+        return
+    data = directory / "child-data"
+    alias = directory / "child-link"
+    data.mkdir()
+    witness = data / "retained"
+    witness.write_bytes(b"fixture")
+    with Popen([sys.executable, "-c", "import time; time.sleep(60)"], **replay.owned_process_group()) as child:
+        try:
+            with replay.replay_interrupts(), replay.replay_storage_link(data, alias):
+                try:
+                    assert child.poll() is None
+                    signal.raise_signal(signal.SIGTERM)
+                finally:
+                    replay.terminate(child)
+        except replay.ReplayInterrupted as error:
+            assert error.number == signal.SIGTERM
+        else:
+            raise AssertionError("SIGTERM did not unwind the process owner")
+        assert child.poll() is not None
+    assert not alias.exists() and witness.read_bytes() == b"fixture"
 
 
 def main():
@@ -68,7 +161,9 @@ def main():
     }
     zip_codec = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/🔍️inspect-decode-and-sniff/🦀️.rs'
     zip_owner = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/📦️opc/📦️packages/🦀️rust/🦀️.rs'
-    source_paths = replay.REQUIRED_SOURCES | partition_sources | {zip_codec, zip_owner}
+    source_schema = f"{replay.XLSX_BASE}/🧬️schema/🧬️mutations/📇set-content-type/🧬️schema/🔣️.json"
+    zip_manifest = f"{replay.ZIP_ROOT}/📦️opc/📦️packages/🦀️rust/Cargo.toml"
+    source_paths = replay.REQUIRED_SOURCES | partition_sources | {zip_codec, zip_owner, source_schema, zip_manifest}
     with tempfile.TemporaryDirectory(prefix="receipt-", dir=replay.GENERATED) as directory:
         replay.ROOT = Path(directory)
         replay.CORE = replay.ROOT / "semio_hub_stdio_office_component.core.wasm"
@@ -154,13 +249,16 @@ def main():
         verify_replay_admission(replay, evidence["core_sha256"], admitted=True)
         (replay.ROOT / "🗑️generated").mkdir()
         verify_build_wrapper(replay.ROOT, evidence)
+        verify_batched_inputs(replay, replay.ROOT)
+        verify_storage_link(replay, replay.ROOT)
+        verify_signal_stops_process(replay, replay.ROOT)
         source = replay.ROOT / "shared.xlsx"
         source.write_bytes(b"independent fixture")
         retained = replay.snapshot_inputs("strict", [("pool", source), ("escaped-shared-text", source)], replay.ROOT)
         assert retained[0][1] == retained[1][1] != source
         source.unlink()
         assert retained[1][1].read_bytes() == b"independent fixture"
-        for dependency in (zip_codec, zip_owner):
+        for dependency in (zip_codec, zip_owner, source_schema, zip_manifest):
             source = replay.ROOT / dependency
             source.write_bytes(b"updated")
             assert replay.publication_evidence()["changed"] == [dependency]

@@ -14,7 +14,7 @@ async fn puzzle2d_editor_and_viewer_share_dialect() {
 /// 📥️ The Hub's Puzzle 2D editor receives authored commands with literal and paged payloads.
 #[test]
 fn puzzle2d_hub_receives_authored_mutation_frames() {
-    use semio_framework_value::RetainedCloneGrant;
+    use semio_framework_value_retained_clone::RetainedCloneGrant;
     use semio_os_kernel::{OpBinary, original_receiving::{ReceivingStock, receive_to_completion}};
     use semio_s_artifact_puzzle_2d::standards::v1::subsets::any::schema::mutations::{
         Puzzle2dMutation, delete_node, drag_selection,

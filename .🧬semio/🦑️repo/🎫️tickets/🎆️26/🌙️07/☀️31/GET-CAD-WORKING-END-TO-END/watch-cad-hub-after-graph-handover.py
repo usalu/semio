@@ -14,6 +14,7 @@ RUNNER = runpy.run_path(str(TICKET / "watch-cad-managed-after-warm.py"))
 ROOT = RUNNER["ROOT"]
 OUTPUT = RUNNER["OUTPUT"]
 PHASE, COMMAND = RUNNER["PHASES"][0]
+ARCHIVED_COMMAND = tuple(json.loads((TICKET/"hub-archived-command.json").read_text(encoding="utf-8")))
 PREVIOUS = "cad-managed-after-warm-gated-2"
 NEXT = "cad-managed-after-graph-handover"
 FALLBACKS = (NEXT, NEXT + "-rendered", NEXT + "-restored")
@@ -90,7 +91,7 @@ def main():
         earlier.append((label, pid, old_fallback))
     next_label = FALLBACKS[len(earlier)]
     history = watcher.read_text(encoding="utf-8").splitlines()
-    if [tuple(json.loads(line.removeprefix(PHASE_START))) for line in history if line.startswith(PHASE_START)] != [COMMAND]:
+    if [tuple(json.loads(line.removeprefix(PHASE_START))) for line in history if line.startswith(PHASE_START)] != [ARCHIVED_COMMAND]:
         parser.error("The original watcher must bind the exact authenticated target and selector")
     with (OUTPUT / f"{next_label}-watch.log").open("x", encoding="utf-8", buffering=1) as log:
         def say(line):

@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import Ajv from "ajv";
 import { Database } from "bun:sqlite";
 import heartbeatSchema from "../🧬️schema/📣️heartbeat.json";
-import exitSchema from "../🧬️schema/📪️exit.json";
+import exitSchema from "./🧬️schema/📪️exit.json";
 import { validateJsonSchemaSubset } from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 
 const fixture = JSON.parse(readFileSync(resolve(import.meta.dir, "🧫️fixtures/🔣️.json"), "utf8"));

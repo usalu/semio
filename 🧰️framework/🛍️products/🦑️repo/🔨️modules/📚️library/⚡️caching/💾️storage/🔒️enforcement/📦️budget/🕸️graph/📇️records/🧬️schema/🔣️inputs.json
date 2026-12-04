@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pinned inputs projection request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "workspace", "store", "digest", "target", "selection"],
+  "properties": {
+    "version": { "const": 1 },
+    "workspace": { "type": "string", "minLength": 1, "maxLength": 4096 },
+    "store": { "type": "string", "minLength": 1, "maxLength": 4096 },
+    "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "target": { "type": "string", "minLength": 1, "maxLength": 65536 },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "tasks", "excludeDependencies"],
+      "properties": {
+        "kind": { "const": "tasks" },
+        "excludeDependencies": { "const": true },
+        "tasks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["project", "target"],
+            "properties": {
+              "project": { "type": "string", "minLength": 1 },
+              "target": { "type": "string", "minLength": 1 },
+              "configuration": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Transport": {
+      "const": {
+        "argument": "--project-pinned-inputs",
+        "environment": "SEMIO_ADMITTED_PINNED_INPUTS",
+        "unavailable": 75,
+        "maximumRequestBytes": 262144,
+        "maximumInputMilliseconds": 8000,
+        "maximumProjectionBytes": 4194304,
+        "maximumOutputBytes": 4194304
+      }
+    }
+  }
+}

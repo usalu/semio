@@ -1,4 +1,6 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import checkoutPlatforms from "./checkout-platform.json" with {type:"json"};
 import {spawnSync} from "node:child_process";
 import {join} from "node:path";
 import {planDispatchV1,placementAnyCandidateV1,placementIdleCountV1,placementSlotsV1,placementIdleElsewhereV1,placementKeyV1,placementRequiredV1,RemoteExecutionLoadTableV1,type PlacementOperationV1,type PlacementWorkerV1,type RemoteExecutionLoadEntryV1} from "../🟦️.ts";
@@ -174,4 +176,23 @@ test("the idle count of a sized action counts whole multiples of its peak the fr
  expect(placementSlotsV1(workers[0]!,table.a,6144)).toBe(1);expect(placementSlotsV1(workers[1]!,table.b,6144)).toBe(2);expect(placementSlotsV1(workers[2]!,table.c,6144),"bounded by its two action slots").toBe(2);
  expect(placementSlotsV1(workers[0]!,table.a,0)).toBe(4);expect(placementSlotsV1(workers[4]!,undefined,6144)).toBe(3);
  expect(placementSlotsV1({...workers[1]!,committedMegabytes:7000},table.b,6144),"what the scheduler placed already is not free").toBe(1);
+});
+
+test("checkout placement uses the named worker platform and its native toolchain",()=>{
+ const now=1000,platform=Object.fromEntries(checkoutPlatforms.requester.map(row=>[row.name,row.value])),requester:RemoteExecutionLoadEntryV1={
+  report:{...report("g1-m16",random(1),platform["semio-toolchain"]!),platform:{key:"macos-arm64",os:"macos",arch:"arm64",toolchain:platform["semio-toolchain"]!,target:platform["semio-target"]!}},
+  receivedAtMs:now,offloadedIn:0,offloadedOut:0,refused:0
+ };
+ using db=new Database(":memory:");
+ const compatible=db.query(`with explicit as (select value->>'name' as name,value->>'value' as value from json_each(?1)),
+   inherited as (select value->>'name' as name,value->>'value' as value from json_each(?2)),
+   offered as (select value->>'name' as name,value->>'value' as value from json_each(?3)),
+   required as (select * from explicit union all select * from inherited where name not in (select name from explicit)
+     and (?4 <> 'checkout' or name not in ('semio-toolchain','semio-target')))
+   select not exists(select * from required except select * from offered) as accepted`);
+ for(const row of checkoutPlatforms.cases){
+  const wanted=placementRequiredV1(row.platform,requester),fits=remoteExecutionPlatformMatchesV1(wanted,row.worker);
+  expect(fits,row.name).toBe(row.accepted);
+  expect(fits,row.name).toBe(Boolean((compatible.get(JSON.stringify(row.platform),JSON.stringify(checkoutPlatforms.requester),JSON.stringify(row.worker),row.kind) as {accepted:number}).accepted));
+ }
 });

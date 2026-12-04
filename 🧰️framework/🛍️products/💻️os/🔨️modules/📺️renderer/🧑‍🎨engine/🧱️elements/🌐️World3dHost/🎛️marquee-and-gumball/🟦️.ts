@@ -104,17 +104,11 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
     [gumballLiveDispatch, hostRef, selection.gumballCumulative, selection.transformMode, selectionArgs],
   );
 
-  useEffect(() => {
-    const onBlur = () => {
-      hostRef.current?.removeAttribute("data-gumball-drag-handle");
-      stepGumballGestureRef.current({ kind: "cancel", reason: "blur" });
-    };
-    window.addEventListener("blur", onBlur);
-    return () => {
-      window.removeEventListener("blur", onBlur);
-      stepGumballGestureRef.current({ kind: "cancel", reason: "captureLost" });
-    };
+  const handleGumballDragCancel = useCallback((reason: Extract<WorldGumballEvent, { kind: "cancel" }>["reason"]) => {
+    hostRef.current?.removeAttribute("data-gumball-drag-handle");
+    stepGumballGestureRef.current({ kind: "cancel", reason });
   }, [hostRef]);
+  useEffect(() => () => handleGumballDragCancel("captureLost"), [handleGumballDragCancel]);
 
   const handleGumballDrag = useCallback((kind: GumballHandleKind, pose: GumballPose) => stepGumballGestureRef.current({ kind: "drag", handle: kind, pose }), []);
 
@@ -266,7 +260,7 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
     [abortRelocateDrag, gestureRecognizer],
   );
   const { beginHandleDrag, endHandleDrag, handleDragActive, updateHandleDrag } = useWorldHandleDrag(core);
-  return { beginHandleDrag, beginRelocateDrag, endHandleDrag, endRelocateDrag, handleFaceDragStart, handleGumballDrag, handleGumballDragEnd, handleGumballDragStart, handleDragActive, marqueeDragActiveRef, marqueeFinalizeOnceRef, marqueePreviewRef, relocateDragActive, toLocalPoint, updateHandleDrag, updateRelocateDrag, visibleSelectionPreview, yieldToPinch };
+  return { beginHandleDrag, beginRelocateDrag, endHandleDrag, endRelocateDrag, handleFaceDragStart, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleDragActive, marqueeDragActiveRef, marqueeFinalizeOnceRef, marqueePreviewRef, relocateDragActive, toLocalPoint, updateHandleDrag, updateRelocateDrag, visibleSelectionPreview, yieldToPinch };
 }
 
 export type WorldCore6 = WorldCore5 & ReturnType<typeof useWorldMarqueeAndGumball>;

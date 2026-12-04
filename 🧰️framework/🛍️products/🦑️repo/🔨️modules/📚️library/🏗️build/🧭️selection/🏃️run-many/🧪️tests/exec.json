@@ -1,0 +1,195 @@
+{
+  "accepted": [
+    {
+      "arguments": [
+        "-p",
+        "app,leaf",
+        "--",
+        "program",
+        "two words",
+        "--projects=other",
+        "",
+        "ß"
+      ],
+      "request": {
+        "projects": [
+          "app",
+          "leaf"
+        ],
+        "exclude": [],
+        "args": [
+          "program",
+          "two words",
+          "--projects=other",
+          "",
+          "ß"
+        ],
+        "dryRun": false
+      }
+    },
+    {
+      "arguments": [
+        "--projects=*",
+        "--projects=!name:leaf",
+        "--exclude=directory:src/other",
+        "--graph",
+        "out.json"
+      ],
+      "request": {
+        "projects": [
+          "*",
+          "!name:leaf"
+        ],
+        "exclude": [
+          "directory:src/other"
+        ],
+        "args": [],
+        "dryRun": true
+      }
+    },
+    {
+      "arguments": [
+        "--projects=tag:rust",
+        "--dry-run=false",
+        "--dry-run",
+        "--",
+        "--graph=literal",
+        "--",
+        ""
+      ],
+      "request": {
+        "projects": [
+          "tag:rust"
+        ],
+        "exclude": [],
+        "args": [
+          "--graph=literal",
+          "--",
+          ""
+        ],
+        "dryRun": true
+      }
+    },
+    {
+      "arguments": [
+        "--dry-run"
+      ],
+      "request": {
+        "projects": [],
+        "exclude": [],
+        "args": [],
+        "dryRun": true
+      }
+    },
+    {
+      "arguments": [
+        "--",
+        "tool",
+        "--dry-run"
+      ],
+      "request": {
+        "projects": [],
+        "exclude": [],
+        "args": [
+          "tool",
+          "--dry-run"
+        ],
+        "dryRun": false
+      }
+    },
+    {
+      "arguments": [
+        "--graph=false",
+        "--dry-run=false"
+      ],
+      "request": {
+        "projects": [],
+        "exclude": [],
+        "args": [],
+        "dryRun": true
+      }
+    },
+    {
+      "arguments": [
+        "--projects=",
+        "--exclude=app",
+        "--",
+        "a program",
+        "--exclude=opaque"
+      ],
+      "request": {
+        "projects": [],
+        "exclude": [
+          "app"
+        ],
+        "args": [
+          "a program",
+          "--exclude=opaque"
+        ],
+        "dryRun": false
+      }
+    }
+  ],
+  "refused": [
+    {
+      "arguments": [
+        "--projects=app"
+      ],
+      "error": "Expected repo exec --projects=<projects> -- <command>"
+    },
+    {
+      "arguments": [
+        "--projects=app",
+        "--",
+        ""
+      ],
+      "error": "Expected repo exec --projects=<projects> -- <command>"
+    },
+    {
+      "arguments": [
+        "--dry-run=false"
+      ],
+      "error": "Expected repo exec --projects=<projects> -- <command>"
+    },
+    {
+      "arguments": [
+        "--projects=[app]",
+        "--",
+        "tool"
+      ],
+      "error": "Unsupported build selector pattern: [app]"
+    },
+    {
+      "arguments": [
+        "--projects",
+        "--",
+        "tool"
+      ],
+      "error": "Build option requires a value: --projects"
+    },
+    {
+      "arguments": [
+        "--dry-run=invalid",
+        "--",
+        "tool"
+      ],
+      "error": "Build option requires a boolean: --dry-run=invalid"
+    },
+    {
+      "arguments": [
+        "--unrecognized",
+        "--",
+        "tool"
+      ],
+      "error": "Unsupported build option: --unrecognized"
+    },
+    {
+      "arguments": [
+        "tool",
+        "--",
+        "literal"
+      ],
+      "error": "Unexpected build argument before --: tool"
+    }
+  ]
+}

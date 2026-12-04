@@ -5,7 +5,7 @@
 
 #[path = "🧬️schema/👁️result-mode/🦀️.rs"]
 mod result_mode;
-pub use result_mode::ResultMode;
+pub use result_mode::{ResultMode, supported_mode_index};
 #[path = "🧬️schema/🔣️results-animation/🦀️.rs"]
 mod results_animation;
 pub use results_animation::FemLoopMode;

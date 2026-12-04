@@ -42,7 +42,7 @@ export function createRemoteOperationsV1(input:Readonly<{root:string;replica:Che
    if(target.kind==="worker"&&target.name!==input.replica.origin)return refuse(remoteFaultV1("not-ready",{detail:target.name}));
    const capability=target.kind==="any"?target.capability:spec.capability;
    if(!input.capabilities.includes(spec.capability)||capability!==spec.capability)return refuse(remoteFaultV1("no-capability",{capability:spec.capability}));
-   const ready=await input.replica.ready();
+   const ready=await input.replica.ready(signal);
    if(!ready.ready)return refuse(remoteFaultV1("not-ready",{detail:ready.detail}));
    const overlay=request.overlay;
    if(overlay!==undefined&&(input.overlay===undefined||inputs===undefined||!overlay.every(row=>(row.op==="write")===(row.after!==undefined))))return fail(remoteFaultV1("refused-overlay",{detail:"overlay"}));
@@ -52,7 +52,7 @@ export function createRemoteOperationsV1(input:Readonly<{root:string;replica:Che
    if(available<needed)return refuse(remoteFaultV1("no-headroom",{available:Math.floor(available),needed}));
    let nativeSigner:((text:string)=>Readonly<{origin:string;signature:string}>|undefined)|undefined;
    if(request.nativeSource){const {NATIVE_SOURCE_SIGNATURE_LABEL_V1}=await import("../🧾️native-source/🔏️signature/🟦️.ts");nativeSigner=input.nativeSign??((text:string)=>signFleetDocumentV1(input.root,"worker",NATIVE_SOURCE_SIGNATURE_LABEL_V1,text));const probe=nativeSigner("preflight:"+request.nonce);if(!probe||probe.origin!==input.replica.origin)return refuse(remoteFaultV1("not-ready",{detail:"worker signing identity unavailable"}));}
-   const cut=(await input.replica.cut())??request.cut;
+   const cut=(await input.replica.cut(signal))??request.cut;
    let built:Awaited<ReturnType<CheckoutTestOverlayPortV1>>|undefined;
    if(overlay!==undefined)try{built=await input.overlay!({nonce:request.nonce,entries:overlay,read:after=>inputs!(checkoutTestOverlayInputV1(after))});}catch(error){return refuse(remoteFaultV1("refused-overlay",{detail:String((error as Error)?.message??error).slice(0,200)}));}
    const nativeDirectory=request.nativeSource===undefined?undefined:mkdtempSync(join(tmpdir(),"semio-native-evidence-"));

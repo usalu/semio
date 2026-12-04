@@ -1,6 +1,9 @@
 /** 📦️ Repository producers respect the consumer's canonical lease and foreign ownership. */
 import{test,expect}from"bun:test";import Ajv from"ajv";import{Database}from"bun:sqlite";import{mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,existsSync}from"node:fs";import{join,relative}from"node:path";
 import{stageRepositoryArtifacts,withRepositoryArtifactDestinationV1}from"../🟦️.ts";
+import{withRepositoryArtifactV1,withRepositoryArtifactTaskV1}from"../👓️reading/🟦️.ts";
+import{withRepositoryArtifactGroupV1,withRepositoryArtifactGroupTaskV1}from"../👓️reading/📚️group/🟦️.ts";
+import{captureBrowserReceiptV1,verifyBrowserReceiptV1}from"../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️browser-receipt/🟦️.ts";
 import{withRepositoryCacheStoreV1}from"../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import{createIssuedResourceControlV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";import schema from"../🧬️schema/🔣️.json";import fixture from"./🔣️.json";
 import{withBuildTestInvocationV1,registerIsolatedBuildTestV1}from"@semio-tech/process/testing/invocation";
@@ -28,3 +31,35 @@ test("repository artifact publisher preserves foreign bytes behind the actual co
 
 /** 🛡️ Existing unmarked input remains outside publication ownership. */
 test("repository artifact publication refuses unmarked directories without deleting input",async()=>{let settled=false;const checkpoint=()=>{settled=true;};const closed=await invokeV1(original=>withRepositoryCacheStoreV1(repository.root,"products",original,createIssuedResourceControlV1(original,"cache:store-entry",0),async(store,phase)=>{const root=mkdtempSync(join(store.root,"au-")),staging=join(root,"out"),source=join(root,"new.bin");try{mkdirSync(staging);writeFileSync(join(staging,"input.txt"),"original-input");writeFileSync(source,"new");const refusal=await withRepositoryArtifactDestinationV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:phase,directory:staging},destination=>stageRepositoryArtifacts(destination,"new-owner",new Map([["new.bin",source]]))).then(()=>undefined,(error:unknown)=>error);expect(failureText(refusal)).toMatch(/Unowned artifact directory/u);expect(readFileSync(join(staging,"input.txt"),"utf8")).toBe("original-input");expect(existsSync(join(staging,"new.bin"))).toBe(false);checkpoint();}finally{rmSync(root,{recursive:true,force:true});}})).then(()=>undefined,(error:unknown)=>error);expect(settled).toBe(true);expect(failureText(closed)).toMatch(/Unowned artifact directory/u);},120000);
+
+test("browser receipt is published to a sibling while the module reader remains held",async()=>{
+ await invokeV1(original=>withRepositoryCacheStoreV1(repository.root,"products",original,createIssuedResourceControlV1(original,"test:browser-receipt",0),async(store,phase)=>{
+  const root=mkdtempSync(join(store.root,"br-")),module=join(root,"module"),receiptDirectory=join(root,"receipt"),source=join(root,"app.js"),receiptFile=join(root,"receipt.json");
+  const identity={owner:"component:fixture",plugin:"fixture",package:"fixture",profile:"prototype" as const,sourceTreeDigest:"a".repeat(64),provenanceSha256:"b".repeat(64),sourceCutDigest:"c".repeat(64)};
+  try{
+   writeFileSync(source,"export {};\n");const files=new Map([["app.js",source]]),receipt=await captureBrowserReceiptV1(files,identity,phase.signal);
+   await withRepositoryArtifactDestinationV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:phase,directory:module},destination=>stageRepositoryArtifacts(destination,identity.owner,files));
+   await withRepositoryArtifactV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:phase,request:{version:1,path:module,owner:identity.owner,maximumBytes:65536,maximumFiles:16}},reader=>withRepositoryArtifactTaskV1(reader,original,async artifact=>{
+    const published=new Map(artifact.files.map(name=>[name,join(artifact.path,name)]));expect(await verifyBrowserReceiptV1(published,receipt,identity,artifact.control.signal)).toBe(true);
+    writeFileSync(receiptFile,JSON.stringify(receipt));await artifact.recheck();
+    await withRepositoryArtifactDestinationV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:artifact.control,directory:receiptDirectory},destination=>stageRepositoryArtifacts(destination,"browser-receipt:fixture",new Map([["receipt.json",receiptFile]])));
+    await artifact.recheck();expect(JSON.parse(readFileSync(join(receiptDirectory,"receipt.json"),"utf8"))).toEqual(receipt);
+   }));
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }));
+},120000);
+
+test("completion publishes while sorted model and browser artifact readers remain held",async()=>{
+ await invokeV1(original=>withRepositoryCacheStoreV1(repository.root,"products",original,createIssuedResourceControlV1(original,"test:completion-group",0),async(store,phase)=>{
+  const root=mkdtempSync(join(store.root,"cg-")),source=join(root,"source"),paths=[join(root,"model"),join(root,"browser"),join(root,"receipt")],completion=join(root,"completion"),owners=["model:fixture","browser:fixture","receipt:fixture"];
+  try{writeFileSync(source,"fixture");for(let index=0;index<paths.length;index++)await withRepositoryArtifactDestinationV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:phase,directory:paths[index]!},destination=>stageRepositoryArtifacts(destination,owners[index]!,new Map([["value",source]])));
+   const requests=paths.map((path,index)=>({version:1 as const,path,owner:owners[index]!,maximumBytes:65536,maximumFiles:1}));
+   await withRepositoryArtifactGroupV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:phase,requests},group=>withRepositoryArtifactGroupTaskV1(group,original,async held=>{
+    expect(held.artifacts.length).toBe(3);await held.recheck();
+    await withRepositoryArtifactDestinationV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:held.control,directory:completion},destination=>stageRepositoryArtifacts(destination,"completion:fixture",new Map([["value",source]])));
+    await withRepositoryArtifactV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:held.control,request:{version:1,path:completion,owner:"completion:fixture",maximumBytes:65536,maximumFiles:1}},reader=>withRepositoryArtifactTaskV1(reader,original,async artifact=>{expect(readFileSync(join(artifact.path,"value"),"utf8")).toBe("fixture");await artifact.recheck();}));
+    await held.recheck();
+   }));
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }));
+},120000);

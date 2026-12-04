@@ -1,6 +1,7 @@
 //! 📄️ Typed result and exchange: the typed operation result page, the exchange surface document and outcome, the kernel outcome and the response slot. See [`super`].
 
 use super::*;
+use semio_framework_actor::typed_operation_page::TypedOperationResultLane;
 
 //#region 🎠️KernelRuntime
 //#region 🔖️Requests/Outcomes
@@ -35,13 +36,6 @@ pub struct TypedOperationResultPage {
 impl TypedOperationResultPage {
     pub(super) const PAGE_MAGIC: &'static [u8] = b"semio.typed-operation-page.v1\0";
     pub(super) const ACK_MAGIC: &'static [u8] = b"semio.typed-operation-ack.v1\0";
-    /// 🛤️ Highest `TypedOperationResultLane` discriminant the guest writes at byte 25 of a
-    /// page (`🔌️plugin/🦀️.rs`: Artifact 0 … Fault 11, Interaction 12, WindowTransient 13,
-    /// WindowConfig 14). Capped at 12 this demux refused the guest's OWN mesh publication lane and
-    /// fell the page through to `decode_app_frame`, which cannot read it either
-    /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END); the neutral lane fixture is the oracle.
-    const LANE_MAX: u8 = 14;
-
     pub fn try_copy_from(token: TypedOperationResultToken, lane: u8, bytes: &[u8]) -> Result<Self, &'static str> {
         if bytes.len() > TYPED_OPERATION_RESULT_PAGE_BYTES {
             return Err("typed-operation result exceeds renderer fixed page authority");
@@ -68,7 +62,7 @@ impl TypedOperationResultPage {
             attempt: body[24],
         };
         let lane = body[25];
-        if lane > Self::LANE_MAX {
+        if !TypedOperationResultLane::accepts_renderer_tag(lane) {
             return None;
         }
         let len = u32::from_le_bytes(body[26..30].try_into().ok()?) as usize;

@@ -3,7 +3,8 @@ use super::driver::Actor;
 use semio_framework::kernel::*;
 use semio_framework_actor::{OriginalJobTurnLoan,RetainedTurnInput};
 use semio_framework_job::{StepContext};
-use semio_framework_value::{DslValue,RetainedCloneProgress};
+use semio_framework_value_intrinsic::DslValue;
+use semio_framework_value_retained_clone::RetainedCloneProgress;
 use semio_plugin_host::GuestRuntime;
 use semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority;
 

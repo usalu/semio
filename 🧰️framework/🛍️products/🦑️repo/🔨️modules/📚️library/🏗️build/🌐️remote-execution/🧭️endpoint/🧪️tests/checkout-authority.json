@@ -1,0 +1,32 @@
+[
+  {
+    "state": "missing",
+    "explicit": null,
+    "expected": null
+  },
+  {
+    "state": "invalid",
+    "explicit": null,
+    "expected": null
+  },
+  {
+    "state": "expired",
+    "explicit": null,
+    "expected": null
+  },
+  {
+    "state": "empty",
+    "explicit": null,
+    "expected": null
+  },
+  {
+    "state": "missing",
+    "explicit": "grpc://explicit:1",
+    "expected": "grpc://explicit:1"
+  },
+  {
+    "state": "published",
+    "explicit": null,
+    "expected": "http://selected:8980"
+  }
+]

@@ -9,71 +9,123 @@
   ],
   "properties": {
     "mode": {
-      "enum": [
-        "sync",
-        "lock",
-        "ensure"
-      ]
+      "type": "string"
     },
     "selection": {
-      "oneOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "kind"
-          ],
-          "properties": {
-            "kind": {
-              "const": "all"
-            }
-          }
+      "type": "object"
+    }
+  },
+  "definitions": {
+    "Owner": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\u0000]+$"
+    },
+    "All": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "all"
+        }
+      }
+    },
+    "Scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "owner"
+      ],
+      "properties": {
+        "kind": {
+          "const": "scope"
         },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "kind",
-            "owner"
-          ],
-          "properties": {
-            "kind": {
-              "const": "scope"
-            },
-            "owner": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 256,
-              "pattern": "^[^\\u0000]+$"
-            }
-          }
+        "owner": {
+          "$ref": "#/definitions/Owner"
+        }
+      }
+    },
+    "Scopes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "owners"
+      ],
+      "properties": {
+        "kind": {
+          "const": "scopes"
         },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "kind",
-            "owners"
-          ],
-          "properties": {
-            "kind": {
-              "const": "scopes"
-            },
-            "owners": {
-              "type": "array",
-              "minItems": 2,
-              "maxItems": 64,
-              "uniqueItems": true,
-              "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 256,
-                "pattern": "^[^\\u0000]+$"
-              }
-            }
+        "owners": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/Owner"
           }
         }
-      ]
+      }
+    },
+    "Usage": {
+      "const": {
+        "en": "Expected repo dependencies sync|lock --all|--scope <owner>, sync with repeated --scope <owner>, or repo dependencies ensure",
+        "de": "Erwartet: repo dependencies sync|lock --all|--scope <Verantwortlicher>, sync mit wiederholtem --scope <Verantwortlicher> oder repo dependencies ensure"
+      }
     }
-  }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "mode": {
+          "const": "ensure"
+        },
+        "selection": {
+          "$ref": "#/definitions/All"
+        }
+      }
+    },
+    {
+      "properties": {
+        "mode": {
+          "const": "lock"
+        },
+        "selection": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/All"
+            },
+            {
+              "$ref": "#/definitions/Scope"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "mode": {
+          "const": "sync"
+        },
+        "selection": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/All"
+            },
+            {
+              "$ref": "#/definitions/Scope"
+            },
+            {
+              "$ref": "#/definitions/Scopes"
+            }
+          ]
+        }
+      }
+    }
+  ]
 }

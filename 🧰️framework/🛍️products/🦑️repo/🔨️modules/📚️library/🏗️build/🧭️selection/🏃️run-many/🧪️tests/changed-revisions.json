@@ -1,0 +1,9 @@
+[
+  {"argv":["--base=base","--head=head"],"revisions":["base","head"],"untracked":false},
+  {"argv":["--base=old","--base","new"],"revisions":["new"],"untracked":true},
+  {"argv":["--head=end","--uncommitted=true","--untracked=true"],"revisions":["HEAD"],"untracked":true},
+  {"argv":["--untracked","--","--untracked=false"],"revisions":[],"untracked":true},
+  {"argv":["--head="],"revisions":["HEAD"],"untracked":true},
+  {"argv":["--all","--base=ref"],"revisions":[],"untracked":false},
+  {"argv":["--files=path/a,path/b","--untracked"],"revisions":[],"untracked":false}
+]

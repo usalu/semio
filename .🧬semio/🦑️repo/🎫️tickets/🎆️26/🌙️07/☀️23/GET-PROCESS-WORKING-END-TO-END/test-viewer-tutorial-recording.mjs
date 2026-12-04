@@ -32,13 +32,12 @@ for (const fixture of cases) {
   assert.equal(fixture.fresh === 1 && validate(view), fixture.accepted, fixture.name);
   const old = download({ ...base, id: "recorded-editor-witness" });
   const window = {
-    __viewerDownloadOffset: 1, __dl: [old], __h: {
-      reveal: async () => {}, find: () => ({ click: () => {} }),
+    __tutorialHistorySelected: true, __dl: [old], __h: {
+      reveal: async () => {}, find: () => ({ click: () => window.__dl.push(...Array.from({ length: fixture.fresh }, () => download(view))) }),
       until: async (probe) => { const result = probe(); assert.ok(result, "no fresh Viewer recording"); return result; },
       ok: assert.ok, json: JSON.stringify,
     },
   };
-  window.__dl.push(...Array.from({ length: fixture.fresh }, () => download(view)));
   const result = runInNewContext(step.js, { window, TextDecoder });
   if (fixture.accepted) assert.equal(JSON.parse(await result).id, view.id, fixture.name);
   else await assert.rejects(result, undefined, fixture.name);

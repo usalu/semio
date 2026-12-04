@@ -10,6 +10,7 @@ export function sampleAccessV1(root:string,names:readonly string[],options?:{lis
 export const SERVICE_ROUTES_V1:readonly ("launchd"|"direct"|"foreground")[];
 export function writeAccessReceiptV1(directory:string,receipt:AccessReceiptV1):void;
 export function readAccessReceiptsV1(directory:string):AccessReceiptV1[];
+export function accessReceiptFileNameV1(role:string):string;
 export function accessReceiptsLackingV1(receipts:readonly AccessReceiptV1[],options?:{now?:number;maximumAgeMilliseconds?:number;launcherSha256?:string}):AccessReceiptV1[];
 export function consentRefusalV1(probe:ConsentProbeV1,options:{root:string;identity:{name:string;path:string}|undefined}):{code:"consent";key:"consent-denied"|"consent-waiting";fields:{folder:string;root:string;place:string;identity:string};retry:"later"};
 export function launcherDigestV1(path:string):string|undefined;

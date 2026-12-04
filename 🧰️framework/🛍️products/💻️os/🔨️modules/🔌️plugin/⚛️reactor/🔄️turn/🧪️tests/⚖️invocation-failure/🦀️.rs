@@ -71,7 +71,7 @@ fn original_failed_open_keeps_the_paid_domain_through_ingress_retirement() {
         caller.retain_dispatch().unwrap();
         caller.admit_return_table();
         caller.refreshed_turn(stock, |cx| {
-            cx.acknowledge_return_rows_locally();
+            cx.acknowledge_return_rows_locally()?;
             assert_eq!(retained_command_ingress_occupancy(lane_state.as_ref()), 0);
             let mut reservation = OriginalDomainReservation::<OriginalClosureFailure>::new();
             assert!(reservation.prepare(cx)?);
@@ -189,7 +189,7 @@ fn original_guest_failure_debit_interrupted_output_retirement_holds_the_exchange
         let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(policy["operation"].as_u64().unwrap()),semio_framework_job::Generation(policy["generation"].as_u64().unwrap()),stock,||Some(1000),policy["deadlineUs"].as_u64().unwrap(),policy["fuel"].as_u64().unwrap());
         caller.retain_dispatch().unwrap();caller.admit_return_table();
         caller.refreshed_turn(stock,|cx|{
-            cx.acknowledge_return_rows_locally();
+            cx.acknowledge_return_rows_locally()?;
             assert_eq!(retained_command_ingress_occupancy(lane_state.as_ref()),0);
             let(state,birth)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{
                 let cursor=semio_framework::kernel::CommandPageCursor{owner:7,generation:11,command_index:0,command_count:1,instance:13,seq:17,kind:19,page_index:0,page_count:1,item_count:0,metadata:0};
@@ -232,7 +232,7 @@ fn original_guest_failure_debit_failed_ingress_retiring_lane_returns_same_three_
             caller
         });
         caller.refreshed_turn(stock,|cx|{
-            cx.acknowledge_return_rows_locally();
+            cx.acknowledge_return_rows_locally()?;
             assert_eq!(retained_command_ingress_occupancy(lane_state.as_ref()),0);let key=instance_lifetime::NativeCloseKey::fixture(13,1);
             let((state,pointers),birth)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{
                 let failure={let original=OriginalTurnFailure::from(ValueError::new(ValueRefusalKind::InvalidValue,input["failure"]["primary"].as_str().unwrap()));OriginalTurnFailure{receipt_refusal:Some(ValueError::new(ValueRefusalKind::OwnershipLimit,input["failure"]["receipt"].as_str().unwrap())),context_refusal:Some(ValueError::new(ValueRefusalKind::DepthLimit,input["failure"]["context"].as_str().unwrap())),..original}};

@@ -1,9 +1,11 @@
 /** 📸️ Contract: a checkout snapshot is ONE immutable source generation named after the digest of what it holds. A live edit during or after the capture never changes it, a build that runs inside it compiles exactly the captured bytes, and the digest equals an independent Python derivation from the same tree. */
 import {afterAll,beforeAll,expect,test} from "bun:test";
 import {spawn} from "node:child_process";
+import {createHash} from "node:crypto";
 import {chmodSync,constants,copyFileSync,existsSync,statfsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve,sep} from "node:path";
+import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
 import {depInfoSourcesV1,usedRelativeV1} from "../../📋️used-record/🟦️.ts";
 import {makeTestTreeWritableV1,testPythonV1} from "../../../🧪️testing/🧰️toolchain/🟦️.ts";
@@ -11,6 +13,8 @@ import {registeredToolExecutableV1} from "../../../🧰️tools/🏃️run/🟦�
 import {captureCheckoutSnapshotV1,checkoutRowsDigestV1,checkoutRowsTextV1,checkoutSnapshotBaseV1,checkoutSnapshotEnvironmentV1,checkoutSnapshotLiveTextV1,checkoutSnapshotOfV1,forgetCheckoutSnapshotStepV1,holdCheckoutSnapshotV1,checkoutSnapshotProtocolV1,checkoutSnapshotProvesV1,pruneCheckoutSnapshotsV1,readCheckoutSnapshotRowsV1,verifyCheckoutSnapshotV1,type CheckoutRowV1,type CheckoutSnapshotRequestV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
+import canonical from "./canonical-order.json" with {type:"json"};
+import warm from "./warm-reuse.json" with {type:"json"};
 
 const python=testPythonV1(),protocol=checkoutSnapshotProtocolV1(),environment={SEMIO_LANGUAGE:"en"};
 let sandbox="";
@@ -51,6 +55,97 @@ print(json.dumps({"digest":hashlib.sha256(text.encode()).hexdigest(),"text":text
 `;
 const independent=(root:string):{digest:string;text:string}=>JSON.parse(Bun.spawnSync([python!,"-I","-c",derive,root]).stdout.toString());
 
+const physicalObserver=(root:string)=>({maximumFiles:2,async read(paths:readonly string[],signal:AbortSignal){
+ return paths.map(path=>{
+  signal.throwIfAborted();
+  const file=join(root,path),info=lstatSync(file);
+  return {sha256:createHash("sha256").update(readFileSync(file)).digest("hex"),executable:process.platform!=="win32"&&(info.mode&0o111)!==0};
+ });
+}});
+
+test("warm reuse matches an independent seal and falls back for distinct source and selection mutations",async()=>{
+ for(const vector of warm.mutations){
+  if(vector.kind==="executable"&&process.platform==="win32")continue;
+  const live=fresh("warm"),state=fresh("state"),entries=["src","dist"],options={entries,omitGeneratedOutputLinks:true,fileObserver:physicalObserver};
+  write(live,warm.entry,warm.startingBytes);
+  mkdirSync(join(live,"dist"));
+  symlinkSync(warm.linkTarget,join(live,warm.link));
+  const before=await capture(live,state,options);
+  if(vector.kind==="bytes")write(live,warm.entry,warm.replacementBytes);
+  if(vector.kind==="executable")chmodSync(join(live,warm.entry),0o755);
+  if(vector.kind==="new-file")write(live,"src/new","new");
+  if(vector.kind==="omission")rmSync(join(live,warm.entry));
+  if(vector.kind==="link"){rmSync(join(live,warm.link));symlinkSync(warm.changedTarget,join(live,warm.link));}
+  if(vector.kind==="selection")entries.push("absent");
+  if(vector.kind==="excluded-link")symlinkSync("../src/main",join(live,warm.generatedLink));
+  if(vector.kind==="empty-directory")mkdirSync(join(live,"src","empty"));
+  if(vector.kind==="retained-extra")write(before.root,"undocumented","extra");
+  rmSync(join(checkoutSnapshotBaseV1(live,state),protocol.holdersName),{recursive:true,force:true});
+  const after=await capture(live,state,options);
+  expect([vector.kind,after.attempts!==0,after.digest===before.digest]).toEqual([vector.kind,vector.copy,vector.sameDigest]);
+  expect(independent(after.root).digest).toBe(after.digest);
+  if(vector.kind==="empty-directory")expect(lstatSync(join(after.root,"src","empty")).isDirectory()).toBe(true);
+  const stable=await capture(live,state,options);
+  expect([stable.root,stable.attempts]).toEqual([after.root,0]);
+ }
+});
+
+test("warm verification and actual retirement cannot cross; cancellation leaves no new cut",async()=>{
+ const live=fresh("warm-race"),state=fresh("state");
+ write(live,warm.entry,warm.startingBytes);
+ const first=await capture(live,state,{fileObserver:physicalObserver});
+ rmSync(join(checkoutSnapshotBaseV1(live,state),protocol.holdersName),{recursive:true,force:true});
+ let pruned=false;
+ const during=await capture(live,state,{fileObserver:root=>({maximumFiles:2,async read(paths,signal){
+  if(!pruned){
+   pruned=true;
+   const child=Bun.spawn([process.execPath,fileURLToPath(new URL("./prune-probe.ts",import.meta.url)),live,state],{cwd:live,stdout:"pipe",stderr:"pipe"});
+   const [status,out,err]=await Promise.all([child.exited,child.stdout.text(),child.stderr.text()]);
+   expect(status,err).toBe(0);
+   expect(JSON.parse(out)).toEqual([]);
+   expect(existsSync(first.root)).toBe(true);
+  }
+  return physicalObserver(root).read(paths,signal);
+ }})});
+ expect([pruned,during.attempts]).toEqual([true,0]);
+ const stop=new AbortController();
+ await expect(capture(live,state,{signal:stop.signal,fileObserver:()=>({maximumFiles:1,async read(){
+  stop.abort(Error("stop warm observation"));
+  stop.signal.throwIfAborted();
+ }})})).rejects.toThrow("stop warm observation");
+ expect(readdirSync(checkoutSnapshotBaseV1(live,state)).filter(name=>name.startsWith(".t"))).toEqual([]);
+});
+
+test("same-size live edits with mtime restored after their hashes were read force a new capture",async()=>{
+ const live=fresh("observed-churn"),state=fresh("state");
+ write(live,warm.entry,warm.startingBytes);
+ const member=join(live,warm.entry),time=new Date("2020-03-04T05:06:07Z");
+ utimesSync(member,time,time);
+ const initial=lstatSync(member,{bigint:true});
+ const first=await capture(live,state,{fileObserver:physicalObserver});
+ let releaseLive!:()=>void;
+ const liveObserved=new Promise<void>(resolve=>{releaseLive=resolve;});
+ let edited=false;
+ const after=await capture(live,state,{fileObserver:root=>({maximumFiles:2,async read(paths,signal){
+  if(root===first.root&&!edited){
+   await liveObserved;
+   edited=true;
+   write(live,warm.entry,warm.replacementBytes);
+   utimesSync(member,time,time);
+   const current=lstatSync(member,{bigint:true});
+   expect([current.size,current.mtimeNs]).toEqual([initial.size,initial.mtimeNs]);
+   expect(current.ctimeNs).not.toBe(initial.ctimeNs);
+  }
+  const result=await physicalObserver(root).read(paths,signal);
+  if(root===live)releaseLive();
+  return result;
+ }})});
+ expect([edited,after.attempts>0,after.digest===first.digest]).toEqual([true,true,false]);
+ expect(independent(after.root).digest).toBe(after.digest);
+ expect(readFileSync(join(first.root,warm.entry),"utf8")).toBe(warm.startingBytes);
+ expect(readFileSync(join(after.root,warm.entry),"utf8")).toBe(warm.replacementBytes);
+});
+
 test("the protocol is closed under its schema and every text exists in both languages with the same placeholders",()=>{
  const ajv=new Ajv({strict:false}),row=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/Row"}),receipt=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/Receipt"});
  expect(row({kind:"file",path:"a",sha256:"0".repeat(64),bytes:1,executable:false})).toBe(true);
@@ -89,7 +184,19 @@ test("the language-agnostic fixture yields its recorded rows, digest and id, and
  if(process.platform!=="win32")for(const row of fixture.tree.files)expect(lstatSync(join(snapshot.root,row.path)).mode&0o222).toBe(0);
  if(python){const answer=independent(snapshot.root);expect(answer.digest).toBe(snapshot.digest);expect(answer.text).toBe(checkoutRowsTextV1(rows));}
  expect(readdirSync(checkoutSnapshotBaseV1(live,state)).filter(name=>!name.startsWith(".")).sort()).toEqual([snapshot.id]);
- expect(JSON.parse(readFileSync(join(snapshot.root,protocol.receiptName),"utf8"))).toEqual({version:1,origin:live,digest:snapshot.digest,files:snapshot.files,links:snapshot.links,bytes:snapshot.bytes});
+ expect(JSON.parse(readFileSync(join(snapshot.root,protocol.receiptName),"utf8"))).toEqual({version:1,origin:live,digest:snapshot.digest,files:snapshot.files,links:snapshot.links,bytes:snapshot.bytes,selection:{entries:readdirSync(live).sort(),omitGeneratedOutputLinks:false}});
+});
+
+test("canonical rows use UTF-8 order across combining forms, BMP and supplementary characters",async()=>{
+ const sha256="0".repeat(64),rows=Object.freeze(canonical.paths.map(path=>({kind:"file",path,sha256,bytes:0,executable:false} as const)));
+ expect(checkoutRowsTextV1(rows)).toBe(canonical.order.map(path=>"f\t"+path+"\t"+sha256+"\t-\n").join(""));
+ expect(rows.map(row=>row.path)).toEqual(canonical.paths);
+ const live=fresh("canonical"),state=fresh("state");
+ for(const path of canonical.capturePaths)write(live,path,path);
+ const snapshot=await capture(live,state);
+ expect(snapshot.rows.map(row=>row.path)).toEqual(canonical.captureOrder);
+ expect(readFileSync(join(snapshot.root,protocol.rowsName),"utf8")).toBe(checkoutRowsTextV1(snapshot.rows));
+ if(python)expect(independent(snapshot.root).digest).toBe(snapshot.digest);
 });
 
 test("live edits, deletions and additions after the capture leave the snapshot byte-identical and verifiable; an unchanged tree reuses it, a changed tree gets a new one",async()=>{

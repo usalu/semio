@@ -24,7 +24,6 @@ import {ownProcessIdentityV1} from "../../../../../../../../🔨️modules/🏃�
 import {fleetHeadroomV1,localUnitAdmissionV1,offloadFanOutJobsV1,readUnitCostV1,workspaceRootFromV1,worthARoundTripV1,writeUnitCostV1,readOffloadMemoV1,slotQueueMillisecondsV1,writeOffloadMemoV1} from "../🚦️admission/🟦️.ts";
 import {declineOffloadV1,detectWorkerRustcV1} from "../🟦️.ts";
 import {offloadSdkIdentityV1} from "../🧰️toolchain/🟦️.ts";
-import {releaseImplicitTokenV1} from "../🎟️token/🟦️.ts";
 import {bumpOffloadCountersV1,readOffloadCountersV1,readOffloadReasonCountersV1} from "../📊️counters/🟦️.ts";
 import {tryClaimV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts";
 
@@ -71,7 +70,9 @@ test("final-only keeps build-script runs local and does not fan out Cargo",async
  let calls=0;
  const result=await offloadBuildScriptRunV1({real:"missing",args:[],environment:{SEMIO_OFFLOAD:"finals"},cwd:".",root:".",lane:"test",crate:"build_script_build",key:"x",outDir:"."});
  expect(result).toEqual({kind:"local",reason:"never",detail:""});
- expect(await offloadFanOutJobsV1({SEMIO_OFFLOAD:"finals"},{fleet:{fetch:(async()=>{calls++;throw Error("unexpected fleet request");}) as typeof fetch}})).toBeUndefined();
+ const unexpectedFleetRequest = () => { calls++; throw Error("unexpected fleet request"); };
+ const fetcher: typeof fetch = Object.assign(async () => unexpectedFleetRequest(), { preconnect: unexpectedFleetRequest });
+ expect(await offloadFanOutJobsV1({SEMIO_OFFLOAD:"finals"},{fleet:{fetch:fetcher}})).toBeUndefined();
  expect(calls).toBe(0);
 });
 
@@ -280,28 +281,6 @@ test("a unit queues here when every slot is held: the estimate is the age of the
  expect(slotQueueMillisecondsV1(root,2,5000)).toBe(3000);
  first.release();expect(slotQueueMillisecondsV1(root,2,5000)).toBe(0);
  second.release();rmSync(root,{recursive:true,force:true});
-});
-
-test("the job token goes back to the build's named pool while the unit is away and is taken back afterwards, and pools that cannot be served keep the token",async()=>{
- const root=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"offload-token-"))),fifo=join(root,"pool");
- expect(spawnSync("mkfifo",[fifo]).status).toBe(0);
- const opened=await import("node:fs").then(fs=>fs.openSync(fifo,fs.constants.O_RDWR|fs.constants.O_NONBLOCK));
- const {writeSync,readSync,closeSync}=await import("node:fs");
- writeSync(opened,"++");
- const count=()=>{const buffer=Buffer.alloc(16);let total=0;const taken:Buffer[]=[];try{for(;;){const n=readSync(opened,buffer,0,1,null);if(n<=0)break;total+=n;taken.push(Buffer.from("+"));}}catch{}if(total>0)writeSync(opened,"+".repeat(total));return total;};
- expect(count()).toBe(2);
- const lease=releaseImplicitTokenV1({CARGO_MAKEFLAGS:`-j3 --jobserver-fds=fifo:${fifo} --jobserver-auth=fifo:${fifo}`},"darwin")!;
- expect(lease).toBeDefined();expect(count()).toBe(3);
- expect(await lease.reacquire(1000)).toBe(true);expect(count()).toBe(2);
- expect(await lease.reacquire(1000)).toBe(true);expect(count()).toBe(2);
- lease.close();
- const empty=join(root,"empty");expect(spawnSync("mkfifo",[empty]).status).toBe(0);
- const idle=releaseImplicitTokenV1({MAKEFLAGS:`--jobserver-auth=fifo:${empty}`},"darwin")!;
- const started=Date.now();expect(await idle.reacquire(150)).toBe(true);expect(Date.now()-started).toBeLessThan(140);
- const none=releaseImplicitTokenV1({MAKEFLAGS:`--jobserver-auth=fifo:${empty}`},"darwin")!;
- expect(await none.reacquire(100)).toBe(true);
- expect(releaseImplicitTokenV1({},"darwin")).toBeUndefined();expect(releaseImplicitTokenV1({MAKEFLAGS:"--jobserver-auth=3,4"},"darwin")).toBeUndefined();expect(releaseImplicitTokenV1({MAKEFLAGS:"--jobserver-auth=fifo:/nope"},"darwin")).toBeUndefined();expect(releaseImplicitTokenV1({MAKEFLAGS:`--jobserver-auth=fifo:${fifo}`},"win32")).toBeUndefined();
- closeSync(opened);rmSync(root,{recursive:true,force:true});
 });
 
 test("every decline and fall-back is counted under its reason beside the three totals, so the refusals can be told apart by cause",()=>{
@@ -521,7 +500,7 @@ const schedulerOf=(rows:readonly ReturnType<typeof peer>[])=>({fetch:(async(url:
 }) as unknown as typeof fetch});
 const tableOf=(rows:readonly ReturnType<typeof peer>[])=>schedulerOf(rows);
 test("the fleet fanout ceiling is available with offload enabled, a published scheduler with headroom, and a busy host or a door that refused",async()=>{
- const busy={probe:testHostProbeV1("critical-pressure-gigabyte-swap"),fleet:tableOf([peer()])},quiet={probe:testHostProbeV1("quiet-no-swap",true)},scheduler={SEMIO_WORKSPACE_ROOT:realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"fanout-"))),SEMIO_REMOTE_EXECUTION_ENDPOINT:"grpc://192.0.2.1:8980"};
+ const busy={probe:testHostProbeV1("critical-pressure-gigabyte-swap"),warden:()=>undefined,fleet:tableOf([peer()])},quiet={probe:testHostProbeV1("quiet-no-swap",true),warden:()=>undefined},scheduler={SEMIO_WORKSPACE_ROOT:realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"fanout-"))),SEMIO_REMOTE_EXECUTION_ENDPOINT:"grpc://192.0.2.1:8980",SEMIO_REMOTE_EXECUTION_SCHEDULER:"http://192.0.2.1:8981"};
  expect(await offloadFanOutJobsV1(scheduler,busy)).toBe(Math.min(OFFLOAD_POLICY_V1.limits.fanOutJobs,availableParallelism()));
  expect(await offloadFanOutJobsV1(scheduler,quiet),"a machine that admits one more unit queues normally").toBeUndefined();
  expect(await offloadFanOutJobsV1(scheduler,{...quiet,doorRefused:true,fleet:busy.fleet}),"the door refused the whole build: that verdict counts, whatever one unit would do").toBeGreaterThan(0);

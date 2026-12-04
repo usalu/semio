@@ -12,6 +12,53 @@
         "mode":{"type":"string"}
       }
     },
+    "ExecutionSelection": {
+      "oneOf": [
+        {"type":"object","additionalProperties":false,"required":["operation","task"],"properties":{"operation":{"const":"run"},"task":{"type":"string"},"mode":{"type":"string"}}},
+        {"$ref":"#/definitions/RunManySelection"},
+        {"type":"object","additionalProperties":false,"required":["operation","argv"],"properties":{"operation":{"enum":["run-argv","run-many-argv"]},"argv":{"$ref":"#/definitions/Names"},"mode":{"type":"string"}}},
+        {"type":"object","additionalProperties":false,"required":["operation","argv"],"properties":{"operation":{"const":"affected-argv"},"argv":{"$ref":"#/definitions/Names"},"observedFiles":{"$ref":"#/definitions/Names"},"mode":{"type":"string"}}},
+        {"type":"object","additionalProperties":false,"required":["operation","files","all","exclude","targets"],"properties":{"operation":{"const":"affected"},"files":{"$ref":"#/definitions/Names"},"all":{"type":"boolean"},"exclude":{"$ref":"#/definitions/Names"},"targets":{"$ref":"#/definitions/Names"},"mode":{"type":"string"}}}
+      ]
+    },
+    "SelectedTaskPlanRequest": {
+      "type":"object","additionalProperties":false,
+      "required":["selection","args","excludeDependencies","projectOrder","targetOrder"],
+      "properties":{
+        "selection":{"$ref":"#/definitions/ExecutionSelection"},
+        "args":{"$ref":"#/definitions/Names"},
+        "excludeDependencies":{"type":"boolean"},
+        "projectOrder":{"$ref":"#/definitions/Names"},
+        "targetOrder":{"$ref":"#/definitions/Names"},
+        "configuration":{"type":"string"},
+        "authority":{"enum":["prototype","release"]}
+      }
+    },
+    "AffectedGitQueryResult": {
+      "type":"object","additionalProperties":false,"required":["version","query"],
+      "properties":{"version":{"const":1},"query":{
+        "type":"object","additionalProperties":false,"required":["revisions","untracked"],
+        "properties":{"revisions":{"type":"array","maxItems":2,"items":{"type":"string"}},"untracked":{"type":"boolean"}}
+      }}
+    },
+    "ExecArgumentsResult": {
+      "type":"object","additionalProperties":false,"required":["version","execution"],
+      "properties":{"version":{"const":1},"execution":{
+        "type":"object","additionalProperties":false,"required":["plan","forwarded"],
+        "properties":{"plan":{"type":"object"},"forwarded":{"$ref":"#/definitions/Names"}}
+      }}
+    },
+    "ExecOwners": {
+      "type":"object","additionalProperties":{"type":"object","additionalProperties":false,"required":["root","tags"],"properties":{"root":{"type":"string"},"tags":{"$ref":"#/definitions/Names"}}}
+    },
+    "ExecutionPlanResult": {
+      "type":"object","additionalProperties":false,"required":["version","execution"],
+      "properties":{
+        "version":{"const":1},
+        "execution":{"type":"object","additionalProperties":false,"required":["requested","plan"],
+          "properties":{"requested":{"$ref":"#/definitions/Names"},"plan":{"$ref":"#/definitions/TaskPlan"},"forwarded":{"$ref":"#/definitions/Names"}}}
+      }
+    },
     "TaskSelectionResult": {
       "type":"object","additionalProperties":false,"required":["version","tasks"],
       "properties":{"version":{"const":1},"tasks":{"$ref":"#/definitions/Names"}}
@@ -25,7 +72,7 @@
         "properties": {"source": {"type": "string"}, "target": {"type": "string"}}
       }
     },
-    "DryRunGraph": {
+    "TaskModelGraph": {
       "type": "object",
       "additionalProperties": false,
       "required": ["version", "projects", "dependencies"],
@@ -143,30 +190,33 @@
       "properties": {
         "version": {"const": 1},
         "plan": {
+          "$ref": "#/definitions/TaskPlan"
+        }
+      }
+    },
+    "TaskPlan": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["selected", "tasks"],
+    "properties": {
+      "selected": {"$ref": "#/definitions/Names"},
+      "tasks": {
+        "type": "array",
+        "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["selected", "tasks"],
+          "required": ["id", "project", "target", "dependencies", "arguments"],
           "properties": {
-            "selected": {"$ref": "#/definitions/Names"},
-            "tasks": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["id", "project", "target", "dependencies", "arguments"],
-                "properties": {
-                  "id": {"type": "string"},
-                  "project": {"type": "string"},
-                  "target": {"type": "string"},
-                  "configuration": {"type": "string"},
-                  "dependencies": {"$ref": "#/definitions/Names"},
-                  "arguments": {"type": "boolean"}
-                }
-              }
-            }
+            "id": {"type": "string"},
+            "project": {"type": "string"},
+            "target": {"type": "string"},
+            "configuration": {"type": "string"},
+            "dependencies": {"$ref": "#/definitions/Names"},
+            "arguments": {"type": "boolean"}
           }
         }
       }
+    }
     },
     "SealedCatalogueHeader": {
       "type": "object",
@@ -216,8 +266,20 @@
         "environment": "SEMIO_ADMITTED_GRAPH_WORKER",
         "taskInputsEnvironment": "SEMIO_ADMITTED_TASK_INPUTS",
         "taskSelectionEnvironment": "SEMIO_ADMITTED_TASK_SELECTION",
+        "execArgvEnvironment":"SEMIO_ADMITTED_EXEC_ARGV",
+        "execPlanEnvironment":"SEMIO_ADMITTED_EXEC_PLAN",
+        "taskExecutionEnvironment": "SEMIO_ADMITTED_TASK_EXECUTION_PLAN",
+        "runArgvEnvironment": "SEMIO_ADMITTED_RUN_ARGV",
+        "resetPlanEnvironment": "SEMIO_ADMITTED_GRAPH_RESET_PLAN",
+        "productsResetEnvironment": "SEMIO_ADMITTED_SEMIO_PRODUCTS_RESET",
+        "productsRetireEnvironment": "SEMIO_ADMITTED_SEMIO_PRODUCTS_RETIRE",
+        "affectedGitQueryEnvironment": "SEMIO_ADMITTED_AFFECTED_GIT_QUERY",
+        "affectedArgvEnvironment": "SEMIO_ADMITTED_AFFECTED_ARGV",
+        "runManyArgvEnvironment": "SEMIO_ADMITTED_RUN_MANY_ARGV",
+        "projectSelectionEnvironment": "SEMIO_ADMITTED_PROJECT_SELECTION",
         "unitLayersEnvironment": "SEMIO_ADMITTED_UNIT_LAYERS",
         "unavailable": 75,
+        "maximumInputMilliseconds": 8000,
         "maximumBytes": 4194304
       }
     }
@@ -261,6 +323,15 @@
       }
     },
     {
+      "type":"object","additionalProperties":false,"required":["version","operation","graph","request"],
+      "properties":{
+        "version":{"const":1},
+        "operation":{"const":"task-execution-plan"},
+        "graph":{"$ref":"#/definitions/TaskModelGraph"},
+        "request":{"$ref":"#/definitions/SelectedTaskPlanRequest"}
+      }
+    },
+    {
       "type": "object",
       "additionalProperties": false,
       "required": ["version", "operation", "graph", "files"],
@@ -280,6 +351,17 @@
         "version": {"const": 1},
         "operation": {"const": "single-project"},
         "project": {"type": "object", "required": ["name","root","targets"]}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "operation", "name", "projects"],
+      "properties": {
+        "version": {"const": 1},
+        "operation": {"const": "select-project"},
+        "name": {"type":"string","minLength":1},
+        "projects": {"type":"object","additionalProperties":{"type":"object","required":["name","root","targets"]}}
       }
     },
     {
@@ -336,7 +418,7 @@
       "properties":{
         "version":{"const":1},
         "operation":{"const":"task-inputs"},
-        "graph":{"$ref":"#/definitions/DryRunGraph"},
+        "graph":{"$ref":"#/definitions/TaskModelGraph"},
         "request":{
           "type":"object","additionalProperties":false,"required":["target","projectOrder","targetOrder"],
           "properties":{
@@ -364,88 +446,27 @@
           "const": "dry-run"
         },
         "graph": {
-          "$ref": "#/definitions/DryRunGraph"
+          "$ref": "#/definitions/TaskModelGraph"
         },
-        "request": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "selection",
-            "projectOrder",
-            "targetOrder",
-            "args",
-            "excludeDependencies"
-          ],
-          "properties": {
-            "selection": {
-              "oneOf": [
-                {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "operation",
-                    "task"
-                  ],
-                  "properties": {
-                    "operation": {
-                      "const": "run"
-                    },
-                    "task": {
-                      "type": "string"
-                    },
-                    "mode": {
-                      "type": "string"
-                    }
-                  }
-                },
-                {"$ref":"#/definitions/RunManySelection"},
-                {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": ["operation", "files", "all", "exclude", "targets"],
-                  "properties": {
-                    "operation": {"const": "affected"},
-                    "files": {"$ref": "#/definitions/Names"},
-                    "all": {"type": "boolean"},
-                    "exclude": {"$ref": "#/definitions/Names"},
-                    "targets": {"$ref": "#/definitions/Names"},
-                    "mode": {"type": "string"}
-                  }
-                }
-              ]
-            },
-            "projectOrder": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "targetOrder": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "args": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "configuration": {
-              "type": "string"
-            },
-            "authority": {
-              "enum": [
-                "release",
-                "prototype"
-              ]
-            },
-            "excludeDependencies": {
-              "type": "boolean"
-            }
-          }
-        }
+        "request": {"$ref":"#/definitions/SelectedTaskPlanRequest"}
+      }
+    },
+    {
+      "type":"object","additionalProperties":false,"required":["version","operation","owners","projects","exclude"],
+      "properties":{
+        "version":{"const":1},"operation":{"const":"exec-plan"},
+        "owners":{"$ref":"#/definitions/ExecOwners"},"projects":{"$ref":"#/definitions/Names"},"exclude":{"$ref":"#/definitions/Names"}
+      }
+    },
+    {
+      "type":"object","additionalProperties":false,"required":["version","operation","argv"],
+      "properties":{"version":{"const":1},"operation":{"const":"affected-git-query"},"argv":{"$ref":"#/definitions/Names"}}
+    },
+    {
+      "type":"object","additionalProperties":false,"required":["version","operation","owners","argv","dryRun"],
+      "properties":{
+        "version":{"const":1},"operation":{"const":"exec-argv"},
+        "owners":{"$ref":"#/definitions/ExecOwners"},"argv":{"$ref":"#/definitions/Names"},"dryRun":{"type":"boolean"}
       }
     }
   ]

@@ -1,4 +1,41 @@
 {
+ "queueReconnect": {
+  "budgetMilliseconds": 400,
+  "cases": [
+   {
+    "name": "same operation completes within its queue window",
+    "phase": "requeue",
+    "disconnectAfter": 120,
+    "assignmentAfterAttach": null,
+    "completeAfterAttach": 110,
+    "kind": "done"
+   },
+   {
+    "name": "initial queue expires across reconnect",
+    "phase": "queue",
+    "disconnectAfter": 230,
+    "assignmentAfterAttach": null,
+    "completeAfterAttach": 280,
+    "kind": "declined"
+   },
+   {
+    "name": "requeue expires across reconnect",
+    "phase": "requeue",
+    "disconnectAfter": 230,
+    "assignmentAfterAttach": null,
+    "completeAfterAttach": 280,
+    "kind": "declined"
+   },
+   {
+    "name": "a fresh assignment before expiry can finish",
+    "phase": "requeue",
+    "disconnectAfter": 210,
+    "assignmentAfterAttach": 55,
+    "completeAfterAttach": 300,
+    "kind": "done"
+   }
+  ]
+ },
  "cacheHealth": {
   "delayMilliseconds": 10500,
   "status": 200

@@ -76,5 +76,6 @@
       "description"
     ],
     "accepted": true
-  }
+  },
+  {"id":"observation-deadline","path":["$defs","NamespaceObservation","const","maximumMilliseconds"],"accepted":false}
 ]

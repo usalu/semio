@@ -14,7 +14,6 @@ use semio_framework_pack_json as json;
 use semio_plugin::app::WindowKit;
 use semio_plugin::PluginAssemblyError;
 use semio_plugin::world3d_camera_json;
-use semio_plugin::world3d_selection_json;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::MeshView;
@@ -85,7 +84,7 @@ fn view_preview_payload(snapshot: &Process3dSnapshot) -> UiAssemblyResult<(Strin
 /// 👁️ The viewer's own pure render function — never calls into the sibling `editor` module.
 pub fn render(snapshot: &Process3dSnapshot, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let (meshes_json, instances_json) = view_preview_payload(snapshot)?;
-    MeshWindowKit::render(&MeshView { camera_json: default_camera_json(), meshes_json, instances_json, selection_json: world3d_selection_json("rectangle", &[], None) }, locale)
+    MeshWindowKit::render(&MeshView { camera_json: default_camera_json(), meshes_json, instances_json, selection_json: r#"{"interactive":false}"#.into() }, locale)
 }
 //#endregion 🔖️Render
 

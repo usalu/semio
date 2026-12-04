@@ -544,6 +544,7 @@ const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(funct
 ) {
   const context = useSelectContext();
   const [placement, setPlacement] = React.useState<SelectPlacement>();
+  const positioned = placement !== undefined;
   const [framePosition, setFramePosition] = React.useState<SelectFrame["position"]>("fixed");
   const modalLayer = useDialogLayer(context.open, context.contentRef);
   const floatingHost = useShellFloatingSurfaceHost();
@@ -590,7 +591,7 @@ const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(funct
 
   useIsomorphicLayoutEffect(() => {
     const content = context.contentRef.current;
-    if (!context.open || !content) return;
+    if (!context.open || !content || !positioned) return;
     selectIsolationRoots.set(context.token, modalLayer.isolationRoot);
     markSelectActive(context.token);
     const options = selectOptionElements(content);
@@ -617,7 +618,7 @@ const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(funct
       closeAutoFocusRef.current?.(closeEvent);
       if (!closeEvent.defaultPrevented) context.triggerRef.current?.focus({ preventScroll: true });
     };
-  }, [context.contentRef, context.open, context.openIntentRef, context.restoreFocusRef, context.setActiveId, context.token, context.triggerRef, modalLayer.isolationRoot, modalLayer.ready]);
+  }, [context.contentRef, context.open, context.openIntentRef, context.restoreFocusRef, context.setActiveId, context.token, context.triggerRef, modalLayer.isolationRoot, modalLayer.ready, positioned]);
 
   React.useEffect(() => {
     if (!context.open) return;
@@ -688,7 +689,7 @@ const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(funct
           position: framePosition,
           left: placement?.left ?? 0,
           top: placement?.top ?? 0,
-          visibility: placement ? undefined : "hidden",
+          visibility: positioned ? undefined : "hidden",
           "--semio-select-trigger-width": `${placement?.triggerWidth ?? 0}px`,
           "--semio-select-trigger-height": `${placement?.triggerHeight ?? 0}px`,
           "--semio-select-content-available-height": `${placement?.availableHeight ?? 0}px`,

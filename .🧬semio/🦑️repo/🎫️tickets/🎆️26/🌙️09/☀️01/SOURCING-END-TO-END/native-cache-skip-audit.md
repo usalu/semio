@@ -1,0 +1,35 @@
+# Native Unit Cache Skip Audit
+
+Scope: lane q369692 from 2026-12-04 16:10:51 CET; live log sampled through 16:28:11 CET. No endpoint, credentials, or raw logs reproduced. Events are not independent units: broker-replay and hit can describe the same reuse.
+
+First 16 minutes: 72 hits, 72 broker-replays, 107 misses and 107 local publications, 103 remote skips, 5 remote misses and 5 granted claims. The 103 skips are 99 `breaker: down` and 4 `fault`; there are no path-dependent, incremental, or incomplete-key skip events in this window. Through the later sample: 72 hits, 72 broker-replays, 116 misses and publications, 112 skips (108 breaker down, 4 fault), 5 remote misses and 5 claims. The lane events alone do not identify the network fault or prove why the breaker opened.
+
+The global uploader log in the same interval reports 13,479 upload-deferred, 826 upload-retry and 1 upload-capacity events; these are global events and include repeated attempts, not counts attributable to this lane or distinct units. No remote-publish events were observed in that global interval. This supports a current fleet availability/upload issue, but does not establish its underlying cause.
+
+Policy: local lookup precedes fleet lookup. A local hit offers its entry for asynchronous upload when the configured access is read-write. A non-OK breaker skips fleet lookup and claims; a remote fetch fault falls back to local compilation. Eligible complete outputs are locally published and queued for fleet upload, including while the breaker is open. The uploader defers unusable clients, retries transient failures with bounded backoff, and drops jobs after 24 hours; policy has a two-fault, 15-second down window. Upload acceptance also checks input completeness, incremental sessions and path sensitivity. The fault event does not distinguish an outage from other fetch failures. A logged breaker skip is not proof that its eventual upload was queued or succeeded.
+
+Recommendation: preserve the existing keys, input validation, local cache and spool across genuine retries; restore/diagnose fleet cache reachability and uploader drainage through the service owner, then verify remote publication and subsequent remote hits. Do not weaken path, dependency, compiler or environment identity checks or clear the cache as a reuse optimization. No clean production policy change is justified by these observations; the existing spool and local-hit offer already provide the retry path. Inspect the specific network/service failure separately without recording secrets. The 24-hour age bound means recovery before expiration matters; queued jobs are not guaranteed durable indefinitely.
+
+Production references relative to repository root:
+
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts`: local hit and breaker 335–347; key verification and share gates 361–365, 413–458.
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🟦️.ts`: fetch, claims, fallback 238–271; upload offer 290 onward.
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts`: spool, deferral, retry, acceptance and failure 230–279.
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧬️schema/🔣️.json`: breaker and uploader timing policy 28–32.
+
+
+## Follow-up: Fault Evidence and Reachability
+
+The unit-cache client distinguishes `down`, `denied` and `unsupported` internally, but the lane records a generic `fault` for a failed fetch. The down breaker file contains only numeric timestamps, not exception detail or HTTP status. The denied marker holds an identity and is not a last-error record. The reachable marker is touched after any HTTP response, including errors, so it proves only a response, not successful authentication or cache health. The upload log records coarse `upload-deferred`, `upload-retry` and `upload-capacity` categories rather than an underlying status or transport exception; retry alone cannot identify its cause. In the sampled state, the latest reachable marker was 8.5 seconds old, the latest down marker 24.5 seconds old, and the denied marker more than ten hours old. These are shared-client markers, not an attribution to a specific lane or endpoint.
+
+Passive lane evidence is stronger: in a five-minute sample, five remote misses and five granted claims occurred, most recently about 77 seconds before sampling, while 30 breaker skips and one fault also occurred. A miss is a successful 404 lookup and a granted claim is a successful claim response. Thus the lane cache endpoint did respond successfully during that interval, although the concurrent breaker and fault show intermittent availability and do not establish current health. No remote hit occurred in that five-minute sample. The global uploader recorded 1,775 deferred and 22 retry events over a separate recent two-minute window; attempts are repeated and not lane-specific.
+
+The managed `repo remote-cache status` completed a read-only probe, but the initially safe-filtered output retained only configuration booleans, not individual probe outcomes. A second attempt was cancelled while waiting, so it supplies no probe conclusion. The status command also initiated source admission and inspection on startup; no build was requested. No direct credential discovery or direct network probing was performed.
+
+The code maps HTTP 401/403 to denied for lookup, 404 to a miss, 405 and most other statuses to down, and catches transport exceptions as down; the generic event loses the underlying distinction. This is an observability limitation, not evidence of a fault in cache keying or proof of the underlying service failure. A future focused change could add bounded, sanitized typed error categories and HTTP status to diagnostics, with tests for 401/403, 404, 405, 5xx, timeout and transport errors, avoiding URLs, credentials and response bodies. Do not change retry or identity policy on this evidence.
+
+Relevant source: `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📡️client/🟦️.ts` lines 69–105, 121–130; fleet decision file lines 238–246; uploader lines 249–270.
+
+## Managed status cross-check
+
+At approximately 16:33 CET the default structured output from `repo remote-cache status --lang=en` reported a configured cache, all three read-only probes reachable and authorized, and a valid server status with no fault. The known-missing probe keys returned HTTP 404 within 10–14 ms, as expected. An earlier invocation exceeded the external 38-second deadline while performing setup and/or the observation. This is a cache-protocol reachability check at one instant and does not establish that the Cargo-unit endpoint or uploader remained available. The native lane separately began to see more successful remote claims and ordinary misses after its initial period of breaker skips. Neither observation establishes an ongoing healthy cache or a root cause.

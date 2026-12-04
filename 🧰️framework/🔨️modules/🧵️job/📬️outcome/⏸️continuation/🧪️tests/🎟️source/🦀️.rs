@@ -105,7 +105,7 @@ fn actual_source_holds_leave_real_quantum_one_usable_and_never_reissue_return_cr
  }).unwrap();
  drop(held.take());
  caller.refreshed_turn(q, |cx| {
-     cx.acknowledge_return_rows_locally();
+     cx.acknowledge_return_rows_locally()?;
      assert!(!claim_original_return(cx, &mut held)?);
      assert!(held.is_none());
      assert_eq!(cx.retained_grant().maximum_items, 0);

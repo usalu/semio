@@ -76,15 +76,15 @@ fn tick_payload(outcome: Stepped) -> Option<BitmapFillPayload> {
 
 #[test]
 fn the_fill_tool_declares_the_contract_shape() {
-    let run = run_definition();
+    let run = run_definition(output::WFC_BITMAP_WINDOW_OUTPUT);
     assert!(!run.mutating);
     assert_eq!(run.rebase, ToolRunRebasePolicy::Restart);
     assert_eq!(run.reconfigure, ToolRunReconfigurePolicy::Restart);
     assert_eq!(run.trace, ToolRunTraceKind::None);
     assert!(run.revalidate_job.is_none());
     assert_eq!(run.run_job.as_str(), RUN_JOB_KIND);
-    assert!(run.windows.iter().any(|window| window.as_str() == crate::editor::bitmap::modes::edit::windows::output::WFC_BITMAP_WINDOW_OUTPUT));
-    assert_eq!(definition().id, TOOL_ID);
+    assert!(run.windows.iter().any(|window| window.as_str() == output::WFC_BITMAP_WINDOW_OUTPUT));
+    assert_eq!(definition(output::WFC_BITMAP_WINDOW_OUTPUT).id, TOOL_ID);
 }
 
 #[test]

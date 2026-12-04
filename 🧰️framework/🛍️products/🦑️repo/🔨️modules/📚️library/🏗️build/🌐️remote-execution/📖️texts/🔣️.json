@@ -5,6 +5,18 @@
     "de"
   ],
   "messages": {
+    "status.progress": {
+      "en": "Probing remote execution.",
+      "de": "Entfernte Ausführung wird geprüft."
+    },
+    "status.failed": {
+      "en": "Execution status observation failed.",
+      "de": "Die Statusbeobachtung der entfernten Ausführung ist fehlgeschlagen."
+    },
+    "status.invalid": {
+      "en": "Invalid execution status observation.",
+      "de": "Ungültige Statusbeobachtung der entfernten Ausführung."
+    },
     "error.syntax": {
       "en": "Expected repo remote-execution serve|status|workers|cancel <operation|all-stuck>.",
       "de": "Erwartet wird repo remote-execution serve|status|workers|cancel <operation|all-stuck>."

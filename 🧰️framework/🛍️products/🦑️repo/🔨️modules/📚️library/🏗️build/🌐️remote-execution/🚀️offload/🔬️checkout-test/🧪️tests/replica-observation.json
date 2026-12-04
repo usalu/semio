@@ -1,0 +1,10 @@
+[
+  {
+    "stop": "deadline",
+    "result": "behind"
+  },
+  {
+    "stop": "caller",
+    "result": "cancelled"
+  }
+]

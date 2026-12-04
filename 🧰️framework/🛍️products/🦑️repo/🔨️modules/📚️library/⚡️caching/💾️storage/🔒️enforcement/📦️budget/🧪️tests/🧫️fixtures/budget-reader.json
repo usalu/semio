@@ -1,0 +1,302 @@
+{
+  "base": {
+    "maximumBytes": 206158430208,
+    "maximumControlBytes": 8388608,
+    "partitionBytes": 182067396608,
+    "headroomBytes": 24082644992,
+    "rust.directory": ".cache/b/r",
+    "rust.capacityBytes": 103080263680,
+    "rust.maximumLogicalBytes": 103079215104,
+    "rust.maximumArtifactBytes": 103079215104,
+    "rust.filesystemBytes": 103079215104,
+    "rust.usableBytes": 102672891904,
+    "tools.directory": ".cache/b/t",
+    "tools.capacityBytes": 8589934592,
+    "tools.maximumLogicalBytes": 8588886016,
+    "tools.maximumArtifactBytes": 8588886016,
+    "tools.filesystemBytes": 8588886016,
+    "tools.usableBytes": 8551665664,
+    "graph.directory": ".cache/b/g",
+    "graph.capacityBytes": 6442450944,
+    "graph.maximumLogicalBytes": 6441402368,
+    "graph.maximumArtifactBytes": 6441402368,
+    "graph.filesystemBytes": 6441402368,
+    "graph.usableBytes": 6412570624,
+    "dependencies.directory": ".cache/b/d",
+    "dependencies.capacityBytes": 34359738368,
+    "dependencies.maximumLogicalBytes": 34358689792,
+    "dependencies.maximumArtifactBytes": 34358689792,
+    "dependencies.filesystemBytes": 34358689792,
+    "dependencies.usableBytes": 34220806144,
+    "products.directory": ".cache/b/p",
+    "products.capacityBytes": 25769803776,
+    "products.maximumLogicalBytes": 25768755200,
+    "products.maximumArtifactBytes": 25768755200,
+    "products.filesystemBytes": 25768755200,
+    "products.usableBytes": 25664425984,
+    "diagnostics.directory": ".cache/b/o",
+    "diagnostics.capacityBytes": 2147483648,
+    "diagnostics.maximumLogicalBytes": 2146435072,
+    "diagnostics.maximumArtifactBytes": 2146435072,
+    "diagnostics.filesystemBytes": 2146435072,
+    "diagnostics.usableBytes": 2135429120,
+    "nx.directory": ".cache/b/n",
+    "nx.capacityBytes": 1610612736,
+    "nx.maximumLogicalBytes": 1609564160,
+    "nx.maximumArtifactBytes": 536870912,
+    "nx.filesystemBytes": 1609564160,
+    "nx.usableBytes": 1600655360,
+    "leases.directory": ".cache/b/l",
+    "leases.capacityBytes": 67108864,
+    "leases.maximumLogicalBytes": 62914560,
+    "leases.maximumArtifactBytes": 66060288,
+    "leases.filesystemBytes": 66060288,
+    "leases.usableBytes": 63140000
+  },
+  "cases": [
+    {
+      "id": "declared",
+      "existing": false,
+      "set": [],
+      "accepted": true,
+      "expectedChanges": {}
+    },
+    {
+      "id": "oversize-new",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.capacityBytes",
+          35433480192
+        ],
+        [
+          "maximumBytes",
+          274877906944
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "oversize-existing",
+      "existing": true,
+      "set": [
+        [
+          "partitions.graph.capacityBytes",
+          35433480192
+        ],
+        [
+          "maximumBytes",
+          274877906944
+        ]
+      ],
+      "accepted": true,
+      "expectedChanges": {
+        "maximumBytes": 274877906944,
+        "partitionBytes": 211058425856,
+        "headroomBytes": 63811092480,
+        "graph.capacityBytes": 35433480192,
+        "graph.maximumArtifactBytes": 35432431616,
+        "graph.filesystemBytes": 35432431616,
+        "graph.usableBytes": 35290353664
+      }
+    },
+    {
+      "id": "oversize-shard-limit",
+      "existing": true,
+      "set": [
+        [
+          "partitions.rust.capacityBytes",
+          104857600000
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "duplicate-case",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.directory",
+          ".CACHE/B/L"
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "overlap",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.directory",
+          ".cache/b/l/child"
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "control-overlap",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.directory",
+          ".cache/b/c/child"
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "unaligned",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.capacityBytes",
+          6442450945
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "negative-headroom",
+      "existing": false,
+      "set": [
+        [
+          "maximumBytes",
+          1048576
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "max-overflow",
+      "existing": false,
+      "set": [
+        [
+          "maximumBytes",
+          274877906945
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "string-capacity",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.capacityBytes",
+          "6442450944"
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "fractional-capacity",
+      "existing": false,
+      "set": [
+        [
+          "partitions.graph.capacityBytes",
+          6442450944.5
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "boolean-share",
+      "existing": false,
+      "set": [
+        [
+          "partitions.leases.hostSharePercent",
+          true
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "artifact-too-large",
+      "existing": false,
+      "set": [
+        [
+          "partitions.nx.maximumArtifactBytes",
+          1610612736
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "tiny-logical-too-large",
+      "existing": false,
+      "set": [
+        [
+          "partitions.leases.maximumLogicalBytes",
+          67108864
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "artifact-minimum",
+      "existing": false,
+      "set": [
+        [
+          "partitions.nx.maximumArtifactBytes",
+          1
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "unknown-field",
+      "existing": false,
+      "set": [
+        [
+          "partitions.leases.claimType",
+          "shared"
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "zero-headroom",
+      "existing": false,
+      "set": [
+        [
+          "maximumBytes",
+          182075785216
+        ]
+      ],
+      "accepted": true,
+      "expectedChanges": {
+        "maximumBytes": 182075785216,
+        "headroomBytes": 0
+      }
+    },
+    {
+      "id": "maximum-headroom",
+      "existing": false,
+      "set": [
+        [
+          "maximumBytes",
+          274877906944
+        ]
+      ],
+      "accepted": true,
+      "expectedChanges": {
+        "maximumBytes": 274877906944,
+        "headroomBytes": 92802121728
+      }
+    },
+    {
+      "id": "minimum-artifact",
+      "existing": false,
+      "set": [
+        [
+          "partitions.nx.maximumArtifactBytes",
+          33554432
+        ]
+      ],
+      "accepted": true,
+      "expectedChanges": {
+        "nx.maximumArtifactBytes": 33554432
+      }
+    }
+  ]
+}

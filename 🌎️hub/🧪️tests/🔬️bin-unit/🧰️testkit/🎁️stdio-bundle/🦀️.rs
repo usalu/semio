@@ -68,7 +68,7 @@ pub fn native_openable_stdio_bundle() -> std::path::PathBuf {
         contributions: semio_framework::ContributionSet::default(),
         assets: Vec::new(),
     };
-    let descriptor_bytes = directory::os_pack::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&descriptor));
+    let descriptor_bytes = directory::os_pack::pack_rt::encode_wire_value(&semio_framework_value_intrinsic::ToValue::to_value(&descriptor));
     let descriptor_sha256 = os_directory::io::binary::artifact_hash::hex_lower(&Sha256::digest(&descriptor_bytes));
     let receipt = directory::os_component_receipt::ComponentReceiptV1 {
         schema: directory::os_component_receipt::COMPONENT_RECEIPT_SCHEMA.into(),

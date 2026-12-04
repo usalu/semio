@@ -1,0 +1,22 @@
+[
+  {
+    "name": "valid workspace",
+    "files": {
+      "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/*\"]\n[workspace.dependencies]\nshared = { path = \"libs/shared\" }\n",
+      "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { workspace = true }\n",
+      "crates/a/src/lib.rs": "",
+      "libs/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+      "libs/shared/src/lib.rs": ""
+    },
+    "expect": { "state": "passed" }
+  },
+  {
+    "name": "missing workspace dependency",
+    "files": {
+      "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"crates/*\"]\n",
+      "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[dependencies]\nshared = { workspace = true }\n",
+      "crates/a/src/lib.rs": ""
+    },
+    "expect": { "state": "failed", "manifest": "crates/a/Cargo.toml", "message": "shared" }
+  }
+]

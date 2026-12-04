@@ -99,7 +99,7 @@ test("parent room accounts for driver overhead and other live compilers",async()
  }finally{first.socket.destroy();second?.socket.destroy();await broker.close();}
 });
 
-test("a measured serial Draw-size final needs its full paid parent and physical host room",async()=>{
+test("a measured serial Draw-size final runs at once in a fully paid parent whatever the host room is, and in an underpaid one after the stall bound",async()=>{
  const row=fixture.drawFinal,db=new Database(":memory:");
  try{
   expect(db.query("select 23*?1+20*?2>20*?3 as underpaid, 23*?1+20*?2<=20*?4 as paid, 23*?1>20*(?5-2457) as held, 23*?1<=20*(?6-2457) as physical").get(row.peakMiB,row.coordinatorMiB,row.underpaidMiB,row.paidMiB,row.shortAvailableMiB,row.availableMiB)).toEqual({underpaid:1,paid:1,held:1,physical:1});
@@ -107,7 +107,7 @@ test("a measured serial Draw-size final needs its full paid parent and physical 
  for(const parentMiB of [row.underpaidMiB,row.paidMiB]){
   let pressure:"guard"|"calm"="guard",availableMiB:number|undefined=row.availableMiB,clock=1_000_000;
   const request={...unit("draw_final"),crateTypes:["cdylib"],target:"wasm32-wasip2"},key=unitKeyV1(request,pass.profile),observations=history({draw_final:row.peakMiB}).values().next().value!;
-  const broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,totalBytes:16*1024*MiB,history:new Map([[key,observations.map(row=>({...row,key}))]]),parentMemoryAllowanceBytes:parentMiB*MiB,now:()=>clock,available:()=>availableMiB===undefined?undefined:availableMiB*MiB,warden:()=>pressure,cancels:()=>[]});
+  const broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,totalBytes:16*1024*MiB,history:new Map([[key,observations.map(row=>({...row,key}))]]),parentMemoryAllowanceBytes:parentMiB*MiB,now:()=>clock,available:()=>availableMiB===undefined?undefined:availableMiB*MiB,warden:()=>pressure,cancels:()=>[],waits:{publishMilliseconds:20}});
   broker.registerPass(pass);
   const observe=()=>broker.observe({nonRustcBytes:row.coordinatorMiB*MiB,swapOutBytesPerSecond:0});
   observe();
@@ -116,16 +116,15 @@ test("a measured serial Draw-size final needs its full paid parent and physical 
    expect(await client.next()).toMatchObject({op:"verdict",admitted:false});
    pressure="calm";
    availableMiB=row.shortAvailableMiB;
-   clock+=ADMISSION_POLICY_V1.available.waitMilliseconds+1;
-   observe();
-   expect(broker.stats().running).toBe(0);
-   availableMiB=undefined;
-   observe();
-   expect(broker.stats().running).toBe(0);
-   availableMiB=row.availableMiB;
    observe();
    if(parentMiB===row.paidMiB)expect(await client.next()).toMatchObject({op:"verdict",admitted:true});
-   else expect(broker.stats()).toMatchObject({running:0,waiting:1});
+   else{
+    expect(broker.stats()).toMatchObject({running:0,waiting:1});
+    clock+=ADMISSION_POLICY_V1.bounds.stallMilliseconds+1;
+    observe();
+    for(let round=0;round<200&&broker.stats().running===0;round++)await new Promise(done=>setTimeout(done,20));
+    expect(broker.stats()).toMatchObject({running:1,waiting:0});
+   }
   }finally{client.socket.destroy();await broker.close();}
  }
 });
@@ -165,4 +164,44 @@ test("broker follows a parent grant that grew in place after it started",async()
    expect(await client.next()).toMatchObject({op:"verdict",admitted:true});
   }finally{client.socket.destroy();await broker.close();}
  }finally{db.close();}
+});
+
+test("a strict final that fits the grant never waits for host memory forever: paid foreign work runs it at once, unpaid foreign work for no longer than the stall bound; one over the grant is refused at once",async()=>{
+ const row=fixture.livelock,db=new Database(":memory:");
+ try{
+  expect(db.query("select 23*?1>20*(?2-?3) as over_budget, 23*?1<=20*?2 as fits_grant, 23*?1+20*?4<=20*?2 as paid, 23*?1+20*?3>20*?2 as unpaid, 23*?5>20*?6 as over_grant").get(row.peakMiB,row.parentMiB,row.foreignMiB,row.paidForeignMiB,row.overGrantPeakMiB,row.overGrantParentMiB)).toEqual({over_budget:1,fits_grant:1,paid:1,unpaid:1,over_grant:1});
+ }finally{db.close();}
+ const request={...unit("repo"),crateTypes:["bin"],primary:true,emitsLink:true},key=unitKeyV1(request,pass.profile),observation=(peakMiB:number)=>new Map([[key,[{...history({repo:peakMiB}).values().next().value![0]!,key}]]]);
+ const replies=async(client:ReturnType<typeof connect>,until:(reply:Record<string,unknown>)=>boolean)=>{for(let round=0;round<20;round++){const reply=await client.next();if(until(reply))return reply;}return undefined;};
+ for(const [parentMiB,peakMiB,foreignMiB,expected] of [[row.parentMiB,row.peakMiB,row.paidForeignMiB,"at-once"],[row.parentMiB,row.peakMiB,row.foreignMiB,"after-stall"],[row.overGrantParentMiB,row.overGrantPeakMiB,row.paidForeignMiB,"refused"]] as const){
+  let clock=1_000_000;
+  const broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,totalBytes:16*1024*MiB,history:observation(peakMiB),parentMemoryAllowanceBytes:parentMiB*MiB,now:()=>clock,available:()=>row.availableMiB*MiB,warden:()=>"calm",cancels:()=>[],waits:{publishMilliseconds:20}});
+  broker.registerPass(pass);
+  broker.observe({nonRustcBytes:foreignMiB*MiB,swapOutBytesPerSecond:0});
+  const client=connect(broker.endpoint,request),name=`${row.name}: ${expected}`;
+  try{
+   const first=await client.next();
+   if(expected==="at-once")expect(first,name).toMatchObject({op:"verdict",admitted:true});
+   else if(expected==="refused")expect(first,name).toMatchObject({op:"refused",reason:"parent-memory",allowanceBytes:parentMiB*MiB});
+   else{
+    expect(first,name).toMatchObject({op:"verdict",admitted:false});
+    clock+=ADMISSION_POLICY_V1.bounds.stallMilliseconds+1;
+    expect(await replies(client,reply=>reply.admitted===true),name).toMatchObject({op:"verdict",admitted:true});
+   }
+  }finally{client.socket.destroy();await broker.close();}
+ }
+});
+
+test("a unit that fits the grant while nothing runs is not held by a warden that is tight only because of a grant overrun (the build's own idle processes), but is held by every other guard cause and by danger",async()=>{
+ const row=fixture.livelock,request={...unit("repo"),crateTypes:["bin"],primary:true,emitsLink:true},key=unitKeyV1(request,pass.profile),observation=new Map([[key,[{...history({repo:row.peakMiB}).values().next().value![0]!,key}]]]);
+ for(const [level,trigger,expected] of [["guard","grant","at-once"],["guard","available","held"],["danger","grant","held"]] as const){
+  const broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,totalBytes:16*1024*MiB,history:observation,parentMemoryAllowanceBytes:row.parentMiB*MiB,available:()=>row.availableMiB*MiB,warden:()=>level,wardenTrigger:()=>trigger,cancels:()=>[],waits:{publishMilliseconds:20}});
+  broker.registerPass(pass);
+  broker.observe({nonRustcBytes:row.paidForeignMiB*MiB,swapOutBytesPerSecond:0});
+  const client=connect(broker.endpoint,request),name=`${level} by ${trigger}`;
+  try{
+   const first=await client.next();
+   expect(first,name).toMatchObject({op:"verdict",admitted:expected==="at-once"});
+  }finally{client.socket.destroy();await broker.close();}
+ }
 });

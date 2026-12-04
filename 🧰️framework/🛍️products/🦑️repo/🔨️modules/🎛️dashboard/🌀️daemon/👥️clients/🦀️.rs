@@ -57,6 +57,8 @@ pub struct Client {
     pub stream: Stream,
     pub environment: Option<Vec<(String, String)>>,
     pub fleet: Option<super::fleet::Watch>,
+    pub agent_jobs_revision: Option<u64>,
+    pub agent_jobs_frame: Option<Vec<u8>>,
     pub watching: bool,
     pub attached: bool,
     pub launch_epoch: Option<(String, String)>,
@@ -73,7 +75,7 @@ pub struct Client {
 
 impl Client {
     pub fn new(id: u64, stream: Stream) -> Self {
-        Self { id, stream, environment: None, fleet: None, watching: false, attached: false, launch_epoch: None, closing: false, inbound: ipc::FrameBuffer::default(), subs: BTreeMap::new(), control: VecDeque::new(), front: Vec::new(), sent: 0, rotation: 0, resync: false, replaying_all: false }
+        Self { id, stream, environment: None, fleet: None, agent_jobs_revision: None, agent_jobs_frame: None, watching: false, attached: false, launch_epoch: None, closing: false, inbound: ipc::FrameBuffer::default(), subs: BTreeMap::new(), control: VecDeque::new(), front: Vec::new(), sent: 0, rotation: 0, resync: false, replaying_all: false }
     }
 
     /// ✉️ Queues one control message behind everything queued before it.
@@ -114,7 +116,7 @@ impl Client {
     pub fn replay_all(&mut self) { self.replaying_all = true; }
 
     /// 🔌 Whether the view has bytes the connection did not take yet.
-    pub fn wants_write(&self) -> bool { self.sent < self.front.len() || !self.control.is_empty() }
+    pub fn wants_write(&self) -> bool { self.sent < self.front.len() || !self.control.is_empty() || self.agent_jobs_frame.is_some() }
 
     /// 🏁 Whether everything told to the view has been written.
     pub fn flushed(&self) -> bool { !self.wants_write() }
@@ -177,6 +179,7 @@ impl Client {
                 self.front = frame;
                 continue;
             }
+            if let Some(frame) = self.agent_jobs_frame.take() { self.front = frame; continue; }
             if budget == 0 { return Ok(true); }
             match self.next_frame(outputs)? {
                 Some(frame) => self.front = frame,

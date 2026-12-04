@@ -48,6 +48,28 @@ fn zip64_locator_requires_a_complete_record_before_the_locator() {
     }
 }
 
+#[test]
+fn central_directory_count_boundary_uses_classic_or_zip64() {
+    let cases: serde_json::Value = serde_json::from_str(fixture_text!("../../../🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/🧪️tests/🧫️fixtures/🧭️zip64-record/📊️count-boundary.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let count = usize::try_from(case["count"].as_u64().unwrap()).unwrap();
+        let entries = (0..count).map(|index| RawZipEntry {
+            name: index.to_string().into_bytes(),
+            data: Vec::new(), method: 0, flags: 0, extra: Vec::new(),
+            comment: if index + 1 == count && case["locator_bytes_in_comment"] == true {
+                b"PK\x06\x07\0\0\0\0\0\0\0\0\0\0\0\0\x01\0\0\0".to_vec()
+            } else {
+                Vec::new()
+            },
+            use_descriptor: false, force_zip64_sentinel: false,
+        }).collect();
+        let bytes = build_raw_zip(entries, b"");
+        assert_eq!(case["zip64"], count > usize::from(u16::MAX));
+        assert_eq!(open_zip_directory(&bytes).unwrap().count, count);
+        assert_eq!(inspect_zip_central_entry_headers(&bytes).unwrap().len(), count);
+    }
+}
+
 //#region Fixtures
 /// 🏗️ Hand-assembles a real ZIP byte stream exercising: stored + deflate methods, a
 /// UTF-8-named entry (bit 11 set, non-ASCII name), a CP437-named entry (bit 11 unset,
@@ -144,8 +166,24 @@ fn build_raw_zip(entries: Vec<RawZipEntry>, archive_comment: &[u8]) -> Vec<u8> {
 
     let cd_offset = locals.len() as u32;
     let cd_size = central.len() as u32;
-    let count = entries.len() as u16;
+    let count = entries.len().min(usize::from(u16::MAX)) as u16;
     let mut eocd = Vec::new();
+    if entries.len() > usize::from(u16::MAX) {
+        eocd.extend_from_slice(&u32_le(0x0606_4b50));
+        eocd.extend_from_slice(&u64_le(44));
+        eocd.extend_from_slice(&u16_le(45));
+        eocd.extend_from_slice(&u16_le(45));
+        eocd.extend_from_slice(&u32_le(0));
+        eocd.extend_from_slice(&u32_le(0));
+        eocd.extend_from_slice(&u64_le(entries.len() as u64));
+        eocd.extend_from_slice(&u64_le(entries.len() as u64));
+        eocd.extend_from_slice(&u64_le(u64::from(cd_size)));
+        eocd.extend_from_slice(&u64_le(u64::from(cd_offset)));
+        eocd.extend_from_slice(&u32_le(0x0706_4b50));
+        eocd.extend_from_slice(&u32_le(0));
+        eocd.extend_from_slice(&u64_le(u64::from(cd_offset) + u64::from(cd_size)));
+        eocd.extend_from_slice(&u32_le(1));
+    }
     eocd.extend_from_slice(&u32_le(SIG_EOCD));
     eocd.extend_from_slice(&u16_le(0));
     eocd.extend_from_slice(&u16_le(0));

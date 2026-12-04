@@ -27,7 +27,7 @@ pub mod source_digests;
 #[path = "🍎️macos/🦀️.rs"]
 mod macos;
 
-type Identity = (u64, i128, u64);
+type Identity = (u64, i128, u64, bool);
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind { Directory, File, Other }
 
@@ -173,7 +173,7 @@ impl<W: Write> Stream<'_, W> {
     }
 
     fn emit(&mut self, root: &Path, entry: &Entry<'_>, path: &str) -> Result<(), i32> {
-        let ((size, modified, inode), link) = match entry.fast {
+        let ((size, modified, inode, executable), link) = match entry.fast {
             Some(observation) => (observation, None),
             None => {
                 let physical = root.join(path);
@@ -192,9 +192,10 @@ impl<W: Write> Stream<'_, W> {
             }
         };
         if let Some(baseline) = self.baseline {
-            if baseline.unchanged(path, format!("{size}:{modified}:{inode}:{}", link.as_deref().unwrap_or("")))? { return Ok(()); }
+            let mode = if executable { 'x' } else { '-' };
+            if baseline.unchanged(path, format!("{size}:{modified}:{inode}:{mode}:{}", link.as_deref().unwrap_or("")))? { return Ok(()); }
         }
-        let row = (path, size.to_string(), modified.to_string(), inode.to_string(), link);
+        let row = (path, size.to_string(), modified.to_string(), inode.to_string(), executable, link);
         self.record(&row)
     }
 
@@ -218,7 +219,7 @@ impl<W: Write> Stream<'_, W> {
 #[cfg(unix)]
 fn identity(_: &Path, metadata: &Metadata) -> Option<Identity> {
     use std::os::unix::fs::MetadataExt;
-    Some((metadata.len(), i128::from(metadata.mtime()) * 1_000_000_000 + i128::from(metadata.mtime_nsec()), metadata.ino()))
+    Some((metadata.len(), i128::from(metadata.mtime()) * 1_000_000_000 + i128::from(metadata.mtime_nsec()), metadata.ino(), metadata.is_file() && metadata.mode() & 0o111 != 0))
 }
 
 #[cfg(windows)]
@@ -230,7 +231,7 @@ fn identity(path: &Path, _: &Metadata) -> Option<Identity> {
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS).open(path).ok()?;
     let metadata = file.metadata().ok()?;
     let modified = (i128::from(metadata.last_write_time()) - 116_444_736_000_000_000) * 100;
-    Some((metadata.file_size(), modified, metadata.file_index()?))
+    Some((metadata.file_size(), modified, metadata.file_index()?, false))
 }
 
 fn visit_children(reader: &mut DirectoryReader, root: &Path, directory: &str,

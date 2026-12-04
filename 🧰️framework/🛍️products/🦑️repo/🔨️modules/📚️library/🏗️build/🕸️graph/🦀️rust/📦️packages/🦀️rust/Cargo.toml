@@ -22,9 +22,16 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-process-stdio = { path = "../../../../../../../../../🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust" }
+semio-framework-store-gate = { path = "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust" }
+semio-framework-repo-graph-generation-reader = { path = "../../../🕰️generations/📖️documents/📦️packages/🦀️rust" }
+semio-framework-repo-graph-snapshot-records = { path = "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📇️records/📦️packages/🦀️rust" }
 semio-framework-repo-task-model = { path = "../../../../🧮️task-model/📦️packages/🦀️rust" }
 semio-framework-repo-library-build-unit-planner = { path = "../../../../🧩️units/📋️plan/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }
 semio-framework-schema-validator = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+semio-framework-repo-cache-store = { path = "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📦️packages/🦀️rust" }

@@ -148,11 +148,7 @@ pub mod editor {
                 #[path = "."]
                 pub mod tools {
                     #[path = "."]
-                    pub mod fill {
-                        #[path = "../../../🎭️modes/✏️edit/🛠️tools/🪣️fill/🦀️.rs"]
-                        mod component;
-                        pub use component::*;
-                    }
+                    pub use semio_s_artifact_wfc_grid3d_fill as fill;
                 }
                 #[path = "."]
                 pub mod windows {

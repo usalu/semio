@@ -42,6 +42,7 @@ actions!{
     ShowSettings => "show-settings",
     ShowDiagnostics => "show-diagnostics",
     ShowFleet => "show-fleet",
+    TestOnWorker => "test-on-worker",
     ShowHelp => "show-help",
     ShowHiddenTasks => "show-hidden-tasks",
     FilterRows => "filter-rows",
@@ -500,6 +501,7 @@ impl Dashboard {
             Action::ShowSettings => self.show(tui, Kind::Settings),
             Action::ShowDiagnostics => self.show(tui,Kind::Diagnostics),
             Action::ShowFleet => self.show(tui, Kind::Fleet),
+            Action::TestOnWorker => self.test_on_worker(tui, index),
             Action::ShowHelp => self.show(tui, Kind::Help),
             Action::ShowHiddenTasks => self.show_hidden_sessions(tui),
             Action::FilterRows => self.edit_filter(tui, index),
@@ -662,7 +664,8 @@ impl Dashboard {
                     hint(Scope::Prefix, "show-fleet").map(|found| KeyHint { label: text.title_fleet.as_str().into(), ..found })
                 } else { None };
                 let activate = hint(Scope::View, "activate").map(|found| KeyHint { label: text.hint_activate.as_str().into(), ..found });
-                std::iter::once(controls).chain(group).chain(restart).chain(activate).chain(hint(Scope::View, "back")).chain(overview_action)
+                let worker_test = self.selected_worker(focus).and_then(|_| hint(Scope::Prefix, "test-on-worker"));
+                std::iter::once(controls).chain(group).chain(restart).chain(worker_test).chain(activate).chain(hint(Scope::View, "back")).chain(overview_action)
                     .chain(hint(Scope::Prefix, "filter-rows").filter(|_| self.can_filter_rows(focus)))
                     .chain([(Scope::View, "up"), (Scope::View, "down"), (Scope::Window, "next-window")].into_iter().filter_map(|(scope, action)| hint(scope, action))).collect()
             }

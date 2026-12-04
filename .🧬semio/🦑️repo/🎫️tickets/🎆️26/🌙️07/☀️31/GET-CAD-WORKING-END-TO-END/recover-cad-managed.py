@@ -3,7 +3,7 @@ import argparse,hashlib,json,os,re,runpy,subprocess,sys
 from pathlib import Path
 from time import monotonic,sleep
 from watch_priority_owners import alive
-HERE=Path(__file__).resolve().parent;runner=runpy.run_path(str(HERE/"watch-cad-managed-after-warm.py"));OUT=runner["OUTPUT"];ROOT=runner["ROOT"];SUITE=runner["SUITE"];HUB_COMMAND=runner["PHASES"][0][1];BROWSER_COMMAND=runner["PHASES"][1][1]
+HERE=Path(__file__).resolve().parent;runner=runpy.run_path(str(HERE/"watch-cad-managed-after-warm.py"));OUT=runner["OUTPUT"];ROOT=runner["ROOT"];SUITE=runner["SUITE"];HUB_COMMAND=tuple(json.loads((HERE/"hub-archived-command.json").read_text(encoding="utf-8")));BROWSER_COMMAND=runner["PHASES"][1][1]
 STDIO="4d0ec22b-bc15-4ea0-aebe-a9902a8fc4c1";OLD_HUB="f8d871cc-7148-4c62-905b-b5b9b5101099";LABEL="cad-managed-after-artifact-refusal";CLAIM=OUT/"cad-managed-artifact-refusal-recovery.claim.json"
 STDIO_KEY="cargo --store=shared#8e200cce279e@7b41287312f95d08"
 STDIO_SNAPSHOT="sha256:98f52db23ad9de1b669823ff394093ac4b2e433d25937a8dd87d6074ddc68e38"
@@ -38,7 +38,7 @@ def regular_evidence(path):
 def scheduler_terminal(status,hub_job):
  if hub_job in (OLD_HUB,STDIO):return False
  active=status.get("running",[])+status.get("queued",[]);finished=status.get("finished",[])
- if any(x.get("jobId") in (STDIO,hub_job) or str(x.get("key","")).startswith("run os-hub-ts:two-client-e2e") or "cad-managed-browser" in str(x.get("key","")) for x in active):return False
+ if any(x.get("jobId") in (STDIO,hub_job) or str(x.get("key","")).startswith(("run os-hub-ts:two-client-e2e","run os-hub-ts:test-authenticated-cad")) or "cad-managed-browser" in str(x.get("key","")) for x in active):return False
  a=[x for x in finished if x.get("jobId")==STDIO and x.get("key")==STDIO_KEY and x.get("exit") in ("ok","failed","cancelled","expired")];b=[x for x in finished if x.get("jobId")==hub_job and str(x.get("key","")).startswith("run os-hub-ts:two-client-e2e#") and x.get("exit") in ("ok","failed","cancelled","expired")]
  return len(a)==len(b)==1
 def no_competing():

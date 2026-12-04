@@ -22,7 +22,20 @@
     {"pattern":"x/{a,b}/**/*.{rs,ts}","path":"x/b/dir/thing.rs","matched":true},
     {"pattern":"x/{a,b}/**/*.{rs,ts}","path":"x/c/dir/thing.rs","matched":false},
     {"pattern":"prefix/**","path":"prefix","matched":false},
-    {"pattern":"prefix/**","path":"prefix/","matched":true}
+    {"pattern":"prefix/**","path":"prefix/","matched":true},
+    {"pattern":"shared/?.ts","path":"shared/🙂.ts","matched":true},
+    {"pattern":"shared/?.ts","path":"shared/ab.ts","matched":false},
+    {"pattern":"shared/[ab].ts","path":"shared/b.ts","matched":true},
+    {"pattern":"shared/[a-z].ts","path":"shared/Z.ts","matched":false},
+    {"pattern":"shared/[!a-z].ts","path":"shared/z.ts","matched":false},
+    {"pattern":"shared/[!a-z].ts","path":"shared/界.ts","matched":true},
+    {"pattern":"shared/[^0-9].ts","path":"shared/7.ts","matched":false},
+    {"pattern":"shared/[α-ω].ts","path":"shared/β.ts","matched":true},
+    {"pattern":"!shared/[ab].ts","path":"shared/c.ts","matched":true},
+    {"pattern":"!!shared/[ab].ts","path":"shared/a.ts","matched":true},
+    {"pattern":"!shared/?.ts","path":"shared/a.ts","matched":false},
+    {"pattern":"shared/[12]/?.{rs,ts}","path":"shared/1/é.rs","matched":true},
+    {"pattern":"shared/a!b?.ts","path":"shared/a!bc.ts","matched":true}
   ],
   "wire": {
     "valid": {

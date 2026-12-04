@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "backend": "mounted-image",
+  "root": "/g/m",
+  "image": "/g/fixed.dmg",
+  "device": "/dev/disk13s1",
+  "cases": [
+    {
+      "id": "parent",
+      "images": [
+        {
+          "image-path": "/g/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk13"
+            },
+            {
+              "dev-entry": "/dev/disk13s1",
+              "mount-point": "/g/m"
+            }
+          ]
+        }
+      ],
+      "accept": true,
+      "descendants": []
+    },
+    {
+      "id": "descendant",
+      "images": [
+        {
+          "image-path": "/g/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk13"
+            },
+            {
+              "dev-entry": "/dev/disk13s1",
+              "mount-point": "/g/m"
+            }
+          ]
+        },
+        {
+          "image-path": "/g/child/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk17s1",
+              "mount-point": "/g/m/child"
+            }
+          ]
+        }
+      ],
+      "accept": true,
+      "descendants": [
+        {
+          "root": "/g/m/child",
+          "image": "/g/child/fixed.dmg",
+          "device": "/dev/disk17s1"
+        }
+      ]
+    },
+    {
+      "id": "missing",
+      "images": [],
+      "accept": false
+    },
+    {
+      "id": "foreign-image",
+      "images": [
+        {
+          "image-path": "/other/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk13"
+            },
+            {
+              "dev-entry": "/dev/disk13s1",
+              "mount-point": "/g/m"
+            }
+          ]
+        }
+      ],
+      "accept": false
+    },
+    {
+      "id": "wrong-device",
+      "images": [
+        {
+          "image-path": "/g/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk14s1",
+              "mount-point": "/g/m"
+            }
+          ]
+        }
+      ],
+      "accept": false
+    },
+    {
+      "id": "duplicate-parent",
+      "images": [
+        {
+          "image-path": "/g/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk13"
+            },
+            {
+              "dev-entry": "/dev/disk13s1",
+              "mount-point": "/g/m"
+            }
+          ]
+        },
+        {
+          "image-path": "/g/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk13"
+            },
+            {
+              "dev-entry": "/dev/disk13s1",
+              "mount-point": "/g/m"
+            }
+          ]
+        }
+      ],
+      "accept": false
+    },
+    {
+      "id": "duplicate-descendant",
+      "images": [
+        {
+          "image-path": "/g/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk13"
+            },
+            {
+              "dev-entry": "/dev/disk13s1",
+              "mount-point": "/g/m"
+            }
+          ]
+        },
+        {
+          "image-path": "/g/child/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk17s1",
+              "mount-point": "/g/m/child"
+            }
+          ]
+        },
+        {
+          "image-path": "/g/child/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk17s1",
+              "mount-point": "/g/m/child"
+            }
+          ]
+        }
+      ],
+      "accept": false
+    },
+    {
+      "id": "invalid-descendant-device",
+      "images": [
+        {
+          "image-path": "/g/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk13"
+            },
+            {
+              "dev-entry": "/dev/disk13s1",
+              "mount-point": "/g/m"
+            }
+          ]
+        },
+        {
+          "image-path": "/g/child/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/other",
+              "mount-point": "/g/m/child"
+            }
+          ]
+        }
+      ],
+      "accept": false
+    },
+    {
+      "id": "duplicate-unmounted-backing",
+      "images": [
+        {
+          "image-path": "/g/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk13"
+            },
+            {
+              "dev-entry": "/dev/disk13s1",
+              "mount-point": "/g/m"
+            }
+          ]
+        },
+        {
+          "image-path": "/g/fixed.dmg",
+          "system-entities": []
+        }
+      ],
+      "accept": false
+    },
+    {
+      "id": "duplicate-backing-elsewhere",
+      "images": [
+        {
+          "image-path": "/g/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk13"
+            },
+            {
+              "dev-entry": "/dev/disk13s1",
+              "mount-point": "/g/m"
+            }
+          ]
+        },
+        {
+          "image-path": "/g/fixed.dmg",
+          "system-entities": [
+            {
+              "dev-entry": "/dev/disk87s1",
+              "mount-point": "/elsewhere"
+            }
+          ]
+        }
+      ],
+      "accept": false
+    }
+  ]
+}

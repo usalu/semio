@@ -54,13 +54,19 @@ test("runtime verification executes a neutral producer with the original process
 
   const kernel="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts";
   await adoptAuthorizerSourcesForV1(root,checkout,kernel);
-  const taskEntry=repositoryCommandKernelV1(["run",fixture.project+":"+fixture.target,"--tool=bazel"],environment).entry;
+  const matrix=process.env.SEMIO_BUILD_SOURCE_TRACE_CASES==="1";
+  const scoped=matrix?fixture.scopeActions:fixture.scopeActions.filter(row=>row.target===fixture.target),targets=scoped.map(row=>row.target);
+  const target=fixture.project+":"+(matrix?"all":fixture.target),selected=["run",target,"--skip-remote-cache",...matrix?[]:["--",...fixture.arguments]],args=["--tool=bazel",...selected];
+  const taskEntry=repositoryCommandKernelV1(args,environment).entry;
   await adoptAuthorizerSourcesForV1(root,checkout,relative(checkout,taskEntry).replaceAll("\\","/"));
   await writeFile(join(root,"producer.ts"),'import {runBuildMainV1} from '+JSON.stringify('./'+kernel)+'; await runBuildMainV1(import.meta.dir,["repo",...process.argv.slice(2)]);');
   await mkdir(join(root,".cache","b"),{recursive:true});
-  await writeFile(join(directory,"📜️script.ts"),'const original=JSON.parse(process.env.SEMIO_SCRIPT_PROCESS_INVOCATION);await Bun.write(import.meta.dir+"/result.json",JSON.stringify({policy:original.policy,deadline:original.deadlineEpochMilliseconds,tool:process.env.SEMIO_BUILD_TOOL,arguments:process.argv.slice(2)}));console.log("[TRACE] Runtime producer retained original authority");');
-  const project={name:fixture.project,root:projectRoot,targets:{[fixture.target]:{execution:{kind:"command" as const,command:"repo ./📜️script.ts",cwd:projectRoot},cache:false}}};
-  const target=fixture.project+":"+fixture.target,selected=["run",target,"--skip-remote-cache","--",...fixture.arguments],args=["--tool=bazel",...selected];
+  await writeFile(join(directory,"📜️script.ts"),'const original=JSON.parse(process.env.SEMIO_SCRIPT_PROCESS_INVOCATION);await Bun.write(import.meta.dir+"/result-"+process.env.SEMIO_FIXTURE_TARGET+".json",JSON.stringify({policy:original.policy,deadline:original.deadlineEpochMilliseconds,tool:process.env.SEMIO_BUILD_TOOL,arguments:process.argv.slice(2)}));console.log("[TRACE] Runtime producer retained original authority");');
+  const direct=Object.fromEntries(scoped.map(row=>[row.target,{
+   execution:{kind:"command" as const,command:"repo ./📜️script.ts",cwd:projectRoot,env:{SEMIO_FIXTURE_TARGET:row.target},...(matrix?{args:fixture.arguments}:{})},cache:false,
+   ...(row.semioKind==="source"?{metadata:{semio:{execution:{kind:"source"}}}}:{})
+  }]));
+  const project={name:fixture.project,root:projectRoot,targets:{...direct,...matrix?{all:{execution:{kind:"noop"},dependsOn:targets}}:{}}};
   const manifest=`${projectRoot}/📋️project.json`,sources=[manifest,`${projectRoot}/📜️script.ts`];
   await writeFile(join(root,manifest),JSON.stringify(project));
   const registry=readBuildOwnerRegistryV1({version:1,owners:[{name:project.name,root:projectRoot,manifest,packages:[]}],catalogProviders:[]});
@@ -79,8 +85,8 @@ test("runtime verification executes a neutral producer with the original process
    await withScriptProcessEnvelope(envelope,invocation=>withIssuedResourceControlV1(invocation,"test:runtime-producer",0,
     phase=>withRepositoryCompilerRuntimeEntriesV1(checkout,invocation,phase,()=>withRepositoryBuildGraphArtifactV1(root,graph,invocation,phase,(pin,reader)=>
      runRuntimeBuildInvocationV1(root,args,invocation,reader,{...environment,SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,SEMIO_BUILD_REUSE_GRAPH:"true"})))));
-   const result=JSON.parse(await readFile(join(directory,"result.json"),"utf8"));
-   expect(result.policy).toEqual(fixture.policy);
+   const results=await Promise.all(targets.map(name=>readFile(join(directory,"result-"+name+".json"),"utf8").then(JSON.parse)));
+   for(const result of results)expect(result.policy).toEqual(fixture.policy);
    const layout=bazelCacheLayoutV1({tools:repositoryCachePartitionRootV1(root,"tools"),dependencies:repositoryCachePartitionRootV1(root,"dependencies"),products:repositoryCachePartitionRootV1(root,"products")});
    const directories=(path:string)=>readdir(path,{withFileTypes:true}).then(entries=>entries.filter(entry=>entry.isDirectory()).map(entry=>join(path,entry.name)));
    const slots=await directories(layout.workspace),packages=(await Promise.all(slots.map(directories))).flat();
@@ -88,10 +94,14 @@ test("runtime verification executes a neutral producer with the original process
    const runtime=JSON.parse(await readFile(join(packages[0]!,"runtime.json"),"utf8"));
    const issued=JSON.parse(runtime.environment.SEMIO_SCRIPT_PROCESS_INVOCATION);
    expect(issued.policy).toEqual(fixture.policy);
-   expect(result.deadline).toBe(issued.deadlineEpochMilliseconds);
-   expect(result.deadline).toBeGreaterThan(Date.now());
-   expect(result.tool).toBe(fixture.expected.tool);
-   expect(result.arguments).toEqual(fixture.expected.arguments);
+   const rules=await readFile(join(packages[0]!,"BUILD.bazel"),"utf8");
+   expect(rules.match(/source = "implementation\.executor-command\.json"/gu)?.length).toBe(targets.length);
+   for(const result of results){
+    expect(result.deadline).toBe(issued.deadlineEpochMilliseconds);
+    expect(result.deadline).toBeGreaterThan(Date.now());
+    expect(result.tool).toBe(fixture.expected.tool);
+    expect(result.arguments).toEqual(fixture.expected.arguments);
+   }
   },{cwd:root,repositoryRoot:root,admitDeferred:true,tool:fixture.expected.tool});
  } finally {
   const server=bazelServerDirectoryV1(repositoryCachePartitionRootV1(root,"products"));

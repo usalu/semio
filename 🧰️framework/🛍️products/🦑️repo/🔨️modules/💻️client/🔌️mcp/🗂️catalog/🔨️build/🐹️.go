@@ -271,7 +271,7 @@ func fleetTool(catalogue Catalogue, build Policy, route FleetRoute, row fleetRow
 }
 
 func fleetPath(path string) bool {
-	if strings.HasPrefix(path, "--") || strings.ContainsRune(path, '\\') {
+	if strings.ContainsRune(path, '\\') {
 		return false
 	}
 	if len(path) > 1 && path[1] == ':' && ((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z')) {

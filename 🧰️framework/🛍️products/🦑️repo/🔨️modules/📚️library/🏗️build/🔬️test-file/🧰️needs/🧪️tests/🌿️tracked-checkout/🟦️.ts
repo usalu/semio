@@ -12,35 +12,35 @@ const scratch=(body:(directory:string)=>void|Promise<void>)=>async()=>{const dir
 const write=(base:string,path:string,text:string)=>{mkdirSync(dirname(join(base,path)),{recursive:true});writeFileSync(join(base,path),text);};
 const home="a/🔣️.json";
 
-test("a checkout holds the tracked-checkout condition only as the top of its own work tree that tracks the policy file: no repository, a folder inside a repository, an untracked policy and a policy file dropped from the index all fail it",scratch(directory=>{
+test("a checkout holds the tracked-checkout condition only as the top of its own work tree that tracks the policy file: no repository, a folder inside a repository, an untracked policy and a policy file dropped from the index all fail it",scratch(async directory=>{
  const plain=join(directory,"plain"),repository=join(directory,"repository");
  write(plain,home,"{}");
- expect(trackedCheckoutV1(plain,home)).toBe(false);
+ expect(await trackedCheckoutV1(plain,home)).toBe(false);
  write(repository,home,"{}");write(repository,"inner/"+home,"{}");
  git(repository,"init","-q");
- expect(trackedCheckoutV1(repository,home),"untracked policy file").toBe(false);
+ expect(await trackedCheckoutV1(repository,home),"untracked policy file").toBe(false);
  git(repository,"add",home,"inner/"+home);
- expect(trackedCheckoutV1(repository,home)).toBe(true);
- expect(trackedCheckoutV1(join(repository,"inner"),home),"a folder inside a repository is no checkout").toBe(false);
- expect(trackedCheckoutV1(join(repository,"inner"),"inner/"+home),"nor with the path below the repository").toBe(false);
- expect(trackedCheckoutV1(join(directory,"absent"),home)).toBe(false);
+ expect(await trackedCheckoutV1(repository,home)).toBe(true);
+ expect(await trackedCheckoutV1(join(repository,"inner"),home),"a folder inside a repository is no checkout").toBe(false);
+ expect(await trackedCheckoutV1(join(repository,"inner"),"inner/"+home),"nor with the path below the repository").toBe(false);
+ expect(await trackedCheckoutV1(join(directory,"absent"),home)).toBe(false);
  git(repository,"rm","-q","--cached",home);
- expect(trackedCheckoutV1(repository,home),"a policy file dropped from the index").toBe(false);
+ expect(await trackedCheckoutV1(repository,home),"a policy file dropped from the index").toBe(false);
 }));
 
-test("the condition runs git inside its own repository only: the environment of the caller never redirects it and no folder above the root is searched",()=>{
+test("the condition runs git inside its own repository only: the environment of the caller never redirects it and no folder above the root is searched",async()=>{
  const seen:{args:readonly string[];cwd:string;environment:Readonly<Record<string,string>>}[]=[];
- const fake:TrackedCheckoutRunV1=(args,cwd,environment)=>{seen.push({args,cwd,environment});return args[0]==="rev-parse"?{status:0,stdout:cwd+"\n"}:{status:0,stdout:""};};
+ const fake:TrackedCheckoutRunV1=async(args,cwd,environment)=>{seen.push({args,cwd,environment});return args[0]==="rev-parse"?{status:0,stdout:cwd+"\n"}:{status:0,stdout:""};};
  const root=realpathSync(tmpdir());
- expect(trackedCheckoutV1(root,home,{GIT_DIR:"/elsewhere",GIT_WORK_TREE:"/else",PATH:"/bin",HOME:undefined},fake)).toBe(true);
+ expect(await trackedCheckoutV1(root,home,{GIT_DIR:"/elsewhere",GIT_WORK_TREE:"/else",PATH:"/bin",HOME:undefined},fake)).toBe(true);
  expect(seen.map(row=>row.args[0])).toEqual(["rev-parse","ls-files"]);
  for(const row of seen){
   expect(row.environment.GIT_CEILING_DIRECTORIES).toBe(dirname(root));
   expect(Object.keys(row.environment).filter(name=>name.startsWith("GIT_")&&name!=="GIT_CEILING_DIRECTORIES")).toEqual([]);
   expect(row.environment.PATH).toBe("/bin");
  }
- expect(trackedCheckoutV1(root,home,{},()=>({status:128,stdout:""}))).toBe(false);
- expect(trackedCheckoutV1(root,home,{},args=>args[0]==="rev-parse"?{status:0,stdout:"/not/the/root\n"}:{status:0,stdout:""})).toBe(false);
+ expect(await trackedCheckoutV1(root,home,{},async()=>({status:128,stdout:""}))).toBe(false);
+ expect(await trackedCheckoutV1(root,home,{},async args=>args[0]==="rev-parse"?{status:0,stdout:"/not/the/root\n"}:{status:0,stdout:""})).toBe(false);
 });
 
 test("the machine answers the tracked-checkout condition from its checkout, and the policy declares it as one only the live checkout meets and asks for it on every test file that reads the git index",scratch(async directory=>{

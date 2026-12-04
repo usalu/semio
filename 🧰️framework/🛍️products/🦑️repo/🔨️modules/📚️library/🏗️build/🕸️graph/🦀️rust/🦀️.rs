@@ -1,6 +1,10 @@
 use std::sync::OnceLock;
 
 use semio_framework_repo_library_build_unit_planner as unit_graph;
+pub use semio_framework_repo_task_model::run_many_request;
+pub use semio_framework_repo_graph_generation_reader::public_catalogue;
+pub use semio_framework_repo_graph_generation_reader::pinned_snapshot;
+pub use semio_framework_repo_graph_snapshot_records::inputs::{dry_run as pinned_dry_run, TaskInputSelection};
 
 #[path = "../🔍️projection/🦀️.rs"]
 pub mod projection;
@@ -38,6 +42,12 @@ pub fn build_policy_path(root: &std::path::Path) -> std::path::PathBuf {
 /// 🧭️ Validates a selected backend against the shared neutral tool definition.
 pub fn is_build_tool(value: &str) -> bool {
     build_backend_registry()["backends"].as_array().is_some_and(|rows| rows.iter().any(|row| row["id"].as_str() == Some(value)))
+}
+
+/// 🎛️ Returns the authored build backend used when no explicit tool is selected.
+pub fn registered_default_tool() -> &'static str {
+    build_backend_registry()["backends"].as_array().and_then(|rows| rows.iter().find(|row| row["default"]==true))
+        .and_then(|row| row["id"].as_str()).expect("authored default build backend")
 }
 
 /// 🔌️ Reads the authored registry of build backends, the only place that lists them.

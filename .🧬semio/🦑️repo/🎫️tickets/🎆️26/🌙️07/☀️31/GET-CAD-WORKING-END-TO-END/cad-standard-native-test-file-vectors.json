@@ -1,32 +1,10 @@
 [
-  {
-    "scope": "paid",
-    "count": 10,
-    "remote": false,
-    "bound": true,
-    "pass": true
-  },
-  {
-    "scope": "paid",
-    "count": 10,
-    "remote": true,
-    "bound": true,
-    "pass": false
-  },
-  {
-    "scope": "paid",
-    "count": 0,
-    "remote": false,
-    "bound": true,
-    "pass": false
-  },
-  {
-    "scope": "paid",
-    "count": 10,
-    "remote": false,
-    "bound": false,
-    "pass": false
-  },
+  {"scope": "paid", "count": 15, "remote": false, "bound": true, "names": ["command_fixtures_and_retained_lanes::every_example_load_is_admitted_and_settles_through_the_host_document_archive_door", "command_fixtures_and_retained_lanes::retained_cad_presence_close_empty_lanes_have_exact_owners", "command_fixtures_and_retained_lanes::retained_factory_proofs_activate_the_real_cad_manifest_and_close_under_the_production_grant", "command_fixtures_and_retained_lanes::translate_across_two_panes_qualifies_every_touched_child"], "pass": true},
+  {"scope": "paid", "count": 14, "remote": false, "bound": true, "names": ["command_fixtures_and_retained_lanes::every_example_load_is_admitted_and_settles_through_the_host_document_archive_door", "command_fixtures_and_retained_lanes::retained_cad_presence_close_empty_lanes_have_exact_owners", "command_fixtures_and_retained_lanes::retained_factory_proofs_activate_the_real_cad_manifest_and_close_under_the_production_grant", "command_fixtures_and_retained_lanes::translate_across_two_panes_qualifies_every_touched_child"], "pass": false},
+  {"scope": "paid", "count": 15, "remote": false, "bound": true, "names": ["command_fixtures_and_retained_lanes::every_example_load_is_admitted_and_settles_through_the_host_document_archive_door", "command_fixtures_and_retained_lanes::retained_cad_presence_close_empty_lanes_have_exact_owners", "command_fixtures_and_retained_lanes::retained_factory_proofs_activate_the_real_cad_manifest_and_close_under_the_production_grant"], "pass": false},
+  {"scope": "paid", "count": 15, "remote": false, "bound": true, "names": ["command_fixtures_and_retained_lanes::every_example_load_is_admitted_and_settles_through_the_host_document_archive_door", "command_fixtures_and_retained_lanes::retained_cad_presence_close_empty_lanes_have_exact_owners", "command_fixtures_and_retained_lanes::retained_factory_proofs_activate_the_real_cad_manifest_and_close_under_the_production_grant", "command_fixtures_and_retained_lanes::translate_across_two_panes_qualifies_every_touched_child", "command_fixtures_and_retained_lanes::every_example_load_is_admitted_and_settles_through_the_host_document_archive_door"], "pass": false},
+  {"scope": "paid", "count": 15, "remote": true, "bound": true, "names": ["command_fixtures_and_retained_lanes::every_example_load_is_admitted_and_settles_through_the_host_document_archive_door", "command_fixtures_and_retained_lanes::retained_cad_presence_close_empty_lanes_have_exact_owners", "command_fixtures_and_retained_lanes::retained_factory_proofs_activate_the_real_cad_manifest_and_close_under_the_production_grant", "command_fixtures_and_retained_lanes::translate_across_two_panes_qualifies_every_touched_child"], "pass": false},
+  {"scope": "paid", "count": 15, "remote": false, "bound": false, "names": ["command_fixtures_and_retained_lanes::every_example_load_is_admitted_and_settles_through_the_host_document_archive_door", "command_fixtures_and_retained_lanes::retained_cad_presence_close_empty_lanes_have_exact_owners", "command_fixtures_and_retained_lanes::retained_factory_proofs_activate_the_real_cad_manifest_and_close_under_the_production_grant", "command_fixtures_and_retained_lanes::translate_across_two_panes_qualifies_every_touched_child"], "pass": false},
   {
     "scope": "obj",
     "count": 3,
@@ -39,6 +17,307 @@
     "count": 2,
     "remote": false,
     "bound": true,
+    "pass": false
+  },
+  {
+    "scope": "history",
+    "count": 16,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "context::documents_reload_identically",
+      "context::child_history_edits_end_to_end",
+      "context::quick::history_edits_end_to_end",
+      "context::quick::conflict_history_edits_end_to_end",
+      "history_and_convergence::two_instances_converge_disjoint_edits_via_backbone"
+    ],
+    "pass": true,
+    "diagnostics": [
+      "context::documents_reload_identically",
+      "context::quick::history_edits_end_to_end"
+    ]
+  },
+  {
+    "scope": "history",
+    "count": 16,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "context::documents_reload_identically",
+      "context::child_history_edits_end_to_end",
+      "context::quick::history_edits_end_to_end",
+      "history_and_convergence::two_instances_converge_disjoint_edits_via_backbone"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "history",
+    "count": 16,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "context::documents_reload_identically",
+      "context::child_history_edits_end_to_end",
+      "context::quick::history_edits_end_to_end",
+      "context::quick::conflict_history_edits_end_to_end",
+      "context::documents_reload_identically",
+      "history_and_convergence::two_instances_converge_disjoint_edits_via_backbone"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "history",
+    "count": 16,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "context::documents_reload_identically",
+      "context::child_history_edits_end_to_end",
+      "context::quick::history_edits_end_to_end",
+      "context::quick::conflict_history_edits_end_to_end"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "history",
+    "count": 15,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "context::documents_reload_identically",
+      "context::child_history_edits_end_to_end",
+      "context::quick::history_edits_end_to_end",
+      "context::quick::conflict_history_edits_end_to_end",
+      "history_and_convergence::two_instances_converge_disjoint_edits_via_backbone"
+    ],
+    "pass": false,
+    "diagnostics": [
+      "context::documents_reload_identically",
+      "context::quick::history_edits_end_to_end"
+    ]
+  },
+  {
+    "scope": "import-media",
+    "count": 8,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "geometry_media_and_owners::cad_imported_geometry_batches_preserve_exact_typed_owners_and_controlled_close",
+      "geometry_media_and_owners::cad_imported_geometry_model_operation_wire_preserves_original_forward_inverse",
+      "geometry_media_and_owners::cad_imported_geometry_parent_operation_pack_keeps_exact_forward_inverse_owners",
+      "geometry_media_and_owners::cad_intrinsic_geometry_media_preserves_actual_file_owner",
+      "geometry_media_and_owners::cad_media_pricing_retains_exact_source_through_progress_cancel_and_refusal",
+      "geometry_media_and_owners::cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically",
+      "load_budget::the_demo_document_loads_within_its_record_budget",
+      "load_budget::cancelling_the_demo_load_preserves_the_document_and_allows_reload"
+    ],
+    "pass": true
+  },
+  {
+    "scope": "import-media",
+    "count": 8,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "geometry_media_and_owners::cad_imported_geometry_batches_preserve_exact_typed_owners_and_controlled_close",
+      "geometry_media_and_owners::cad_imported_geometry_model_operation_wire_preserves_original_forward_inverse",
+      "geometry_media_and_owners::cad_imported_geometry_parent_operation_pack_keeps_exact_forward_inverse_owners",
+      "geometry_media_and_owners::cad_intrinsic_geometry_media_preserves_actual_file_owner",
+      "geometry_media_and_owners::cad_media_pricing_retains_exact_source_through_progress_cancel_and_refusal",
+      "geometry_media_and_owners::cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically",
+      "load_budget::the_demo_document_loads_within_its_record_budget"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "import-media",
+    "count": 8,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "geometry_media_and_owners::cad_imported_geometry_batches_preserve_exact_typed_owners_and_controlled_close",
+      "geometry_media_and_owners::cad_imported_geometry_model_operation_wire_preserves_original_forward_inverse",
+      "geometry_media_and_owners::cad_imported_geometry_parent_operation_pack_keeps_exact_forward_inverse_owners",
+      "geometry_media_and_owners::cad_intrinsic_geometry_media_preserves_actual_file_owner",
+      "geometry_media_and_owners::cad_media_pricing_retains_exact_source_through_progress_cancel_and_refusal",
+      "geometry_media_and_owners::cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically",
+      "load_budget::the_demo_document_loads_within_its_record_budget",
+      "load_budget::cancelling_the_demo_load_preserves_the_document_and_allows_reload",
+      "geometry_media_and_owners::cad_imported_geometry_batches_preserve_exact_typed_owners_and_controlled_close"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "import-media",
+    "count": 7,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "geometry_media_and_owners::cad_imported_geometry_batches_preserve_exact_typed_owners_and_controlled_close",
+      "geometry_media_and_owners::cad_imported_geometry_model_operation_wire_preserves_original_forward_inverse",
+      "geometry_media_and_owners::cad_imported_geometry_parent_operation_pack_keeps_exact_forward_inverse_owners",
+      "geometry_media_and_owners::cad_intrinsic_geometry_media_preserves_actual_file_owner",
+      "geometry_media_and_owners::cad_media_pricing_retains_exact_source_through_progress_cancel_and_refusal",
+      "geometry_media_and_owners::cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically",
+      "load_budget::the_demo_document_loads_within_its_record_budget",
+      "load_budget::cancelling_the_demo_load_preserves_the_document_and_allows_reload"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "import-media",
+    "count": 8,
+    "remote": false,
+    "bound": false,
+    "names": [
+      "geometry_media_and_owners::cad_imported_geometry_batches_preserve_exact_typed_owners_and_controlled_close",
+      "geometry_media_and_owners::cad_imported_geometry_model_operation_wire_preserves_original_forward_inverse",
+      "geometry_media_and_owners::cad_imported_geometry_parent_operation_pack_keeps_exact_forward_inverse_owners",
+      "geometry_media_and_owners::cad_intrinsic_geometry_media_preserves_actual_file_owner",
+      "geometry_media_and_owners::cad_media_pricing_retains_exact_source_through_progress_cancel_and_refusal",
+      "geometry_media_and_owners::cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically",
+      "load_budget::the_demo_document_loads_within_its_record_budget",
+      "load_budget::cancelling_the_demo_load_preserves_the_document_and_allows_reload"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "import-progress",
+    "count": 22,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "import_and_progress::world_windows_show_localized_progress_and_cancel_only_for_their_own_operations",
+      "import_and_progress::valid_obj_and_step_files_import_into_the_shape_pane_through_the_mounted_command"
+    ],
+    "pass": true
+  },
+  {
+    "scope": "import-progress",
+    "count": 22,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "import_and_progress::world_windows_show_localized_progress_and_cancel_only_for_their_own_operations"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "import-progress",
+    "count": 22,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "import_and_progress::world_windows_show_localized_progress_and_cancel_only_for_their_own_operations",
+      "import_and_progress::valid_obj_and_step_files_import_into_the_shape_pane_through_the_mounted_command",
+      "import_and_progress::valid_obj_and_step_files_import_into_the_shape_pane_through_the_mounted_command"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "import-progress",
+    "count": 21,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "import_and_progress::world_windows_show_localized_progress_and_cancel_only_for_their_own_operations",
+      "import_and_progress::valid_obj_and_step_files_import_into_the_shape_pane_through_the_mounted_command"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "import-progress",
+    "count": 22,
+    "remote": true,
+    "bound": true,
+    "names": [
+      "import_and_progress::world_windows_show_localized_progress_and_cancel_only_for_their_own_operations",
+      "import_and_progress::valid_obj_and_step_files_import_into_the_shape_pane_through_the_mounted_command"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "engagement",
+    "count": 12,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "engagement_and_import::engagement_starts_box_interaction_session",
+      "engagement_and_import::world_pointer_move_updates_live_preview_without_committing_or_emitting_mutations",
+      "engagement_and_import::every_engagement_step_is_window_transient_state_never_config",
+      "engagement_and_import::engagement_repeat_last_restarts_the_last_finalized_interaction",
+      "engagement_and_import::import_spatial_modelspace_round_trips",
+      "engagement_and_import::import_cad_file_action_accepts_spatial_json_text_string_payload",
+      "engagement_and_import::import_cad_file_action_imports_obj_by_extension",
+      "engagement_commit_and_render_probes::empty_submit_during_a_session_fires_the_state_confirm_and_commits",
+      "engagement_commit_and_render_probes::engagement_steps_are_window_state_until_the_one_committing_edit",
+      "engagement_commit_and_render_probes::cad_interaction_scope_keeps_hover_to_the_world_bodies",
+      "engagement_commit_and_render_probes::world_scene_render_cost_probe",
+      "engagement_commit_and_render_probes::current_pane_exports_its_real_solids"
+    ],
+    "pass": true
+  },
+  {
+    "scope": "engagement",
+    "count": 12,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "engagement_and_import::world_pointer_move_updates_live_preview_without_committing_or_emitting_mutations",
+      "engagement_and_import::every_engagement_step_is_window_transient_state_never_config",
+      "engagement_and_import::engagement_repeat_last_restarts_the_last_finalized_interaction",
+      "engagement_and_import::import_spatial_modelspace_round_trips",
+      "engagement_and_import::import_cad_file_action_accepts_spatial_json_text_string_payload",
+      "engagement_and_import::import_cad_file_action_imports_obj_by_extension",
+      "engagement_commit_and_render_probes::empty_submit_during_a_session_fires_the_state_confirm_and_commits",
+      "engagement_commit_and_render_probes::engagement_steps_are_window_state_until_the_one_committing_edit",
+      "engagement_commit_and_render_probes::cad_interaction_scope_keeps_hover_to_the_world_bodies",
+      "engagement_commit_and_render_probes::world_scene_render_cost_probe",
+      "engagement_commit_and_render_probes::current_pane_exports_its_real_solids"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "engagement",
+    "count": 12,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "engagement_and_import::engagement_starts_box_interaction_session",
+      "engagement_and_import::world_pointer_move_updates_live_preview_without_committing_or_emitting_mutations",
+      "engagement_and_import::every_engagement_step_is_window_transient_state_never_config",
+      "engagement_and_import::engagement_repeat_last_restarts_the_last_finalized_interaction",
+      "engagement_and_import::import_spatial_modelspace_round_trips",
+      "engagement_and_import::import_cad_file_action_accepts_spatial_json_text_string_payload",
+      "engagement_and_import::import_cad_file_action_imports_obj_by_extension",
+      "engagement_commit_and_render_probes::empty_submit_during_a_session_fires_the_state_confirm_and_commits",
+      "engagement_commit_and_render_probes::engagement_steps_are_window_state_until_the_one_committing_edit",
+      "engagement_commit_and_render_probes::cad_interaction_scope_keeps_hover_to_the_world_bodies",
+      "engagement_commit_and_render_probes::world_scene_render_cost_probe",
+      "engagement_commit_and_render_probes::current_pane_exports_its_real_solids",
+      "engagement_commit_and_render_probes::current_pane_exports_its_real_solids"
+    ],
+    "pass": false
+  },
+  {
+    "scope": "engagement",
+    "count": 11,
+    "remote": false,
+    "bound": true,
+    "names": [
+      "engagement_and_import::engagement_starts_box_interaction_session",
+      "engagement_and_import::world_pointer_move_updates_live_preview_without_committing_or_emitting_mutations",
+      "engagement_and_import::every_engagement_step_is_window_transient_state_never_config",
+      "engagement_and_import::engagement_repeat_last_restarts_the_last_finalized_interaction",
+      "engagement_and_import::import_spatial_modelspace_round_trips",
+      "engagement_and_import::import_cad_file_action_accepts_spatial_json_text_string_payload",
+      "engagement_and_import::import_cad_file_action_imports_obj_by_extension",
+      "engagement_commit_and_render_probes::empty_submit_during_a_session_fires_the_state_confirm_and_commits",
+      "engagement_commit_and_render_probes::engagement_steps_are_window_state_until_the_one_committing_edit",
+      "engagement_commit_and_render_probes::cad_interaction_scope_keeps_hover_to_the_world_bodies",
+      "engagement_commit_and_render_probes::world_scene_render_cost_probe",
+      "engagement_commit_and_render_probes::current_pane_exports_its_real_solids"
+    ],
     "pass": false
   }
 ]

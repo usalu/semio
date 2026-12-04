@@ -1,7 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fixture from "./🔍️canonical-react-fixture.json" with { type: "json" };
-import { deadlineMs, reactEvidence, reactJourneyEvidence, runId, wgpuEvidence, validateReactLease, validateReactInstall } from "./🔍️watch-evidence.mjs";
+import failureCases from "./🔍️journey-failure-cases.json" with {type:"json"};
+import {ORACLES} from "./🐍️example-oracle.mjs";
+import { deadlineMs, reactEvidence, reactJourneyEvidence, runId, wgpuEvidence, validateReactLease, validateReactInstall, journeyFailureLines } from "./🔍️watch-evidence.mjs";
+
+test("complete journeys reject browser exceptions and renderer faults",()=>{
+ const gpu=["boot:edit-editor","edit:box-shell-bidirectional-hover","world3d:hover","world3d:selection-click","world3d:wheel-orbit","generate:enter","generate:layout","generate:add-generation","viewer:enter","viewer:layout",...Object.keys(ORACLES).flatMap(id=>[`edit:${id}`,`view:${id}`])].map(label=>({label,verdict:"pass"}));
+ gpu.push({label:"world3d:cancel",verdict:"not-observed"});
+ const react=["boot","generate-mode","generate-added","back-to-edit","viewer-role","edit:No example","view:No example","edit:Column","view:Column"].map(label=>({label,converged:true}));
+ for(const row of failureCases.cases){const failures=journeyFailureLines(row.lines);assert.equal(wgpuEvidence({booted:true},gpu,"",failures),row.accepted,row.id);assert.equal(reactJourneyEvidence(react,["Column"],null,failures),row.accepted,row.id);}
+ assert.equal(wgpuEvidence({booted:true},gpu,""),false);assert.equal(reactJourneyEvidence(react,["Column"],null),false);
+});
 
 test("fresh named React evidence must pass both hover directions and clear", () => {
   const summary={label:"canonical-react-new",ok:true}, hover={graphToPreview:true,previewToGraph:true,cleared:true,error:null};
@@ -22,16 +32,16 @@ test("WGPU required outcomes reject failure, blocked, partial and missing proof"
     "sphere-box-fuse", "mesh-workbench", "rectangle-wire-preview", "rectangle-extrude-volume", "box-fillet-preview"];
   const rows = [...labels, "generate:enter", "generate:layout", "generate:add-generation", "viewer:enter", "viewer:layout",
     ...examples.flatMap(example => [`edit:${example}`, `view:${example}`])].map(label => ({ label, verdict: "pass" }));
-  assert.equal(wgpuEvidence({booted:true},rows,""),true);
-  assert.equal(wgpuEvidence({booted:true},rows.filter(row => row.label !== "view:rectangle-wire-preview"),""),false);
-  assert.equal(wgpuEvidence({booted:true},rows.filter(row => row.label !== "generate:add-generation"),""),false);
-  assert.equal(wgpuEvidence({booted:true},rows.map(row => row.label === "viewer:enter" ? {...row,verdict:"fallback"} : row),""),false);
-  assert.equal(wgpuEvidence({booted:true},[...rows,{label:"world3d:cancel",verdict:"not-observed"}],""),true);
-  assert.equal(wgpuEvidence({booted:true},rows.slice(1),""),false);
-  assert.equal(wgpuEvidence({booted:true},[...rows,{label:"edit:picker",verdict:"blocked"}],""),false);
-  assert.equal(wgpuEvidence({booted:true},rows.map(row=>row.label==="world3d:hover"?{...row,verdict:"partial"}:row),""),false);
-  assert.equal(wgpuEvidence({booted:false},rows,""),false);
-  assert.equal(wgpuEvidence({booted:true},rows.slice(0,1),"boot"),true);
+  assert.equal(wgpuEvidence({booted:true},rows,"",[]),true);
+  assert.equal(wgpuEvidence({booted:true},rows.filter(row => row.label !== "view:rectangle-wire-preview"),"",[]),false);
+  assert.equal(wgpuEvidence({booted:true},rows.filter(row => row.label !== "generate:add-generation"),"",[]),false);
+  assert.equal(wgpuEvidence({booted:true},rows.map(row => row.label === "viewer:enter" ? {...row,verdict:"fallback"} : row),"",[]),false);
+  assert.equal(wgpuEvidence({booted:true},[...rows,{label:"world3d:cancel",verdict:"not-observed"}],"",[]),true);
+  assert.equal(wgpuEvidence({booted:true},rows.slice(1),"",[]),false);
+  assert.equal(wgpuEvidence({booted:true},[...rows,{label:"edit:picker",verdict:"blocked"}],"",[]),false);
+  assert.equal(wgpuEvidence({booted:true},rows.map(row=>row.label==="world3d:hover"?{...row,verdict:"partial"}:row),"",[]),false);
+  assert.equal(wgpuEvidence({booted:false},rows,"",[]),false);
+  assert.equal(wgpuEvidence({booted:true},rows.slice(0,1),"boot",[]),true);
 });
 
 test("run names and deadlines reject ambiguous input", () => {
@@ -44,10 +54,10 @@ test("React journey requires every authored example to settle in both roles", ()
   const labels = ["boot", "generate-mode", "generate-added", "back-to-edit", "viewer-role",
     "edit:No example", "view:No example", "edit:Column", "view:Column", "edit:Sphere", "view:Sphere"];
   const rows = labels.map(label => ({ label, converged: true }));
-  assert.equal(reactJourneyEvidence(rows, examples, null), true);
-  assert.equal(reactJourneyEvidence(rows.slice(0, -1), examples, null), false);
-  assert.equal(reactJourneyEvidence(rows.map(row => row.label === "edit:Sphere" ? { ...row, converged: false } : row), examples, null), false);
-  assert.equal(reactJourneyEvidence(rows, examples, "generation controls timed out"), false);
+  assert.equal(reactJourneyEvidence(rows, examples, null, []), true);
+  assert.equal(reactJourneyEvidence(rows.slice(0, -1), examples, null, []), false);
+  assert.equal(reactJourneyEvidence(rows.map(row => row.label === "edit:Sphere" ? { ...row, converged: false } : row), examples, null, []), false);
+  assert.equal(reactJourneyEvidence(rows, examples, "generation controls timed out", []), false);
 });
 
 

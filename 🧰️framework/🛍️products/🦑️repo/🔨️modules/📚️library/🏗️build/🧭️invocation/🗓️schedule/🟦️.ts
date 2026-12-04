@@ -2,7 +2,7 @@ import {createHash,randomUUID} from "node:crypto";
 import {staleImplementationOfV1} from "../../🧷️format-stamps/🟨️.mjs";
 import {existsSync,lstatSync,readdirSync,readFileSync} from "node:fs";
 import {dirname,isAbsolute,join,relative} from "node:path";
-import {rustCrateOfPathV1,rustGraphV1,type RustGraphV1} from "../../🦀️rust-change/🟦️.ts";
+import {rustCrateOfPathV1,rustGraphV1,rustMountedRootsByCrateV1,type RustGraphV1} from "../../🦀️rust-change/🟦️.ts";
 import {rustCrateFilesV1} from "../../🦀️rust-change/🛡️guard/🟦️.ts";
 import {currentAgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
@@ -62,7 +62,7 @@ export function cargoFingerprintV1(root:string,cwd:string,args:readonly string[]
   const runtimeInputs=new Set(runtimeNames);
   if(runtimeNames.length>32||runtimeInputs.size!==runtimeNames.length||runtimeNames.some(name=>!(/^[A-Z_][A-Z0-9_]{0,127}$/u.test(name))||environment[name]===undefined))return unique();
   const cargoArguments=args.slice(boundary+1),selection=cargoSelectionV1(cargoArguments),graph=ports.graph??rustGraphV1(root),files=ports.files??rustCrateFilesV1;
-  const everyone=[...graph.directories.keys()].sort(),seeds=selection.workspace?everyone:[...selection.packages];
+  const seeds=selection.workspace?[...graph.directories.keys()].sort():[...selection.packages];
   if(!selection.workspace&&seeds.length===0){
    const owner=rustCrateOfPathV1((isAbsolute(cwd)?relative(root,cwd):cwd).split("\\").join("/"),graph);
    if(owner===undefined)return unique();
@@ -72,9 +72,10 @@ export function cargoFingerprintV1(root:string,cwd:string,args:readonly string[]
   const reach=new Set<string>(seeds.filter(name=>!selection.excluded.includes(name))),pending=[...reach];
   while(pending.length>0)for(const dependency of graph.dependencies.get(pending.pop()!)??[])if(!reach.has(dependency)){reach.add(dependency);pending.push(dependency);}
   const digest=(path:string):string=>{try{return createHash("sha256").update(readFileSync(join(root,path))).digest("hex");}catch{return"absent";}};
+  const mounts=rustMountedRootsByCrateV1(graph,reach);
   const crates=[...reach].sort().map(name=>{
    const own=graph.directories.get(name)!,hash=createHash("sha256");
-   for(const directory of[own,...[...graph.owners].filter(([path,owner])=>owner===name&&path!==own).map(([path])=>path).sort()])
+   for(const directory of[own,...(mounts.get(name)??[]).toSorted()])
     for(const file of files(root,directory,graph))hash.update((directory===own?"":directory+"/")+file.name+"\0").update(file.bytes===null?"absent":createHash("sha256").update(file.bytes).digest("hex")).update("\n");
    return[name,hash.digest("hex")] as const;
   });
@@ -109,13 +110,26 @@ export async function scheduledInvocationEstimateV1<T extends Readonly<{class:st
  return memory===undefined?fallback():{class:"capacity:explicit",floorMegabytes:memory,limitMegabytes:memory};
 }
 
+/** 🖥️ Classifies only an explicit interactive capacity service as a service before scheduler admission. */
+export function scheduledInvocationClassV1(args:readonly string[]):JobRequestV1["class"]{
+ if(args[0]!=="capacity"||args[1]!=="run")return "compile";
+ const boundary=args.indexOf("--"),head=args.slice(2,boundary<0?undefined:boundary);
+ for(let i=0;i<head.length;i++){
+  const arg=head[i]!,value=arg==="--operation"?head[i+1]:arg.startsWith("--operation=")?arg.slice(12):undefined;
+  if(value!==undefined)return value==="interactive-service"?"service":"compile";
+ }
+ return "compile";
+}
+
+type InvocationWorkContextV1=Pick<ScheduledContextV1,"jobId"|"signal"|"progress">;
+
 /** 🗓️ Runs one heavy invocation through the host-wide scheduler: dedupe by key, fair order by agent, admission by the learned estimate, cancellation by signal; nested calls of a running job run inside it. */
-export async function runScheduledInvocationV1(options:Readonly<{args:readonly string[];fingerprint:string;workspace:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;write:(line:string)=>void;work:(context:ScheduledContextV1)=>Promise<void>;onAttached?:()=>void;store?:SchedulerStoreV1;depth?:number;estimate?:Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>}>):Promise<{exit:string;shared:boolean}>{
+export async function runScheduledInvocationV1(options:Readonly<{args:readonly string[];fingerprint:string;workspace:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;write:(line:string)=>void;work:(context:InvocationWorkContextV1)=>Promise<void>;onAttached?:()=>void;store?:SchedulerStoreV1;depth?:number;estimate?:Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>}>):Promise<{exit:string;shared:boolean}>{
  const{args,environment,write}=options;
  if(environment[SCHEDULED_JOB_V1]!==undefined){await options.work({jobId:environment[SCHEDULED_JOB_V1]!,signal:options.signal??new AbortController().signal,progress:()=>undefined});return{exit:"ok",shared:false};}
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language,session=currentAgentSessionV1({environment}),store=options.store??openHostSchedulerStoreV1(environment,Date.now,wait=>write(wait.line[language]));
  const className=args[0]==="inputs"?"phase:plan":"phase:compile",estimate=options.estimate??await scheduledInvocationEstimateV1(args,()=>scheduledEstimateV1(className,512,environment));
- const request:JobRequestV1={id:randomUUID(),agent:session.agent.id,workspace:options.workspace,class:"compile",priority:"agent",depth:options.depth??0,key:scheduledKeyV1(args,options.fingerprint),weight:Math.max(1,Math.round(session.budget.weight)),estimate};
+ const request:JobRequestV1={id:randomUUID(),agent:session.agent.id,workspace:options.workspace,class:scheduledInvocationClassV1(args),priority:"agent",depth:options.depth??0,key:scheduledKeyV1(args,options.fingerprint),weight:Math.max(1,Math.round(session.budget.weight)),estimate};
  let joined=false;
  const outcome=await runScheduledV1(store,request,async(context):Promise<ScheduledResultV1>=>{
   const previous=environment[SCHEDULED_JOB_V1];environment[SCHEDULED_JOB_V1]=context.jobId;
@@ -139,7 +153,7 @@ export async function runThroughBreaksV1<Plan>(options:Readonly<{policy:Pick<Sch
   let failure:{error:unknown}|undefined;
   const outcome=await options.run(plan).catch((error:unknown)=>{failure={error};return{exit:"failed",shared:false};});
   const settle=():Readonly<{exit:string;shared:boolean;plan:Plan;attempts:number}>=>{if(failure!==undefined)throw failure.error;return{...outcome,plan,attempts:attempt};};
-  if(outcome.exit==="ok"||outcome.exit==="cancelled"||cancelled())return settle();
+  if(outcome.exit==="ok"||outcome.exit==="cancelled"||cancelled()||attempt>=options.policy.breakRetries)return settle();
   const stale=failure===undefined?undefined:staleImplementationOfV1(failure.error);
   if(stale?.dependencyReadmission===true)return settle();
   const next=await options.replan().catch(()=>undefined);
@@ -158,7 +172,7 @@ export class SharedCommandExitV1 extends Error{
 }
 
 /** 🛫️ Runs a script-started command (`repo capacity run`, `repo cargo`) through the same single-flight key as a planned invocation: the arguments without presentation flags plus the fingerprint of the working directory. The first requester runs `run`; an identical request of another agent joins it, sees its progress and takes its result (exit code 1 when the shared run failed); a request made inside a scheduled job runs directly. Resolves with the exit code of `run`. */
-export async function runSingleFlightCommandV1(options:Readonly<{args:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;write:(line:string)=>void;run:(context:ScheduledContextV1)=>Promise<number>;signal?:AbortSignal;onAttached?:()=>void;store?:SchedulerStoreV1}>):Promise<number>{
+export async function runSingleFlightCommandV1(options:Readonly<{args:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;write:(line:string)=>void;run:(context:InvocationWorkContextV1)=>Promise<number>;signal?:AbortSignal;onAttached?:()=>void;store?:SchedulerStoreV1}>):Promise<number>{
  let code=0;
  try{
   const outcome=await runScheduledInvocationV1({args:options.args,fingerprint:commandFingerprintV1(options.cwd),workspace:options.cwd,environment:options.environment,write:options.write,work:async context=>{code=await options.run(context);if(code!==0)throw new SharedCommandExitV1(code);},...options.signal?{signal:options.signal}:{},...options.onAttached?{onAttached:options.onAttached}:{},...options.store?{store:options.store}:{}});

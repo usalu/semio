@@ -51,6 +51,31 @@ mod platform {
     use semio_ui_tui_terminal::pty::readiness;
 use semio_ui_tui_terminal::pty::readiness::Interest;
 
+    #[cfg(target_os = "linux")]
+    fn verify_peer(stream: &UnixStream) -> std::io::Result<()> {
+        #[repr(C)]
+        struct Credentials { process: i32, user: u32, group: u32 }
+        extern "C" { fn getsockopt(fd: i32, level: i32, option: i32, value: *mut Credentials, length: *mut u32) -> i32; }
+        let mut credentials = Credentials { process: 0, user: 0, group: 0 };
+        let mut length = std::mem::size_of::<Credentials>() as u32;
+        if unsafe { getsockopt(stream.as_raw_fd(), 1, 17, &mut credentials, &mut length) } != 0 { return Err(std::io::Error::last_os_error()); }
+        if length != std::mem::size_of::<Credentials>() as u32 || credentials.user != semio_ui_tui_terminal::pty::user_id() {
+            return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "dashboard peer belongs to a different user"));
+        }
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn verify_peer(stream: &UnixStream) -> std::io::Result<()> {
+        extern "C" { fn getpeereid(fd: i32, user: *mut u32, group: *mut u32) -> i32; }
+        let (mut user, mut group) = (0, 0);
+        if unsafe { getpeereid(stream.as_raw_fd(), &mut user, &mut group) } != 0 { return Err(std::io::Error::last_os_error()); }
+        if user != semio_ui_tui_terminal::pty::user_id() {
+            return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "dashboard peer belongs to a different user"));
+        }
+        Ok(())
+    }
+
     /// 🔌 A connected unix socket whose reads and writes never wait.
     pub struct Stream {
         inner: UnixStream,
@@ -59,7 +84,9 @@ use semio_ui_tui_terminal::pty::readiness::Interest;
     impl Stream {
         /// 🤝 Connects to the daemon of a workspace.
         pub fn connect(root: &Path) -> std::io::Result<Self> {
-            Self::adopt(UnixStream::connect(ipc::endpoint(root))?)
+            let peer = UnixStream::connect(ipc::endpoint(root))?;
+            verify_peer(&peer)?;
+            Self::adopt(peer)
         }
 
         pub fn adopt(inner: UnixStream) -> std::io::Result<Self> {
@@ -165,7 +192,8 @@ use semio_ui_tui_terminal::pty::readiness::Interest;
         pub fn accept(&mut self) -> std::io::Result<Option<Stream>> {
             loop {
                 match self.inner.accept() {
-                    Ok((stream, _)) => return Stream::adopt(stream).map(Some),
+                    Ok((stream, _)) if verify_peer(&stream).is_ok() => return Stream::adopt(stream).map(Some),
+                    Ok(_) => continue,
                     Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => return Ok(None),
                     Err(error) if matches!(error.kind(), std::io::ErrorKind::Interrupted | std::io::ErrorKind::ConnectionAborted) => continue,
                     Err(error) => return Err(error),
@@ -380,11 +408,11 @@ mod platform {
     impl Stream {
         /// 🔗️ Connects to the daemon of a workspace, retrying while the daemon is between two pipe instances.
         pub fn connect(root: &Path) -> std::io::Result<Self> {
-            let name = ipc::endpoint(root);
+            let name = ipc::pipe_name(root);
             let deadline = std::time::Instant::now() + Duration::from_secs(1);
             loop {
                 match std::fs::OpenOptions::new().read(true).write(true).custom_flags(FILE_FLAG_OVERLAPPED).security_qos_flags(SECURITY_SQOS_PRESENT).open(&name) {
-                    Ok(file) => return Self::adopt(file),
+                    Ok(file) => { verify_pipe_server(&file)?; return Self::adopt(file); }
                     Err(error) if matches!(error.raw_os_error(), Some(ERROR_FILE_NOT_FOUND | ERROR_PIPE_BUSY)) && std::time::Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
                     Err(error) => return Err(error),
                 }
@@ -510,23 +538,18 @@ mod platform {
 
     extern "system" {
         fn GetCurrentProcess() -> Handle;
+        fn GetNamedPipeServerProcessId(pipe: Handle, process: *mut u32) -> i32;
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> Handle;
         fn CloseHandle(handle: Handle) -> i32;
         fn LocalFree(memory: *mut c_void) -> *mut c_void;
     }
 
-    /// 🔐 The security descriptor of the daemon's pipe: a protected DACL that grants full access to the user
-    /// the daemon runs as and to nobody else, whatever the pipe's creator inherits by default.
-    ///
-    /// @see https://learn.microsoft.com/windows/win32/secauthz/security-descriptor-string-format
-    fn pipe_descriptor() -> std::io::Result<usize> {
-        static DESCRIPTOR: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-        if let Some(descriptor) = DESCRIPTOR.get() { return Ok(*descriptor); }
+    fn process_sid(process: Handle) -> std::io::Result<String> {
         const TOKEN_QUERY: u32 = 0x0008;
         const TOKEN_USER_CLASS: u32 = 1;
-        const SDDL_REVISION_1: u32 = 1;
         let failure = || std::io::Error::last_os_error();
         let mut token: Handle = std::ptr::null_mut();
-        if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 { return Err(failure()); }
+        if unsafe { OpenProcessToken(process, TOKEN_QUERY, &mut token) } == 0 { return Err(failure()); }
         let mut needed = 0u32;
         unsafe { GetTokenInformation(token, TOKEN_USER_CLASS, std::ptr::null_mut(), 0, &mut needed) };
         let mut buffer = vec![0u64; (needed as usize).div_ceil(8).max(8)];
@@ -539,6 +562,32 @@ mod platform {
         let length = (0..).take_while(|index| unsafe { *text.add(*index) } != 0).count();
         let sid = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text, length) });
         unsafe { LocalFree(text.cast()) };
+        Ok(sid)
+    }
+
+    fn verify_pipe_server(pipe: &std::fs::File) -> std::io::Result<()> {
+        const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
+        let mut pid = 0;
+        if unsafe { GetNamedPipeServerProcessId(pipe.as_raw_handle().cast(), &mut pid) } == 0 { return Err(std::io::Error::last_os_error()); }
+        let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+        if process.is_null() { return Err(std::io::Error::last_os_error()); }
+        let process = unsafe { OwnedHandle::from_raw_handle(process.cast()) };
+        if process_sid(process.as_raw_handle().cast())? != process_sid(unsafe { GetCurrentProcess() })? {
+            return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "dashboard peer belongs to a different user"));
+        }
+        Ok(())
+    }
+
+    /// 🔐 The security descriptor of the daemon's pipe: a protected DACL that grants full access to the user
+    /// the daemon runs as and to nobody else, whatever the pipe's creator inherits by default.
+    ///
+    /// @see https://learn.microsoft.com/windows/win32/secauthz/security-descriptor-string-format
+    fn pipe_descriptor() -> std::io::Result<usize> {
+        static DESCRIPTOR: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+        if let Some(descriptor) = DESCRIPTOR.get() { return Ok(*descriptor); }
+        const SDDL_REVISION_1: u32 = 1;
+        let failure = || std::io::Error::last_os_error();
+        let sid = process_sid(unsafe { GetCurrentProcess() })?;
         let sddl: Vec<u16> = std::ffi::OsStr::new(&format!("D:P(A;;GA;;;{sid})")).encode_wide().chain(std::iter::once(0)).collect();
         let mut descriptor: *mut c_void = std::ptr::null_mut();
         if unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.as_ptr(), SDDL_REVISION_1, &mut descriptor, std::ptr::null_mut()) } == 0 { return Err(failure()); }

@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json
+@@ -145,7 +145,7 @@
+             "type": "object",
+             "properties": {
+               "variant": {
+-                "enum": ["s", "generation3d"]
++                "enum": ["s", "generation3d", "sourcing"]
+               },
+               "renderer": {
+                 "const": "react"

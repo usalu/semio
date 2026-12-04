@@ -118,3 +118,12 @@ test.skipIf(!python)("the pin pass and the bound equal an independent Python mod
  });
  expect(bounds.map(remoteCacheBoundV1)).toEqual(answer.bounds);
 });
+
+const pressureFixture=await Bun.file(new URL("./🔣️.json",import.meta.url)).json() as {pressure:ReadonlyArray<{name:string;usedBytes:number|null;capBytes:number;freeBytes:number;reserveBytes:number;incomingBytes:number;transient:boolean;expected:number}>};
+
+test("a pressure pass accounts for the refused write against fresh room",()=>{
+ for(const {name,usedBytes,expected,incomingBytes,transient,...facts} of pressureFixture.pressure){
+  const upload={capBytes:transient?0:incomingBytes,reserveBytes:incomingBytes};
+  expect(remoteCachePressureBytesV1({...facts,...usedBytes===null?{}:{usedBytes},upload}),name).toBe(expected);
+ }
+});

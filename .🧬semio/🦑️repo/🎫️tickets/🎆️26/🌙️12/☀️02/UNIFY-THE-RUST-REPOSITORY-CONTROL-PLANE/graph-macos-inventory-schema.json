@@ -1,0 +1,110 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "backend",
+    "root",
+    "image",
+    "device",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "backend": {
+      "const": "mounted-image"
+    },
+    "root": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "image": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "device": {
+      "type": "string",
+      "pattern": "^/dev/disk[0-9]+(s[0-9]+)*$"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "images",
+          "accept"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "maxItems": 4096,
+            "items": {
+              "type": "object",
+              "required": [
+                "image-path",
+                "system-entities"
+              ],
+              "properties": {
+                "image-path": {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                "system-entities": {
+                  "type": "array",
+                  "maxItems": 16384,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "dev-entry": {
+                        "type": "string"
+                      },
+                      "mount-point": {
+                        "type": "string",
+                        "maxLength": 256
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "accept": {
+            "type": "boolean"
+          },
+          "descendants": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "root",
+                "image",
+                "device"
+              ],
+              "properties": {
+                "root": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                },
+                "device": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:repo:dependency-frontier-worker:v1",
+  "definitions": {
+    "Port": {"const": {
+      "argument": "--verify-repo-dependency-frontier-v1",
+      "environment": "SEMIO_REPO_DEPENDENCY_FRONTIER_WORKER",
+      "maximumReplyBytes": 4194304,
+      "minimumRows": 8192,
+      "maximumPathUnits": 256,
+      "unavailable": 75
+    }},
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "workspace", "store", "evidence", "manifestTexts"],
+      "properties": {
+        "version": {"const": 1},
+        "workspace": {"type": "string", "minLength": 1, "maxLength": 256},
+        "store": {"type": "string", "minLength": 1, "maxLength": 256},
+        "evidence": {"$ref": "../../🧾️generation/🧬️schema/🔣️.json#/$defs/Evidence"},
+        "manifestTexts": {"type": "array", "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1, "maxLength": 256}}
+      }
+    },
+    "Reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "sha256", "rows", "flags"],
+      "properties": {
+        "version": {"const": 1},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "rows": {"type": "array", "maxItems": 4096, "items": {"type": "array", "minItems": 3, "maxItems": 11}},
+        "flags": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2,
+          "items": [{"type": "string", "minLength": 1, "maxLength": 256}, {"enum": [0, 1]}], "additionalItems": false}}
+      }
+    }
+  },
+  "$ref": "#/definitions/Reply"
+}

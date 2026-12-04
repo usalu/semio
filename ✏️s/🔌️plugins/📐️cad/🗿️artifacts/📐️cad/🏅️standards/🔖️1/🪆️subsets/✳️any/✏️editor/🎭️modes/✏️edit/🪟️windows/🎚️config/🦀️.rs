@@ -264,24 +264,50 @@ pub fn addressed_from_context(ctx: &semio_s_artifact_cad_cad_kit::CadDispatchCtx
     addressed(ctx.view_state.as_ref().ok_or_else(|| semio_plugin::Fault::from("cad.window.required: command has no view state"))?, config)
 }
 
-/// 🎯️ [`addressed_from_context`] for a command that names a `pane` (a surface id such as `cad.play.scene3d/building`): the invoking window must be that pane's window, an unknown pane or another pane's window is a typed fault rather than a silent write to the invoking window — a command reads and replaces only its own window's configuration.
+/// 🎯️ Applies a pane-addressed config mutation only to the authenticated invoking window.
 pub fn addressed_for_pane(ctx: &semio_s_artifact_cad_cad_kit::CadDispatchCtx, pane: Option<&str>, config: CadWorldWindowConfig) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {
     let view = ctx.view_state.as_ref().ok_or_else(|| semio_plugin::Fault::from("cad.window.required: command has no view state"))?;
     if let Some(pane) = pane {
-        let instance = pane.strip_prefix("window:").unwrap_or(pane);
-        let named = match view.window_instances.iter().any(|window| window.id == instance) {
-            true => cad_pane_of_window(view, instance)?,
-            false => {
-                let suffix = pane.rsplit('/').next().unwrap_or(pane);
-                CadPaneId::all().into_iter().find(|candidate| semio_s_artifact_cad_cad_kit::cad_pane_suffix(*candidate) == suffix).ok_or_else(|| semio_plugin::Fault::from(format!("cad.window.pane-unknown: '{pane}' names no CAD pane")))?
-            }
-        };
-        let invoking = cad_pane_from_view(view)?;
-        if named != invoking {
-            return Err(semio_plugin::Fault::from(format!("cad.window.pane-mismatch: command addresses pane '{pane}' but was invoked from the {} window", semio_s_artifact_cad_cad_kit::cad_pane_suffix(invoking))));
-        }
+        cad_pane_for_address(view, pane)?;
     }
     addressed(view, config)
+}
+
+/// 🧭️ Resolves a CAD pane alias. Qualified instance addresses require the host's window inventory.
+pub fn cad_pane_alias(address: &str) -> Option<CadPaneId> {
+    if address.starts_with("window:") {
+        return None;
+    }
+    let suffix = address.rsplit('/').next().unwrap_or(address);
+    CadPaneId::all().into_iter().find(|candidate| semio_s_artifact_cad_cad_kit::cad_pane_suffix(*candidate) == suffix)
+}
+
+/// 🪪️ Resolves a pane address against the invoking host window, requiring exact equality for concrete instances.
+pub fn cad_pane_for_address(view: &ViewModel, address: &str) -> Result<CadPaneId, Fault> {
+    let instance = address.strip_prefix("window:").unwrap_or(address);
+    if view.window_instances.iter().any(|window| window.id == instance) {
+        if view.window_id.as_deref() != Some(instance) {
+            return Err(Fault::from(format!("cad.window.pane-mismatch: command addresses a different open window '{instance}'")));
+        }
+        return cad_pane_of_window(view, instance);
+    }
+
+    let named = cad_pane_alias(address).ok_or_else(|| Fault::from(format!("cad.window.pane-unknown: '{address}' names no CAD pane")))?;
+    let invoking = cad_pane_from_view(view)?;
+    if named != invoking {
+        return Err(Fault::from(format!("cad.window.pane-mismatch: command addresses pane '{address}' but was invoked from the {} window", semio_s_artifact_cad_cad_kit::cad_pane_suffix(invoking))));
+    }
+    Ok(named)
+}
+
+/// 🪟️ Resolves CAD command routing from the host window or, for a standalone command, a declared pane alias.
+pub fn cad_pane_for_command(ctx: &semio_s_artifact_cad_cad_kit::CadDispatchCtx, address: Option<&str>) -> Result<CadPaneId, Fault> {
+    match (ctx.view_state.as_ref().filter(|view| view.window_id.is_some()), address) {
+        (Some(view), Some(address)) => cad_pane_for_address(view, address),
+        (Some(view), None) => cad_pane_from_view(view),
+        (None, Some(address)) => cad_pane_alias(address).ok_or_else(|| Fault::from(format!("cad.window.pane-unknown: '{address}' names no standalone CAD pane"))),
+        (None, None) => Ok(CadPaneId::Shape),
+    }
 }
 
 //#region 🪢️TaxonomyMounts

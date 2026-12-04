@@ -22,5 +22,6 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-ecma-syntax = { path = "../../../../../../../../../🔨️modules/📚️compiler/📖️syntax/🟨️ecma/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }
 serde_json = { workspace = true }

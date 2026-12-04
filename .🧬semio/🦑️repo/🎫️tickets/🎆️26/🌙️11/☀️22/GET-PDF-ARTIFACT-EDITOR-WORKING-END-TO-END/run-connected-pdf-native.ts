@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { connectedRuntimePaths } from "./connected-runtime-path.ts";
+import { machinePathV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import { hubProbeSignIn } from "@semio-tech/framework-os/modules/directory/testkit/client-probe";
 import { hubSeedTrustedCatalog } from "../../../../../../../🌎️hub/🤝️integration-harness/🟦️.ts";
 import { LOCAL_READINESS_STALL_BOUND_MS, TRUSTED_CATALOG_READINESS_STALL_BOUND_MS } from "../../../../../../../🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts";
@@ -38,6 +40,7 @@ const hubLog = join(root, "hub.log");
 const hub = Bun.spawn([binary], { env, stdin: "ignore", stdout: "inherit", stderr: Bun.file(hubLog) });
 let browserHost: ReturnType<typeof Bun.spawn> | undefined;
 let browser: ReturnType<typeof Bun.spawn> | undefined;
+let browserRuntimeRoot: string | undefined;
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => {
   browser?.kill(signal);
   browserHost?.kill(signal);
@@ -90,15 +93,19 @@ try {
   console.log(`Connected PDF Hub authentication: ${authentication}`);
   if (!authOnly) {
     const ready = join(root, "browser-url");
+    const runtimeBase = machinePathV1(process.cwd(), ".cache/b/p/m");
+    await mkdir(runtimeBase, { recursive: true });
+    browserRuntimeRoot = await mkdtemp(join(runtimeBase, "p-"));
+    const runtime = connectedRuntimePaths(browserRuntimeRoot);
     const connectedEnv = {
       ...env,
       PDF_CONNECTED_HUB_URL: origin,
       PDF_CONNECTED_ASSETS_ROOT: activationRoot,
-      S_AGENT_BRIDGE_DIR: join(root, "agent"),
+      S_AGENT_BRIDGE_DIR: runtime.bridge,
     };
     browserHost = Bun.spawn([process.execPath, join(import.meta.dir, "serve-pdf-native.ts")], {
       cwd: process.cwd(), stdin: "ignore", stdout: Bun.file(join(root, "vite.log")), stderr: Bun.file(join(root, "vite.log.err")),
-      env: { ...connectedEnv, S_OS_PORT: "0", PDF_HOST_READY: ready, S_DATA_DIR: join(root, "data"), SEMIO_VITE_CACHE_DIRECTORY: join(root, "v") },
+      env: { ...connectedEnv, S_OS_PORT: "0", PDF_HOST_READY: ready, S_DATA_DIR: runtime.data, SEMIO_VITE_CACHE_DIRECTORY: runtime.vite },
     });
     let address = "";
     for (const deadline = Date.now() + 300_000; !address && browserHost.exitCode === null && Date.now() < deadline; await Bun.sleep(250)) {
@@ -126,4 +133,5 @@ try {
   const children = [browser, browserHost, hub].filter(child => child !== undefined);
   for (const child of children) if (child.exitCode === null) child.kill();
   await Promise.all(children.map(child => child.exited));
+  if (browserRuntimeRoot) await rm(browserRuntimeRoot, { recursive: true, force: true });
 }

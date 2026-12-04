@@ -38,13 +38,13 @@ In the active sealed source, the scene-retirement forwarding trace is compiled o
 
 ## Generation-scoped close and reopen evidence
 
-For each observed generation, run the census separately against the same log, exact window and surface IDs:
+For each observed generation, run the census against its exact window and surface IDs. Give it a complete byte interval from the same native log.
 
 ```sh
-repo tools exec --light python -- '<ticket>/native-family-census.py' '<ticket>/🗑️generated/native-family-desktop.log' --surface '<surface>' --window '<window>' --generation <generation>
+repo tools exec --light python -- '<ticket>/native-family-census.py' '<ticket>/🗑️generated/native-family-desktop.log' --surface '<surface>' --window '<window>' --generation <generation> --start-byte <session-line-start> --end-byte <last-line-end>
 ```
 
-It requires the exact ingress and scopes frame and page evidence to the interval before the next different generation ingress of the same window. Page events must have the requested generation. Example selection remains global because it may precede ingress; visual confirmation and receipt checks remain separate. The language-neutral `native-scene-generation.json` and `native-scene-events-check.py` exercise old, new, missing, and old-only evidence alongside the original corpus. Run the latter with `repo tools exec --light python -- '<ticket>/native-scene-events-check.py'`.
+Use the start of the House selection line as the first byte for both checks. Record the end after a complete line before closing World and again after the reopened window produces its own evidence. The checker uses zero-based byte offsets with an exclusive end. The old interval ends before any reopened draws. The reopened interval still requires its exact ingress, resource pages and two stable draws. This also keeps the compiler prefix outside the diagnostic read. The fixture and test runner cover a reopened window with a different ID that reuses the same surface, including an old window with pages and zero qualifying draws. Run the fixtures with `repo tools exec --light python -- '<ticket>/native-scene-events-check.py'`.
 
 ## Verified native runtime module staging
 

@@ -15,6 +15,7 @@
       "semio-broker-300-cccccccccccc.sock"
     ]
   },
+  "shutdown": {"requests": ["", "{\"v\":1"], "closed": 2, "replyBytes": 0},
   "damage": [
     { "name": "file vanished", "replacement": "none" },
     { "name": "file was replaced by a file nobody listens on", "replacement": "file" }

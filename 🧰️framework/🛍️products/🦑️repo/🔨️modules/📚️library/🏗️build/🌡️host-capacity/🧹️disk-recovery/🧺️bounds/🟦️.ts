@@ -37,8 +37,8 @@ export function finishedReadVerdictV1(now:number,bound:DiskBoundsV1["readVerdict
 export function selectTemporaryV1(entries:readonly (BoundEntryV1&Readonly<{directory:boolean}>)[],now:number,bound:DiskBoundsV1["temporaryDirectories"],alive:(pid:number)=>boolean):readonly string[]{
  return entries.filter(entry=>{
   if(!entry.directory||!entry.name.startsWith(bound.prefix)||!/-[A-Za-z0-9]{6}$/u.test(entry.name))return false;
-  const age=now-entry.newestMs,named=/-(\d{2,9})-[A-Za-z0-9]{6}$/u.exec(entry.name)?.[1];
-  if(named!==undefined)return age>bound.minimumAgeMilliseconds&&!alive(Number(named));
+  const age=now-entry.newestMs,named=/-([1-9]\d{0,9})-[A-Za-z0-9]{6}$/u.exec(entry.name)?.[1];
+  if(named!==undefined&&Number(named)<=0x7fffffff)return age>bound.minimumAgeMilliseconds&&!alive(Number(named));
   return age>bound.maximumAgeMilliseconds;
  }).map(entry=>entry.name);
 }

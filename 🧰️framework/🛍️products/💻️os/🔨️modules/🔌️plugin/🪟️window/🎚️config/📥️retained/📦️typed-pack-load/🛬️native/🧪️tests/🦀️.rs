@@ -67,3 +67,8 @@ fn original_saved_window_cancellation_retains_both_original_input_shapes(){let l
 pub fn diagnostic(load:&Option<WindowConfigPackLoad>)->String{note(load);format!("cursor {:?}; initializer {}",LAST.with(std::cell::Cell::get),INITIALIZER_PHASE.with(|phase|phase.borrow().clone()))}
 
 #[test]fn original_saved_window_pair_header_fits_mounted_copy_policy(){let d=Owner::native_pair_demands().unwrap();assert!(d.copy_bytes<=32768,"pair header quote={d:?}, frame={}, snapshot={}, history={}",size_of::<semio_os_store_codec_registry::native_snapshot::OriginalArtifactPairReceiving<State>>(),size_of::<<State as semio_os_store_codec_registry::native_snapshot::OriginalArtifactPackReceiving>::Receiving>(),size_of::<store::os_spr::history::RetainedHistorySourceDecode>());}
+
+#[test]fn original_saved_window_empty_fields_fit_mounted_copy_policy(){
+ type L=TypedWindowConfigPackLoad<Owner>;
+ for index in 0..L::EMPTY_FIELDS{let d=L::empty_field_demand(index).unwrap();assert!(d.copy_bytes+size_of::<(usize,usize)>()<=grant().maximum_copy_bytes,"loader field {index}: {d:?}; construction={}, admission={}, effect={}",size_of::<Construction>(),size_of::<semio_framework_job::OriginalConstructionAdmission>(),size_of::<semio_framework_value_native_owned::native_decoding::NativeReceivingEffect>());}
+}

@@ -142,174 +142,6 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
       | change-element-fc-rule        | 🔹change-element-fc | 🚫rule  |
       | change-element-adjacency-noop | 🔻change-element-adjacency | 🟰noop  |
       | change-element-adjacency-gone | 🔻change-element-adjacency | ❓gone  |
-      | insert-zone-dupe              | ➕insert-zone | ⛔dupe  |
-      | remove-zone-gone              | ➖remove-zone | ❓gone  |
-      | change-zone-label-en-noop     | 🟠change-zone-label-en | 🟰noop  |
-      | change-zone-label-en-gone     | 🟠change-zone-label-en | ❓gone  |
-      | change-zone-label-de-noop     | 🟡change-zone-label-de | 🟰noop  |
-      | change-zone-label-de-gone     | 🟡change-zone-label-de | ❓gone  |
-      | change-zone-usage-profile-noop | 🟢change-zone-usage-profile | 🟰noop  |
-      | change-zone-usage-profile-gone | 🟢change-zone-usage-profile | ❓gone  |
-      | change-zone-occupants-noop    | 🔵change-zone-occupants | 🟰noop  |
-      | change-zone-occupants-gone    | 🔵change-zone-occupants | ❓gone  |
-      | change-zone-occupants-rule    | 🔵change-zone-occupants | 🚫rule  |
-      | change-zone-area-m2-noop      | 🟣change-zone-area-m2 | 🟰noop  |
-      | change-zone-area-m2-gone      | 🟣change-zone-area-m2 | ❓gone  |
-      | change-zone-area-m2-rule      | 🟣change-zone-area-m2 | 🚫rule  |
-      | change-zone-volume-m3-noop    | 🟤change-zone-volume-m3 | 🟰noop  |
-      | change-zone-volume-m3-gone    | 🟤change-zone-volume-m3 | ❓gone  |
-      | change-zone-volume-m3-rule    | 🟤change-zone-volume-m3 | 🚫rule  |
-      | change-zone-theta-i-heat-c-noop | 🔴change-zone-theta-i-heat-c | 🟰noop  |
-      | change-zone-theta-i-heat-c-gone | 🔴change-zone-theta-i-heat-c | ❓gone  |
-      | change-zone-theta-i-heat-c-rule | 🔴change-zone-theta-i-heat-c | 🚫rule  |
-      | change-zone-theta-i-cool-c-noop | 🟥change-zone-theta-i-cool-c | 🟰noop  |
-      | change-zone-theta-i-cool-c-gone | 🟥change-zone-theta-i-cool-c | ❓gone  |
-      | change-zone-theta-i-cool-c-rule | 🟥change-zone-theta-i-cool-c | 🚫rule  |
-      | change-zone-internal-gains-wm2-noop | 🟧change-zone-internal-gains-wm2 | 🟰noop  |
-      | change-zone-internal-gains-wm2-gone | 🟧change-zone-internal-gains-wm2 | ❓gone  |
-      | change-zone-internal-gains-wm2-rule | 🟧change-zone-internal-gains-wm2 | 🚫rule  |
-      | change-zone-lighting-power-wm2-noop | 🟨change-zone-lighting-power-wm2 | 🟰noop  |
-      | change-zone-lighting-power-wm2-gone | 🟨change-zone-lighting-power-wm2 | ❓gone  |
-      | change-zone-lighting-power-wm2-rule | 🟨change-zone-lighting-power-wm2 | 🚫rule  |
-      | insert-element-dupe           | 🆕insert-element | ⛔dupe  |
-      | remove-element-gone           | 🚮remove-element | ❓gone  |
-      | change-element-label-en-noop  | 🟩change-element-label-en | 🟰noop  |
-      | change-element-label-en-gone  | 🟩change-element-label-en | ❓gone  |
-      | change-element-label-de-noop  | 🟦change-element-label-de | 🟰noop  |
-      | change-element-label-de-gone  | 🟦change-element-label-de | ❓gone  |
-      | change-element-kind-noop      | 🟪change-element-kind | 🟰noop  |
-      | change-element-kind-gone      | 🟪change-element-kind | ❓gone  |
-      | change-element-zone-id-noop   | 🟫change-element-zone-id | 🟰noop  |
-      | change-element-zone-id-gone   | 🟫change-element-zone-id | ❓gone  |
-      | change-element-area-m2-noop   | ⬜change-element-area-m2 | 🟰noop  |
-      | change-element-area-m2-gone   | ⬜change-element-area-m2 | ❓gone  |
-      | change-element-area-m2-rule   | ⬜change-element-area-m2 | 🚫rule  |
-      | change-element-orientation-deg-noop | 🔶change-element-orientation-deg | 🟰noop  |
-      | change-element-orientation-deg-gone | 🔶change-element-orientation-deg | ❓gone  |
-      | change-element-orientation-deg-rule | 🔶change-element-orientation-deg | 🚫rule  |
-      | change-element-tilt-deg-noop  | 🔷change-element-tilt-deg | 🟰noop  |
-      | change-element-tilt-deg-gone  | 🔷change-element-tilt-deg | ❓gone  |
-      | change-element-tilt-deg-rule  | 🔷change-element-tilt-deg | 🚫rule  |
-      | change-element-g-value-noop   | 🔸change-element-g-value | 🟰noop  |
-      | change-element-g-value-gone   | 🔸change-element-g-value | ❓gone  |
-      | change-element-g-value-rule   | 🔸change-element-g-value | 🚫rule  |
-      | change-element-fc-noop        | 🔹change-element-fc | 🟰noop  |
-      | change-element-fc-gone        | 🔹change-element-fc | ❓gone  |
-      | change-element-fc-rule        | 🔹change-element-fc | 🚫rule  |
-      | change-element-adjacency-noop | 🔻change-element-adjacency | 🟰noop  |
-      | change-element-adjacency-gone | 🔻change-element-adjacency | ❓gone  |
-      | insert-zone-dupe              | ➕insert-zone | ⛔dupe  |
-      | remove-zone-gone              | ➖remove-zone | ❓gone  |
-      | change-zone-label-en-noop     | 🟠change-zone-label-en | 🟰noop  |
-      | change-zone-label-en-gone     | 🟠change-zone-label-en | ❓gone  |
-      | change-zone-label-de-noop     | 🟡change-zone-label-de | 🟰noop  |
-      | change-zone-label-de-gone     | 🟡change-zone-label-de | ❓gone  |
-      | change-zone-usage-profile-noop | 🟢change-zone-usage-profile | 🟰noop  |
-      | change-zone-usage-profile-gone | 🟢change-zone-usage-profile | ❓gone  |
-      | change-zone-occupants-noop    | 🔵change-zone-occupants | 🟰noop  |
-      | change-zone-occupants-gone    | 🔵change-zone-occupants | ❓gone  |
-      | change-zone-occupants-rule    | 🔵change-zone-occupants | 🚫rule  |
-      | change-zone-area-m2-noop      | 🟣change-zone-area-m2 | 🟰noop  |
-      | change-zone-area-m2-gone      | 🟣change-zone-area-m2 | ❓gone  |
-      | change-zone-area-m2-rule      | 🟣change-zone-area-m2 | 🚫rule  |
-      | change-zone-volume-m3-noop    | 🟤change-zone-volume-m3 | 🟰noop  |
-      | change-zone-volume-m3-gone    | 🟤change-zone-volume-m3 | ❓gone  |
-      | change-zone-volume-m3-rule    | 🟤change-zone-volume-m3 | 🚫rule  |
-      | change-zone-theta-i-heat-c-noop | 🔴change-zone-theta-i-heat-c | 🟰noop  |
-      | change-zone-theta-i-heat-c-gone | 🔴change-zone-theta-i-heat-c | ❓gone  |
-      | change-zone-theta-i-heat-c-rule | 🔴change-zone-theta-i-heat-c | 🚫rule  |
-      | change-zone-theta-i-cool-c-noop | 🟥change-zone-theta-i-cool-c | 🟰noop  |
-      | change-zone-theta-i-cool-c-gone | 🟥change-zone-theta-i-cool-c | ❓gone  |
-      | change-zone-theta-i-cool-c-rule | 🟥change-zone-theta-i-cool-c | 🚫rule  |
-      | change-zone-internal-gains-wm2-noop | 🟧change-zone-internal-gains-wm2 | 🟰noop  |
-      | change-zone-internal-gains-wm2-gone | 🟧change-zone-internal-gains-wm2 | ❓gone  |
-      | change-zone-internal-gains-wm2-rule | 🟧change-zone-internal-gains-wm2 | 🚫rule  |
-      | change-zone-lighting-power-wm2-noop | 🟨change-zone-lighting-power-wm2 | 🟰noop  |
-      | change-zone-lighting-power-wm2-gone | 🟨change-zone-lighting-power-wm2 | ❓gone  |
-      | change-zone-lighting-power-wm2-rule | 🟨change-zone-lighting-power-wm2 | 🚫rule  |
-      | insert-element-dupe           | 🆕insert-element | ⛔dupe  |
-      | remove-element-gone           | 🚮remove-element | ❓gone  |
-      | change-element-label-en-noop  | 🟩change-element-label-en | 🟰noop  |
-      | change-element-label-en-gone  | 🟩change-element-label-en | ❓gone  |
-      | change-element-label-de-noop  | 🟦change-element-label-de | 🟰noop  |
-      | change-element-label-de-gone  | 🟦change-element-label-de | ❓gone  |
-      | change-element-kind-noop      | 🟪change-element-kind | 🟰noop  |
-      | change-element-kind-gone      | 🟪change-element-kind | ❓gone  |
-      | change-element-zone-id-noop   | 🟫change-element-zone-id | 🟰noop  |
-      | change-element-zone-id-gone   | 🟫change-element-zone-id | ❓gone  |
-      | change-element-area-m2-noop   | ⬜change-element-area-m2 | 🟰noop  |
-      | change-element-area-m2-gone   | ⬜change-element-area-m2 | ❓gone  |
-      | change-element-area-m2-rule   | ⬜change-element-area-m2 | 🚫rule  |
-      | change-element-orientation-deg-noop | 🔶change-element-orientation-deg | 🟰noop  |
-      | change-element-orientation-deg-gone | 🔶change-element-orientation-deg | ❓gone  |
-      | change-element-orientation-deg-rule | 🔶change-element-orientation-deg | 🚫rule  |
-      | change-element-tilt-deg-noop  | 🔷change-element-tilt-deg | 🟰noop  |
-      | change-element-tilt-deg-gone  | 🔷change-element-tilt-deg | ❓gone  |
-      | change-element-tilt-deg-rule  | 🔷change-element-tilt-deg | 🚫rule  |
-      | change-element-g-value-noop   | 🔸change-element-g-value | 🟰noop  |
-      | change-element-g-value-gone   | 🔸change-element-g-value | ❓gone  |
-      | change-element-g-value-rule   | 🔸change-element-g-value | 🚫rule  |
-      | change-element-fc-noop        | 🔹change-element-fc | 🟰noop  |
-      | change-element-fc-gone        | 🔹change-element-fc | ❓gone  |
-      | change-element-fc-rule        | 🔹change-element-fc | 🚫rule  |
-      | change-element-adjacency-noop | 🔻change-element-adjacency | 🟰noop  |
-      | change-element-adjacency-gone | 🔻change-element-adjacency | ❓gone  |
-      | insert-zone-dupe              | ➕insert-zone | ⛔dupe  |
-      | remove-zone-gone              | ➖remove-zone | ❓gone  |
-      | change-zone-label-en-noop     | 🟠change-zone-label-en | 🟰noop  |
-      | change-zone-label-en-gone     | 🟠change-zone-label-en | ❓gone  |
-      | change-zone-label-de-noop     | 🟡change-zone-label-de | 🟰noop  |
-      | change-zone-label-de-gone     | 🟡change-zone-label-de | ❓gone  |
-      | change-zone-usage-profile-noop | 🟢change-zone-usage-profile | 🟰noop  |
-      | change-zone-usage-profile-gone | 🟢change-zone-usage-profile | ❓gone  |
-      | change-zone-occupants-noop    | 🔵change-zone-occupants | 🟰noop  |
-      | change-zone-occupants-gone    | 🔵change-zone-occupants | ❓gone  |
-      | change-zone-occupants-rule    | 🔵change-zone-occupants | 🚫rule  |
-      | change-zone-area-m2-noop      | 🟣change-zone-area-m2 | 🟰noop  |
-      | change-zone-area-m2-gone      | 🟣change-zone-area-m2 | ❓gone  |
-      | change-zone-area-m2-rule      | 🟣change-zone-area-m2 | 🚫rule  |
-      | change-zone-volume-m3-noop    | 🟤change-zone-volume-m3 | 🟰noop  |
-      | change-zone-volume-m3-gone    | 🟤change-zone-volume-m3 | ❓gone  |
-      | change-zone-volume-m3-rule    | 🟤change-zone-volume-m3 | 🚫rule  |
-      | change-zone-theta-i-heat-c-noop | 🔴change-zone-theta-i-heat-c | 🟰noop  |
-      | change-zone-theta-i-heat-c-gone | 🔴change-zone-theta-i-heat-c | ❓gone  |
-      | change-zone-theta-i-heat-c-rule | 🔴change-zone-theta-i-heat-c | 🚫rule  |
-      | change-zone-theta-i-cool-c-noop | 🟥change-zone-theta-i-cool-c | 🟰noop  |
-      | change-zone-theta-i-cool-c-gone | 🟥change-zone-theta-i-cool-c | ❓gone  |
-      | change-zone-theta-i-cool-c-rule | 🟥change-zone-theta-i-cool-c | 🚫rule  |
-      | change-zone-internal-gains-wm2-noop | 🟧change-zone-internal-gains-wm2 | 🟰noop  |
-      | change-zone-internal-gains-wm2-gone | 🟧change-zone-internal-gains-wm2 | ❓gone  |
-      | change-zone-internal-gains-wm2-rule | 🟧change-zone-internal-gains-wm2 | 🚫rule  |
-      | change-zone-lighting-power-wm2-noop | 🟨change-zone-lighting-power-wm2 | 🟰noop  |
-      | change-zone-lighting-power-wm2-gone | 🟨change-zone-lighting-power-wm2 | ❓gone  |
-      | change-zone-lighting-power-wm2-rule | 🟨change-zone-lighting-power-wm2 | 🚫rule  |
-      | insert-element-dupe           | 🆕insert-element | ⛔dupe  |
-      | remove-element-gone           | 🚮remove-element | ❓gone  |
-      | change-element-label-en-noop  | 🟩change-element-label-en | 🟰noop  |
-      | change-element-label-en-gone  | 🟩change-element-label-en | ❓gone  |
-      | change-element-label-de-noop  | 🟦change-element-label-de | 🟰noop  |
-      | change-element-label-de-gone  | 🟦change-element-label-de | ❓gone  |
-      | change-element-kind-noop      | 🟪change-element-kind | 🟰noop  |
-      | change-element-kind-gone      | 🟪change-element-kind | ❓gone  |
-      | change-element-zone-id-noop   | 🟫change-element-zone-id | 🟰noop  |
-      | change-element-zone-id-gone   | 🟫change-element-zone-id | ❓gone  |
-      | change-element-area-m2-noop   | ⬜change-element-area-m2 | 🟰noop  |
-      | change-element-area-m2-gone   | ⬜change-element-area-m2 | ❓gone  |
-      | change-element-area-m2-rule   | ⬜change-element-area-m2 | 🚫rule  |
-      | change-element-orientation-deg-noop | 🔶change-element-orientation-deg | 🟰noop  |
-      | change-element-orientation-deg-gone | 🔶change-element-orientation-deg | ❓gone  |
-      | change-element-orientation-deg-rule | 🔶change-element-orientation-deg | 🚫rule  |
-      | change-element-tilt-deg-noop  | 🔷change-element-tilt-deg | 🟰noop  |
-      | change-element-tilt-deg-gone  | 🔷change-element-tilt-deg | ❓gone  |
-      | change-element-tilt-deg-rule  | 🔷change-element-tilt-deg | 🚫rule  |
-      | change-element-g-value-noop   | 🔸change-element-g-value | 🟰noop  |
-      | change-element-g-value-gone   | 🔸change-element-g-value | ❓gone  |
-      | change-element-g-value-rule   | 🔸change-element-g-value | 🚫rule  |
-      | change-element-fc-noop        | 🔹change-element-fc | 🟰noop  |
-      | change-element-fc-gone        | 🔹change-element-fc | ❓gone  |
-      | change-element-fc-rule        | 🔹change-element-fc | 🚫rule  |
-      | change-element-adjacency-noop | 🔻change-element-adjacency | 🟰noop  |
-      | change-element-adjacency-gone | 🔻change-element-adjacency | ❓gone  |
       | change-automation-class       | 🎛️change-automation-class  | ✅apply  |
       | specify-heating-system        | 🔥specify-heating-system    | ✅apply  |
       | specify-dhw-system            | 🚿specify-dhw-system        | ✅apply  |
@@ -329,7 +161,6 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
       | change-zone-theta-i-cool-c    | 🟥change-zone-theta-i-cool-c | ✅apply  |
       | change-zone-internal-gains-wm2 | 🟧change-zone-internal-gains-wm2 | ✅apply  |
       | change-zone-lighting-power-wm2 | 🟨change-zone-lighting-power-wm2 | ✅apply  |
-      | change-zone-thermal-mass | 🧊change-zone-thermal-mass | ✅apply  |
       | change-zone-thermal-mass | 🧊change-zone-thermal-mass | ✅apply  |
       | insert-element                | 🆕insert-element | ✅apply  |
       | remove-element                | 🚮remove-element | ✅apply  |
@@ -385,7 +216,6 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
       | change-zone-theta-i-cool-c    | 🟥change-zone-theta-i-cool-c | ✅apply  |
       | change-zone-internal-gains-wm2 | 🟧change-zone-internal-gains-wm2 | ✅apply  |
       | change-zone-lighting-power-wm2 | 🟨change-zone-lighting-power-wm2 | ✅apply  |
-      | change-zone-thermal-mass | 🧊change-zone-thermal-mass | ✅apply  |
       | change-zone-thermal-mass | 🧊change-zone-thermal-mass | ✅apply  |
       | insert-element                | 🆕insert-element | ✅apply  |
       | remove-element                | 🚮remove-element | ✅apply  |

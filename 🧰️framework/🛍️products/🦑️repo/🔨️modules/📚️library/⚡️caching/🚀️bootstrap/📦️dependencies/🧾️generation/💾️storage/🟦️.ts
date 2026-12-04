@@ -12,6 +12,8 @@ import {manifestProfileSha256V1} from "../🪪️profile/🟦️.ts";
 import {readBunWorkspaceListingProjectionV1,type BunWorkspaceObservedOwnershipV1} from "../../../../../🗂️workspaces/🟦️bun/🟦️.ts";
 import { javascriptDependencyReadContextV1, javascriptDependencySourceOwnerRuntimeV1, observeJavascriptDependencyBindingsReadV1, readJavascriptDependencyBindingReceiptReadV1, type JavascriptDependencyReadContextV1 } from "../../💾️storage/📥️read-context/🟦️.ts";
 import {javascriptInstallSchemaV1 as installSchema} from "../../💾️storage/🧱️schemas/🟦️.ts";
+import {nativeDependencyFrontierV1} from "../../🧭️ownership/🧾️frontier/🟦️.ts";
+import type {GenerationVerifyInputV1} from "../🟦️.ts";
 import {concurrentProtocolV1} from "../../🚦️concurrent/🟦️.ts";
 import {concurrentStoreIdentityV1} from "../../🚦️concurrent/💾️storage/🟦️.ts";
 import {requireCurrentFormatStampsV1,staleImplementationOfV1} from "../../../../../🏗️build/🧷️format-stamps/🟨️.mjs";
@@ -83,8 +85,8 @@ const receiptNames=(storeRoot:string,scope:string):string[]=>{
  const prefix=scopeKey(scope)+".";
  try{return readdirSync(join(storeRoot,protocol.directory)).filter(name=>name.startsWith(prefix)&&name.endsWith(protocol.receiptSuffix)).sort();}catch{return[];}
 };
-const portsOf=(workspace:string,context:JavascriptDependencyReadContextV1,control:ResourceLeaseControl,generation:GenerationControlV1,read:(name:string,maximumBytes:number)=>Uint8Array,receipt:GenerationReceiptV1,subject:JavascriptDependencyGenerationSubjectV1,recheck:boolean,vouched?:(paths:readonly string[])=>Promise<ReadonlySet<string>>)=>Object.freeze({
- workspace,storeRoot:context.root,receipt,recheck,...(vouched?{vouched}:{}),readEvidence:read,runtime:javascriptDependencyGenerationRuntimeV1,producer:()=>observeJavascriptDependencyGenerationProducerV1(workspace,context.root,receipt.required,subject.ambient),conditionsClosed:javascriptDependencyGenerationConditionsClosedV1,
+const portsOf=(workspace:string,context:JavascriptDependencyReadContextV1,control:ResourceLeaseControl,generation:GenerationControlV1,read:(name:string,maximumBytes:number)=>Uint8Array,receipt:GenerationReceiptV1,subject:JavascriptDependencyGenerationSubjectV1,recheck:boolean,vouched?:(paths:readonly string[])=>Promise<ReadonlySet<string>>,frontier?:GenerationVerifyInputV1["frontier"]):GenerationVerifyInputV1=>Object.freeze({
+ workspace,storeRoot:context.root,receipt,recheck,...(vouched?{vouched}:{}),...(frontier?{frontier}:{}),readEvidence:read,runtime:javascriptDependencyGenerationRuntimeV1,producer:()=>observeJavascriptDependencyGenerationProducerV1(workspace,context.root,receipt.required,subject.ambient),conditionsClosed:javascriptDependencyGenerationConditionsClosedV1,
  project:(path:string)=>readBunWorkspaceListingProjectionV1(workspace,path),
  observeBindings:(_scope:string,pairs:readonly Readonly<{sourceDirectory:string;targetDirectory:string}>[])=>observeJavascriptDependencyBindingsReadV1(context,pairs,control),
  readReady:async(path:string)=>(await readJavascriptDependencyBindingReceiptReadV1(context,path,control)).fingerprint,control:generation,
@@ -98,7 +100,8 @@ export async function verifyJavascriptDependencyGenerationReceiptV1(workspace:st
   try{receipt=parseGenerationReceiptV1(readBounded(join(context.root,protocol.directory,name),protocol.maximumReceiptBytes));}catch{last=Object.freeze({status:"mismatch",class:"receipt-invalid",path:name});continue;}
   if(receipt.scope!==scope)continue;
   const vouch=options.vouch?await options.vouch(receipt.sha256):undefined,vouched=vouch?(paths:readonly string[])=>options.recheck===true?vouch.settled(paths,control.signal):Promise.resolve(vouch.skippable(paths)):undefined;
-  const result=await verifyGenerationReceiptV1(portsOf(root,context,control,controlOf(context,control,"shared"),(evidence,maximum)=>{if(!evidenceName.test(evidence))throw Error("Sealed generation evidence required");try{return readBounded(join(context.root,protocol.directory,evidence),maximum);}catch{throw Error("Sealed generation evidence required");}},receipt,subject,options.recheck===true,vouched));
+  const frontier:GenerationVerifyInputV1["frontier"]=vouch&&vouch.mode!=="walk"?undefined:(evidence,texts)=>nativeDependencyFrontierV1(root,context,control,evidence,texts);
+  const result=await verifyGenerationReceiptV1(portsOf(root,context,control,controlOf(context,control,"shared"),(evidence,maximum)=>{if(!evidenceName.test(evidence))throw Error("Sealed generation evidence required");try{return readBounded(join(context.root,protocol.directory,evidence),maximum);}catch{throw Error("Sealed generation evidence required");}},receipt,subject,options.recheck===true,vouched,frontier));
   if(result.status==="match"){holdDependencyGenerationsV1(context.root,receipt.ready.map(row=>row.generation.slice(0,20)));return result;}last=result;
  }
  return last;

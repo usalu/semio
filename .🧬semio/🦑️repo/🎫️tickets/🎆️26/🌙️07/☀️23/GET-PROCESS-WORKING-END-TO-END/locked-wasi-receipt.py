@@ -14,7 +14,8 @@ verify = SourceFileLoader("verify_locked_wasi_graph", str(Path(__file__).with_na
 
 
 def main():
-    mode, lane, graph_name, digest, *args = sys.argv[1:]
+    mode, lane, graph_name, workspace_name, digest, *args = sys.argv[1:]
+    workspace = Path(workspace_name).resolve(strict=True)
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise ValueError("A source snapshot digest is required")
     normalized = []
@@ -28,12 +29,16 @@ def main():
     if normalized[normalized.index("--target") + 1] != "wasm32-wasip2" or normalized[normalized.index("--profile") + 1] != "wasm-prototype":
         raise ValueError("Unexpected WASI target or profile")
     cargo = str(Path.home() / ".cargo/bin/cargo")
-    rustc = os.environ.get("CARGO_BUILD_RUSTC") or "rustc"
-    identity = {"version": 1, "lane": lane, "workspace": str(Path.cwd().resolve()), "source": digest,
+    rustc = os.environ.get("RUSTC") or os.environ.get("CARGO_BUILD_RUSTC") or "rustc"
+    compiler_keys = {"CARGO_HOME", "CARGO_BUILD_TARGET", "CARGO_ENCODED_RUSTFLAGS", "CARGO_BUILD_RUSTFLAGS",
+                     "CARGO_BUILD_RUSTC", "RUSTFLAGS", "RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER", "RUSTUP_TOOLCHAIN"}
+    compiler_environment = {key: value for key, value in os.environ.items()
+                            if key in compiler_keys or key.startswith(("CARGO_PROFILE_", "CARGO_TARGET_WASM32_WASIP2_"))}
+    identity = {"version": 1, "lane": lane, "workspace": str(workspace), "source": digest,
                 "arguments": normalized, "cargo": cargo,
-                "cargoVersion": subprocess.check_output([cargo, "-vV"], text=True),
-                "rustc": rustc, "rustcVersion": subprocess.check_output([rustc, "-vV"], text=True),
-                "toolchain": os.environ.get("RUSTUP_TOOLCHAIN", "")}
+                "cargoVersion": subprocess.check_output([cargo, "-vV"], cwd=workspace, text=True),
+                "rustc": rustc, "rustcVersion": subprocess.check_output([rustc, "-vV"], cwd=workspace, text=True),
+                "compilerEnvironmentSha256": hashlib.sha256(json.dumps(compiler_environment, sort_keys=True).encode()).hexdigest()}
     graph = Path(graph_name)
     receipt = graph.with_suffix(".receipt.json")
 
@@ -51,7 +56,7 @@ def main():
         return 0 if matches() else 1
     if mode != "publish":
         raise ValueError("Unknown graph receipt operation")
-    data = subprocess.check_output([cargo, "rustc", "--lib", "-Z", "unstable-options", "--unit-graph", *args])
+    data = subprocess.check_output([cargo, "rustc", "--lib", "-Z", "unstable-options", "--unit-graph", *args], cwd=workspace)
     record = verified(data)
     for path, content in ((graph, data), (receipt, json.dumps(record, sort_keys=True).encode())):
         fd, temporary = tempfile.mkstemp(prefix=path.name + ".", dir=path.parent)

@@ -23,11 +23,19 @@ fn original_window_authority_capture_preserves_native_read_and_cancels_partial_a
  caller.retain_dispatch().unwrap();
  let mut decoder=caller.admitted_decoder();
  let mut registry=WindowConfigOwnerRegistry::new(protocol::ActorId("capture".into()));registry.register::<O>().unwrap();let window="Ω".repeat(137);let mut view=semio_framework::ViewModel::new(semio_framework::Locale::En,semio_framework::Terminology::Native);view.window_id=Some(window.clone());view.window_instances=vec![semio_framework::ViewWindowInstance{id:window,window_kind_id:O::WINDOW_KIND_ID.into()}];if explicit { view.window_instances.push(semio_framework::ViewWindowInstance{id:"outliner".into(),window_kind_id:"outliner-kind".into()});view.window_id=Some("outliner".into()); }
- for index in 0..262144{if turn(&mut caller,&mut decoder,grant,|cx|registry.ensure_for_view(Some(&view),cx)){break}assert!(index<262143,"native Window partition did not initialize");}
- let mut source=None;turn(&mut caller,&mut decoder,grant,|cx|OriginalWindowConfigCapture::admit(cx,&mut source));let mut ready=false;for index in 0..262144{if index==cut{caller.cancel().cancel_now();break}ready=turn(&mut caller,&mut decoder,grant,|cx|source.as_mut().unwrap().advance_target(&mut registry,Some(&view),if explicit { Some((view.window_instances[0].id.as_str(), O::WINDOW_KIND_ID)) } else { None },cx));if ready{break}assert!(index<262143,"native Window capture stalled");}
+ let setup_grant=crate::original_genesis_tests::grant();
+ for index in 0..262144{if turn(&mut caller,&mut decoder,setup_grant,|cx|registry.ensure_for_roster(Some(&view),cx)){break}assert!(index<262143,"native Window partition did not initialize: explicit={explicit}, cut={cut}");}
+ assert!(registry.borrow(O::WINDOW_KIND_ID,&view.window_instances[0].id).is_some(),"target Window partition absent: explicit={explicit}, cut={cut}");
+ let birth=OriginalWindowConfigCapture::birth_demands();
+ assert!(2*std::mem::size_of::<WindowConfigAuthority>()<=grant.maximum_copy_bytes,"capture handoff exceeds bounded turn grant: grant={grant:?}");
+ let capture_setup_grant=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.max(birth.copy_bytes),..setup_grant};
+ let mut source=None;for index in 0..262144{if turn(&mut caller,&mut decoder,capture_setup_grant,|cx|OriginalWindowConfigCapture::admit(cx,&mut source)){break}assert!(index<262143,"native Window capture admission stalled: explicit={explicit}, cut={cut}, birth={birth:?}, grant={capture_setup_grant:?}");}assert_eq!(source.as_ref().unwrap().body,capture_setup_grant.maximum_copy_bytes);let capture=source.as_ref().unwrap();let close=capture.close_demands().unwrap();assert_eq!(close.copy_bytes,std::mem::size_of_val(&capture.binding)+std::mem::size_of_val(&capture.decoder)+std::mem::size_of_val(&capture.view)+std::mem::size_of_val(&capture.body));assert!(close.copy_bytes<=grant.maximum_copy_bytes,"capture terminal demand exceeds bounded retirement grant: close={close:?}, grant={grant:?}");let mut ready=false;for index in 0..262144{if index==cut{caller.cancel().cancel_now();break}ready=turn(&mut caller,&mut decoder,grant,|cx|source.as_mut().unwrap().advance_target(&mut registry,Some(&view),if explicit { Some((view.window_instances[0].id.as_str(), O::WINDOW_KIND_ID)) } else { None },cx));if ready{break}assert!(index<262143,"native Window capture stalled: explicit={explicit}, cut={cut}, selected={}, construction_resume={}, authority={}, address_field={}, address_offset={}, address_bound={}, address_resume={}",source.as_ref().unwrap().selection.complete(),source.as_ref().unwrap().construction.resume(),source.as_ref().unwrap().authority.is_some(),source.as_ref().unwrap().address.field,source.as_ref().unwrap().address.offset,source.as_ref().unwrap().address.source.is_some(),source.as_ref().unwrap().address.construction.resume());}
  if ready {
      let mut authority = None;
-     turn(&mut caller, &mut decoder, grant, |cx| source.as_mut().unwrap().take_into(&mut authority, cx));
+     for index in 0..262144 {
+         if turn(&mut caller, &mut decoder, grant, |cx| source.as_mut().unwrap().take_into(&mut authority, cx)) { break; }
+         assert!(index<262143, "native Window authority handoff stalled: explicit={explicit}, cut={cut}");
+     }
      let authority = authority.unwrap();
      assert_eq!(authority.window_id, view.window_instances[0].id);
      if explicit { assert_eq!(view.window_id.as_deref(), Some("outliner")); }
@@ -55,14 +63,14 @@ fn original_window_authority_capture_preserves_native_read_and_cancels_partial_a
      }
      assert!(owner.is_none() && close.is_empty());
  }
- while !source.as_ref().unwrap().terminal_is_empty(){turn(&mut caller,&mut decoder,grant,|cx|cx.with_original_retirement(|cx|source.as_mut().unwrap().close_step(cx)));}drop(source);
+ if let Some(source)=source.as_mut(){for index in 0..262144{if source.terminal_is_empty(){break}turn(&mut caller,&mut decoder,grant,|cx|cx.with_original_retirement(|cx|source.close_step(cx)));assert!(index<262143,"native Window capture did not close: explicit={explicit}, cut={cut}");}assert!(source.terminal_is_empty());}drop(source);
  for index in 0..262144{if registry.terminal_is_empty(){break}turn(&mut caller,&mut decoder,grant,|cx|cx.with_original_retirement(|cx|registry.close_step_context(grant,cx).map(|_|()).map_err(|failure|failure.into())));assert!(index<262143,"native captured registry did not close");}drop(registry);
  for _ in 0..262144 {
      if decoder.terminal_is_empty() { break; }
-     caller.refreshed_turn(grant, |cx| cx.with_original_retirement(|cx| decoder.close_on_source(cx))).unwrap();
+     caller.refreshed_turn(setup_grant, |cx| cx.with_original_retirement(|cx| decoder.close_on_source(cx))).unwrap();
  }
  assert!(decoder.terminal_is_empty(), "capture fixture decoder did not close");
- caller.retire(grant);
+ caller.retire(setup_grant);
  } }
 }
 
@@ -77,10 +85,11 @@ fn roster_partitions_open_for_every_unaddressed_window(){
  let mut view=semio_framework::ViewModel::new(semio_framework::Locale::En,semio_framework::Terminology::Native);
  view.window_instances=["model","results"].map(|id|semio_framework::ViewWindowInstance{id:id.into(),window_kind_id:O::WINDOW_KIND_ID.into()}).to_vec();
  assert!(registry.borrow(O::WINDOW_KIND_ID,"results").is_none());
- for index in 0..262144{if turn(&mut caller,&mut decoder,grant,|cx|registry.ensure_for_roster(Some(&view),cx)){break}assert!(index<262143,"roster partitions did not initialize");}
+ let setup_grant=crate::original_genesis_tests::grant();
+ for index in 0..262144{if turn(&mut caller,&mut decoder,setup_grant,|cx|registry.ensure_for_roster(Some(&view),cx)){break}assert!(index<262143,"roster partitions did not initialize");}
  assert!(["model","results"].iter().all(|id|registry.borrow(O::WINDOW_KIND_ID,id).is_some()));
  for index in 0..262144{if registry.terminal_is_empty(){break}turn(&mut caller,&mut decoder,grant,|cx|cx.with_original_retirement(|cx|registry.close_step_context(grant,cx).map(|_|()).map_err(|failure|failure.into())));assert!(index<262143,"roster registry did not close");}drop(registry);
- for _ in 0..262144{if decoder.terminal_is_empty(){break}caller.refreshed_turn(grant,|cx|cx.with_original_retirement(|cx|decoder.close_on_source(cx))).unwrap();}
+ for _ in 0..262144{if decoder.terminal_is_empty(){break}caller.refreshed_turn(setup_grant,|cx|cx.with_original_retirement(|cx|decoder.close_on_source(cx))).unwrap();}
  assert!(decoder.terminal_is_empty(),"roster fixture decoder did not close");
- caller.retire(grant);
+ caller.retire(setup_grant);
 }

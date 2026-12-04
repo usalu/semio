@@ -51,18 +51,22 @@ test("inputs maps to the Nx command that prints the hash inputs of one task and 
 });
 
 test("dry-run and graph translate to the Nx graph on stdout or a file and exec exports the neutral names",()=>{
- const wrapper=nxExecWrapperV1();
  for(const row of fixture.planning)expect(nxOperationArgumentsV1(row.args),row.name).toEqual(row.nx);
- for(const row of fixture.exec)expect(nxOperationArgumentsV1(row.args),row.name).toEqual(row.nx.flatMap(argument=>argument==="<wrapper>"?wrapper:[argument]));
+ for(const row of fixture.exec){
+  const literal=row.args.slice(row.args.indexOf("--")+1);
+  expect(nxOperationArgumentsV1(row.args),row.name).toEqual(row.nx.flatMap(argument=>argument==="<wrapper>"?nxExecWrapperV1(literal):[argument]));
+ }
 });
 
 test("the exec wrapper maps the names Nx's own exec exports onto the neutral environment and forwards the command",()=>{
  const source=readFileSync(installed.resolve("nx/src/command-line/exec/exec.js"),"utf8");
  for(const nx of Object.keys(nxExecEnvironmentMappingV1))expect(source,nx).toContain(nx+":");
  expect(Object.values(nxExecEnvironmentMappingV1)).toEqual(["SEMIO_PROJECT_NAME","SEMIO_PROJECT_ROOT"]);
- const wrapper=nxExecWrapperV1(),shell=process.platform==="win32"?undefined:spawnSync("sh",["-c",[...wrapper,process.execPath,"-e","process.stdout.write([process.env.SEMIO_PROJECT_NAME,process.env.SEMIO_PROJECT_ROOT,process.argv.length].join(String.fromCharCode(124)))","two words"].map(argument=>`"${argument}"`).join(" ")],{encoding:"utf8",env:{...process.env,NX_PROJECT_NAME:"app",NX_PROJECT_ROOT_PATH:"packages/app"}});
- if(shell){expect(shell.stderr).toBe("");expect(shell.stdout).toBe("app|packages/app|2");}
- const failing=spawnSync(wrapper[0]!,[...wrapper.slice(1),process.execPath,"-e","process.exit(7)"],{encoding:"utf8"});
+ const wrapper=nxExecWrapperV1([process.execPath,"-e",'console.log(JSON.stringify([process.env.SEMIO_PROJECT_NAME,process.env.SEMIO_PROJECT_ROOT,process.argv.slice(1)]))',"two words",'"quoted"',"","ß"]);
+ const shell=process.platform==="win32"?undefined:spawnSync("sh",["-c",wrapper.map(argument=>`"${argument}"`).join(" ")],{encoding:"utf8",env:{...process.env,NX_PROJECT_NAME:"app",NX_PROJECT_ROOT_PATH:"packages/app"}});
+ if(shell){expect(shell.stderr).toBe("");expect(JSON.parse(shell.stdout)).toEqual(["app","packages/app",["two words",'"quoted"',"","ß"]]);}
+ const failingWrapper=nxExecWrapperV1([process.execPath,"-e","process.exit(7)"]);
+ const failing=spawnSync(failingWrapper[0]!,failingWrapper.slice(1),{encoding:"utf8"});
  expect(failing.status).toBe(7);
 });
 

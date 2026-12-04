@@ -4,7 +4,7 @@ use semio_s_artifact_raster_raster_model::layer_transform;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_framework_pack_json::Value;
 use semio_s_artifact_raster_raster_editor::commands::patch_layer::*;
-use protocol::{ColdMutation, Mutation};
+use protocol::{ColdMutation, Mutation, MutationDiff};
 use semio_framework_test_fixtures::fixture_text;
 
 #[test]
@@ -19,7 +19,7 @@ fn mask_link_changes_preserve_nested_composite_pixels_and_exact_undo() {
         semio_s_artifact_raster_raster_model::retire_raster_layers(std::mem::replace(&mut document.layers,semio_framework_pack_json::from_json_str(&layers.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()));
         let render=|snapshot:&RasterSnapshot| {
             let mut job=semio_s_artifact_raster_raster_io::raster_composite_job(snapshot).unwrap();while !semio_s_artifact_raster_raster_io::advance_stack(&mut job,17).unwrap().done {}
-            let output=job.into_result().unwrap();(output.origin,output.image)
+            let output=job.into_result(&mut semio_framework_pixels::BlockingTurns::new(65536)).unwrap();(output.origin,output.image)
         };
         let before=render(&document);assert!(before.1.pixels.chunks_exact(4).any(|pixel|pixel[3]>0));
         let operation=raster_patch_layer_operations(&document,&[owner.into()],"maskLinked",&Value::Bool(false)).unwrap().remove(0);

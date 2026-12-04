@@ -46,6 +46,7 @@ export function resolveBuildSelectionV1(root:string,segments: string[]): { args:
   const selected = delimiter < 0 ? [] : segments.slice(delimiter + 1);
   const options = segments.slice(2, delimiter < 0 ? undefined : delimiter);
   const target = segments[1];
+
   const print = target?.match(/^@semio-tech\/print:(build|watch)(?:-(.*))?$/);
   if (print) {
     const catalog = JSON.parse(readFileSync(join(root, "🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/📇️catalog/🔣️.json"), "utf8")) as { documents: { id: string }[] };
@@ -221,11 +222,12 @@ export function resolveBuildInvocationV1(root:string,args:readonly string[],envi
 
 /** 🧬️ Resolves an original declared caller without deriving authority from ambient task fields. */
 export function readBuildGraphAncestorSelectionV1(root:string,value:unknown):BuildGraphSelectionV1|undefined{
- const caller=(value===null||typeof value!=="object"?value:declaredCapabilitiesV1(value)) as {workspaceRoot?:unknown;native?:unknown;arguments?:string[];selection?:string[];launches?:string[][];buildMode?:string;tool?:string}|undefined;
+ const caller=(value===null||typeof value!=="object"?value:declaredCapabilitiesV1(value)) as {workspaceRoot?:unknown;originalRoot?:string;native?:unknown;arguments?:string[];selection?:string[];launches?:string[][];buildMode?:string;tool?:string}|undefined;
  if(!caller||caller.native===undefined&&caller.selection===undefined)return undefined;
  if(validateJsonSchemaSubset(authoringSchema,caller).length&&validateJsonSchemaSubset(callerSchema,caller).length)throw Error("Original nested build caller authority required (caller schema mismatch)");
- if(typeof caller.workspaceRoot!=="string"||!isAbsolute(caller.workspaceRoot))throw Error("Original nested build caller authority required (workspace root is relative)");
- if(!sameWorkspaceCheckoutV1(caller,root))throw Error("Original nested build caller authority required (checkout mismatch)");
+ const {workspaceRoot}=caller;
+ if(typeof workspaceRoot!=="string"||!isAbsolute(workspaceRoot))throw Error("Original nested build caller authority required (workspace root is relative)");
+ if(!sameWorkspaceCheckoutV1({...caller,workspaceRoot},root))throw Error("Original nested build caller authority required (checkout mismatch)");
  const namespace=caller.arguments![0];if(!["repo",...buildBackendNativeNamespacesV1()].includes(namespace!)||caller.selection![0]!==namespace||!caller.launches!.some(launch=>JSON.stringify(launch)===JSON.stringify(caller.selection)))throw Error("Original nested build launch authority required");
  const selection=(args:readonly string[])=>{if(args[0]!==namespace)throw Error("Original nested build namespace changed");const parsed=parseBuildInvocationV1(args.slice(1),{SEMIO_BUILD_TOOL:caller.tool??buildBackendDefaultIdV1()});return buildInvocationGraphSelectionV1(resolveBuildInvocationV1(root,parsed.args,{SEMIO_BUILD_MODE:caller.buildMode}).args);},ancestor=selection(caller.arguments!);
  if(!caller.launches!.some(launch=>launch[0]===namespace&&JSON.stringify(selection(launch))===JSON.stringify(ancestor)))throw Error("Original nested build request is undeclared");

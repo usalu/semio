@@ -155,6 +155,10 @@ test("while the worker of a plan reports nothing (held by the host, waiting for 
    onProgress(tick*40,{phase:"queue",done:0,total:0,running:[],decision:{key:"queued-pool",used:1,budget:1,limit:1}},false);
    await Bun.sleep(40);
   }
+  for(let tick=0;tick<6;tick++){
+   onProgress(tick*40,{phase:"reservation",done:0,total:0,running:[],decision:{key:"predecessor",used:42,budget:1,kind:"42",limit:1}},false);
+   await Bun.sleep(40);
+  }
   onProgress(10,{phase:"reservation",done:0,total:0,reservation:{requested:2604,wait:{}}},false);
   for(let tick=0;tick<12;tick++){await Bun.sleep(40);onProgress(50+tick*40,{phase:"reservation",done:0,total:0,reservation:{requested:2604,wait:{}}},false);}
   await gate;return {graph};
@@ -168,7 +172,10 @@ test("while the worker of a plan reports nothing (held by the host, waiting for 
   const queued=lines.filter(line=>line.includes("free slice worker"));
   expect(queued.length).toBeGreaterThanOrEqual(4);
   expect(queued.every(line=>line.includes("freien Slice-Worker"))).toBe(true);
-  const own=lines.filter(line=>!line.includes("free slice worker"));
+  const predecessor=lines.filter(line=>line.includes("previous service generation"));
+ expect(predecessor.length).toBeGreaterThanOrEqual(4);
+ expect(predecessor.every(line=>line.includes("vorherige Dienstgeneration"))).toBe(true);
+ const own=lines.filter(line=>!line.includes("free slice worker")&&!line.includes("previous service generation"));
   expect(own[0]).toBeDefined();
   const elapsed=own.findIndex(line=>line.includes("reported nothing"));
   expect(elapsed).toBeGreaterThan(0);
@@ -177,6 +184,7 @@ test("while the worker of a plan reports nothing (held by the host, waiting for 
    const expected=db.query<{notice:number},[string,number]>("select case when ?1 = 'worker' and ?2 = 1 then 1 else 0 end as notice");
    const notices=(frames:string[])=>frames.map(line=>Number(line.includes("reported nothing")));
    expect(notices(queued)).toEqual(queued.map(()=>expected.get("queue",1)!.notice));
+   expect(notices(predecessor)).toEqual(predecessor.map(()=>expected.get("predecessor",1)!.notice));
    expect(notices([own[0]!,own[elapsed]!])).toEqual([expected.get("worker",0)!.notice,expected.get("worker",1)!.notice]);
   }finally{db.close();}
   const quiet=own[elapsed];

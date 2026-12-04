@@ -7,6 +7,7 @@ import re
 import signal
 import subprocess
 import sys
+from native_libtest_output import normalize_libtest_output, passed_libtest_names
 
 TICKET = Path(__file__).resolve().parent
 ROOT = TICKET.parents[6]
@@ -15,7 +16,13 @@ COMPONENTS = {"process": ("🏭️process", "semio-hub-process-component"), "dem
 
 
 def named_result(text):
- return bool(re.search(r"(?m)^running 1 test\s*$", text) and re.search(r"(?m)^test descriptor_is_fresh \.\.\. ok\s*$", text) and re.search(r"(?m)^test result: ok\. 1 passed; 0 failed; 0 ignored;", text))
+ normalized = normalize_libtest_output(text)
+ section = (r"(?m)^running 1 test[ \t]*\r?\n(?:[ \t]*\r?\n)*test descriptor_is_fresh \.\.\. ok[ \t]*\r?\n"
+            r"(?:[ \t]*\r?\n)*test result: ok\. 1 passed; 0 failed; 0 ignored;(?: 0 measured; 0 filtered out(?:; finished in [0-9]+(?:\.[0-9]+)?s)?)?[ \t]*\r?$")
+ return (len(re.findall(r"(?m)^running [0-9]+ tests?[ \t]*\r?$", normalized)) == 1 and
+         len(re.findall(r"(?m)^test (?!result:)[^\r\n]*", normalized)) == 1 and
+         len(re.findall(r"(?m)^test result:[^\r\n]*", normalized)) == 1 and
+         passed_libtest_names(text) == ["descriptor_is_fresh"] and len(re.findall(section, normalized)) == 1)
 
 
 FALLBACK_NOTICE = "the command runs on the live tree"
@@ -26,10 +33,25 @@ def live_fallback(text):
 
 
 def finish_result(text, code):
- sources = re.findall(r"Result is bound to source snapshot sha256:([a-f0-9]+)", text)
+ sources = re.findall(r"(?m)^Result is bound to source snapshot sha256:([a-f0-9]+)(?: \(root\)\.)?[ \t]*\r?$", text)
  named = int(named_result(text))
- valid = code == 0 and named == 1 and len(sources) == 1 and not live_fallback(text)
+ valid = code == 0 and named == 1 and len(sources) == 1 and text.count("Result is bound to source snapshot") == 1 and not live_fallback(text)
  return {"exit":code, "namedTests":named, "sources":sources, "valid":valid}
+
+
+def verify_existing(output):
+ status_file, log_file = output / "status.json", output / "tool.log"
+ original_bytes = status_file.read_bytes()
+ original = json.loads(original_bytes)
+ before = log_file.stat()
+ text = log_file.read_text(encoding="utf-8", errors="replace")
+ after = log_file.stat()
+ code = original.get("exit")
+ result = finish_result(text, code if type(code) is int else 1)
+ result["valid"] = (result["valid"] and original.get("sources") == result["sources"] and
+                    status_file.read_bytes() == original_bytes and
+                    (before.st_size, before.st_mtime_ns) == (after.st_size, after.st_mtime_ns))
+ return result
 
 
 def cancel(_signal, _frame): raise KeyboardInterrupt
@@ -70,9 +92,16 @@ def run_freshness_attempts(command, env, output):
 
 def main():
  parser = argparse.ArgumentParser(description=__doc__)
- parser.add_argument("component", choices=COMPONENTS)
- parser.add_argument("tag")
+ parser.add_argument("component", choices=COMPONENTS, nargs="?")
+ parser.add_argument("tag", nargs="?")
+ parser.add_argument("--verify-existing", metavar="TAG")
  args = parser.parse_args()
+ if args.verify_existing is not None:
+  if args.component or args.tag or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", args.verify_existing): parser.error("Portable existing tag required")
+  result = verify_existing(GENERATED / args.verify_existing)
+  print(json.dumps(result))
+  return 0 if result["valid"] else 1
+ if args.component is None or args.tag is None: parser.error("Component and tag required")
  if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", args.tag): parser.error("Portable tag required")
  output = GENERATED / args.tag
  output.mkdir(exist_ok=False)

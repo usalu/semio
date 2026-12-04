@@ -376,6 +376,34 @@
       "properties": {
         "version": { "const": 1 },
         "protocols": { "const": ["bazel-http", "nx-self-hosted"] },
+        "casCapacity": {
+          "description": "Effective CAS write capacity measured at response time, with raw image and backing disk measurements when the store owns a volume.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sampledAtMs", "freeBytes", "reserveBytes"],
+          "properties": {
+            "sampledAtMs": { "type": "integer", "minimum": 0 },
+            "freeBytes": { "type": "integer", "minimum": 0 },
+            "reserveBytes": { "type": "integer", "minimum": 0 },
+            "ownedVolume": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["freeBytes", "backing"],
+              "properties": {
+                "freeBytes": { "type": "integer", "minimum": 0 },
+                "backing": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["freeBytes", "reserveBytes"],
+                  "properties": {
+                    "freeBytes": { "type": "integer", "minimum": 0 },
+                    "reserveBytes": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          }
+        },
         "entries": { "type": "integer", "minimum": 0 },
         "bytes": { "type": "integer", "minimum": 0 },
         "retained": { "$ref": "#/definitions/Retained" },

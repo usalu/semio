@@ -1,7 +1,157 @@
 {
  "cases": [
-  {"id": "the live registry holds a row the cut lacks", "live": ["crate-a", "crate-b"], "snapshot": ["crate-a"], "needs": "crate-b"},
-  {"id": "neither registry holds the row", "live": ["crate-a"], "snapshot": ["crate-a"], "needs": "crate-b"},
-  {"id": "the cut holds the row", "live": ["crate-a", "crate-b"], "snapshot": ["crate-a", "crate-b"], "needs": "crate-b"}
+  {
+   "id": "the live registry holds the row the cut lacks",
+   "liveRows": [
+    "crate-a",
+    "crate-b"
+   ],
+   "liveCrates": [
+    "crate-a",
+    "crate-b"
+   ],
+   "snapshotRows": [
+    "crate-a"
+   ],
+   "snapshotCrates": [
+    "crate-a",
+    "crate-b"
+   ],
+   "fault": {
+    "kind": "pending",
+    "dir": "crate-b"
+   }
+  },
+  {
+   "id": "neither registry holds the row",
+   "liveRows": [
+    "crate-a"
+   ],
+   "liveCrates": [
+    "crate-a",
+    "crate-b"
+   ],
+   "snapshotRows": [
+    "crate-a"
+   ],
+   "snapshotCrates": [
+    "crate-a",
+    "crate-b"
+   ],
+   "fault": {
+    "kind": "pending",
+    "dir": "crate-b"
+   }
+  },
+  {
+   "id": "the cut holds the row",
+   "liveRows": [
+    "crate-a",
+    "crate-b"
+   ],
+   "liveCrates": [
+    "crate-a",
+    "crate-b"
+   ],
+   "snapshotRows": [
+    "crate-a",
+    "crate-b"
+   ],
+   "snapshotCrates": [
+    "crate-a",
+    "crate-b"
+   ],
+   "fault": {
+    "kind": "pending",
+    "dir": "crate-b"
+   }
+  },
+  {
+   "id": "a peer row of the live registry survives the publication",
+   "liveRows": [
+    "crate-a",
+    "peer"
+   ],
+   "liveCrates": [
+    "crate-a",
+    "peer",
+    "crate-b"
+   ],
+   "snapshotRows": [
+    "crate-a"
+   ],
+   "snapshotCrates": [
+    "crate-a",
+    "crate-b"
+   ],
+   "fault": {
+    "kind": "pending",
+    "dir": "crate-b"
+   }
+  },
+  {
+   "id": "a row whose crate vanished from the cut is removed",
+   "liveRows": [
+    "crate-a",
+    "gone"
+   ],
+   "liveCrates": [
+    "crate-a"
+   ],
+   "snapshotRows": [
+    "crate-a",
+    "gone"
+   ],
+   "snapshotCrates": [
+    "crate-a"
+   ],
+   "fault": {
+    "kind": "vanished",
+    "dir": "gone"
+   }
+  },
+  {
+   "id": "a conflicting identity still refuses and writes nothing",
+   "liveRows": [
+    "crate-a"
+   ],
+   "liveCrates": [
+    "crate-a"
+   ],
+   "snapshotRows": [
+    "crate-a"
+   ],
+   "snapshotCrates": [
+    "crate-a",
+    {
+     "dir": "crate-b",
+     "name": "crate-a"
+    }
+   ],
+   "fault": {
+    "kind": "pending",
+    "dir": "crate-b"
+   }
+  },
+  {
+   "id": "a crate the live tree lost meanwhile gets no live row",
+   "liveRows": [
+    "crate-a"
+   ],
+   "liveCrates": [
+    "crate-a"
+   ],
+   "snapshotRows": [
+    "crate-a"
+   ],
+   "snapshotCrates": [
+    "crate-a",
+    "crate-b"
+   ],
+   "fault": {
+    "kind": "pending",
+    "dir": "crate-b"
+   }
+  }
  ]
 }

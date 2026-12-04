@@ -1,0 +1,5 @@
+# Physical Slice Retry Verification
+
+The ticket-local `slice-process-probe.mjs` uses the real slice pool and process worker with a physical Bun child and an injected empty process inventory. The child exits with code zero before replying once, then writes its graph through the real spool-file IPC path. A separate run always exits without replying and checks the retry bound.
+
+Run from the repository root with `repo tools exec --light bun -- <ticket>/slice-process-probe.mjs`. On native Windows the probe passed: the successful run started twice and received `{proof:"physical-spool",attempt:2}`; the child confirmed the graph file existed before sending; progress reported restart kind 0. With totalMaximum 2, the second run ended with `slice-restarts` after three starts. All five reservations were released, every child PID was gone, the successful spool was removed, and pool close completed. No full graph or Cargo build was run. Process inventory, host reservation and reaper were injected, so this does not verify operating-system process discovery or actual tree reaping.

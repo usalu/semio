@@ -1,4 +1,5 @@
 //! 🧭 Bounded root projection and Store cell selection.
+use crate::SharedCellRevisionDrive;
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError, retained_clone::{OriginalSourceTurnIssuerIdentity, RetainedCloneRef, retained_clone_grant_admits}};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
 use semio_s_artifact_stdio_xlsx_base_retained_inverse::{SetCellReplacementSource, SetCellReplacementSources, ReplacementSelectionSources, ReplacementSelectionStep, StoreReplacementSelection, project_set_cell_replacement_sources, set_cell_replacement_source_quote};
@@ -6,7 +7,7 @@ type Id = (u64, usize, usize, usize);
 /// 🚦 Distinguishes a selected cell from an explicitly refused shape.
 pub enum RootSelectionStep { Progress(RetainedCloneProgress), NeedWork(RetainedCloneProgress, usize), Ready(RetainedCloneProgress), Refused(RetainedCloneProgress, &'static str) }
 /// 🪢 Holds the selected cell against the original mutation and snapshot.
-pub struct RootSelection { mutation: Id, snapshot: Id, issuer: OriginalSourceTurnIssuerIdentity, authored: bool, selection: Option<StoreReplacementSelection>, ready: bool, refused: bool, closing: bool }
+pub struct RootSelection { mutation: Id, snapshot: Id, issuer: OriginalSourceTurnIssuerIdentity, authored: bool, selection: Option<StoreReplacementSelection>, shared: SharedCellRevisionDrive, shared_pending: bool, shared_closing: bool, ready: bool, refused: bool, closing: bool }
 impl RootSelection {
     /// 📏 Quotes original projections and selection admission.
     pub fn receive_quote<M>() -> Result<(RetirementDemand,u64),ValueError> {
@@ -26,7 +27,7 @@ impl RootSelection {
             let mut selection=None;
             mark=mark.checked_add(StoreReplacementSelection::receive(snapshot,sources,&mut selection,effect)?.progress())?;
             if selection.is_none() { return Err(fault().with_retained_progress(mark)); }
-            *output=Some(Self { mutation:mutation.reference_identity(),snapshot:snapshot.reference_identity(),issuer,authored,selection,ready:false,refused:false,closing:false });
+            *output=Some(Self { mutation:mutation.reference_identity(),snapshot:snapshot.reference_identity(),issuer,authored,selection,shared:Default::default(),shared_pending:false,shared_closing:false,ready:false,refused:false,closing:false });
             Ok(Some(mark))
         })
     }
@@ -35,7 +36,11 @@ impl RootSelection {
         if self.ready || self.refused || self.closing { return Err(fault()); }
         let mut q=set_cell_replacement_source_quote::<M>()?;
         if self.authored { q=add(q,SetCellReplacementSources::authored_quote()?)?; }
-        add(add(q,self.selection.as_ref().ok_or_else(fault)?.next_demand(maximum)?)?,(RetirementDemand{copy_bytes:2*std::mem::size_of::<bool>(),depth:1,..Default::default()},1))
+        let child=if self.shared_pending {
+            if self.shared.proof().is_some(){StoreReplacementSelection::shared_promotion_quote()?}
+            else{add(StoreReplacementSelection::shared_revision_sources_quote()?,self.shared.quote(4096,maximum as u64)?)?}
+        }else{self.selection.as_ref().ok_or_else(fault)?.next_demand(maximum)?};
+        add(add(q,child)?,(RetirementDemand{copy_bytes:2*std::mem::size_of::<bool>(),depth:1,..Default::default()},1))
     }
     /// 🔎 Reissues projections and advances exactly one paid child turn.
     pub fn advance<M:SetCellReplacementSource>(&mut self,mutation:RetainedCloneRef<'_,M>,snapshot:RetainedCloneRef<'_,XlsxSnapshot>,maximum:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RootSelectionStep>>{
@@ -47,10 +52,22 @@ impl RootSelection {
             let sources=if self.authored { let (s,p)=typed.authored(effect).result.map_err(|e|{ let retained = mark.saturating_add(e.retained_progress()); e.with_retained_progress(retained) })?.ok_or_else(||fault().with_retained_progress(mark))?;mark=mark.checked_add(p)?;ReplacementSelectionSources::Authored(s) } else { ReplacementSelectionSources::Reconstructed(typed) };
             if !effect.performed(1)? {return Err(fault().with_retained_progress(mark));}
             mark=mark.checked_add(RetainedCloneProgress{copied_items:1,copied_bytes:2*std::mem::size_of::<bool>(),..Default::default()})?;
+            if self.shared_pending {
+                let selection=self.selection.as_mut().ok_or_else(fault)?;
+                if let Some(proof)=self.shared.proof(){
+                    let p=selection.promote_shared(snapshot,sources,proof,effect).result.map_err(|e|{let retained=mark.saturating_add(e.retained_progress());e.with_retained_progress(retained)})?.ok_or_else(fault)?;
+                    self.shared_pending=false;return Ok(Some(RootSelectionStep::Progress(mark.checked_add(p)?)));
+                }
+                let (views,p)=selection.project_shared_revision_sources(snapshot,sources,effect).result.map_err(|e|{let retained=mark.saturating_add(e.retained_progress());e.with_retained_progress(retained)})?.ok_or_else(fault)?;
+                mark=mark.checked_add(p)?;
+                let turn=self.shared.advance(snapshot,views,4096,maximum as u64,effect).result.map_err(|e|{let retained=mark.saturating_add(e.retained_progress());e.with_retained_progress(retained)})?;
+                return Ok(Some(RootSelectionStep::Progress(mark.checked_add(turn.progress())?)));
+            }
             let turn=self.selection.as_mut().ok_or_else(fault)?.advance(snapshot,sources,maximum,effect).result.map_err(|e|{ let retained = mark.saturating_add(e.retained_progress()); e.with_retained_progress(retained) })?;
             Ok(Some(match turn {
                 ReplacementSelectionStep::Progress(p)=>RootSelectionStep::Progress(mark.checked_add(p)?),
                 ReplacementSelectionStep::NeedWork(p,n)=>RootSelectionStep::NeedWork(mark.checked_add(p)?,n),
+                ReplacementSelectionStep::Shared(p)=>{self.shared_pending=true;RootSelectionStep::Progress(mark.checked_add(p)?)},
                 ReplacementSelectionStep::Ready(p)=>{self.ready=true;RootSelectionStep::Ready(mark.checked_add(p)?)},
                 ReplacementSelectionStep::Refused(p,why)=>{self.refused=true;RootSelectionStep::Refused(mark.checked_add(p)?,why)},
             }))
@@ -86,6 +103,10 @@ impl RootSelection {
     pub fn selected(&self)->Option<&StoreReplacementSelection>{self.selection.as_ref().filter(|_|self.ready && !self.closing)}
     /// 📏 Quotes source-free child-first retirement.
     pub fn close_quote(&self)->Result<(RetirementDemand,u64),ValueError>{
+        if self.shared_pending||self.shared.proof().is_some()||self.shared_closing {
+            let child=if !self.shared_closing{(self.shared.begin_close_quote(),1)}else if !self.shared.terminal_is_empty(){self.shared.close_quote()?}else{(RetirementDemand{copy_bytes:std::mem::size_of::<bool>(),depth:1,..Default::default()},1)};
+            return if self.closing{Ok(child)}else{add(child,(RetirementDemand{copy_bytes:std::mem::size_of::<bool>(),depth:1,..Default::default()},1))};
+        }
         let child=match self.selection.as_ref(){Some(s) if !s.terminal_is_empty()=>s.close_quote()?,Some(_)=>(StoreReplacementSelection::custody_demand(),1),None=>return Ok((RetirementDemand::default(),0))};
         if self.closing{Ok(child)}else{add(child,(RetirementDemand{copy_bytes:std::mem::size_of::<bool>(),depth:1,..Default::default()},1))}
     }
@@ -96,6 +117,12 @@ impl RootSelection {
         if !funded(effect,self.close_quote()?)?{return Ok(RetainedCloneStep::Progress(Default::default()));}
         let mut mark=RetainedCloneProgress::default();
         if !self.closing{if !effect.performed(1)?{return Err(fault());}self.closing=true;mark=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<bool>(),..Default::default()};}
+        if self.shared_pending||self.shared.proof().is_some()||self.shared_closing {
+            let step=if !self.shared_closing{let turn=self.shared.begin_close(effect);let p=turn.result?;if turn.work>0{self.shared_closing=true;}RetainedCloneStep::Progress(p)}
+                else if !self.shared.terminal_is_empty(){self.shared.close(effect).result?}
+                else{if !effect.performed(1)?{return Err(fault());}self.shared_closing=false;self.shared_pending=false;RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<bool>(),..Default::default()})};
+            return Ok(RetainedCloneStep::Progress(mark.checked_add(step.progress())?));
+        }
         let result=match self.selection.as_mut(){Some(s) if !s.terminal_is_empty()=>s.close(effect),Some(_)=>StoreReplacementSelection::retire(&mut self.selection,effect),None=>Err(fault())}.map_err(|e|{ let retained = mark.saturating_add(e.retained_progress()); e.with_retained_progress(retained) })?;
         let p=mark.checked_add(result.progress())?;Ok(match result{RetainedCloneStep::Progress(_)=>RetainedCloneStep::Progress(p),RetainedCloneStep::Complete(_)=>RetainedCloneStep::Complete(p)})
     }

@@ -122,7 +122,9 @@ def run(platform, output, requests=None):
                 time.sleep(60)
                 continue
             if not workers:
-                print(f"{platform} {name} waiting for workspace-ready worker", flush=True)
+                diagnostic = status.stderr.strip()
+                waiting = f"readiness unavailable: {diagnostic}" if diagnostic else "waiting for workspace-ready worker"
+                print(f"{platform} {name} {waiting}", flush=True)
                 time.sleep(60)
                 continue
             attempt += 1

@@ -1,0 +1,11 @@
+# CAD engagement routing from the host window
+
+The renderer takes the pane argument from the world surface ID. A surface such as window:cad-play-building has no slash, so the complete instance address reaches engagementPossibleSelect and worldPointerDown. The old CAD decoder treated that value as a pane suffix and resolved it to Shape. That could start Place Wall on the wrong pane and feed later picks the wrong scene.
+
+The camera, sun and engagement command paths now use the same host-window address resolver. The committing or restarting engagement handlers authenticate an explicit address against the invoking window. With no address, an authenticated host invocation uses its own pane. Standalone native commands still accept authored pane aliases. Routing is checked before constructing the runtime, so a refused address cannot mutate engagement state.
+
+The shared fixture covers seven pane addresses plus the authored Place Wall interaction and its first point. The independent SQLite verifier confirms that the two Building instances are distinct, resolves the expected address outcomes, and reads the actual Place Wall statechart transition from idle through first_point to second_point. Scoped diff validation and all 19 ticket-verifier tests passed. The native law dispatches the wall selection through the concrete Building window ID, checks first-click state and transaction scoping, and checks that another Building window cannot send its committing event. That native Rust test has not run. The separate Rust formatter probe expired while waiting for capacity, before it could parse the inputs.
+
+Native pane watcher PID 47533 retains the active Component dependency and will take a new root snapshot with the engagement source, authored wall statechart, dispatch fixture and test case inventory included. The previous idle waiter PID 26109 retired with status 130 after the new owner was armed. It had not launched Cargo.
+
+Dev CAD remained active at 137,524 source observations. Port 6020 still refused connections. Component had passed into its admitted command wrapper, while the original Hub run and its exact successor remained live. This is a source-level correction. Browser Place Wall and authenticated Hub acceptance remain open.

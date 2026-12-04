@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "sourceCapture": {
+    "root": "/Users/ueli/.l/3f08/sn/n",
+    "receipt": "sha256:06959a184f96f186d11b8b9afb431efab39f04a780b25aef662209ebdedd5889",
+    "note": "Base capture receipt predates later authorized overlays; bind and revalidate the current receipt and every recorded overlay independently."
+  },
+  "graph": {
+    "path": ".cache/b/r/m/components/runs/wL5BzpZ/l/unit-graph-release-00-lean.json",
+    "sha256": "bbb249b9720c1f277ce1bd91414352ff964e33a5cca29f7fa75b50dcce431ac3",
+    "roots": 16,
+    "units": 3211
+  },
+  "expectedCapturedSha256": {
+    "🏢️semio-tech/🎡️play/📋️project.json": "25a5316d90c8ee4569b9e58ebee162bb792f41a91c8ed869bee96220ba63b43c",
+    "🌎️hub/Cargo.toml": "ec4fe63dc94fe1dead061f6a309e9bbaedaf39066aabdf2c594ddd38a4699035",
+    "🌎️hub/Cargo.lock": "c6a00897503f92abf53ae82b0e92bac135238c8aec7dd935738feeacdc19e261"
+  },
+  "proposedPrimaryGroups": [
+    {
+      "workspace": "🌎️hub/Cargo.toml",
+      "mode": "release",
+      "lean": true,
+      "members": [
+        "semio-hub-fem-component",
+        "semio-hub-norm-component",
+        "semio-hub-norm-eurocode-component",
+        "semio-hub-norm-eurocode-materials-component",
+        "semio-hub-norm-eurocode-structural-component"
+      ]
+    }
+  ],
+  "expectedRemainder": [
+    "semio-hub-cad-component",
+    "semio-hub-energy-component",
+    "semio-hub-flow-component",
+    "semio-hub-gis-component",
+    "semio-hub-playbook-component",
+    "semio-hub-procedural-component",
+    "semio-hub-process-component",
+    "semio-hub-puzzle-component",
+    "semio-hub-sourcing-component",
+    "semio-hub-space-component",
+    "semio-hub-stdio-component"
+  ]
+}

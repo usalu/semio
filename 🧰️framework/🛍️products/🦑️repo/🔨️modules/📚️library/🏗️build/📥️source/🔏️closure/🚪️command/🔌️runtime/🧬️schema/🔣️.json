@@ -5,7 +5,8 @@
     "Role": {
       "enum": [
         "admitted",
-        "compiler"
+        "compiler",
+        "report"
       ]
     }
   }

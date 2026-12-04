@@ -30,6 +30,7 @@ function harness(role = "editor", naturalAsAction = false) {
   const loadGate = createDocumentLoadGateV1();
   const activeWindowIdRef: { current: string | null } = { current: null };
   let completion: unknown = { operation: 0n, revision: 0n };
+  const awaitOperationSettle = vi.fn(async () => completion);
   const documentTransfer = { exportMediaFile: vi.fn(async (_target: unknown, _current: unknown, _verb: string) => {}), saveNaturalFile: vi.fn(async () => {}), openNaturalFile: vi.fn(async () => {}), exportDocumentArchive: vi.fn(async () => {}), importDocumentArchive: vi.fn(async () => {}) };
   const send = async (verb: string, commandAddress?: { owner: { app: { pluginId: string; appId: string } }; commandId: string }, origin: "agent" | "tick" | "gesture" = "agent") => {
     const input = { controllerId: "editor-controller", action: verb, args: { id: 1 }, commandAddress };
@@ -46,7 +47,7 @@ function harness(role = "editor", naturalAsAction = false) {
       captureDialogOrigin: () => undefined, isCurrentDialogOrigin: () => true, captureEffectOwner: () => ({ session }), isCurrentEffectOwner: () => true,
       directBrowserActorForSession: () => null, dropForSealedInstance: () => false, dropForRetiredInstance: () => false, completeIntroductionInteraction: () => {},
       applyHistoryPatch: () => {}, applyLeftoverInteractionView: () => {}, applyHostEffects: async () => {}, refreshHistorySnapshot: () => {}, observeLocalInteraction: () => {},
-      awaitOperationSettle: async () => completion, refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),
+      awaitOperationSettle, refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),
       applied: () => settle({ kind: "applied", inputSeq: entry.provenance.inputSeq } as never),
       refuse: (reason: string, detail?: string, _notified?: boolean, diagnostic?: unknown, _draft?: unknown, level?: string) => { levels.push(level ?? "warning"); return settle({ kind: "refused", inputSeq: entry.provenance.inputSeq, reason, retryable: false, detail, diagnostic } as never); },
       core: withDefaults({ contributorInstancesRef: { current: new Map() }, documentLoadGateRef: { current: loadGate }, showTransientNotice: (text: string) => notices.push(text), documentTransferRef: { current: documentTransfer }, shellStateRef: { current: { pluginRuntime: { session } } } }),
@@ -54,10 +55,17 @@ function harness(role = "editor", naturalAsAction = false) {
     });
     return runShellInput(ports as never);
   };
-  return { send, handleCommand, handleAction, notices, documentTransfer, loadGate, levels, activeWindowIdRef, app, setCompletion: (value: unknown) => { completion = value; } };
+  return { send, handleCommand, handleAction, awaitOperationSettle, notices, documentTransfer, loadGate, levels, activeWindowIdRef, app, setCompletion: (value: unknown) => { completion = value; } };
 }
 
 describe("🧭️ input funnel command resolution", () => {
+  it("settles a mutation command's admitted operation before reporting it applied", async () => {
+    const h = harness();
+    h.handleCommand.mockResolvedValueOnce({ ...output, output: { operationId: "1024", generation: "1" } } as never);
+    h.setCompletion({ operation: 1024n, revision: 1n });
+    expect((await h.send("addLayer")).kind).toBe("applied");
+    expect(h.awaitOperationSettle).toHaveBeenCalledOnce();
+  });
   it("routes a panel row of a declared app command through handleCommand with its address", async () => {
     const { send, handleCommand, handleAction } = harness();
     expect((await send("addLayer")).kind).toBe("applied");

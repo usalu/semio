@@ -1,6 +1,6 @@
 //! 🎒️ Verifies, probes and publishes a pinned runtime archive.
 use super::{Staging, allowed_path, bounded_file, cancellation, hex, invalid, publish, verify_peer, write_receipt};
-use crate::repo_cli::{script_runtime::namespace::machine_path, version};
+use crate::repo_cli::{machine_state, version};
 use semio_framework_deflate::zip_archive::ZipArchive;
 use semio_framework_hash::sha256_hex;
 use serde_json::{Value, json};
@@ -18,7 +18,7 @@ pub(in super::super) fn store(root: &Path, env: version::Environment<'_>) -> Opt
         let path = PathBuf::from(path);
         return path.is_absolute().then_some(path);
     }
-    let path = machine_path(root, ".cache/f/machine.json", env);
+    let path = machine_state::path(root, [".cache/f/machine.json"], env);
     let doc: Value = serde_json::from_slice(&bounded_file(&path, 1 << 20)?).ok()?;
     let path = PathBuf::from(doc["storeRoot"].as_str()?);
     path.is_absolute().then_some(path)

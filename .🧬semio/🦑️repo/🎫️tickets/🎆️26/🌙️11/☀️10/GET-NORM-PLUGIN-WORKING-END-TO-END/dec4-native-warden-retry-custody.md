@@ -1,0 +1,11 @@
+# Native Warden Retry Custody
+
+Window test-file was killed by Warden for overdue suspension under host danger. Snapshot 94a6ff6d059e had one of eight used files change during the run. EN 1992 Cargo was killed for danger/compressed memory on snapshot 334ad8707aa6; 305 of 178545 used files changed during the run. Neither establishes a test verdict. Both processes were within their grants.
+
+The component publication route components describe --snapshot-root accepts a managed checkout, holds it and verifies its digest after normal live owner preparation. This is documented for components, not established here for repo test-file or repo cargo. A path or digest alone does not establish a live hold. No supported exact prior-snapshot native test retry or child-owner cleanup protocol was established in this investigation.
+
+The shared Cargo store selects an exclusively claimed pooled lane, favoring a free matching workspace and crate focus. Repeat the same shared-store, prototype, single-parallelism package and target after active owners finish to offer reuse. Selection is best effort; no arbitrary lane pin is documented. Provenance ledger retention does not retain raw Cargo outputs. Existing component restart holds are bounded and pressure-evictable and cannot be inferred for these Warden-killed native commands. Do not copy target data, borrow owner credentials, delete claims, bypass Warden, or kill another owner to force reuse.
+
+The en1990-warm-lane-audit.md records repo cargo --store=shared --configuration=prototype --parallelism=1 -- test --offline --locked -p <package> --test <target> as a supported warm serial path. This does not establish that it selects the exact EN 1992 or Window case or the earlier snapshot. The Window focused owner is semio-plugin-window-config-original --lib according to dec4-outliner-window-authority.md. No independently verified disk-small target for either exact case was found. Wait for active serial EN and History owners to settle and evaluate terminal receipts before another run.
+
+Evidence: the two specified generated native logs, retained-snapshot-describe.md, lane-retry-custody-audit.md, en1990-warm-lane-audit.md and native-scheduler-agent-limit-2026-12-04.md. No build, process termination, source edit, or cache mutation was performed.

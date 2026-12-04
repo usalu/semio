@@ -167,8 +167,7 @@ pub mod editor {
                 pub use component::*;
                 #[path = "."]
                 pub mod tools {
-                    #[path = "../../../🎭️modes/✏️edit/🛠️tools/📑️fill/🦀️.rs"]
-                    pub mod fill;
+                    pub use semio_s_artifact_wfc_3d_fill as fill;
                     #[path = "."]
                     pub mod drag {
                         pub use semio_s_artifact_wfc_3d_inferences::editor::wfc3d::modes::edit::tools::drag::*;

@@ -22,7 +22,14 @@ pub fn raster_document_store_owners_source_demands() -> Result<semio_framework_v
 
 pub fn raster_document_store_owners() -> Result<RasterDocumentStoreOwners, ValueError> {
     let demand = raster_document_store_owners_source_demands()?;
-    store::os_store::document_store_owners::fund_document_store_owners(semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: demand.capacity_bytes, depth: demand.depth.max(1) }, raster_document_store_owners_admission)
+    let grant = RetainedCloneGrant {
+        maximum_items: 1,
+        maximum_copy_bytes: demand.copy_bytes,
+        maximum_capacity_bytes: demand.capacity_bytes,
+        maximum_release_bytes: demand.release_bytes,
+        maximum_depth: demand.depth.max(1),
+    };
+    store::os_store::document_store_owners::complete_unscheduled_catalog(raster_document_store_owners_admission(grant))
 }
 
 pub(super) fn invariant(message: &str) -> ValueError {

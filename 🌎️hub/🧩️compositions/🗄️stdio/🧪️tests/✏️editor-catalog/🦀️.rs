@@ -2,7 +2,7 @@
 
 use ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot as _;
 use semio_os_kernel::{pack::snapshot::ArtifactDsl, pack::snapshot::ArtifactPack, ColdMutation, Mutation, MutationDiff, OpBinary, OpText};
-use semio_framework_value::{DslValue, ToValue};
+use semio_framework_value_intrinsic::{DslValue, ToValue};
 use semio_plugin::app::EditorSurfaceApp;
 use semio_plugin::{artifact_app_laws, AppActionRegistry, AppDefinition, ArtifactEditor, EditorApp, InteractiveJobClassification, PluginApp};
 use semio_s_artifact_stdio_contract::editing::{SnapshotEditingEditor, SNAPSHOT_EDIT_ACTION_IDS};
@@ -57,8 +57,8 @@ fn first_divergence(path: &str, left: &DslValue, right: &DslValue) -> Option<Str
             if l.len() != r.len() { return Some(format!("{path} len {} vs {}", l.len(), r.len())); }
             l.iter().zip(r).enumerate().find_map(|(i, (a, b))| first_divergence(&format!("{path}/{i}"), a, b))
         }
-        (DslValue::Number(semio_framework_value::Number::Float(float)), DslValue::Number(semio_framework_value::Number::UInt(integer))) | (DslValue::Number(semio_framework_value::Number::UInt(integer)), DslValue::Number(semio_framework_value::Number::Float(float))) if *float == *integer as f64 => None,
-        (DslValue::Number(semio_framework_value::Number::Float(float)), DslValue::Number(semio_framework_value::Number::Int(integer))) | (DslValue::Number(semio_framework_value::Number::Int(integer)), DslValue::Number(semio_framework_value::Number::Float(float))) if *float == *integer as f64 => None,
+        (DslValue::Number(semio_framework_value_intrinsic::Number::Float(float)), DslValue::Number(semio_framework_value_intrinsic::Number::UInt(integer))) | (DslValue::Number(semio_framework_value_intrinsic::Number::UInt(integer)), DslValue::Number(semio_framework_value_intrinsic::Number::Float(float))) if *float == *integer as f64 => None,
+        (DslValue::Number(semio_framework_value_intrinsic::Number::Float(float)), DslValue::Number(semio_framework_value_intrinsic::Number::Int(integer))) | (DslValue::Number(semio_framework_value_intrinsic::Number::Int(integer)), DslValue::Number(semio_framework_value_intrinsic::Number::Float(float))) if *float == *integer as f64 => None,
         _ if left == right => None,
         _ => Some(format!("{path}: {:.200} vs {:.200}", format!("{left:?}"), format!("{right:?}"))),
     }
@@ -198,7 +198,7 @@ async fn assert_editor<E: ArtifactEditor + SnapshotEditingEditor>(definition: Ap
         Ok(snapshot) => snapshot,
         Err(error) => {
             let original: DslValue = semio_framework_pack_json::from_json_str(&source, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-            let decoded = <E::Snapshot as semio_framework_value::FromValue>::from_value(original.clone()).map(|snapshot| snapshot.to_value());
+            let decoded = <E::Snapshot as semio_framework_value_intrinsic::FromValue>::from_value(original.clone()).map(|snapshot| snapshot.to_value());
             panic!("{} complete editable source reopens: {error:?}; first typed divergence {:?}", definition.id, decoded.as_ref().map(|decoded| first_divergence("", &original, decoded)));
         }
     };

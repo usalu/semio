@@ -30,7 +30,8 @@ semio-hub-artifact-authority = { workspace = true }
 semio-hub-trusted-catalog-contract = { workspace = true }
 semio-hub-trusted-catalog-descriptor = { workspace = true }
 semio-framework-artifact-reference = { path = "../../../../../🧰️framework/🔨️modules/🗿️artifact-reference/📦️packages/🦀️rust" }
-semio-framework-value = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-intrinsic = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust" }
+semio-framework-value-native-encoding = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🛫️encode/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
 futures = "0.3"

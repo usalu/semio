@@ -1,7 +1,7 @@
 #[path = "🧰️context/🦀️.rs"]
 pub mod context;
 
-semio_plugin::history_edit_acceptance_law!("raster", RasterPlayApp, raster_app_manifest_for_tests, "../..");
+semio_plugin::history_edit_acceptance_law!("raster", RasterPlayApp, raster_app_manifest_for_tests, "../../../../../../../../..");
 
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 use semio_s_artifact_raster_raster_model::RASTER_DOCUMENT_SCHEMA;

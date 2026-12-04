@@ -61,10 +61,11 @@ export const CARGO_PROVENANCE_PROGRESS_INTERVAL_MS_V1 = 1000;
  */
 export function cargoProvenanceProgressSinkV1(sink: (progress: FileObservationProgressV1) => void, intervalMs: number = CARGO_PROVENANCE_PROGRESS_INTERVAL_MS_V1, now: () => number = () => performance.now()): (progress: FileObservationProgressV1) => void {
   if (typeof sink !== "function" || !Number.isFinite(intervalMs) || intervalMs < 0 || typeof now !== "function") throw Error("Finite progress interval and sink required");
-  let admitted = Number.NEGATIVE_INFINITY;
+  let admitted = Number.NEGATIVE_INFINITY, rechecking = false;
   return (progress) => {
-    const at = now();
-    if (at - admitted < intervalMs) return;
+    const at = now(), boundary = progress.phase === "recheck" && (!rechecking || progress.work === progress.totalWork);
+    rechecking = progress.phase === "recheck" && progress.work !== progress.totalWork;
+    if (!boundary && at - admitted < intervalMs) return;
     admitted = at;
     sink(progress);
   };

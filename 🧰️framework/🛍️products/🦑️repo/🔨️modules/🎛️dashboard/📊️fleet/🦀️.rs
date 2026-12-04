@@ -45,6 +45,9 @@ pub mod compile_health;
 #[path = "../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🦀️.rs"]
 pub mod workers;
 
+#[path = "../../📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/⌨️command/🦀️.rs"]
+pub mod remote_arguments;
+
 /// 🩺️ Binds the fleet status source to its owning native repository executable.
 pub fn configure_reader(command: &mut std::process::Command, executable: &std::path::Path) {
     command.env("SEMIO_FLEET_NATIVE_READER", executable)
@@ -53,5 +56,6 @@ pub fn configure_reader(command: &mut std::process::Command, executable: &std::p
         .env("SEMIO_FLEET_JOURNAL_WITNESSES", "1")
         .env("SEMIO_FLEET_NATIVE_ENRICHMENT", "2")
         .env("SEMIO_FLEET_NATIVE_MEMORY", "1")
+        .env("SEMIO_FLEET_NATIVE_KEYS", "adaptive")
         .env("SEMIO_FLEET_NATIVE_WORKER_REPORT", "1");
 }

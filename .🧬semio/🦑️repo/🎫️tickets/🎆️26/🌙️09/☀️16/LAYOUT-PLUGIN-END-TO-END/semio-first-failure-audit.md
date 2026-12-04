@@ -1,0 +1,5 @@
+# Semio first failure audit
+
+The first scheduled activation job (`7ac0b799-cc3d-43cd-a2cd-b2f33eb45cf1`) completed with the scheduler journal reason `repository:command failed (1)` at 1796383068650. The native-transpile phase ledger for PID 75375 records successful Cargo, staged artifact and consume phases ending about one second earlier, but that timing alone does not identify the failing Semio task or establish that the producer failed.
+
+The task executor forwards its child stdout and stderr to the calling process rather than retaining a task log. The inspected task-specific `.cache/f/runs` files and phase ledger did not contain the lost failure details, and the scheduler journal retains only the generic command failure. The exact actionable error is therefore not recoverable from the inspected diagnostics. The active invocation is comparing a fresh plan after the failure; it can retry only if the fingerprint changed and otherwise rethrows the original failure. No build, signal or process change was made during this audit.

@@ -15,3 +15,5 @@ The shared Rust language crate already existed. Its platform-language acquisitio
 The repository language suite passed 38 tests, including the independent Python oracle and Intl locale parsing, with all eight inputs unchanged in the live tree. The repository limits check reported zero manifest or lockfile errors. The shared Rust test and native host compile check were submitted through repo Cargo and remain in build admission.
 
 The shared Rust language crate unit tests passed 3/3, including the shared host-language vectors and exclusion of command-only language settings. The native host compile check remains in repository scheduler admission.
+
+The duplicate host-winit check was cancelled to release memory for the integrated native build. It exited 130 and reported leases released. Its host-winit output and fingerprint directories were empty when stopped; the check did not establish a host-unit verdict. The repository reported 856 units total, with 79 local hits and 777 compiled during the interrupted run.

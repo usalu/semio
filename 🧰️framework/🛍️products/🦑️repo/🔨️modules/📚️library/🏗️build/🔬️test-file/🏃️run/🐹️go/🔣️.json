@@ -1,0 +1,23 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["version","file","selection"],
+ "properties": {
+  "version": {"const": 1},
+  "file": {"type":"string","minLength":1,"maxLength":256},
+  "selection": {
+   "type":"object","additionalProperties":false,
+   "required":["directory","manifest","program","arguments"],
+   "properties":{
+    "directory":{"type":"string","minLength":1,"maxLength":256},
+    "manifest":{"type":"string","minLength":1,"maxLength":256},
+    "program":{"const":"go"},
+    "arguments":{"type":"array","minItems":2,"maxItems":2,"items":[{"const":"test"},{"type":"string","minLength":1,"maxLength":256}],"additionalItems":false}
+   }
+  }
+ },
+ "definitions":{
+  "Port":{"const":{"argument":"--run-owned-test-file-go-v1","environment":"SEMIO_TEST_FILE_GO_EXECUTOR","request":"SEMIO_TEST_FILE_GO_REQUEST","maximumRequestBytes":8192,"unavailable":75}}
+ }
+}

@@ -150,12 +150,16 @@ fn user_cache(env: Environment<'_>) -> Result<PathBuf, StoreError> {
     }
 }
 
-pub(super) fn runtime_location(root: &Path, cache: &Value, name: &str, runtime: &Value, env: Environment<'_>) -> Option<PathBuf> {
-    runtime_stores(root, cache, name, runtime, env).ok()?.locate(false)
+pub(super) fn runtime_location(root: &Path, cache: &Value, name: &str, runtime: &Value, env: Environment<'_>) -> io::Result<Option<PathBuf>> {
+    match runtime_stores(root, cache, name, runtime, env) {
+        Ok(stores) => stores.locate(false, None),
+        Err(_) => Ok(None),
+    }
 }
 
-pub(super) fn warm_runtime_location(root: &Path, cache: &Value, name: &str, runtime: &Value, env: Environment<'_>) -> Option<PathBuf> {
-    runtime_stores(root, cache, name, runtime, env).ok()?.locate(true)
+pub(super) fn observation_error(registry:&Value, language:&str, error:&io::Error)->String {
+    if error.kind()==io::ErrorKind::TimedOut { text(&registry["messages"]["runtimeObservationTimeout"][language]).to_owned() }
+    else { expand(text(&registry["messages"]["unexpected"][language]),&[("reason",&error.to_string())]) }
 }
 
 pub(super) struct RuntimeStores<'a> {
@@ -194,26 +198,27 @@ pub(super) fn runtime_stores<'a>(root: &Path, cache: &Value, name: &str, runtime
 }
 
 impl RuntimeStores<'_> {
-    pub(super) fn locate(&self, warm: bool) -> Option<PathBuf> {
-        let mut stores = [&self.tools, &self.user];
-        if cfg!(windows) { stores.swap(0, 1); }
+    pub(super) fn locate(&self, warm: bool, cancelled:Option<&dyn Fn()->bool>) -> io::Result<Option<PathBuf>> {
+        let mut stores = [self.tools.clone(), self.user.clone()];
+        if warm || cfg!(windows) { stores.swap(0, 1); }
         let candidate_count = if warm && cfg!(windows) { 1 } else { stores.len() };
-        stores.into_iter().take(candidate_count).find_map(|directory| {
-            let path = directory.join(self.executable);
-            let info = fs::symlink_metadata(&path).ok().filter(|info| info.is_file())?;
-            if info.len() == 0 || info.len() > self.maximum_extracted_bytes { return None; }
-            #[cfg(unix)]
-            if std::os::unix::fs::PermissionsExt::mode(&info.permissions()) & 0o100 == 0 { return None; }
-            let receipt_path = directory.join(".toolchain.json");
-            let receipt: Value = if warm {
-                use super::script_runtime::namespace::{allowed_path, bounded_file};
-                if !path.is_absolute() || !allowed_path(&path) { return None; }
-                serde_json::from_slice(&bounded_file(&receipt_path, 8192)?).ok()?
-            } else {
-                json(&receipt_path)?
-            };
-            let bytes = match receipt.get("bytes") { None | Some(Value::Null) => 0, Some(value) => value.as_u64()? };
-            (receipt["archive"] == self.archive && (bytes == 0 || bytes == info.len())).then_some(path)
+        let executable=self.executable.to_owned();
+        let archive=self.archive.to_owned();
+        let maximum=self.maximum_extracted_bytes;
+        semio_framework_store_gate::read_with_deadline(semio_framework_store_gate::deadline(),cancelled,move || {
+            stores.into_iter().take(candidate_count).find_map(|directory| {
+                let path=directory.join(&executable);
+                let info=fs::symlink_metadata(&path).ok().filter(|info|info.is_file())?;
+                if info.len()==0||info.len()>maximum{return None;}
+                #[cfg(unix)]
+                if std::os::unix::fs::PermissionsExt::mode(&info.permissions())&0o100==0{return None;}
+                let receipt_path=directory.join(".toolchain.json");
+                use super::script_runtime::namespace::{allowed_path,bounded_file};
+                if warm && (!path.is_absolute()||!allowed_path(&path)){return None;}
+                let receipt:Value=serde_json::from_slice(&bounded_file(&receipt_path,8192)?).ok()?;
+                let bytes=match receipt.get("bytes"){None|Some(Value::Null)=>0,Some(value)=>value.as_u64()?};
+                (receipt["archive"]==archive&&(bytes==0||bytes==info.len())).then_some(path)
+            })
         })
     }
 }
@@ -230,7 +235,7 @@ fn version_lines(root: &Path, registry: &Value, protocol: &Value, args: &[String
     for name in runtimes {
         let runtime = &registry["runtimes"][name];
         let version = text(&runtime["version"]);
-        let installed = runtime_location(root, &registry["cache"], name, runtime, env);
+        let installed = runtime_location(root, &registry["cache"], name, runtime, env).map_err(|error| observation_error(registry,language,&error))?;
         let path = installed.as_ref().map(|path| path.to_string_lossy()).unwrap_or_default();
         let key = if installed.is_some() { "versionRuntimeReady" } else { "versionRuntimeAbsent" };
         lines.push(expand(text(&messages[key][language]), &[("runtime", name), ("version", version), ("path", &path)]));
@@ -294,6 +299,10 @@ pub fn show_fast_version(args: &[String]) -> Option<i32> {
     if !version_requested(args) { return None; }
     Some(print_report(report(args, &|name| std::env::var(name).ok())))
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod store_tests;
 
 #[cfg(test)]
 mod tests {
@@ -379,7 +388,7 @@ mod tests {
                     fs::write(directory.join(".toolchain.json"), json!({"archive": archive, "bytes": 7}).to_string()).unwrap();
                 }
             }
-            let path = runtime_location(&workspace.0, &registry["cache"], "bun", runtime, &env);
+            let path = runtime_location(&workspace.0, &registry["cache"], "bun", runtime, &env).unwrap();
             assert_eq!(path.is_some(), case["ready"] == true);
             let values = [("runtimeVersion", text(&runtime["version"])), ("source", "version.json")];
             let executable = path.as_ref().map(|path| path.to_string_lossy()).unwrap_or_default();

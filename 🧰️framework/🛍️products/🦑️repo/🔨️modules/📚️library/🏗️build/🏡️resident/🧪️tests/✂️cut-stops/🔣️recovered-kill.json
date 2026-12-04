@@ -1,0 +1,4 @@
+[
+ {"id":"within-grant","grant":3000,"peak":3000,"decisions":[]},
+ {"id":"above-grant","grant":3000,"peak":3100,"decisions":["cut"]}
+]

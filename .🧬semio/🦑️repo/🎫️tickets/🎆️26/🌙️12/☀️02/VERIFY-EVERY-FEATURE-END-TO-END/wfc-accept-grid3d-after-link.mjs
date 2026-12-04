@@ -4,16 +4,18 @@ import { fileURLToPath } from "node:url";
 import { componentFileSha256 } from "./exact-component-input.mjs";
 
 const raw = "G:/t/cwfg/target/wasm32-wasip2/prototype/semio_hub_wfc_component.wasm";
-const previous = "61a9c3003167c33c26c74c20a006b47aa05585d70e7bedcc67d87151ce608c38";
+const previous = process.argv[3] ?? "325625c0ad71cf3bda7d7a35c497722a476d66571e66cc970f402c27399bf0a9";
+assert.match(previous, /^[a-f0-9]{64}$/u);
 const buildLeaf = process.argv[2] ?? "wfc-grid3d-app-completion-build.log";
 assert.match(buildLeaf, /^[a-z0-9-]+[.]log$/u);
-const buildLog = Bun.file(new URL("./🗑️generated/" + buildLeaf, import.meta.url));
+const buildLogUrl = new URL("./🗑️generated/" + buildLeaf, import.meta.url);
 const emitter = "C:/t/desc/release/semio-plugin-describe.exe";
 const emitterSha = "7dd7e90af4286ccfda6ef3b7897e9e50f2691eb4d1ff9d5f01ea363f62662714";
 const deadline = performance.now() + 8 * 60 * 60 * 1000;
 
 async function linkedComponent() {
   while (performance.now() < deadline) {
+    const buildLog = Bun.file(buildLogUrl);
     if (await buildLog.exists()) {
       const header = await buildLog.slice(0, 2).bytes();
       const utf16 = header[0] === 255 && header[1] === 254;
@@ -55,10 +57,14 @@ assert.ok(await artifact.exists(), "Grid 3D must have a verified stage for the B
 const evidence = await artifact.json();
 assert.equal(evidence.input.sha256, digest);
 const shared = { WFC_PREVIEW_MODULE_STAGE: stage };
-const [bitmap, grid2d] = await Promise.all([
+const geometryOracle = fileURLToPath(new URL("./wfc-grid3d-rendered-geometry-oracle.mjs", import.meta.url));
+const rendered = fileURLToPath(new URL("./🗑️generated/" + stage + "-authored/authored-evidence.json", import.meta.url));
+const [bitmap, grid2d, geometry] = await Promise.all([
   verify("6228", "bitmap", stage + "-bitmap", evidence.staged, shared),
   verify("6231", "grid2d", stage + "-grid2d", evidence.staged, { ...shared, WFC_AUTHORED_SWITCH_FOCUS: "1" }),
+  grid === 0 ? Bun.spawn([process.execPath, geometryOracle, rendered], { stdout: "inherit", stderr: "inherit" }).exited : grid,
 ]);
 assert.equal(grid, 0, "Grid 3D acceptance failed");
+assert.equal(geometry, 0, "Grid 3D rendered tile rules failed");
 assert.equal(bitmap, 0, "Bitmap acceptance failed");
 assert.equal(grid2d, 0, "Grid 2D focus-change acceptance failed");

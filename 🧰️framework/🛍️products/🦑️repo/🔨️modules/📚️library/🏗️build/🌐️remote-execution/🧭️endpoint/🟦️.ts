@@ -16,7 +16,8 @@ const filled=(environment:Environment,name:string):string|undefined=>{const valu
 export function resolveRemoteExecutionEndpointV1(input:Readonly<{environment:Environment;root?:string}>):RemoteExecutionEndpointV1|undefined{
  const root=input.root??fleetCacheRootV1(input.environment),copy=root===undefined?undefined:readLocalFleetCacheFactsV1(root),factsGeneration=copy?.facts.generation??null,explicit=filled(input.environment,readRemoteExecutionPolicyV1().environment.endpoint);
  if(explicit!==undefined)return {endpoint:explicit,endpointFrom:"environment",protocolVersion:null,factsGeneration};
- const published=readFleetExecutionV1(input.environment,copy===undefined||root===undefined?{}:{root,copy});
+ if(copy===undefined)return undefined;
+ const published=readFleetExecutionV1(input.environment,{copy});
  return published===undefined?undefined:{endpoint:published.endpoint,endpointFrom:"fleet-facts",protocolVersion:published.protocolVersion,factsGeneration};
 }
 

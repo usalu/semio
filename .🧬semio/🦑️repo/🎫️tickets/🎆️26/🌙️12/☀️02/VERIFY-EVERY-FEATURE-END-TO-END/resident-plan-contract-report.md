@@ -1,0 +1,9 @@
+# Resident Plan Contract Repair
+
+The resident status wire schema defines identity implementation, root and state as strings, but the frame decoder parses JSON without validating the status schema. The successor verifier therefore accepts unknown identity field values and only follows a successor when the fields equal the expected strings. The status request resolves undefined on absent, closed or malformed connections, and rejects on timeout; settled implementation now regards only a defined status as an answer. The resident client awaits identify callbacks, so the declaration accepts synchronous and asynchronous results.
+
+The existing resident status deadline suite passed all 8 tests, including its independent SQL oracle. The existing invocation plan suite passed the fixture/Ajv/Python oracle and real socket client checks, but two later cases timed out at their 5-second limits under shared load; it was interrupted while another case stalled. The repo test-file route was interrupted after its snapshot stalled. Focused typecheck was interrupted after several minutes in the compiler; no final result was produced. The typecheck fell back to the live tree because its snapshot lock was busy. No Cargo build was run.
+
+The full resident handover suite subsequently passed all seven tests with 44 assertions, including a real socket reconnect to an asynchronously identified successor and an independent SQLite check of startup identity. The next integrated strict preflight pass removed both resident plan diagnostics and revealed a separate progress checkpoint mismatch, subsequently repaired.
+
+The integrated strict no-emit TypeScript check of the production preflight entry point and its imported sources completed with exit status 0 after the resident planning and provenance checkpoint fixes.

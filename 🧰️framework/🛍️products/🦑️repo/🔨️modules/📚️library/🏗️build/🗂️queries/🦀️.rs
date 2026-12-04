@@ -16,6 +16,9 @@ static SLO_SET: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(OBJECTIV
 static LANGUAGE_PROTOCOL: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(LANGUAGE).expect("language protocol"));
 static LANGUAGES: LazyLock<Value> = LazyLock::new(|| serde_json::json!(["en", "de"]));
 
+#[path = "pinned_inputs.rs"]
+pub(super) mod pinned_inputs;
+
 /// 📤️ Prints the selected neutral catalogue query before starting the build backend.
 pub fn show_fast_build_query(args: &[String]) -> Option<i32> {
     let output = render(args, |name| std::env::var(name).ok(), super::version::system_languages)?;
@@ -24,6 +27,105 @@ pub fn show_fast_build_query(args: &[String]) -> Option<i32> {
         Err(error) if error.kind() == io::ErrorKind::BrokenPipe => 0,
         Err(error) => { eprintln!("{error}"); 1 }
     })
+}
+
+/// 📇️ Runs the admitted local current catalogue under the same run record as the prepared fallback.
+pub(super) fn current_catalogue(root:&std::path::Path, args:&[String], registry:&Value,
+    env:super::version::Environment<'_>, record:&mut Option<super::run_record::Run>,
+    query:semio_framework_repo_library_build_graph::public_catalogue::Query<'_>) -> Option<i32> {
+    let file=query.file;
+    current(root,args,registry,env,record,Some(query),file,None)
+}
+
+pub(super) fn current_graph(root:&std::path::Path, args:&[String], registry:&Value,
+    env:super::version::Environment<'_>, record:&mut Option<super::run_record::Run>,
+    request:semio_framework_repo_library_build_graph::projection::current::Request<'_>) -> Option<i32> {
+    current(root,args,registry,env,record,None,request.file,request.project)
+}
+
+fn current(root:&std::path::Path, args:&[String], registry:&Value,
+    env:super::version::Environment<'_>, record:&mut Option<super::run_record::Run>,
+    query:Option<semio_framework_repo_library_build_graph::public_catalogue::Query<'_>>, file:Option<&str>, project:Option<&str>) -> Option<i32> {
+    use semio_framework_repo_library_build_graph::{projection,public_catalogue};
+    use semio_framework_process_stdio::WorkerOutput;
+    use super::{machine_state, script_runtime::{namespace::bounded_file, observe_cancellation}, version};
+    const LIVE: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📡️worker/🔣️.json";
+    record.as_ref()?;
+    let interrupt = observe_cancellation()?;
+    let contract = || bounded_file(&root.join(LIVE), public_catalogue::CONTRACT.len() as u64)
+        .is_some_and(|bytes| bytes==public_catalogue::CONTRACT.as_bytes());
+    if !contract() { return None; }
+    let protocol = version::language_protocol(root, registry).ok()?;
+    let language = version::language(&protocol, registry["languages"].as_array()?, args, env, version::system_languages).ok()?;
+    let budget = machine_state::path(root, [".cache/b"], env);
+    let backend = public_catalogue::storage_backend(root, env, &interrupt)?;
+    let deadline = std::time::Instant::now() + public_catalogue::Query::duration();
+    let (phase,resource,served) = if project.is_some() {
+        ("graph.native-current-project.ingress","graph.native-current-project.resource","graph.native-current-project.ingress-served")
+    } else if query.is_some() {
+        ("graph.native-current-catalogue.ingress","graph.native-current-catalogue.resource","graph.native-current-catalogue.ingress-served")
+    } else { ("graph.native-current.ingress","graph.native-current.resource","graph.native-current.ingress-served") };
+    let spans = std::cell::RefCell::new(Vec::new());
+    let observe = |detail:&str| {
+        if let Some(name) = detail.strip_prefix("profile:begin:") {
+            spans.borrow_mut().push(semio_framework_repo_profile::enter(&format!("graph.custody.{name}"), None));
+        } else if detail.starts_with("profile:end:") {
+            spans.borrow_mut().pop();
+        } else { semio_framework_repo_profile::mark(resource, Some(detail)); }
+    };
+    let projected = semio_framework_repo_profile::phase(phase,None,|| match (query,project) {
+        (Some(query),_) => public_catalogue::read(root, &budget, backend, query.subject, query.json, deadline, &interrupt, &observe),
+        (None,Some(name)) => projection::current::read_project(root,&budget,backend,name,deadline,&interrupt,&observe),
+        (None,None) => projection::current::read(root, &budget, backend, deadline, &interrupt, &observe),
+    });
+    let result = if interrupt() { Err(130) } else {
+        let answer=projected.ok()?;
+        if !contract() || public_catalogue::storage_backend(root, env, &interrupt) != Some(backend) { return None; }
+        let notices = answer.notices(language, super::session_store::now())?;
+        let mut bytes = answer.document.into_bytes();
+        #[cfg(not(unix))] if file.is_some() { return None; }
+        #[cfg(unix)] if let Some(name) = file {
+            if !bytes.ends_with(b"\n") { bytes.push(b'\n'); }
+            let publication = |detail:&str| {
+                observe(detail);
+                if let Some(message)=projection::current::report_wait_notice(detail,language) {
+                    let _=WorkerOutput::stderr(&interrupt).and_then(|mut output|writeln!(output,"{message}"));
+                }
+            };
+            let result = projection::current::publish_existing_report(root,&budget,backend,name,&bytes,deadline,&interrupt,&publication);
+            match result {
+                Ok(path) => bytes=path.into_os_string().into_string().ok()?.into_bytes(),
+                Err(error) if !error.changed && !interrupt() => return None,
+                Err(_) => {
+                    let code = if interrupt() { 130 } else { 1 };
+                    if let Some(run) = record.take() { run.finish(code); }
+                    return Some(code);
+                }
+            }
+        }
+        if !bytes.ends_with(b"\n") { bytes.push(b'\n'); }
+        for notice in notices {
+            if interrupt() { break; }
+            let notice = notice + "\n";
+            let _ = io::stderr().lock().write_all(notice.as_bytes());
+            if let Some(record) = record { record.copy(notice.as_bytes()); }
+        }
+        if interrupt() { Err(130) } else {
+            let written = WorkerOutput::stdout(&interrupt).and_then(|mut output| {
+                for chunk in bytes.chunks(32 * 1024) {
+                    if interrupt() { return Err(io::ErrorKind::Interrupted.into()); }
+                    output.write_all(chunk)?;
+                    if let Some(record) = record { record.copy(chunk); }
+                }
+                Ok(())
+            });
+            match written { Ok(()) => Ok(()), Err(_) if interrupt() => Err(130), Err(_) => Err(1) }
+        }
+    };
+    let code = result.err().unwrap_or(0);
+    if code == 0 { semio_framework_repo_profile::mark(served,None); }
+    if let Some(run) = record.take() { run.finish(code); }
+    Some(code)
 }
 
 pub(super) fn build_arguments<'a>(argv: &'a [String], env: impl Fn(&str) -> Option<String>) -> Option<Vec<&'a str>> {

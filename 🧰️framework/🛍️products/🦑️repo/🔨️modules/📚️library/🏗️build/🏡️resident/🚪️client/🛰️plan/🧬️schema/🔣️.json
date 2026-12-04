@@ -16,7 +16,7 @@
       "description": "EN: identifyMilliseconds is how often a waiting client asks again for the implementation of the tree. DE: identifyMilliseconds gibt an, wie oft ein wartender Client erneut nach der Implementierung des Baums fragt.",
       "const": {"identifyMilliseconds": 2000}
     },
-    "Diagnostic": {"const": {"tailBytes": 4096, "tailCharacters": 180, "lostTailCharacters": 600, "maximumCandidates": 4}},
+    "Diagnostic": {"const": {"tailBytes": 4096, "tailCharacters": 180, "lostTailCharacters": 600, "lostExplanationCharacters": 300, "maximumCandidates": 4}},
     "TimeoutCases": {"const": [
       {"mode": "live-ceiling", "pid": 4242, "implementationCount": 2},
       {"mode": "log-silence", "pid": null, "implementationCount": 1}

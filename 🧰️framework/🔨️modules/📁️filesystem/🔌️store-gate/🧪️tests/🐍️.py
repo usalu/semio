@@ -47,6 +47,44 @@ def expect(name, got, want):
         failures.append("%s: got %r, want %r" % (name, got, want))
 
 
+with open(os.path.join(HERE, "replicas.json"), encoding="utf8") as source:
+    for case in json.load(source):
+        candidates = [store for store in ("primary", "secondary") if case[store] == "ready"]
+        expect("ready replica " + repr(case), next(iter(candidates), None), case["selected"])
+
+
+def plan_observation(case):
+    from queue import Empty, Queue
+    from time import sleep
+    steps = Queue()
+    release = threading.Event()
+
+    def plan():
+        for _ in range(case["advances"]):
+            sleep(0.03)
+            steps.put("advanced")
+        if case["blocked"]:
+            release.wait()
+        steps.put("finished")
+
+    planner = threading.Thread(target=plan)
+    planner.start()
+    try:
+        while steps.get(timeout=0.1) == "advanced":
+            pass
+        return True
+    except Empty:
+        return False
+    finally:
+        release.set()
+        planner.join()
+
+
+with open(os.path.join(HERE, "plan.json"), encoding="utf8") as source:
+    for case in json.load(source):
+        expect("read-only plan " + repr(case), plan_observation(case), case["completed"])
+
+
 with tempfile.TemporaryDirectory() as directory:
     for row in FIXTURE["cases"]:
         root = directory if row["root"] == "directory" else os.path.join(directory, "none")

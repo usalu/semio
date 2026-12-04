@@ -7,12 +7,22 @@ B=${BUN_BINARY:-$(SEMIO_LANGUAGE=en repo tools exec --light bun -- -p process.ex
 cd "$T" || exit 1
 mkdir -p "$G" || exit 1
 
-check_publications() {
+check_local_publications() {
   local process robotic
   process=$("$B" "$T/publish-hub.ts" process --verify --with-provenance 2>> "$G/$V-publications.txt") &&
     robotic=$("$B" "$T/publish-hub.ts" process-extension-robotic --verify --with-provenance 2>> "$G/$V-publications.txt") &&
     [[ "$process" == "$EXPECTED_PROCESS_IDENTITY" && "$robotic" == "$EXPECTED_ROBOTIC_IDENTITY" ]] &&
-    "$B" "$T/activate-published-process.ts" --verify >> "$G/$V-publications.txt" 2>&1
+    { [[ -z ${PROCESS_ACCEPTANCE_IDENTITY_TAG:-} ]] || repo tools exec --light python -- -B "$T/acceptance-five-components.py" verify "$PROCESS_ACCEPTANCE_IDENTITY_TAG" >> "$G/$V-publications.txt" 2>&1; } &&
+    "$B" "$T/activate-published-process.ts" "${1:---verify-local}" >> "$G/$V-publications.txt" 2>&1 &&
+    verify_renderer_inputs
+}
+
+verify_renderer_inputs() {
+  [[ -z ${PROCESS_RENDERER_PROOF_MANIFEST:-} ]] || python3 "$T/renderer_evidence.py" "$PROCESS_RENDERER_PROOF_MANIFEST" "${PROCESS_RENDERER_PROOF_SHA256:?}" >> "$G/$V-publications.txt" 2>&1
+}
+
+check_publications() {
+  check_local_publications --verify
 }
 
 if [[ ${1:-} == --inner ]]; then
@@ -44,7 +54,9 @@ if [[ ${1:-} == --inner ]]; then
   history_reference_args=()
   [[ ${PROCESS_BROWSER_HISTORY_REFERENCE:-0} == 1 ]] && history_reference_args=(--require-history-reference)
   [[ -n ${PROCESS_BROWSER_HISTORY_CAPABILITY_SCENARIO:-} ]] && history_reference_args+=(--require-history-capability "$PROCESS_BROWSER_HISTORY_CAPABILITY_SCENARIO")
-  python3 "$T/composite-browser-oracle.py" "$V" "${history_reference_args[@]}" --process "${EXPECTED_PROCESS_IDENTITY/ /:}" --robotic "${EXPECTED_ROBOTIC_IDENTITY/ /:}" --world-chain "1=$V-chain-1" --world-chain "2=$V-chain-2" --world-chain "3=$V-chain-3" --fixture-receipt "$BROWSER_FIXTURE_DIRECTORY/receipt.json" > "$G/$V-composite.json" || fail=1
+  renderer_args=()
+  [[ -z ${PROCESS_RENDERER_PROOF_MANIFEST:-} ]] || renderer_args=(--renderer-manifest "$PROCESS_RENDERER_PROOF_MANIFEST" --renderer-manifest-sha256 "$PROCESS_RENDERER_PROOF_SHA256" --renderer-origin "${PROCESS_URL:-http://127.0.0.1:6022/}")
+  python3 "$T/composite-browser-oracle.py" "$V" "${history_reference_args[@]}" "${renderer_args[@]}" --process "${EXPECTED_PROCESS_IDENTITY/ /:}" --robotic "${EXPECTED_ROBOTIC_IDENTITY/ /:}" --world-chain "1=$V-chain-1" --world-chain "2=$V-chain-2" --world-chain "3=$V-chain-3" --fixture-receipt "$BROWSER_FIXTURE_DIRECTORY/receipt.json" > "$G/$V-composite.json" || fail=1
   check_publications || exit 1
   exit $fail
 fi
@@ -66,6 +78,10 @@ if (( ! preflight_only )); then
   export EXPECTED_PROCESS_IDENTITY EXPECTED_ROBOTIC_IDENTITY
 fi
 export V BUN_BINARY="$B" SEMIO_LANGUAGE=en
+if [[ -n ${PROCESS_ACCEPTANCE_IDENTITY_TAG:-} ]]; then
+  renderer_inputs="$G/$PROCESS_ACCEPTANCE_IDENTITY_TAG-renderer-inputs.json"
+  [[ ! -f "$renderer_inputs" ]] || export PROCESS_RENDERER_PROOF_MANIFEST="$renderer_inputs"
+fi
 setopt NULL_GLOB
 existing=("$G/$V".* "$G/$V"-*)
 (( ${#existing} == 0 )) || { print -ru2 'V already has outputs'; exit 2; }
@@ -73,22 +89,69 @@ existing=("$G/$V".* "$G/$V"-*)
 preview=
 runner=
 terminal_file=
+custody=0
+custody_pid=
+custody_cancel=0
 phase=preview
 source "$T/wait-for-terminal.zsh"
 finish() {
-  local rc=$?
+  local rc=$? custody_rc=0 temp="$G/$V-group.status.$$.tmp"
+  trap 'custody_cancel=130; [[ -z "$custody_pid" ]] || kill -INT "$custody_pid" 2>/dev/null' INT
+  trap 'custody_cancel=143; [[ -z "$custody_pid" ]] || kill -TERM "$custody_pid" 2>/dev/null' TERM
   if [[ -n "$runner" ]]; then
     kill -CONT "$runner" 2>/dev/null
     kill -TERM "$runner" 2>/dev/null
     wait_for_terminal "$runner" "$terminal_file" || true
   fi
   if [[ -n "$preview" ]]; then kill -TERM "$preview" 2>/dev/null; wait "$preview" 2>/dev/null; fi
-  printf '%s status=%s\n' "$phase" "$rc" > "$G/$V-group.status"
+  printf '%s status=%s\n' "$phase" "$rc" > "$temp" && mv -f "$temp" "$G/$V-group.status" || custody_rc=1
+  if (( custody )); then
+    if (( rc == 130 || rc == 143 )); then custody_cancel=$rc; fi
+    if (( custody_rc )); then
+      temp="$custody_report.$$.tmp"
+      printf '%s\n' '{"status":"group-receipt-failed","pending":[]}' > "$temp" && mv -f "$temp" "$custody_report"
+    elif (( ! custody_cancel )); then
+    python3 "$T/grouped-source-custody.py" wait "$custody_contract" "$custody_pin" "$G" "$custody_report" 86400 &
+    custody_pid=$!
+    wait "$custody_pid" || custody_rc=1
+    fi
+    if (( custody_cancel )); then
+      if [[ -n "$custody_pid" ]]; then
+        kill -TERM "$custody_pid" 2>/dev/null || true
+        wait "$custody_pid" 2>/dev/null || true
+      fi
+      temp="$custody_report.$$.tmp"
+      printf '%s\n' '{"status":"cancelled","pending":[]}' > "$temp" && mv -f "$temp" "$custody_report"
+      rc=$custody_cancel
+      custody_rc=1
+    fi
+  fi
+  (( custody_rc == 0 )) || { (( rc != 0 )) || rc=1; }
+  trap - EXIT INT TERM
+  exit "$rc"
 }
 trap finish EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+if (( ! preflight_only )) && [[ -n ${PROCESS_ACCEPTANCE_IDENTITY_TAG:-} ]]; then
+  custody_contract="$G/$PROCESS_ACCEPTANCE_IDENTITY_TAG-source-consumers.json"
+  if [[ -e "$custody_contract" || ${PROCESS_ACCEPTANCE_SOURCE_CONSUMERS_REQUIRED:-0} == 1 ]]; then
+    custody_pin="$G/$V-source-consumers.pinned.json"
+    custody_report="$G/$V-source-custody.json"
+    phase=source-custody
+    if ! python3 "$T/grouped-source-custody.py" pin "$custody_contract" "$custody_pin" "$PROCESS_ACCEPTANCE_IDENTITY_TAG" "$V"; then
+      temp="$custody_report.$$.tmp"
+      printf '%s\n' '{"status":"invalid-contract","pending":[]}' > "$temp" && mv -f "$temp" "$custody_report"
+      exit 1
+    fi
+    custody=1
+  fi
+fi
 phase=preflight
+if (( ! preflight_only )) && [[ -n ${PROCESS_RENDERER_PROOF_MANIFEST:-} ]]; then
+  PROCESS_RENDERER_PROOF_SHA256=$(python3 "$T/renderer_evidence.py" "$PROCESS_RENDERER_PROOF_MANIFEST") || exit 1
+  export PROCESS_RENDERER_PROOF_SHA256
+fi
 if (( history_capability )); then
   mkdir "$G/$V-scenario-inputs" || exit 1
   export PROCESS_BROWSER_HISTORY_CAPABILITY_SCENARIO="🗑️generated/$V-scenario-inputs/history-capability.json"
@@ -106,6 +169,7 @@ if (( preflight_only )); then
   phase=preflight-complete
   exit 0
 fi
+verify_renderer_inputs || exit 1
 phase=preview
 provided_preview=${BROWSER_PREVIEW_PID:-}
 if [[ -n "$provided_preview" ]]; then
@@ -135,7 +199,7 @@ check_publications || exit 1
 run_grant() {
   local stage=$1 memory=$2 result
   terminal_file="$G/$V-$stage-guarded.status"
-  SEMIO_ADMISSION_STATUS_FILE="$terminal_file" SEMIO_SCHEDULER_DIRECTORY="$G/$V-$stage-outer-scheduler" python3 "$T/guard-admitted-command.py" repo capacity run --memory="$memory" --cpu=1 -- zsh "$T/run-grouped-browser-acceptance.sh" --inner "$stage" > "$G/$V-$stage-grant.log" 2>&1 &
+  BROWSER_RETRY_PREVIEW=1 SEMIO_ADMISSION_STATUS_FILE="$terminal_file" SEMIO_SCHEDULER_DIRECTORY="$G/$V-$stage-outer-scheduler" python3 "$T/guard-admitted-command.py" repo capacity run --memory="$memory" --cpu=1 -- zsh "$T/run-grouped-browser-acceptance.sh" --inner "$stage" > "$G/$V-$stage-grant.log" 2>&1 &
   runner=$!
   wait_for_terminal "$runner" "$terminal_file"; result=$?
   runner=
@@ -144,7 +208,7 @@ run_grant() {
 phase=light
 light_result=0
 run_grant light 1800 || light_result=$?
-check_publications || exit 1
+check_local_publications || exit 1
 phase=heavy
 heavy_result=0
 run_grant heavy 2600 || heavy_result=$?

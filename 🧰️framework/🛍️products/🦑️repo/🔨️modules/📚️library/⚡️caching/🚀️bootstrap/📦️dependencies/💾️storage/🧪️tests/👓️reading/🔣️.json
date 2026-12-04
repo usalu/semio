@@ -1328,6 +1328,10 @@
       "accepted": false
     },
     {
+      "mode": "replay-cancel",
+      "accepted": false
+    },
+    {
       "mode": "proxy",
       "accepted": false
     },

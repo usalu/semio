@@ -16,7 +16,7 @@ import waitSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {preparePrivateDirectoryV1} from "../../📨️protocol/📍️endpoint/🔐️directory/🟨️.mjs";
 import {ownedSliceReportSinkV1} from "../../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts";
 import {LEASE_OWNER_ENVIRONMENT_V1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🗂️registry/🟦️.ts";
-import {snapshotPlanRootsV1} from "../../../📸️snapshot/📌️read/🟦️.ts";
+import {snapshotPlanRootsV1,snapshotRefreshV1} from "../../../📸️snapshot/📌️read/🟦️.ts";
 
 /** 🚨 The host service could not answer; `reason` is a refusal code or `down`, `timeout`, `protocol`. */
 export class HostUnavailableErrorV1 extends Error{
@@ -29,7 +29,7 @@ export class HostUnavailableErrorV1 extends Error{
 }
 
 /** 🚨 The service refused the request for a reason that retrying cannot fix. */
-export class PlanRefusedErrorV1 extends Error{constructor(frame){super(frame.message.en);this.name="PlanRefusedErrorV1";this.code=frame.code;this.message_={...frame.message};this.retry=frame.retry;}}
+export class PlanRefusedErrorV1 extends Error{constructor(frame){super(frame.message.en);this.name="PlanRefusedErrorV1";this.code=frame.code;this.fields=frame.fields;this.message_={...frame.message};this.retry=frame.retry;}}
 
 const sleep=(milliseconds,signal)=>new Promise((resolve,reject)=>{
  if(signal?.aborted){reject(signal.reason);return;}
@@ -73,6 +73,13 @@ function startOutputV1(path,from,since,lost=false){
   const text=lines.filter(line=>line.trim()!==""&&!line.startsWith("[script] {")&&!line.startsWith("[repo] still working")&&!line.startsWith("[repository:command] still running")&&!line.startsWith("[capacity]")).slice(-3).join(" | ");
   return lost?text.slice(0,startupDiagnosticV1.lostTailCharacters):text.slice(-startupDiagnosticV1.tailCharacters);
  }catch{return "";}finally{if(file!==undefined)try{closeSync(file);}catch{}}
+}
+
+/** 🧭️ The cause of a lost start for its notice: the explanation of the loss and the tail of the service log, each within its own budget, so a long explanation never cuts the error the log ends with.
+ * @see ./🧬️schema/🔣️.json `Diagnostic` */
+export function lostCauseV1(message){
+ const [explanation,...rest]=message.replace(/^Host graph service unavailable \(lost\): /u,"").split("\n")[0].split(" [log: "),log=rest.join(" [log: ").replace(/\]$/u,"");
+ return explanation.slice(0,startupDiagnosticV1.lostExplanationCharacters)+(log===""?"":" [log: "+log+"]");
 }
 
 function startupNoticeV1(startup,language){
@@ -294,6 +301,20 @@ export const PLAN_KEY_WAIT_V1=Object.freeze({maximum:30,milliseconds:1000});
 /** 🔁️ How often a request starts the graph service again when it ended while it started (it never wrote an exit record: its sources moved under a landing, the machine was out of memory for the start, a peer ended it) and the growing pause before each start (`milliseconds` times the number of the restart): the request then waits for the new service instead of failing its stage; only a service that is lost `maximum` times in a row ends the request as `lost`. */
 export const HOST_LOST_START_RESTARTS_V1=Object.freeze({maximum:3,milliseconds:5000});
 
+/** 🔁️ How often a graph read on a source snapshot that lacks a module the working tree has since received (a peer's multi-file edit landed after the capture) updates the snapshot and reads again, and the pause before each update (`settleMilliseconds` times the number of the update): a read is refused for good only when the module is still missing on the working tree after the pause, or after `maximum` updates. */
+export const SNAPSHOT_REFRESH_V1=Object.freeze({maximum:3,settleMilliseconds:2000});
+
+/** 🔁️ Handles the refusal of a graph read whose snapshot lacks a module the working tree has: says in both languages which module, waits the settle (cancellable), brings the snapshot up to date and returns the snapshot to read again; throws the refusal when no snapshot can be updated here. */
+export async function refreshStaleSnapshotV1({error,count,refresh,onProgress,signal,policy=SNAPSHOT_REFRESH_V1}){
+ const seconds=String(Math.round(policy.settleMilliseconds*count/100)/10);
+ onProgress({phase:"start",done:0,total:0,message:renderBothV1("host-snapshot-refreshing",{...error.fields,seconds,count:String(count),limit:String(policy.maximum)})});
+ await sleep(policy.settleMilliseconds*count,signal);
+ const next=await refresh(signal);
+ if(next===undefined)throw error;
+ onProgress({phase:"start",done:0,total:0,message:renderBothV1("host-snapshot-refreshed",{digest:next.digest.slice(0,19)})});
+ return next;
+}
+
 /** 🗝️ Whether a request retries after an unreadable key: only a key file that is missing (ENOENT, the service is between two generations) and not more than `maximum` times; any other failure (permission, damage) stays a refusal.
  * @see ../../🧪️tests/🚪️client/🗝️key/🟦️.ts */
 export function planKeyRetryV1(error,waited){return error?.reason==="key"&&error.missing===true&&waited<PLAN_KEY_WAIT_V1.maximum;}
@@ -309,11 +330,11 @@ export function planKeyActionV1(error,waited,restarted){
  * A client never loses a plan to a change of the service generation: a lost connection, a silent service or a hand-over refusal after the job reported progress follows the successor (the read keeps what it finished on disk) up to `generationFollowMaximum` times without using up the attempts; the silence of a plan counts only while the service itself does not answer (`probeServiceV1`).
  * @see ../../🧪️tests/💓️keepalive/🟦️.ts */
 export async function requestPlanV1(options){
- const{root,implementation:initialImplementation,targets,agent,priority=5,revision,parent,dirty,arguments:invocation,tool,graphPolicy,batch,language,signal,onProgress=()=>{},environment=process.env,platform=process.platform,spawnService,attempts=3,deadlineMs,ignorePids,silenceMilliseconds,identify,probe,quietHoldMilliseconds,lostStarts=HOST_LOST_START_RESTARTS_V1,settled,wardenCause=wardenCauseOfServiceV1}=options;
+ const{root,implementation:initialImplementation,targets,agent,priority=5,revision,parent,dirty,arguments:invocation,tool,graphPolicy,batch,language,signal,onProgress=()=>{},environment=process.env,platform=process.platform,spawnService,attempts=3,deadlineMs,ignorePids,silenceMilliseconds,identify,probe,quietHoldMilliseconds,lostStarts=HOST_LOST_START_RESTARTS_V1,settled,wardenCause=wardenCauseOfServiceV1,refreshSnapshot=signal=>snapshotRefreshV1(environment,signal),snapshotRefresh=SNAPSHOT_REFRESH_V1}=options;
  let implementation=initialImplementation;
  const {root:canonical,snapshot}=await snapshotPlanRootsV1(environment,canonicalRootV1(root)),workspace=workspaceIdV1(canonical),languages=[language,...["en","de"].filter(other=>other!==language)],sliceReport=ownedSliceReportSinkV1(canonical,environment);
- const frame={t:"plan",id:1,workspace,root:canonical,targets:[...new Set(targets)],agent,priority,language,...(revision?{revision}:{}),...(parent?{parent}:{}),...(dirty?{dirty:{...dirty,paths:[...dirty.paths]}}:{}),...(invocation?{arguments:[...invocation]}:{}),...(tool?{tool}:{}),...(graphPolicy?{graphPolicy}:{}),...(batch?{batch}:{}),...(deadlineMs?{deadlineMs}:{}),...(/^[A-Za-z0-9_-]{8,32}$/u.test(environment.SEMIO_HOST_CAPACITY_GRANT??"")?{grant:environment.SEMIO_HOST_CAPACITY_GRANT}:{}),...(/^[A-Za-z0-9:._-]{1,128}$/u.test(environment[LEASE_OWNER_ENVIRONMENT_V1]??"")?{owner:environment[LEASE_OWNER_ENVIRONMENT_V1]}:{}),...sliceReport===undefined?{}:{sliceReport:true},...snapshot===undefined?{}:{snapshot}};
- let last,reattached=0,followed=0,capabilityRetries=0,keyWaits=0,keyRestarted=false,previous,lostRestarts=0;
+ let frame={t:"plan",id:1,workspace,root:canonical,targets:[...new Set(targets)],agent,priority,language,...(revision?{revision}:{}),...(parent?{parent}:{}),...(dirty?{dirty:{...dirty,paths:[...dirty.paths]}}:{}),...(invocation?{arguments:[...invocation]}:{}),...(tool?{tool}:{}),...(graphPolicy?{graphPolicy}:{}),...(batch?{batch}:{}),...(deadlineMs?{deadlineMs}:{}),...(/^[A-Za-z0-9_-]{8,32}$/u.test(environment.SEMIO_HOST_CAPACITY_GRANT??"")?{grant:environment.SEMIO_HOST_CAPACITY_GRANT}:{}),...(/^[A-Za-z0-9:._-]{1,128}$/u.test(environment[LEASE_OWNER_ENVIRONMENT_V1]??"")?{owner:environment[LEASE_OWNER_ENVIRONMENT_V1]}:{}),...sliceReport===undefined?{}:{sliceReport:true},...snapshot===undefined?{}:{snapshot}};
+ let last,reattached=0,followed=0,capabilityRetries=0,keyWaits=0,keyRestarted=false,previous,lostRestarts=0,refreshes=0;
  const releasePrevious=()=>previous?.release();
  const retainForRetry=(socket,endpoint,milliseconds)=>{
   releasePrevious();
@@ -334,7 +355,8 @@ export async function requestPlanV1(options){
    catch(error){
     if(!(error instanceof HostUnavailableErrorV1&&error.reason==="lost"&&spawnService!==undefined&&lostRestarts<lostStarts.maximum)){if(last?.planSilence!==undefined&&error instanceof HostUnavailableErrorV1&&error.afterSilence===undefined){error.message+="\nBefore that / Davor: "+last.message;error.afterSilence=last.planSilence;}throw error;}
     last=error;lostRestarts++;attempt--;
-    onProgress({phase:"start",done:0,total:0,message:{en:"The graph service ended while it started ("+error.message.replace(/^Host graph service unavailable \(lost\): /u,"").split("\n")[0].slice(0,300)+"); starting it again, "+lostRestarts+" of "+lostStarts.maximum,de:"Der Graphdienst endete beim Start ("+error.message.replace(/^Host graph service unavailable \(lost\): /u,"").split("\n")[0].slice(0,300)+"); er wird erneut gestartet, "+lostRestarts+" von "+lostStarts.maximum}});
+    const cause=lostCauseV1(error.message);
+    onProgress({phase:"start",done:0,total:0,message:{en:"The graph service ended while it started ("+cause+"); starting it again, "+lostRestarts+" of "+lostStarts.maximum,de:"Der Graphdienst endete beim Start ("+cause+"); er wird erneut gestartet, "+lostRestarts+" von "+lostStarts.maximum}});
     await sleep(lostStarts.milliseconds*lostRestarts,signal);
     continue;
    }
@@ -345,6 +367,11 @@ export async function requestPlanV1(options){
     const{reply,welcome}=await exchange({socket,runtime,implementation:connected??implementation,frame,agent,workspace,languages,signal,onProgress,sliceReport,retainForRetry:canRetry?retainForRetry:undefined,onJobProgress:releasePrevious,...silenceMilliseconds===undefined?{}:{silenceMilliseconds},...probe===undefined?{}:{probe},...quietHoldMilliseconds===undefined?{}:{quietHoldMilliseconds},...ignorePids?{ignorePids}:{}});
     return{reply,welcome,runtime,plan:resolvePlanV1(reply,runtime)};
    }catch(error){
+    if(error instanceof PlanRefusedErrorV1&&error.code==="snapshot-stale"&&frame.snapshot!==undefined&&refreshes<snapshotRefresh.maximum){
+     refreshes++;attempt--;
+     frame={...frame,snapshot:await refreshStaleSnapshotV1({error,count:refreshes,refresh:refreshSnapshot,onProgress,signal,policy:snapshotRefresh})};
+     continue;
+    }
     if(!(error instanceof HostUnavailableErrorV1)||error.reason==="protocol"&&attempt===attempts-1)throw error;
     last=error;
     if(error.reason==="key"){

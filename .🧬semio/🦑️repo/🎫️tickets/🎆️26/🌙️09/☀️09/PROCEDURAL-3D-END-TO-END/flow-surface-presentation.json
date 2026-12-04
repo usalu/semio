@@ -1,0 +1,1 @@
+{"cases":[{"dpr":1,"gpu":"presented","expected":true,"revision":1,"scaled":false},{"dpr":2,"gpu":"deferred","expected":false,"revision":2,"scaled":true},{"dpr":1,"gpu":"error","expected":false,"revision":3,"scaled":false},{"dpr":2,"gpu":"presented","expected":true,"revision":4,"scaled":true},{"dpr":1,"gpu":"absent","expected":false,"revision":null,"scaled":null}]}

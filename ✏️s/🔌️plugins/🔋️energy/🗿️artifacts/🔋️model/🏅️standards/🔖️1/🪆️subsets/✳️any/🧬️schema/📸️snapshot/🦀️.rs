@@ -129,8 +129,7 @@ pub const FACET: semio_framework_schema_registry::FacetLeaves = semio_framework_
     json_schema: include_str!("🔣️.json"),
     proto: include_str!("🛰️.proto"),
 };
-#[path="🧳️state/🦀️.rs"]
-pub mod state;
+pub use semio_s_artifact_energy_model_snapshot_state as state;
 
 #[path="🧬️original/🦀️.rs"]
 pub mod original;

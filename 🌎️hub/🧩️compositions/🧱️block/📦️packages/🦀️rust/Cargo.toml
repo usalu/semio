@@ -26,7 +26,6 @@ storyGlobs = ["../../../✏️s/🧑‍💻dev/🧱️block/📖️stories/**/�
 path = "../../🦀️.rs"
 
 [dependencies]
-semio-framework-value = { workspace = true }
 semio-s-artifact-block-2d-viewer = { workspace = true }
 semio-s-artifact-block-2d-model = { workspace = true }
 semio-s-artifact-block-2d-editor = { workspace = true }

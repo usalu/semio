@@ -13,7 +13,7 @@ mod policy;
 use policy::{Backends, Catalogue, Flag, FlagType, Kind, Operation, ToolSpec};
 pub use policy::{BuildAgentEnvironment, BuildEnvironment, BuildGlobal, BuildIdentity, BuildLimits, BuildPolicy, BuildPriority};
 
-const CATALOGUE: &str = include_str!("../../📚️library/🏗️build/⚙️operations/🔣️catalog.json");
+use semio_framework_repo_build_catalogue::JSON as CATALOGUE;
 const BACKENDS: &str = include_str!("../../📚️library/🏗️build/🔌️backends/📋️registry/🔣️.json");
 const POLICY: &str = include_str!("../🖼️assets/🏗️build-surface.json");
 const URI: &str = "repo://build-surface";

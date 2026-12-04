@@ -269,13 +269,6 @@ pub fn stateless_dispatch(event: &BrowserWireEvent) -> Option<DispatchEvent> {
     })
 }
 
-// 🧹️ The engine-level case below carries the real laws (ticket 26/09/17 W1g). The empty
-// `🎯️targets/🧊️wgpu/🧪️tests/` placeholder this mount once pointed at — plus the three never-wired
-// stub directories beside it — are deleted; every case here lives under `🧑‍🎨engine/🧪️tests/`.
-#[cfg(test)]
-#[path = "../../../🧪️tests/🎮️wgpu-browser-input-wire/🦀️.rs"]
-mod browser_input_wire_tests;
-
 //#region 🎮️InputNormalization
 // 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
 pub fn pointer_button_to_i16(button: PointerButton) -> i16 {

@@ -4,6 +4,9 @@
 //!
 //! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🌀️daemon/🔣️.json
 
+#[path = "../💼️agent-jobs/🦀️.rs"]
+pub mod agent_jobs;
+
 #[path = "../✉️ipc/🦀️.rs"]
 pub mod ipc;
 

@@ -805,6 +805,298 @@
     "admit": true,
     "reason": "waited-out"
    }
+  },
+  {
+   "id": "alone-strict-final-over-budget-within-grant-is-admitted (2026-12-04 repo unit, 4096 MB of a 6318 MB grant, budget 2117 MB)",
+   "input": {
+    "predictedBytes": 4294967296,
+    "availableBytes": 1073741824,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "strictPhysicalRoom": true,
+    "alone": true
+   },
+   "expected": {
+    "admit": true,
+    "reason": "alone"
+   }
+  },
+  {
+   "id": "alone-strict-final-with-a-unit-running-waits",
+   "input": {
+    "predictedBytes": 4294967296,
+    "availableBytes": 1073741824,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 1,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "strictPhysicalRoom": true,
+    "alone": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "available"
+   }
+  },
+  {
+   "id": "alone-strict-final-under-warden-guard-waits",
+   "input": {
+    "predictedBytes": 4294967296,
+    "availableBytes": 1073741824,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "guard",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "strictPhysicalRoom": true,
+    "alone": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "warden"
+   }
+  },
+  {
+   "id": "alone-strict-final-yields-to-active-swap",
+   "input": {
+    "predictedBytes": 4294967296,
+    "availableBytes": 1073741824,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "strictPhysicalRoom": true,
+    "alone": true,
+    "swapOutBytesPerSecond": 1000000000000
+   },
+   "expected": {
+    "admit": false,
+    "reason": "swap"
+   }
+  },
+  {
+   "id": "strict-final-not-alone-still-needs-room",
+   "input": {
+    "predictedBytes": 4294967296,
+    "availableBytes": 1073741824,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "strictPhysicalRoom": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "available"
+   }
+  },
+  {
+   "id": "warden-tight-by-own-grant-overrun-admits-alone (2026-12-04 19:30 semio_plugin_describe, 1428 MB, 7125 MB available)",
+   "input": {
+    "predictedBytes": 1496268800,
+    "availableBytes": 7186751488,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "guard",
+    "cancelled": false,
+    "alone": true,
+    "wardenTrigger": "grant"
+   },
+   "expected": {
+    "admit": true,
+    "reason": "alone"
+   }
+  },
+  {
+   "id": "warden-tight-by-own-grant-overrun-admits-a-strict-final-alone",
+   "input": {
+    "predictedBytes": 4294967296,
+    "availableBytes": 1073741824,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "guard",
+    "cancelled": false,
+    "alone": true,
+    "wardenTrigger": "grant",
+    "requirePhysicalRoom": true,
+    "strictPhysicalRoom": true
+   },
+   "expected": {
+    "admit": true,
+    "reason": "alone"
+   }
+  },
+  {
+   "id": "warden-tight-by-own-grant-overrun-waits-when-a-unit-runs",
+   "input": {
+    "predictedBytes": 1496268800,
+    "availableBytes": 7186751488,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 1,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "guard",
+    "cancelled": false,
+    "alone": true,
+    "wardenTrigger": "grant"
+   },
+   "expected": {
+    "admit": false,
+    "reason": "warden"
+   }
+  },
+  {
+   "id": "warden-tight-by-own-grant-overrun-waits-when-not-alone",
+   "input": {
+    "predictedBytes": 1496268800,
+    "availableBytes": 7186751488,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "guard",
+    "cancelled": false,
+    "alone": false,
+    "wardenTrigger": "grant"
+   },
+   "expected": {
+    "admit": false,
+    "reason": "warden"
+   }
+  },
+  {
+   "id": "warden-guard-by-low-available-memory-still-waits",
+   "input": {
+    "predictedBytes": 1496268800,
+    "availableBytes": 7186751488,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "guard",
+    "cancelled": false,
+    "alone": true,
+    "wardenTrigger": "available"
+   },
+   "expected": {
+    "admit": false,
+    "reason": "warden"
+   }
+  },
+  {
+   "id": "warden-guard-by-pressure-still-waits",
+   "input": {
+    "predictedBytes": 1496268800,
+    "availableBytes": 7186751488,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "guard",
+    "cancelled": false,
+    "alone": true,
+    "wardenTrigger": "pressure"
+   },
+   "expected": {
+    "admit": false,
+    "reason": "warden"
+   }
+  },
+  {
+   "id": "warden-guard-by-a-crossed-cap-still-waits",
+   "input": {
+    "predictedBytes": 1496268800,
+    "availableBytes": 7186751488,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "guard",
+    "cancelled": false,
+    "alone": true,
+    "wardenTrigger": "cap"
+   },
+   "expected": {
+    "admit": false,
+    "reason": "warden"
+   }
+  },
+  {
+   "id": "warden-guard-without-a-recorded-trigger-still-waits",
+   "input": {
+    "predictedBytes": 1496268800,
+    "availableBytes": 7186751488,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "guard",
+    "cancelled": false,
+    "alone": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "warden"
+   }
+  },
+  {
+   "id": "warden-danger-waits-even-for-the-own-grant-overrun",
+   "input": {
+    "predictedBytes": 1496268800,
+    "availableBytes": 7186751488,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "danger",
+    "cancelled": false,
+    "alone": true,
+    "wardenTrigger": "grant"
+   },
+   "expected": {
+    "admit": false,
+    "reason": "warden"
+   }
+  },
+  {
+   "id": "warden-tight-by-own-grant-overrun-yields-to-active-swap",
+   "input": {
+    "predictedBytes": 1496268800,
+    "availableBytes": 7186751488,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 0,
+    "wardenLevel": "guard",
+    "cancelled": false,
+    "alone": true,
+    "wardenTrigger": "grant",
+    "swapOutBytesPerSecond": 1000000000000
+   },
+   "expected": {
+    "admit": false,
+    "reason": "swap"
+   }
   }
  ]
 }

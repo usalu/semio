@@ -230,12 +230,12 @@ test("original Cargo publication oracle preserves private final outputs and shar
 
 test("actual Cargo retains the owned resolver lock while the live workspace lock changes during execution",async()=>{
  await withBuildStorageV1(new AbortController().signal,async(held,admission)=>{
-  const law=fixture.ownedResolverLock,root=mkdtempSync(join(held.root,"lp-")),cwd=join(root,"source"),peer=join(cwd,"peer"),owner=join(cwd,"o","t");
+  const law=fixture.ownedResolverLock,root=mkdtempSync(join(held.root,"l-")),cwd=join(root,"s"),peer=join(cwd,"peer"),owner=join(cwd,"o","t");
   mkdirSync(peer,{recursive:true});
   mkdirSync(owner,{recursive:true});
-  const manifest=join(owner,"Cargo.toml"),live=join(cwd,"Cargo.lock"),unrelated=join(dirname(owner),"Cargo.lock"),captureDirectory=join(root,"captures");
+  const manifest=join(owner,"Cargo.toml"),live=join(cwd,"Cargo.lock"),unrelated=join(dirname(owner),"Cargo.lock"),captureDirectory=join(root,"c");
   const unrelatedLock=`version = 4\n\n[[package]]\nname = "${law.ancestorPackage}"\nversion = "${law.version}"\n`;
-  writeFileSync(join(cwd,"Cargo.toml"),`[workspace]\nmembers = ["o/t", "peer"]\nresolver = "2"\n[profile.prototype]\ninherits = "dev"\nincremental = false\n`);
+  writeFileSync(join(cwd,"Cargo.toml"),`[workspace]\nmembers = ["o/t", "peer"]\nresolver = "2"\n[profile.prototype]\ninherits = "dev"\n`);
   writeFileSync(manifest,`[package]\nworkspace = "../.."\nname = "${law.tool}"\nversion = "${law.version}"\nedition = "2021"\n[[bin]]\nname = "${law.tool}"\npath = "main.rs"\n`);
   writeFileSync(unrelated,unrelatedLock);
   writeFileSync(join(peer,"Cargo.toml"),`[package]\nname = "${law.peer}"\nversion = "${law.version}"\nedition = "2021"\n[lib]\npath = "lib.rs"\n`);
@@ -249,7 +249,7 @@ test("actual Cargo retains the owned resolver lock while the live workspace lock
   expect(metadata.status).toBe(0);
   expect(JSON.parse(metadata.stdout).workspace_root).toBe(cwd);
   const original=readFileSync(live),digest=Buffer.from(await crypto.subtle.digest("SHA-256",new Uint8Array(original))).toString("hex");
-  const policy={version:1 as const,mode:"prototype" as const,cwd,buildDirectory:join(root,"build"),leaseDirectory:fixtureLeaseDirectory,captureDirectory,budgetMs:120000};
+  const policy={version:1 as const,mode:"prototype" as const,cwd,buildDirectory:join(root,"b"),leaseDirectory:fixtureLeaseDirectory,captureDirectory,budgetMs:120000};
   let path="",consumed=false;
   await buildCargoArtifacts(manifest,["--bin",law.tool],policy,lawBuildOptionsV1(held,admission,{
    environment:{RUSTC:"rustc",RUSTC_WRAPPER:"",RUSTC_WORKSPACE_WRAPPER:""},retainCompilationBytes:134217728,retainConsumedSources:true,pinWorkspaceLock:true,

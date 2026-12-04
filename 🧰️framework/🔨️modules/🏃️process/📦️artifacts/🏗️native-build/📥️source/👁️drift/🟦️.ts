@@ -15,6 +15,9 @@ export type CargoSourceDriftV1=Readonly<{path:string;expected:string;observed:st
 /** 🧭️ Escapes retries that retain the stale source snapshot so its owner can recapture. */
 export function liveCargoOriginDriftV1(path:string,detail:string,reason:ConcurrentEditReasonV1="input"):ConcurrentEditErrorV1{return new ConcurrentEditErrorV1(reason,path,detail,churnProtocolV1().profiles.build.rank);}
 
+/** 🧾️ Preserves the digest evidence within the bounded concurrent-edit detail. */
+export function liveCargoOriginMismatchV1(mismatch:CargoSourceDriftV1):ConcurrentEditErrorV1{return liveCargoOriginDriftV1(mismatch.path,"Live compiler source differs from retained snapshot: "+JSON.stringify({expected:mismatch.expected,observed:mismatch.observed}));}
+
 /** 🧷️ Records only the admitted path and proved digest pair in the compiler owner's existing progress stream. */
 export async function publishCargoSourceDriftV1(control:Pick<ResourceLeaseControl,"publish">,mismatch:CargoSourceDriftV1):Promise<void>{
   const record={version:1,path:mismatch.path,expected:mismatch.expected,observed:mismatch.observed};

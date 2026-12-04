@@ -1,0 +1,9 @@
+# Fresh FEM edited archive and support recovery
+
+The stable local routes on ports 6284 and 6285 served the verified fresh component b55307b1731b7cd9ac83ff3f92a6d50ee7148b1a6ec1c440b2c8a2c0a363b0f9 with browser core 67f1fca526aa534ac0fa44fb04bb2a14e68113793d5214776f703d8f2eae1128. Three independent Chromium workflows exited zero.
+
+The 2D editor changed ridge X from 4 to 4.125, downloaded a 1,974-byte archive, then changed the same node to 4.25. Importing the export replaced surface instance 1 with instance 2 and restored X to 4.125. The complete entity roster was retained and the model converged in 23 of 512 iterations with residual 4.382e-9. The downloaded archive SHA-256 is 196ad4302ba7f4a57d51874c70964618fbafa7af6a81bd1513854b450319bb4a.
+
+The 3D editor changed sc3 X from 10 to 10.125, downloaded a 1,981-byte archive, then changed it to 10.25. Import replaced surface instance 1 with instance 2, restored X to 10.125 and preserved the entity roster. The recovered model settled at Case: dead. The archive SHA-256 is c43903279c2b67689e9e0e97300c8b1600befeec9303a3500e80aa39504797be. Both archive workflows logged zero console errors and zero fatal errors. The pre-import change was accepted before the real file picker import, exercising edited predecessor retirement.
+
+The separate 3D support workflow removed each of the eight distinct authored supports through the actual editor. The zero-support model reached the terminal Analysis failed caption. Eight individual Undo operations restored the count after each operation, ending at eight supports and settled Case: dead. Terminal failure appeared 588 ms after the final check began and recovery settled in 643 ms from the recovery check. This exercises the live React host and exact local component. Managed browser publication, authenticated multi-user persistence and the native graphics path are separate acceptance boundaries.

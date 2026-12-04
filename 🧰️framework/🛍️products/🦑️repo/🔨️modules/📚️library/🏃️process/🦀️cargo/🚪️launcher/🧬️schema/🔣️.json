@@ -241,6 +241,54 @@
         }
       }
     },
+    "ArgumentDiagnostics": {
+      "const": {
+        "missingDelimiter": {
+          "en": "Repository Cargo launch requires `--` before the Cargo subcommand",
+          "de": "Der Repository-Cargo-Start benötigt `--` vor dem Cargo-Unterbefehl"
+        },
+        "repeatedFreshLane": {
+          "en": "Repeated repository Cargo launch option: --fresh-lane",
+          "de": "Wiederholte Startoption des Repository-Cargo: --fresh-lane"
+        },
+        "unknownOption": {
+          "en": "Unknown or repeated repository Cargo launch option: {option}",
+          "de": "Unbekannte oder wiederholte Startoption des Repository-Cargo: {option}"
+        },
+        "missingValue": {
+          "en": "Repository Cargo launch option {option} requires a value",
+          "de": "Die Startoption {option} des Repository-Cargo benötigt einen Wert"
+        },
+        "missingOptions": {
+          "en": "Repository Cargo launch requires explicit --store={stores} and --configuration={configurations}",
+          "de": "Der Repository-Cargo-Start benötigt ausdrücklich --store={stores} und --configuration={configurations}"
+        },
+        "conflictingConfiguration": {
+          "en": "Repository Cargo launch configuration conflicts with SEMIO_BUILD_MODE",
+          "de": "Die Startkonfiguration des Repository-Cargo widerspricht SEMIO_BUILD_MODE"
+        },
+        "isolatedFreshLane": {
+          "en": "--fresh-lane needs --store=shared (an isolated store is fresh by itself)",
+          "de": "--fresh-lane braucht --store=shared (ein isolierter Speicher ist von sich aus frisch)"
+        },
+        "invalidParallelism": {
+          "en": "Repository Cargo launch parallelism must be a positive integer",
+          "de": "Die Parallelität des Repository-Cargo muss eine positive ganze Zahl sein"
+        },
+        "unknownSubcommand": {
+          "en": "Repository Cargo launch admits only {subcommands} as its first Cargo argument",
+          "de": "Der Repository-Cargo-Start erlaubt nur {subcommands} als erstes Cargo-Argument"
+        },
+        "argumentBounds": {
+          "en": "Repository Cargo launch arguments exceed their declared bounds",
+          "de": "Die Startargumente des Repository-Cargo überschreiten ihre festgelegten Grenzen"
+        },
+        "invalidRequest": {
+          "en": "Invalid repository Cargo launch request",
+          "de": "Ungültige Startanforderung für Repository-Cargo"
+        }
+      }
+    },
     "ArgumentCase": {
       "type": "object",
       "additionalProperties": false,

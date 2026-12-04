@@ -15,5 +15,6 @@ for name in names:
     except FileNotFoundError:
         continue
     target = os.readlink(path) if stat.S_ISLNK(info.st_mode) else None
-    results.append([name, str(info.st_size), str(info.st_mtime_ns), str(info.st_ino), target])
+    executable = os.name != "nt" and stat.S_ISREG(info.st_mode) and bool(info.st_mode & 0o111)
+    results.append([name, str(info.st_size), str(info.st_mtime_ns), str(info.st_ino), executable, target])
 print(json.dumps(results))

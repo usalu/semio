@@ -4,7 +4,7 @@ mod oracle;
 use semio_s_artifact_puzzle_2d::Puzzle2dSnapshot;
 use semio_os_kernel::os_store::serialization::ArtifactSqliteSnapshotHost as _;
 use pack::snapshot::{ArtifactNativeSnapshot,NativeSnapshotEncoding};
-use semio_framework_value::ToValue;
+use semio_framework_value_intrinsic::ToValue;
 use semio_framework::io_schema::IoPayload;
 use semio_framework_actor::OriginalJobSource;
 use serde_json::Value;
@@ -16,7 +16,7 @@ pub fn prepare(law:&Value)->Material{
  let(document,expected)=oracle::material(&law["material"]);
  let source=Source(Some(semio_framework_pack_json::from_json_str::<Puzzle2dSnapshot>(&serde_json::to_string(&document).unwrap(),semio_framework_pack_json::JsonMemberPolicy::Reject).expect("authored neutral source vocabulary")));
  let native=original_owners::with_encoding(|owner|source.0.as_ref().unwrap().encode_native_snapshot(NativeSnapshotEncoding::Binary,owner.native())).expect("original native material carrier");
- let input=semio_framework_value::DslValue::Object(vec![("source".into(),semio_framework_value::DslValue::String(law["route"]["from"].as_str().unwrap().into())),("target".into(),semio_framework_value::DslValue::String(law["route"]["into"].as_str().unwrap().into())),("payload".into(),native.to_value())]);
+ let input=semio_framework_value_intrinsic::DslValue::Object(vec![("source".into(),semio_framework_value_intrinsic::DslValue::String(law["route"]["from"].as_str().unwrap().into())),("target".into(),semio_framework_value_intrinsic::DslValue::String(law["route"]["into"].as_str().unwrap().into())),("payload".into(),native.to_value())]);
  let input=semio_framework_pack_json::to_json_string(&input).into_bytes();assert!(input.len()<=law["limits"]["requestBytes"].as_u64().unwrap()as usize,"actual serialized request exceeds the closed case envelope");
  Material{expected,input,maximum_result_bytes:law["limits"]["resultBytes"].as_u64().unwrap()as usize}
 }

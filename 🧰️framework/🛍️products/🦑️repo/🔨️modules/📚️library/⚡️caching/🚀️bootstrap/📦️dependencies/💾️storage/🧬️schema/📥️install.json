@@ -1145,6 +1145,7 @@
             "ancestor-drift",
             "leaf-drift",
             "cancel",
+          "replay-cancel",
             "proxy",
             "unowned-ancestor-roster",
             "ancestor-device",
@@ -2422,6 +2423,13 @@
         "maximumSourceBytes": 67108864,
         "maximumReceiptBytes": 4194304,
         "chunkBytes": 65536
+      }
+    },
+    "SelectedRetirementProgress": {
+      "const": {
+        "prefix": "dependencies:selected-postorder:",
+        "mode": "exclusive",
+        "pattern": "^(\\.p[a-f0-9]{8}|[a-f0-9]{20}):([1-9][0-9]*)$"
       }
     },
     "InstalledPathProtocol": {

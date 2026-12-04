@@ -77,7 +77,7 @@ pub fn concrete_diagram(document: &En1992Snapshot, report: &CheckReport, grade: 
         "concreteGrades",
     );
     for (i, key, en, de, dash) in [(0, "fck", "f_ck", "f_ck", Dash::Dotted), (1, "fcm", "f_cm", "f_cm", Dash::Solid), (2, "fctm", "f_ctm", "f_ctm", Dash::Solid), (3, "fctk05", "f_ctk,0.05", "f_ctk,0,05", Dash::Dashed), (4, "fctk95", "f_ctk,0.95", "f_ctk,0,95", Dash::Dashed)] {
-        g.series.push(Series::Polyline { id: key.into(), label: loc(en, de), points: line(i), style: stroke(if i == 1 || i == 2 { 2.0 } else { 1.5 }, dash, Tone::Info) });
+        g.series.push(Series::Polyline { id: format!("{key}-line"), label: loc(en, de), points: line(i), style: stroke(if i == 1 || i == 2 { 2.0 } else { 1.5 }, dash, Tone::Info) });
     }
     let (fcm, fctm) = (check_of(report, &format!("en1992.m-02.fcm.{}", grade.id)), check_of(report, &format!("en1992.m-02.fctm.{}", grade.id)));
     let point = |id: &str, y: f64, shape: MarkerShape, check: Option<&CheckResult>, en: String, de: String, binding: Option<FieldBinding>| {

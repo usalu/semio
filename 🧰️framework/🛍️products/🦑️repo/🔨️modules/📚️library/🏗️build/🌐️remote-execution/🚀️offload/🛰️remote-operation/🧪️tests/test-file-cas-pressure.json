@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"name":"write slot reopens","httpStatus":507,"failures":1,"cancel":false,"executions":1,"fault":"unavailable"},
+    {"name":"physical reserve persists","httpStatus":507,"failures":100,"cancel":false,"executions":0,"fault":"fleet-store-full"},
+    {"name":"oversized request","httpStatus":413,"failures":100,"cancel":false,"executions":0,"fault":"unavailable"},
+    {"name":"cancelled during relief","httpStatus":507,"failures":100,"cancel":true,"executions":0,"fault":"cancelled"}
+  ]
+}

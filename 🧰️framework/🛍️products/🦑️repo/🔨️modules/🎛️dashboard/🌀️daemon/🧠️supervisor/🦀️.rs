@@ -5,9 +5,10 @@
 //!
 //! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🌀️daemon/🔣️.json
 
+use dashboard_wire::agent_jobs::{self, Job, Observed, Status};
 use super::clients::{Client, Inbound, Outputs};
 use super::groups::{Group, Step};
-use super::ipc::{self, code, ClientMsg, ErrorCode, GroupMember, GroupStop, ServerMsg, SessionCommand, SessionInfo, SessionStatus};
+use super::ipc::{self, code, ClientMsg, ErrorCode, GroupMember, GroupStop, LaunchReceipt, ServerMsg, SessionCommand, SessionInfo, SessionStatus};
 use super::journal::{self, Journal, RETAINED_SESSIONS};
 use super::replay::{self, SessionLog};
 use super::transport::{Listener, Poller, Token, Waker};
@@ -101,12 +102,13 @@ pub struct Live {
     created: u64,
     deadline: Option<(Instant,u64)>,
     timed_out: bool,
+    launch_receipt: Option<LaunchReceipt>,
 }
 
 impl Live {
     fn new(info: SessionInfo, log: SessionLog) -> Self {
         let created = info.started_ms.max(1);
-        Self { info, log, pty: None, input: VecDeque::new(), input_owner: None, input_progress: Instant::now(), stopping: None, stage: None, forced: None, ended: None, closed: false, finishing: None, last_output: Instant::now(), title_due: None, candidate: None, probe: None, probe_due: Instant::now(), probe_delay: PROBE_FIRST, announced_wait: false, flushed: Instant::now(), created, deadline:None, timed_out:false }
+        Self { info, log, pty: None, input: VecDeque::new(), input_owner: None, input_progress: Instant::now(), stopping: None, stage: None, forced: None, ended: None, closed: false, finishing: None, last_output: Instant::now(), title_due: None, candidate: None, probe: None, probe_due: Instant::now(), probe_delay: PROBE_FIRST, announced_wait: false, flushed: Instant::now(), created, deadline:None, timed_out:false, launch_receipt:None }
     }
 }
 
@@ -174,6 +176,9 @@ pub struct Supervisor {
     shutdown: bool,
     behind: bool,
     fleet: super::fleet::Feed,
+    agent_scope: String,
+    agent_jobs: BTreeMap<String, Observed>,
+    agent_jobs_revision: u64,
     delivery: super::delivery::Delivery,
 }
 
@@ -198,7 +203,7 @@ impl Supervisor {
         let poller = Poller::new()?;
         let waker = poller.waker();
         let (probe_send, probe_results) = mpsc::channel();
-        Ok(Self { root: root.to_path_buf(), log_dir, journal, sessions, clients: BTreeMap::new(), groups: BTreeMap::new(), listener, poller, waker, next_client: 1, probe_send, probe_results, probing: 0, next_probe: 1, shutdown_at: None, shutdown: false, behind: false, fleet: Default::default(), delivery: Default::default() })
+        Ok(Self { root: root.to_path_buf(), log_dir, journal, sessions, clients: BTreeMap::new(), groups: BTreeMap::new(), listener, poller, waker, next_client: 1, probe_send, probe_results, probing: 0, next_probe: 1, shutdown_at: None, shutdown: false, behind: false, fleet: Default::default(), agent_scope: ipc::workspace_key(root), agent_jobs: BTreeMap::new(), agent_jobs_revision: 0, delivery: Default::default() })
     }
 
     /// 📋 The sessions in the order they were created.
@@ -228,6 +233,7 @@ impl Supervisor {
         self.maintain();
         self.advance_groups();
         self.fleet.pump(&mut self.clients, &self.root, &self.waker);
+        self.send_agent_jobs();
         self.write_clients();
         Ok(())
     }
@@ -322,6 +328,10 @@ impl Supervisor {
             ClientMsg::Hello { protocol, env, .. } => self.hello(id, protocol, env),
             ClientMsg::Attach { client_id, resume } => { self.attach(id, client_id, resume.as_deref()); Ok(()) }
             ClientMsg::Watch {} => { self.watch(id); Ok(()) }
+            ClientMsg::ObserveAgentJob { workspace, job } => self.agent_permission(id, &workspace).map(|()| { self.observe_agent_job(job); }),
+            ClientMsg::WatchAgentJobs { workspace } => self.agent_permission(id, &workspace).map(|()| {
+                if let Some(client) = self.clients.get_mut(&id) { client.agent_jobs_revision = Some(u64::MAX); }
+            }),
             ClientMsg::FleetWatch { request } => { if let Some(client) = self.clients.get_mut(&id) { client.fleet = Some(super::fleet::Watch::new(request.clamped())); } Ok(()) }
             ClientMsg::FleetUnwatch {} => { if let Some(client) = self.clients.get_mut(&id) { client.fleet = None; } Ok(()) }
             ClientMsg::Subscribe { session_id } => self.subscribe(id, &session_id),
@@ -341,16 +351,16 @@ impl Supervisor {
 
     fn deliver_checked(&mut self, id: u64, message: ClientMsg) -> Outcome {
         match message {
-            ClientMsg::Spawn { session_id, command } => { let env = self.environment_of(id)?; self.start(&session_id, *command, &env, Some(id)) }
+            ClientMsg::Spawn { session_id, command } => { let env = self.environment_of(id)?; self.start(&session_id, *command, &env, Some(id), None) }
             ClientMsg::SpawnGroup { group_id, stop, members, requires, receipt } => {
                 let primary = members.first().map(|member| member.session_id.clone());
-                if let Some(receipt) = receipt {
+                if let Some(receipt) = &receipt {
                     let owner = self.clients.get(&id).and_then(|client| client.launch_epoch.as_ref()).map(|(owner, _)| owner);
-                    if !owner.is_some_and(|owner| self.delivery.claim(owner, &receipt, Instant::now())) {
+                    if !owner.is_some_and(|owner| self.delivery.claim(owner, receipt, Instant::now())) {
                         return Err(Fail { code: code::STALE_LAUNCH, message: "launch receipt has already been consumed or expired".into(), session_id: primary });
                     }
                 }
-                self.spawn_group(id, &group_id, stop, members, requires).map_err(|mut failure| {
+                self.spawn_group(id, &group_id, stop, members, requires, receipt).map_err(|mut failure| {
                     failure.session_id = primary;
                     failure
                 })
@@ -366,6 +376,15 @@ impl Supervisor {
                     failed_for(code::STALE_TASK, "the selected running task instance is no longer active", &session_id)
                 }
             }
+            ClientMsg::StopLaunch { session_id, receipt } => {
+                let owner = self.clients.get(&id).and_then(|client| client.launch_epoch.as_ref()).map(|(owner, _)| owner);
+                let current = self.sessions.get(&session_id).filter(|live| live.info.status.live()).and_then(|live| live.launch_receipt.as_ref());
+                if owner.is_some_and(|owner| self.delivery.may_stop(owner, &receipt, current, Instant::now())) {
+                    self.stop(&session_id)
+                } else {
+                    failed_for(code::STALE_TASK, "the admitted task instance is no longer available to stop", &session_id)
+                }
+            }
             ClientMsg::Kill { session_id } => self.kill(&session_id),
             ClientMsg::Restart { session_id } => { let env = self.environment_of(id)?; self.restart(&session_id, &env, id) }
             ClientMsg::StopGroup { group_id } => self.end_group(&group_id, false),
@@ -377,6 +396,42 @@ impl Supervisor {
 
     fn environment_of(&self, id: u64) -> Outcome<Vec<(String, String)>> {
         self.clients.get(&id).and_then(|client| client.environment.clone()).map_or_else(|| fail(code::HELLO_REQUIRED, "a task starts in the environment of the client that asks for it; send hello first"), Ok)
+    }
+
+    fn agent_permission(&self, id: u64, workspace: &str) -> Outcome {
+        if !self.clients.get(&id).is_some_and(|client| client.environment.is_some()) {
+            return fail(code::HELLO_REQUIRED, "agent activity requires a verified connection");
+        }
+        if workspace != self.agent_scope { return fail(code::INVALID, "agent activity belongs to a different checkout"); }
+        Ok(())
+    }
+
+    fn observe_agent_job(&mut self, job: Job) {
+        if let Some(previous) = self.agent_jobs.get(&job.id) {
+            let previous = &previous.job;
+            if previous.sequence >= job.sequence || previous.status != Status::Running
+                || previous.tool != job.tool || previous.agent != job.agent || previous.updates > job.updates { return; }
+        }
+        let observed_ms = ipc::now_ms();
+        self.agent_jobs.insert(job.id.clone(), Observed { job, observed_ms });
+        if self.agent_jobs.len() > agent_jobs::POLICY.maximum_jobs {
+            let evict = self.agent_jobs.values().min_by_key(|row| (row.job.status == Status::Running, row.observed_ms, &row.job.id));
+            if let Some(id) = evict.map(|row| row.job.id.clone()) { self.agent_jobs.remove(&id); }
+        }
+        self.agent_jobs_revision = self.agent_jobs_revision.wrapping_add(1);
+    }
+
+    fn send_agent_jobs(&mut self) {
+        let version = self.agent_jobs_revision;
+        let due = |client: &Client| client.agent_jobs_revision.is_some_and(|seen| seen != version);
+        if !self.clients.values().any(due) { return; }
+        let mut jobs: Vec<_> = self.agent_jobs.values().cloned().collect();
+        jobs.sort_by_key(|row| std::cmp::Reverse(row.observed_ms));
+        let Ok(frame) = ipc::control_frame(&ServerMsg::AgentJobs { workspace: self.agent_scope.clone(), jobs }) else { return };
+        for client in self.clients.values_mut().filter(|client| due(client)) {
+            client.agent_jobs_frame = Some(frame.clone());
+            client.agent_jobs_revision = Some(version);
+        }
     }
 
     fn hello(&mut self, id: u64, protocol: u32, env: Vec<(String, String)>) -> Outcome {
@@ -483,7 +538,7 @@ impl Supervisor {
     }
 
     /// ▶️ Starts the process of a session: a new one, or an ended one that runs again with its output continued.
-    fn start(&mut self, session_id: &str, mut command: SessionCommand, base: &[(String, String)], requester: Option<u64>) -> Outcome {
+    fn start(&mut self, session_id: &str, mut command: SessionCommand, base: &[(String, String)], requester: Option<u64>, receipt: Option<LaunchReceipt>) -> Outcome {
         if let Err(error) = ipc::bind_build_tools(&self.root, ipc::build_tool_environment(base), std::iter::once(&mut command)) { return failed_for(code::INVALID, error.to_string(), session_id); }
         let cwd = ipc::canonical_path(&self.root.join(&command.cwd));
         command.cwd = cwd.display().to_string();
@@ -498,6 +553,7 @@ impl Supervisor {
         let deadline=(milliseconds!=0).then(||(Instant::now(),milliseconds));
         let spawned = Pty::spawn_exact(&command.cmd, &args, &env, Some(&cwd), PtySize { cols: command.cols, rows: command.rows });
         let Some(live) = self.sessions.get_mut(session_id) else { return fail(code::SPAWN, "session vanished") };
+        live.launch_receipt = receipt;
         let separator = live.log.separator();
         live.log.append(&separator);
         live.log.tracker().await_ready(command.ready.as_ref());
@@ -548,7 +604,7 @@ impl Supervisor {
         }
         selected_environment_budget(&child_environment(base,&command.env)).map_err(|message|Fail{code:code::INVALID,message,session_id:Some(session_id.into())})?;
         self.halt(session_id);
-        self.start(session_id, command, base, Some(requester))
+        self.start(session_id, command, base, Some(requester), None)
     }
 
     fn input(&mut self, requester: u64, session_id: &str, data: &[u8]) -> Outcome {
@@ -623,6 +679,9 @@ impl Supervisor {
         live.log.append(format!("[semio] {reason}\r\n").as_bytes());
         live.info.status = SessionStatus::Exited;
         live.info.ended_ms = Some(ipc::now_ms());
+        if let Some(group) = self.groups.values_mut().find(|group| group.owns(session_id)) {
+            group.queue.retain(|step| step.session_id != session_id);
+        }
         self.publish(session_id);
         self.session_left(session_id);
     }
@@ -780,7 +839,7 @@ impl Supervisor {
         self.session_left(session_id);
     }
 
-    fn spawn_group(&mut self, id: u64, group_id: &str, stop: GroupStop, members: Vec<GroupMember>, requires: Vec<GroupMember>) -> Outcome {
+    fn spawn_group(&mut self, id: u64, group_id: &str, stop: GroupStop, members: Vec<GroupMember>, requires: Vec<GroupMember>, mut receipt: Option<LaunchReceipt>) -> Outcome {
         let environment = self.environment_of(id)?;
         if self.groups.contains_key(group_id) { return fail(code::ALREADY_RUNNING, "a group of this identifier is already running"); }
         let mut steps: Vec<Step> = requires.into_iter().map(|member| (member, true)).chain(members.into_iter().map(|member| (member, false))).map(|(member, service)| Step { session_id: member.session_id, command: member.command, service }).collect();
@@ -797,6 +856,7 @@ impl Supervisor {
             let mut command = step.command.clone();
             command.cwd = ipc::canonical_path(&self.root.join(&command.cwd)).display().to_string();
             self.register(&step.session_id, command, SessionStatus::Pending)?;
+            if let Some(live) = self.sessions.get_mut(&step.session_id) { live.launch_receipt = receipt.take(); }
             self.publish(&step.session_id);
         }
         self.groups.insert(group_id.to_owned(), Group::new(group_id, stop, id, environment, steps));
@@ -840,7 +900,10 @@ impl Supervisor {
                     continue;
                 }
             }
-            match self.start(&step.session_id, step.command.clone(), &environment, Some(owner)) {
+            let receipt = self.sessions.get(&step.session_id)
+                .filter(|live| !step.service && live.info.status == SessionStatus::Pending)
+                .and_then(|live| live.launch_receipt.clone());
+            match self.start(&step.session_id, step.command.clone(), &environment, Some(owner), receipt) {
                 Ok(()) => { if step.command.ready.is_some() { if let Some(group) = self.groups.get_mut(group_id) { group.waiting = Some(step.session_id.clone()); } } }
                 Err(failure) => return self.fail_group(group_id, failure),
             }

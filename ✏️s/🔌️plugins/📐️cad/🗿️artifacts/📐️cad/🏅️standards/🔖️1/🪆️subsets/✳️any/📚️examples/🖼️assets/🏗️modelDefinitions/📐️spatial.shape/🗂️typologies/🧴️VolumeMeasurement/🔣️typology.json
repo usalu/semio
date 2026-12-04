@@ -1,0 +1,16 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.measure.volume",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Volume Measurement", "de": "Volumenmessung" },
+    "reuse": { "en": "Volume Measurement", "de": "Volumenmessung" }
+  },
+  "description": {
+    "native": { "en": "Measured volume of a solid, produced by measure.solidVolume.", "de": "Gemessenes Volumen eines Volumenkörpers, erzeugt von measure.solidVolume." },
+    "reuse": { "en": "Measured volume of a solid, produced by measure.solidVolume.", "de": "Gemessenes Volumen eines Volumenkörpers, erzeugt von measure.solidVolume." }
+  },
+  "actions": ["measure.solidVolume"],
+  "interactions": [],
+  "primitiveKinds": ["anchor"]
+}

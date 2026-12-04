@@ -118,7 +118,7 @@ impl Check<'_> {
         let lock_file=join(workspace,lock_rule("lock"));
         let command=regen(workspace);
         let Some(lock)=self.lock(&lock_file)else{
-            if self.reported.insert(lock_file.clone()){self.findings.push(finding("missing",file,workspace,json!({"lock":lock_file,"command":command})));}
+            if !workspace.split('/').any(|part|part==lock_rule("untracked"))&&self.reported.insert(lock_file.clone()){self.findings.push(finding("missing",file,workspace,json!({"lock":lock_file,"command":command})));}
             return;
         };
         let space=&holder["workspace"];

@@ -1,5 +1,7 @@
 # Signed fleet key performance
 
+The later adaptive implementation and current routing policy are recorded in [Adaptive Signed Fleet Key Comparison](./native-fleet-key-adaptive.md). This report records the earlier buffered-worker baseline.
+
 The Rust fleet key worker now uses a bounded buffered decoder from the shared schema validator. The decoder uses Pack's existing lexer and ordered value types, bounds input bytes and collection depth and size, rejects duplicate members and trailing data, and checks cancellation during decoding. The Rust worker still verifies the advertised SHA-256 before decoding and uses the same compiled closed schema, validation traversal, and report projection. The allocation-accounted Pack cursor continues to serve the Original-owned decode path.
 
 The unconditional key-worker enablement was removed from the launcher. Ordinary fleet status continues through the current signed retained reader. The optimized worker remains available through the existing explicit native binding. A live ordinary CLI probe confirmed that the signed key source ran without a native-worker marker.

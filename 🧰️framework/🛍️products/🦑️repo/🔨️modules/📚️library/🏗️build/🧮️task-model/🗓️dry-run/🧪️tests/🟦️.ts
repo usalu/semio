@@ -5,6 +5,7 @@ import {buildDryRunPlanV1, planBuildTasksV1, type BuildTaskRequestV1} from "../.
 import {readBuildGraphV1} from "../../../🕸️graph/📜️contract/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
+import affectedArguments from "../../../🧭️selection/🏃️run-many/🧪️tests/affected.json" with {type:"json"};
 import affectedFixture from "../🎯️affected/🧪️tests/🔣️.json" with {type:"json"};
 import workerSchema from "../../../🕸️graph/🔍️projection/📡️worker/🔣️.json" with {type:"json"};
 
@@ -26,10 +27,10 @@ test("the existing semio planner agrees with the shared dry-run cases", () => {
     }
     const plan = buildDryRunPlanV1(planBuildTasksV1(graph, request));
     expect(accepts(plan)).toBe(true);
-    expect(plan.selected).toEqual(row.selected);
-    expect(plan.tasks.roots).toEqual(row.roots);
-    expect(nonempty(plan.tasks.dependencies)).toEqual(row.edges);
-    expect(nonempty(plan.tasks.continuousDependencies ?? {})).toEqual(row.continuous);
+    expect(plan.selected).toEqual(row.selected!);
+    expect(plan.tasks.roots).toEqual(row.roots!);
+    expect(nonempty(plan.tasks.dependencies)).toEqual(row.edges as Record<string,readonly string[]>);
+    expect(nonempty(plan.tasks.continuousDependencies ?? {})).toEqual(row.continuous as Record<string,readonly string[]>);
   }
 });
 
@@ -38,7 +39,7 @@ test("the TypeScript affected selection and Bun glob agree with the shared build
   const {createScriptProcessEnvelope,withScriptProcessEnvelope} = await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
   await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:affected-dry-run",maximumElapsedMilliseconds:10000},{},Date.now()), async original => {
     for (const row of fixture.affected) {
-      if ("projects" in row) expect(affectedBuildProjectsV1(graph,row.files)).toEqual(row.projects);
+      if (row.projects) expect(affectedBuildProjectsV1(graph,row.files)).toEqual(row.projects);
       const request=await selectBuildTasksV1(process.cwd(),graph,affectedOptions(row),original);
       if ("error" in row) {
         expect(()=>planBuildTasksV1(graph,request)).toThrow(row.error!);
@@ -64,7 +65,7 @@ test("SQLite independently closes the deepest changed-file owner over reverse pr
     ), affected(name) AS (
       SELECT name FROM initial UNION SELECT owner FROM edges JOIN affected ON edges.dependency=affected.name JOIN projects ON projects.name=edges.owner
     ) SELECT name FROM affected ORDER BY name`).all(JSON.stringify(fixture.graph),row.files[0]!) as {name:string}[];
-    expect(result.map(item=>item.name)).toEqual(row.projects);
+    expect(result.map(item=>item.name)).toEqual(row.projects!);
   } finally {db.close();}
 });
 
@@ -98,7 +99,7 @@ test("SQLite independently closes explicit task edges into the same plan", () =>
     const tasks = Object.fromEntries(nodes.map(({id,project,target})=>[id,{id,target:{project,target}}]));
     const edges = (continuous:number) => Object.fromEntries(Object.keys(tasks).map(id=>[id,nodes.flatMap(row=>row.id===id&&row.dependency!==null&&row.continuous===continuous?[row.dependency]:[]).sort()]));
     const dependencies = edges(0), continuousDependencies = edges(1), roots = Object.keys(tasks).filter(id=>!dependencies[id]!.length&&!continuousDependencies[id]!.length);
-    expect({tasks:{tasks,dependencies,continuousDependencies,roots},selected:[selected]}).toEqual(buildDryRunPlanV1(planBuildTasksV1(graph,{tasks:[selected]})));
+    expect(buildDryRunPlanV1(planBuildTasksV1(graph,{tasks:[selected]}))).toEqual({tasks:{tasks,dependencies,continuousDependencies,roots},selected:[selected]});
   } finally { db.close(); }
 });
 
@@ -222,7 +223,7 @@ test.skipIf(!executable)("the admitted affected worker serves the shared project
         expect(await nativeAffectedProjectsV1(process.cwd(),shared,[row.path],original,phase)).toEqual(row.matched?["other"]:[]);
       }
       const unsupported=structuredClone(graph);
-      unsupported.namedInputs={...unsupported.namedInputs,shared:["{workspaceRoot}/shared/[ab].ts"]};
+      unsupported.namedInputs={...unsupported.namedInputs,shared:["{workspaceRoot}/shared/{a,{b,c}}.ts"]};
       const files=["shared/a.ts"];
       expect(await nativeAffectedProjectsV1(process.cwd(),unsupported,files,original,phase)).toBeUndefined();
       expect(affectedBuildProjectsV1(unsupported,files)).toEqual(["other"]);
@@ -287,6 +288,16 @@ test.skipIf(!executable)("owned native worker selects and plans against the orig
       const actual=await nativeDryRunV1(process.cwd(),large,row.request,original,createIssuedResourceControlV1(original,"test:build-dry-run",5000));
       expect(JSON.stringify(actual)).toBe(JSON.stringify(buildDryRunPlanV1(planBuildTasksV1(graph,request))));
     });
+    for(const row of affectedArguments.accepted){
+      await withScriptProcessEnvelope(invocation(),async original=>{
+        const argv=["affected",...row.argv],expected=await selectBuildTasksV1(process.cwd(),graph,argv,original,undefined,async()=>row.observedFiles??row.files);
+        const plan=buildDryRunPlanV1(expected.tasks.length?planBuildTasksV1(graph,expected):{version:1,tasks:{},selected:[]});
+        const selection={operation:"affected-argv",argv:row.argv,...(row.observedFiles?{observedFiles:row.observedFiles}:{})};
+        const actual=await nativeDryRunV1(process.cwd(),graph,{selection,args:[],excludeDependencies:false},original,createIssuedResourceControlV1(original,"test:affected-argv",5000));
+        expect(accepts(actual)).toBe(true);
+        expect(actual).toEqual(plan);
+      });
+    }
     for (const row of fixture.affected) {
       await withScriptProcessEnvelope(invocation(), async original => {
         const request=await selectBuildTasksV1(process.cwd(),graph,affectedOptions(row),original);
@@ -445,3 +456,42 @@ test.skipIf(!executable)("owned execution planning preserves the neutral task an
     for(const [key,value] of Object.entries(previous)){if(value===undefined)delete process.env[key];else process.env[key]=value;}
   }
 },18000);
+
+
+test.skipIf(!executable)("one issued Rust execution plan matches the portable selector, target closure and literal argument oracle",async()=>{
+ const {nativeExecutionPlanV1}=await import("../../../🕸️graph/🔍️projection/📡️worker/🟦️.ts");
+ const {selectBuildTasksV1}=await import("../../../🧭️selection/🟦️.ts");
+ const {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope}=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+ const validate=new Ajv({strict:true}).compile({...workerSchema,oneOf:workerSchema.oneOf.filter(row=>row.properties.operation.const==="task-execution-plan")}),keys=workerSchema.definitions.Worker.const;
+ const sites=[keys.environment,keys.taskExecutionEnvironment,"SEMIO_TOOL_REPO","SEMIO_BUILD_MODE"],saved=sites.map(name=>process.env[name]);
+ process.env[keys.environment]="1";process.env[keys.taskExecutionEnvironment]="1";process.env.SEMIO_TOOL_REPO=executable!;
+ delete process.env.SEMIO_BUILD_MODE;
+ try{
+  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:execution-plan",maximumElapsedMilliseconds:10000},{},Date.now()),async original=>{
+   const phase=createIssuedResourceControlV1(original,"test:execution-plan",9000),db=new Database(":memory:");
+   try{
+    const recipients=db.query(`SELECT key AS id FROM json_each(?1) WHERE json_extract(value,'$.args')<>'[]' ORDER BY key`);
+    for(const row of fixture.executionRoutes){
+     const selection=row.selection as Awaited<ReturnType<Parameters<typeof nativeExecutionPlanV1>[2]>>["selection"];
+     const request={selection,args:row.args??[],excludeDependencies:false};
+     const wire={version:1,operation:"task-execution-plan",graph:fixture.graph,request:{...request,projectOrder:Object.keys(graph.projects),targetOrder:[...new Set(Object.values(graph.projects).flatMap(row=>Object.keys(row.targets)))]}};
+     expect(validate(wire),JSON.stringify(validate.errors)).toBe(true);
+     expect(validate({...wire,request:{...wire.request,tasks:["lib:compile"]}})).toBe(false);
+     expect(validate({...wire,request:{...wire.request,selection:{...selection,argv:row.argv}}})).toBe(false);
+     const actual=await nativeExecutionPlanV1(process.cwd(),graph,async()=>request,original,phase);
+     const retained=await selectBuildTasksV1(process.cwd(),graph,row.argv,original);
+     if(row.error){expect(actual).toBeUndefined();expect(()=>planBuildTasksV1(graph,retained)).toThrow(row.error);continue;}
+     const expected=retained.tasks.length?planBuildTasksV1(graph,retained):{version:1 as const,selected:[],tasks:{}};
+     expect(actual?.requested).toEqual(retained.tasks);
+     expect(actual?.requested).toEqual(row.requested!);
+     expect(actual?.args).toEqual(row.args??[]);
+     expect(actual?.plan).toEqual(expected);
+     expect(actual?.plan.selected).toEqual(row.selected!);
+     expect(recipients.all(JSON.stringify(actual?.plan.tasks)).map(value=>(value as {id:string}).id)).toEqual(row.arguments!);
+    }
+   }finally{db.close();}
+  });
+ }finally{
+  sites.forEach((key,index)=>{const value=saved[index];if(value===undefined)delete process.env[key];else process.env[key]=value;});
+ }
+},20000);

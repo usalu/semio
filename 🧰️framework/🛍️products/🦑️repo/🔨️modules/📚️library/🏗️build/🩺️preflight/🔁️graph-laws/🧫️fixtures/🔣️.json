@@ -1040,6 +1040,120 @@
      "preparation-target-missing|d/rust#absent"
     ]
    }
+  },
+  {
+   "id": "literal-preparation-match",
+   "description": "Compare the physical publication path with the declaration of a project containing literal template characters.",
+   "world": {
+    "projects": [
+     {
+      "name": "c",
+      "root": "owners/$&/{workspaceRoot}/rust",
+      "manifest": "owners/$&/{workspaceRoot}/rust/📋️project.json",
+      "targets": {
+       "graph-generate": {
+        "command": "repo ./📜️script.ts graph-generate",
+        "outputs": [
+         "{projectRoot}/../gen"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [
+     "owners/$&/{workspaceRoot}/rust/📜️script.ts",
+     "owners/$&/{workspaceRoot}/rust/Cargo.toml"
+    ],
+    "ignored": [],
+    "recipes": [
+     {
+      "manifest": "owners/$&/{workspaceRoot}/rust/Cargo.toml",
+      "directory": "owners/$&/{workspaceRoot}/rust",
+      "script": "📜️script.ts",
+      "command": [
+       "graph-generate"
+      ]
+     }
+    ],
+    "scripts": {
+     "owners/$&/{workspaceRoot}/rust/📜️script.ts": [
+      "graph-generate"
+     ]
+    }
+   },
+   "expected": {
+    "edges": [
+     "owners/$&/{workspaceRoot}/rust#graph-generate|c:graph-generate|preparation"
+    ],
+    "cycles": [],
+    "outputs": [],
+    "preparation": []
+   },
+   "executor": {
+    "owners/$&/{workspaceRoot}/rust#graph-generate": [
+     "owners/$&/{workspaceRoot}/gen"
+    ]
+   }
+  },
+  {
+   "id": "literal-preparation-mismatch",
+   "description": "Compare the physical publication path with the declaration of a project containing literal template characters.",
+   "world": {
+    "projects": [
+     {
+      "name": "c",
+      "root": "owners/$&/{workspaceRoot}/rust",
+      "manifest": "owners/$&/{workspaceRoot}/rust/📋️project.json",
+      "targets": {
+       "graph-generate": {
+        "command": "repo ./📜️script.ts graph-generate",
+        "outputs": [
+         "{projectRoot}/../gen"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [
+     "owners/$&/{workspaceRoot}/rust/📜️script.ts",
+     "owners/$&/{workspaceRoot}/rust/Cargo.toml"
+    ],
+    "ignored": [],
+    "recipes": [
+     {
+      "manifest": "owners/$&/{workspaceRoot}/rust/Cargo.toml",
+      "directory": "owners/$&/{workspaceRoot}/rust",
+      "script": "📜️script.ts",
+      "command": [
+       "graph-generate"
+      ]
+     }
+    ],
+    "scripts": {
+     "owners/$&/{workspaceRoot}/rust/📜️script.ts": [
+      "graph-generate"
+     ]
+    }
+   },
+   "expected": {
+    "edges": [
+     "owners/$&/{workspaceRoot}/rust#graph-generate|c:graph-generate|preparation"
+    ],
+    "cycles": [],
+    "outputs": [],
+    "preparation": [
+     "preparation-result-mismatch|owners/$&/{workspaceRoot}/rust#graph-generate"
+    ]
+   },
+   "executor": {
+    "owners/$&/{workspaceRoot}/rust#graph-generate": [
+     "owners/$&/gen"
+    ]
+   }
   }
  ]
 }

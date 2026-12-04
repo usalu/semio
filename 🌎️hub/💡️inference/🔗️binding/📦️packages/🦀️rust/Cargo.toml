@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 pack = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
-semio-framework-value = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-intrinsic = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust" }
+semio-framework-value-retirement = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️packages/🦀️rust" }
 
 [dev-dependencies]

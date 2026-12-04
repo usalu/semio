@@ -12,12 +12,15 @@ mod enrichment;
 pub use enrichment::Policy as EnrichmentPolicy;
 
 /// 📡️ Streams the physical worker observations and exact completion marker.
-pub fn collect(base: PathBuf, now: u64, origin: Option<String>, enrich: Option<(PathBuf, EnrichmentPolicy)>, send: mpsc::Sender<Value>) -> io::Result<()> {
-    let (mut names, listed) = match origin_names(&base, limit("maximumEntries"), valid_origin) {
+pub fn collect(base: PathBuf, now: u64, origin: Option<String>, origin_only: bool, enrich: Option<(PathBuf, EnrichmentPolicy)>, send: mpsc::Sender<Value>) -> io::Result<()> {
+    let (mut names, listed) = if origin_only {
+        let name = origin.as_ref().filter(|name| valid_origin(name)).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "invalid worker origin"))?;
+        (vec![name.clone()], true)
+    } else { match origin_names(&base, limit("maximumEntries"), valid_origin) {
         Ok(observed) => observed,
         Err(error) if error.kind() == io::ErrorKind::NotFound => (Vec::new(), true),
         Err(error) => return Err(error),
-    };
+    }};
     let mut complete = listed && names.len() <= limit("maximumOrigins");
     names.truncate(limit("maximumOrigins"));
     let selected = enrich.as_ref().map(|_| names.iter().filter(|name| origin.as_ref().is_none_or(|selected| selected == *name)).cloned().collect());
@@ -44,5 +47,27 @@ pub fn collect(base: PathBuf, now: u64, origin: Option<String>, enrich: Option<(
     }
     let _ = send.send(json!({"type":"complete","complete":complete}));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exact_origin_reads_only_the_requested_worker_and_reports_absence() {
+        let base = std::env::current_exe().unwrap();
+        let (send, receive) = mpsc::channel();
+        collect(base.clone(), 0, Some("missing".into()), true, None, send).unwrap();
+        let frames: Vec<_> = receive.into_iter().collect();
+        assert_eq!(frames.len(), 3);
+        assert_eq!(frames[0]["row"]["origin"], "missing");
+        assert_eq!(frames[0]["row"]["liveness"], "absent");
+        assert_eq!(frames[1], json!({"type":"readiness","complete":true}));
+        assert_eq!(frames[2], json!({"type":"complete","complete":true}));
+        let (send, _) = mpsc::channel();
+        assert!(collect(base.clone(), 0, None, false, None, send).is_err());
+        let (send, _) = mpsc::channel();
+        assert_eq!(collect(base.clone(), 0, Some("../other".into()), true, None, send).unwrap_err().kind(), io::ErrorKind::InvalidInput);
+    }
 }
 

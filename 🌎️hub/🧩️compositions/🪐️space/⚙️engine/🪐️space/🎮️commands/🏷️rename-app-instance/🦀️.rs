@@ -5,7 +5,7 @@ use semio_os::workflow::RenameNode;
 use semio_os::{WorkflowMutation, WorkflowSnapshot};
 use semio_plugin::{app::InteractionView, ArtifactView, ConfigView, Emit, Fault};
 
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value_derive_root::RetireOwned)]
 #[dsl(keyword = "rename-app-instance")]
 pub struct RenameAppInstance {
     pub label: Option<String>,

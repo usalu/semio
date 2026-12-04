@@ -56,21 +56,10 @@ pub(super) async fn run_guest_relay_request(attempt: GuestRelayAttempt, cancel: 
                 foreground_cancel_completion(result, &mut guest)
             }
         },
-        GuestRelayRequest::Step => match semio_framework_async::select2(step_guest_job(&runtime, guest.guest(), job), cancel.cancelled()).await {
-            semio_framework_async::Either::Left(Ok(step)) => {
-                guest.available();
-                GuestRelayCompletion::Stepped(Ok(GuestRelayStepCompletion::from_guest(step)))
-            }
-            semio_framework_async::Either::Left(Err(error)) => {
-                guest.cleanup_pending(guest_relay_cleanup_pending_detail("step-job", &error));
-                cleanup_pending = true;
-                GuestRelayCompletion::Stepped(Err(error))
-            }
-            semio_framework_async::Either::Right(()) => {
-                let result = cancel_guest_job_once(&runtime, guest.guest(), job, &cancel_admitted).await;
-                foreground_cancel_completion(result, &mut guest)
-            }
-        },
+        GuestRelayRequest::Step => {
+            let started_us = semio_framework_job::default_now_us();
+            step_guest_crossings(&runtime, &mut guest, &cancel, &cancel_admitted, job, || relay_attempt_admits_crossing(started_us)).await
+        }
         GuestRelayRequest::Cancel => {
             let result = cancel_guest_job_once(&runtime, guest.guest(), job, &cancel_admitted).await;
             foreground_cancel_completion(result, &mut guest)
@@ -82,6 +71,34 @@ pub(super) async fn run_guest_relay_request(attempt: GuestRelayAttempt, cancel: 
     wait_for_scripted_guest_relay_release(&runtime, &completion).await;
     let _ = cleanup_pending;
     sender.send(completion);
+}
+
+/// 🔁️ Runs consecutive guest crossings under one gate permit and lease while the guest keeps running, the caller has not cancelled and `admits_crossing` (production: another full crossing fits [`GUEST_RELAY_ATTEMPT_WALL_US`]) holds. Every crossing keeps its own fresh [`RELAY_JOB_BUDGET`] funds; only the latest progress of the attempt is returned.
+pub(super) async fn step_guest_crossings(runtime: &GuestRuntimes, guest: &mut GuestInstanceLease, cancel: &semio_framework_async::CancelToken, cancel_admitted: &AtomicBool, job: u64, mut admits_crossing: impl FnMut() -> bool) -> GuestRelayCompletion {
+    let mut latest = None;
+    loop {
+        match semio_framework_async::select2(step_guest_job(runtime, guest.guest(), job), cancel.cancelled()).await {
+            semio_framework_async::Either::Left(Ok(JobStep::Running { progress })) => {
+                guest.available();
+                latest = progress.or(latest);
+                if cancel.is_cancelled_now() || !admits_crossing() {
+                    return GuestRelayCompletion::Stepped(Ok(GuestRelayStepCompletion::Running { progress: latest.map(GuestRelayOwnedBytes::new) }));
+                }
+            }
+            semio_framework_async::Either::Left(Ok(step)) => {
+                guest.available();
+                return GuestRelayCompletion::Stepped(Ok(GuestRelayStepCompletion::from_guest(step)));
+            }
+            semio_framework_async::Either::Left(Err(error)) => {
+                guest.cleanup_pending(guest_relay_cleanup_pending_detail("step-job", &error));
+                return GuestRelayCompletion::Stepped(Err(error));
+            }
+            semio_framework_async::Either::Right(()) => {
+                let result = cancel_guest_job_once(runtime, guest.guest(), job, cancel_admitted).await;
+                return foreground_cancel_completion(result, guest);
+            }
+        }
+    }
 }
 
 pub(super) fn recover_guest_relay_failure(attempt: GuestRelayAttempt, request: GuestRelayRequestKind, failure: GuestRelayPoolFailure) {
@@ -168,48 +185,54 @@ impl GuestRelayPublication {
         semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, detail)
     }
 
-    /// ✍️ See `README.md`.
-    pub(crate) fn step<'a>(&'a mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
+    /// ✍️ Advances exactly one publication phase and reports whether the sealed payload is ready to be admitted. See `README.md`.
+    pub(crate) fn advance(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let lost = || Self::invalid("guest relay publication lost its payload builder");
         if self.delivered {
-            return Ok(None);
+            return Ok(false);
         }
-        if !self.writer.as_ref().ok_or_else(|| Self::invalid("guest relay publication lost its payload builder"))?.is_initialized() {
-            let turn = self.writer.as_mut().ok_or_else(|| Self::invalid("guest relay publication lost its payload builder"))?.advance_initialization(context);
+        let writer = self.writer.as_mut().ok_or_else(lost)?;
+        if writer.published().is_some() {
+            return Ok(true);
+        }
+        if !writer.is_initialized() {
+            let turn = writer.advance_initialization(context);
             semio_framework_job::receive_original_retained_work(context, turn)?;
-            return Ok(None);
+            return Ok(false);
         }
         if !self.copied {
             let bytes = if self.oversized { &b"plugin-guest-relay-output-limit"[..] } else { self.source.as_slice() };
-            let writer = self.writer.as_mut().ok_or_else(|| Self::invalid("guest relay publication lost its payload builder"))?;
+            let writer = self.writer.as_mut().ok_or_else(lost)?;
             let turn = writer.append_original(context, bytes, &mut self.cursor);
             if matches!(semio_framework_job::receive_original_retained_work(context, turn)?, semio_framework_value::RetainedCloneStep::Complete(_)) {
                 self.copied = true;
             }
-            return Ok(None);
+            return Ok(false);
         }
         if !self.retired {
             if self.source.is_empty() && self.source.capacity() == 0 {
                 let grant = context.retained_grant();
                 let bytes = size_of::<bool>();
                 if grant.maximum_items == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_depth < 1 {
-                    return Ok(None);
+                    return Ok(false);
                 }
                 self.retired = true;
                 context.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
                 context.consume_fuel(1);
-                return Ok(None);
+                return Ok(false);
             }
             let turn = self.close_original_source(context.retained_grant());
             semio_framework_job::receive_original_retained_work(context, turn)?;
-            return Ok(None);
+            return Ok(false);
         }
-        let writer = self.writer.as_mut().ok_or_else(|| Self::invalid("guest relay publication lost its payload builder"))?;
-        if writer.published().is_none() {
-            let turn = writer.seal(context);
-            semio_framework_job::receive_original_retained_work(context, turn)?;
-            return Ok(None);
-        }
-        let payload = writer.published().ok_or_else(|| Self::invalid("guest relay publication lost its sealed payload"))?;
+        let turn = self.writer.as_mut().ok_or_else(lost)?.seal(context);
+        semio_framework_job::receive_original_retained_work(context, turn)?;
+        Ok(false)
+    }
+
+    /// 📬️ Admits the sealed payload as this publication's outcome. See `README.md`.
+    pub(crate) fn admit<'a>(&'a mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
+        let payload = self.writer.as_ref().and_then(semio_framework_job_payload::RetainedPayloadBuilder::published).ok_or_else(|| Self::invalid("guest relay publication lost its sealed payload"))?;
         let outcome = match self.kind {
             GuestRelayPublicationKind::Preview => semio_framework_job::JobOutcomeBorrow::admit_preview(context, payload)?,
             GuestRelayPublicationKind::Commit => semio_framework_job::JobOutcomeBorrow::admit_complete(context, None, Some(payload))?,

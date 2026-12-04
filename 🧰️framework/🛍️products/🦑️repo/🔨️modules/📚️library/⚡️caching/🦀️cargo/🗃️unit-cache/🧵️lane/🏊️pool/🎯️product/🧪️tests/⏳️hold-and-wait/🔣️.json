@@ -6,6 +6,7 @@
     "scopeLeft": "waiter:scope-left",
     "laneTaken": "waiter:lane-taken"
   },
+  "observation": {"absent":[],"placeholder":["m"],"released":[],"invariant":"A waiter can observe a product claim before image admission without changing the backing, including when a same-key owner leaves or reacquires."},
   "invariant": "between the first scope-entered that ends in scope-left without lane-taken and the lane-taken event, the waiter holds nothing while the holder owns the lane",
   "holders": {"pattern": "pid [0-9]+, agent .+, session .+, command .+, [0-9]+ min"}
 }

@@ -233,6 +233,47 @@
         "activate-prototype"
       ]
     },
+    "select": {
+      "executor": "repo:script",
+      "cache": false,
+      "outputs": [],
+      "options": {
+        "cwd": "🏢️semio-tech/🎡️play",
+        "command": "repo ./🔨️modules/🧩️runtime/📜️script.ts select",
+        "forwardAllArgs": true
+      },
+      "dependsOn": [],
+      "metadata": {
+        "semio": {
+          "dashboard": {
+            "title": { "en": "Select Play Activations", "de": "Play-Aktivierungen Auswählen" },
+            "description": { "en": "Print the pane variants and lane activation targets that changed files make necessary (--changed <path...>, --journal <file>, or the working tree).", "de": "Die Pane-Varianten und Lane-Aktivierungstargets ausgeben, die geänderte Dateien nötig machen (--changed <Pfad...>, --journal <Datei> oder der Arbeitsbaum)." }
+          }
+        }
+      }
+    },
+    "serve-changed": {
+      "metadata": {
+        "semio": {
+          "dashboard": {
+            "ready": { "port": 6033, "portEnv": "SEMIO_TECH_PLAY_PORT" },
+            "title": { "en": "Serve Changed Play", "de": "Geändertes Play Bereitstellen" },
+            "description": { "en": "Activate only the lanes the changed files need, then serve the play grid scoped to them on port 6033.", "de": "Nur die Lanes aktivieren, die die geänderten Dateien brauchen, und das darauf eingeschränkte Play-Raster auf Port 6033 bereitstellen." }
+          }
+        }
+      },
+      "executor": "repo:script",
+      "options": {
+        "cwd": "🏢️semio-tech/🎡️play",
+        "command": "repo ./🔨️modules/🧩️runtime/📜️script.ts serve-changed",
+        "forwardAllArgs": true,
+        "env": { "SEMIO_TECH_PLAY_PORT": "6033", "SEMIO_BUILD_MODE": "prototype" }
+      },
+      "cache": false,
+      "continuous": true,
+      "outputs": [],
+      "dependsOn": []
+    },
     "serve-standards": {
       "metadata": {
         "semio": {
@@ -278,6 +319,16 @@
       "executor": "repo:script",
       "metadata": {
         "semio": {
+          "executionSource": {
+            "kind": "snapshot",
+            "roots": [
+              "♻️mit-bestand",
+              "🧪️tests",
+              ".config",
+              ".cargo",
+              "media"
+            ]
+          },
           "orchestrator": true,
           "dashboard": {
             "parameters": [
@@ -685,6 +736,16 @@
       },
       "metadata": {
         "semio": {
+          "executionSource": {
+            "kind": "snapshot",
+            "roots": [
+              "♻️mit-bestand",
+              "🧪️tests",
+              ".config",
+              ".cargo",
+              "media"
+            ]
+          },
           "cache": {
             "version": 1,
             "class": "live",
@@ -749,6 +810,16 @@
       },
       "metadata": {
         "semio": {
+          "executionSource": {
+            "kind": "snapshot",
+            "roots": [
+              "♻️mit-bestand",
+              "🧪️tests",
+              ".config",
+              ".cargo",
+              "media"
+            ]
+          },
           "cache": {
             "version": 1,
             "class": "side-effecting",
@@ -769,6 +840,16 @@
       },
       "metadata": {
         "semio": {
+          "executionSource": {
+            "kind": "snapshot",
+            "roots": [
+              "♻️mit-bestand",
+              "🧪️tests",
+              ".config",
+              ".cargo",
+              "media"
+            ]
+          },
           "cache": {
             "version": 1,
             "class": "diagnostic",

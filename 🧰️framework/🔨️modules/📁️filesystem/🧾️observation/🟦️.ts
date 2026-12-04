@@ -9,7 +9,7 @@ export type PhysicalFileClaimV1=Readonly<{path:string;sha256:string;byteLength:n
 /** 📥️ The admitted bytes transferred to the caller with their same-descriptor claim. */
 export type PhysicalFileReadV1=Readonly<{claim:PhysicalFileClaimV1;bytes:Uint8Array}>;
 /** 📊️ Filesystem operations and exact bytes observed under the supplied authority. */
-export type FileObservationProgressV1=Readonly<{phase:"admit"|"opened"|"read"|"complete";bytes:number;totalBytes:number;work:number}>;
+export type FileObservationProgressV1=Readonly<{phase:"admit"|"opened"|"read"|"complete"|"recheck";bytes:number;totalBytes:number;work:number;totalWork?:number}>;
 /** 🎛️ Required finite byte, operation, chunk, cancellation, deadline and progress authority. */
 export type FileObservationControlV1=Readonly<{maxBytes:number;maxWork:number;chunkBytes:number;cancelled():boolean;remainingMs():number;onProgress(progress:FileObservationProgressV1):void}>;
 /** 🛑️ First-party refusal categories with no backend type in the public interface. */
@@ -54,7 +54,7 @@ async function physicalFileObservationV1(path:string,control:FileObservationCont
   if (work >= maxWork) refuse("work-capacity");
   work++;
  };
- const progress = (phase: FileObservationProgressV1["phase"]) => {
+ const progress = (phase: Exclude<FileObservationProgressV1["phase"], "recheck">) => {
   onProgress.call(control, Object.freeze({phase, bytes: length, totalBytes: total, work}));
   check(`after-${phase}-progress`);
  };

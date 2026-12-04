@@ -12,6 +12,7 @@ export function inferReadOnlyBuildProjectSourcesV1(json:unknown,root:string,work
 export function openGenerationDeriverV1(host:{workspaceRoot:string;registry:unknown}):Promise<(row:{kind:string;path:string;fact:unknown},signal?:AbortSignal)=>Promise<{fact:unknown;rows:readonly {kind:string;path:string;fact:unknown}[]}>>;
 export function discoverBuildOwnerAdmissionFactsV1(owner:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1["owners"][number],targets:readonly string[],registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1,context:BuildInferenceContextV1,inputNames?:readonly string[]):Promise<import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1&{project:GeneratedProjectV1&{name:string}}>;
 export function readBuildOwnerRegistrySourceV1(workspaceRoot:string,policy?:"current"):string;
+export function settleBuildOwnerRegistrySourceV1(workspaceRoot:string,text:string|undefined):void;
 /** 🔏️ Names the revision of the Source this module has on disk right now. */
 export function currentImplementationRevisionV1():string;
 /** 🔁️ Resolves the implementation of the Source this module has on disk right now, loading its revision graph when the Source changed. */

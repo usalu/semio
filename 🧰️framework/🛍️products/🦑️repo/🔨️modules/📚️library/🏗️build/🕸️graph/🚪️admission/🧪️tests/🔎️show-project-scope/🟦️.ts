@@ -1,7 +1,8 @@
 /** 🔎️ Contract: a question whose answer is determined by one project reads that project's closure alone (a selected read with scope {project}), while a question about every project stays a whole read that is answered from the sealed generation under the policy current; the runtime command takes both from the selection function, not from a literal. */
 import {expect,test} from "bun:test";
 import fixture from "../🔣️.json" with {type:"json"};
-const runtimeSource=await Bun.file(new URL("../../../../⌨️command/⚙️runtime/🟦️.ts",import.meta.url)).text();
+const querySource=await Bun.file(new URL("../../../../⌨️command/🔎️graph-query/🟦️.ts",import.meta.url)).text();
+const outputSource=await Bun.file(new URL("../../../../⌨️command/🔎️graph-query/🎨️result/🟦️.ts",import.meta.url)).text();
 import {buildInvocationGraphSelectionV1,buildGraphScopeKeyV1,readBuildOwnerRegistryV1} from "../../🟦️.ts";
 
 test("show project <p> plans a selected read with scope {p}, the same scope as exec --projects=<p>",()=>{
@@ -23,9 +24,10 @@ test("questions about every project and non-literal project names stay whole rea
 });
 
 test("the runtime command reads show project over the selection and defaults a whole question to the sealed graph",()=>{
- const source=String(runtimeSource);
+ const source=String(querySource);
  expect(source).toContain("buildInvocationGraphSelectionV1(args)");expect(source).toContain('sealedProject?{kind:"all" as const}:buildInvocationGraphSelectionV1(args)');
  expect(source).toContain('policy??(whole?"current":"fresh")');
+ expect(outputSource).toContain("nativeBuildProjectSelectionV1(root,name,graph.projects,invocation,phaseControl)");
  expect(source).not.toContain('selection:{kind:"all"},reuse:process.env.SEMIO_BUILD_REUSE_GRAPH');
 });
 

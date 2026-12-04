@@ -107,7 +107,7 @@ pub fn create_bitmap_editor() -> semio_plugin::AppDefinition {
         .default_layout(edit::layout())
         .panel_tab_def(artifact_panel::definition())
         .interaction(artifact_panel::interaction())
-        .tool(fill_tool::definition())
+        .tool(fill_tool::definition(output::WFC_BITMAP_WINDOW_OUTPUT))
         .mode_tools(edit::WFC_BITMAP_MODE_EDIT, vec![::semio_framework_async::poll::resolve_ready(ToolRef::new(fill_tool::TOOL_ID))])
         .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Load Example", "Beispiel laden"), "document", "panel-left", ActionKind::Mutation))
         .action_destructive("setActiveExample")

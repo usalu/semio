@@ -219,9 +219,10 @@ export function worldGumballStep(gesture: WorldGumballGesture, event: WorldGumba
       return { gesture: idle, ...worldGumballDelta(gesture.transformMode, gesture.targets ?? event.targets, event.handle, from, event.after, gesture.live ? "commit" : undefined) };
     }
     case "cancel": {
-      if (!gesture.live || !gesture.streamed || !gesture.handle || !gesture.targets) return { gesture, dispatch: null };
+      const aborted = { ...WORLD_GUMBALL_IDLE, live: gesture.live, aborted: true, inFlight: gesture.inFlight };
+      if (!gesture.live || !gesture.streamed || !gesture.handle || !gesture.targets) return { gesture: aborted, dispatch: null };
       const verb = gumballIdentityDelta(gesture.transformMode, { mode: gesture.targets.mode, ids: [...gesture.targets.ids] }, gesture.handle);
-      return { gesture: { ...WORLD_GUMBALL_IDLE, live: true, aborted: true, inFlight: gesture.inFlight }, dispatch: { action: verb.action, args: { ...verb.args, phase: "abort", reason: event.reason } } };
+      return { gesture: aborted, dispatch: { action: verb.action, args: { ...verb.args, phase: "abort", reason: event.reason } } };
     }
   }
 }

@@ -3,6 +3,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+from urllib.parse import quote
 import unittest
 
 HERE = Path(__file__).parent
@@ -64,6 +65,80 @@ class PreviewRetryTest(unittest.TestCase):
             e = copy.deepcopy(self.events); mutate(e); cases.append((self.report, e))
         for report, events in cases:
             with self.subTest(report=report, events=events): self.assertFalse(self.check(report, events))
+
+    def test_current_docs_errors_and_receipt_timeout(self):
+        path = HERE / "🗑️generated/full-d1204-wasi-material-v10-browser-docs-report.json"
+        if not path.is_file(): self.skipTest("current Docs evidence unavailable")
+        report = json.loads(path.read_text())
+        self.assertEqual([e["text"] for e in report["consoleErrors"]], [
+            "The connection to ws://127.0.0.1:6022/semio-stream-mux was interrupted while the page was loading.",
+            "Firefox can’t establish a connection to the server at ws://127.0.0.1:6022/semio-stream-mux.",
+        ])
+        self.assertIn("TimeoutError: The operation timed out.", report["run"]["failures"])
+        first = min(e["at"] for e in report["consoleErrors"])
+        last = max(e["at"] for e in report["consoleErrors"])
+        events = [{"version": 1, "observed": False, "atMs": first - 1, "id": "10.a", "pid": 10, "kind": "vite", "action": "suspend"}, {"version": 1, "observed": False, "atMs": last + 1, "id": "10.a", "pid": 10, "kind": "vite", "action": "resume"}]
+        self.assertFalse(self.check(report, events))
+        isolated = copy.deepcopy(report)
+        isolated["run"]["failures"].remove("TimeoutError: The operation timed out.")
+        self.assertTrue(self.check(isolated, events))
+        for event in events: event["kind"] = "granted"
+        self.assertFalse(self.check(isolated, events))
+
+    def test_grant_suspension_and_recorded_receipt_timeout(self):
+        report = copy.deepcopy(self.report)
+        report['run']['finishedAt'] = '1970-01-01T00:00:20Z'
+        report['run']['receiptFailure'] = {'phase': 'post-scenario', 'endpoint': 'http://127.0.0.1:6022/plugin/receipt/%F0%9F%A7%BE%EF%B8%8Freceipt.json', 'attemptStartedAt': 3000, 'failedAt': 13000, 'name': 'TimeoutError'}
+        report['run']['failures'].append('TimeoutError: The operation timed out.')
+        events = copy.deepcopy(self.events)
+        for event in events: event.update(kind='granted', id='10.a', pid=10)
+        events[1]['atMs'] = 14000
+        invoke = lambda r, e, grants: classifier.retryable(r, e, 'ws://127.0.0.1:6022/semio-stream-mux', '11.b', ['10.a'], grants)
+        self.assertTrue(invoke(report, events, ['10.a']))
+        self.assertFalse(invoke(report, events, []))
+        for key, value in [('phase', 'preflight'), ('name', 'OtherError'), ('endpoint', 'http://example.test/receipt'), ('attemptStartedAt', 12000), ('failedAt', 21000)]:
+            bad = copy.deepcopy(report); bad['run']['receiptFailure'][key] = value
+            self.assertFalse(invoke(bad, events, ['10.a']))
+        for key, value in [('id', '10.other'), ('pid', 99), ('observed', True), ('atMs', 12500)]:
+            bad = copy.deepcopy(events); bad[1][key] = value
+            self.assertFalse(invoke(report, bad, ['10.a']))
+        bad = copy.deepcopy(report); bad['run']['failures'].append('unrelated product error')
+        self.assertFalse(invoke(bad, events, ['10.a']))
+
+    def test_post_scenario_timeout_requires_late_real_resume(self):
+        report=copy.deepcopy(self.report); report['run']['finishedAt']='1970-01-01T00:00:13.050Z'
+        report['run']['receiptFailure']={'phase':'post-scenario','endpoint':'http://127.0.0.1:6022/plugin/receipt/%F0%9F%A7%BE%EF%B8%8Freceipt.json','attemptStartedAt':3000,'failedAt':13000,'name':'TimeoutError'}
+        report['run']['failures'].append('TimeoutError: The operation timed out.')
+        events=[{'version':1,'observed':False,'atMs':at,'id':'10.a','pid':10,'kind':'granted','action':action} for at,action in [(1500,'suspend'),(14000,'resume')]]
+        check=lambda r,e=events: classifier.retryable(r,e,'ws://127.0.0.1:6022/semio-stream-mux','11.b',['10.a'],['10.a'])
+        self.assertFalse(check(report))
+        report['run']['finishedAt']='1970-01-01T00:00:15Z'; self.assertTrue(check(report))
+        bad=copy.deepcopy(report);bad['run']['failures'].append('product error');self.assertFalse(check(bad))
+        bad_events=copy.deepcopy(events);bad_events[1]['observed']=True;self.assertFalse(check(report,bad_events))
+
+    def test_preflight_receipt_paths_match_production_contract(self):
+        root=HERE.resolve().parents[6]
+        plugin=root/'🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin'
+        routes=json.loads((plugin/'📇️registry/📦️deployment/🛣️routes.json').read_text())
+        schema=(plugin/'🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts').read_text()
+        self.assertIn('COMPONENT_RECEIPT_FILE = "🧾️receipt.json"',schema)
+        components={row['pluginId']:row['directoryName'] for row in json.loads((HERE/'process-acceptance-components.json').read_text())}
+        self.assertEqual(classifier.RECEIPT_PATHS, {'hubReceipt':quote(routes['plugin'])+'/'+quote(components['process'])+'/'+quote('🧾️receipt.json'), 'roboticReceipt':quote(routes['extension'])+'/'+quote(components['process-extension-robotic'])+'/'+quote('🧾️receipt.json')})
+        source=(HERE/'verify-process-firefox-bidi.ts').read_text()
+        self.assertLess(source.index('const metadata = previewRetryMetadata(url)'),source.index('try { await verifyServedReceipts(); }'))
+
+    def test_preflight_receipt_timeout_requires_exact_suspension(self):
+        report = {'url':'http://127.0.0.1:6022/', 'errors':[], 'consoleErrors':[], 'all':[], 'stepResults':[], 'run':{'url':'http://127.0.0.1:6022/', 'startedAt':'1970-01-01T00:00:01Z', 'finishedAt':'1970-01-01T00:00:20Z', 'expectedSteps':1, 'ranSteps':0, 'savedFiles':{}, 'passed':False, 'failures':['TimeoutError: The operation timed out.'], 'receiptFailure':{'phase':'preflight', 'endpoint':'http://127.0.0.1:6022/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%8F%AD%EF%B8%8Fprocess/%F0%9F%A7%BE%EF%B8%8Freceipt.json', 'attemptStartedAt':3000, 'failedAt':13000, 'name':'TimeoutError'}}}
+        events = [{'version':1,'observed':False,'atMs':at,'id':'10.a','pid':10,'kind':'granted','action':action} for at,action in [(2000,'suspend'),(14000,'resume')]]
+        check=lambda r,e=events,g=['10.a']: classifier.retryable(r,e,'ws://127.0.0.1:6022/semio-stream-mux','11.b',['10.a'],g)
+        self.assertTrue(check(report))
+        robotic=copy.deepcopy(report); robotic['run']['receiptFailure']['endpoint']='http://127.0.0.1:6022'+classifier.RECEIPT_PATHS['roboticReceipt']; self.assertTrue(check(robotic))
+        for mutate in [lambda r:r['run'].update(ranSteps=1),lambda r:r['run'].update(savedFiles={'x':{}}),lambda r:r['run'].update(expectedSteps=0),lambda r:r['run']['failures'].append('other'),lambda r:r['errors'].append('other'),lambda r:r['stepResults'].append({}),lambda r:r['run']['receiptFailure'].update(name='OtherError'),lambda r:r['run']['receiptFailure'].update(endpoint='http://127.0.0.1:6022/bogus/%F0%9F%A7%BE%EF%B8%8Freceipt.json'),lambda r:r['run']['receiptFailure'].update(failedAt=5000)]:
+            bad=copy.deepcopy(report); mutate(bad); self.assertFalse(check(bad))
+        self.assertFalse(check(report,g=[]))
+        for change in ({'observed':True},{'atMs':4000},{'kind':'vite'}):
+            bad=copy.deepcopy(events);bad[0].update(change);self.assertFalse(check(report,bad))
+        bad=copy.deepcopy(events);bad[1]['atMs']=12000;self.assertFalse(check(report,bad))
 
     def test_real_mixed_report(self):
         report_path = HERE / '🗑️generated/d1202published6-historyedit-focus-report.json'

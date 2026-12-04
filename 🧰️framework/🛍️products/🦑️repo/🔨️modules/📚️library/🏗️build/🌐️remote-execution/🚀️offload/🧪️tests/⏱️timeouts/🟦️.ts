@@ -94,7 +94,7 @@ test("the stages of an offloaded unit reach the caller and the machine's progres
  }finally{await cluster.stop();rmSync(scratch,{recursive:true,force:true});}
 });
 
-const vectors=JSON.parse(readFileSync(fileURLToPath(new URL("./🔣️.json",import.meta.url)),"utf8")) as {cacheHealth:{delayMilliseconds:number;status:number};policy:unknown;cases:{predicted:number|null;linked:boolean;expected:number}[]};
+const vectors=JSON.parse(readFileSync(fileURLToPath(new URL("./🔣️.json",import.meta.url)),"utf8")) as {cacheHealth:{delayMilliseconds:number;status:number};policy:unknown;cases:{predicted:number|null;linked:boolean;expected:number}[];queueReconnect:{budgetMilliseconds:number;cases:{name:string;phase:"queue"|"requeue";disconnectAfter:number;assignmentAfterAttach:number|null;completeAfterAttach:number;kind:"done"|"declined"}[]}};
 
 test("a cache with observed fleet response delay still opens an offload session",async()=>{
  const {delayMilliseconds,status}=vectors.cacheHealth;
@@ -204,6 +204,37 @@ test("an operation that another machine takes after its worker dropped it keeps 
  try{
   const outcome=await executeOffloadV1(input(endpoint,{deadlineMilliseconds:600000,requeueMilliseconds:2000,silenceMilliseconds:5000,executeMilliseconds:600000}));
   expect(outcome).toMatchObject({kind:"done",origin:"w2"});
+ }finally{await server.stop();}
+});
+
+test.each(vectors.queueReconnect.cases)("reconnecting preserves queue deadlines: $name",async row=>{
+ let submissions=0,attaches=0;
+ const {server,endpoint}=await served({
+  [`${NS}.Execution/Execute`]:async function*(){
+   submissions++;
+   if(row.phase==="requeue")yield operation("EXECUTING");
+   yield operation("QUEUED");
+   await Bun.sleep(row.disconnectAfter);
+   throw new GrpcErrorV1(GRPC_CODES_V1.UNAVAILABLE,"fixture stream interruption");
+  },
+  [`${NS}.Execution/WaitExecution`]:async function*(){
+   attaches++;
+   yield operation("QUEUED");
+   if(row.assignmentAfterAttach!==null){
+    await Bun.sleep(row.assignmentAfterAttach);
+    yield operation("EXECUTING");
+   }
+   await Bun.sleep(row.completeAfterAttach-(row.assignmentAfterAttach??0));
+   yield operation("COMPLETED",{status:{code:0,message:""},actionResult:encodeProtobufV1(REAPI_V1.actionResult,{exit_code:0}),cached:false,worker:"replacement"});
+  },
+ });
+ try{
+  const budget=vectors.queueReconnect.budgetMilliseconds;
+  const outcome=await executeOffloadV1(input(endpoint,{queueMilliseconds:budget,requeueMilliseconds:budget,deadlineMilliseconds:10000,executeMilliseconds:12000,pause:async()=>{}}));
+  expect(submissions).toBe(1);
+  expect(attaches).toBe(1);
+  if(row.kind==="done")expect(outcome).toMatchObject({kind:"done",origin:"replacement"});
+  else expect(outcome).toMatchObject({kind:"declined",reason:"queue-timeout",detail:row.phase});
  }finally{await server.stop();}
 });
 

@@ -1,0 +1,12 @@
+[
+  {"name":"stable", "before":"directory", "during":"none", "outcome":"accepted"},
+  {"name":"missing-before", "before":"missing", "during":"none", "outcome":"unavailable"},
+  {"name":"symlink-before", "before":"symlink", "during":"none", "outcome":"unavailable"},
+  {"name":"file-before", "before":"file", "during":"none", "outcome":"unavailable"},
+  {"name":"replaced-directory", "before":"directory", "during":"replace", "outcome":"changed"},
+  {"name":"removed-directory", "before":"directory", "during":"remove", "outcome":"changed"},
+  {"name":"symlink-after", "before":"directory", "during":"symlink", "outcome":"changed"},
+  {"name":"callback-error", "before":"directory", "during":"error", "outcome":"callback-error"},
+  {"name":"cancelled-after", "before":"directory", "during":"cancel", "outcome":"cancelled"},
+  {"name":"image-fails-after", "before":"directory", "during":"image-fail", "outcome":"image-error"}
+]

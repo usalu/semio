@@ -47,3 +47,12 @@ test("at danger a process within its grant is suspended (resumable) before any c
  expect(victims([{...inside,suspended:true,suspendedSeconds:5}])).toEqual([]);
  expect(victims([{...inside,suspended:true,suspendedSeconds:policy.pauseDeadlineSeconds}])).toEqual(["cancel:inside"]);
 });
+
+test("a granted worker within its grant survives a kernel pressure critical while the host has the memory to give",()=>{
+ for(const item of fixture.critical.cases){
+  const subject=subjectOf(item.megabytes,item.grant,{suspended:item.suspended,suspendedSeconds:item.suspended?policy.pauseDeadlineSeconds+policy.suspendMaximumSeconds:0}),host={...fixture.critical.host,availableMegabytes:item.available} as HostWardenHostV1;
+  const actions=decideHostWardenV1(policy,host,[subject],{level:"danger",calmTicks:0}).actions.filter(action=>action.id===subject.id).map(action=>action.action);
+  expect(actions.includes("cancel"),item.name).toBe(item.cancel);
+  expect(actions.includes("suspend"),item.name).toBe(item.suspend);
+ }
+});

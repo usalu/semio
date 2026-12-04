@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "modes": [
+    {
+      "attributes": 16,
+      "mode": 16822,
+      "reparse": false
+    },
+    {
+      "attributes": 17,
+      "mode": 16676,
+      "reparse": false
+    },
+    {
+      "attributes": 146,
+      "mode": 16822,
+      "reparse": false
+    },
+    {
+      "attributes": 32,
+      "mode": 33206,
+      "reparse": false
+    },
+    {
+      "attributes": 33,
+      "mode": 33060,
+      "reparse": false
+    },
+    {
+      "attributes": 545,
+      "mode": 33060,
+      "reparse": false
+    },
+    {
+      "attributes": 1040,
+      "mode": null,
+      "reparse": true
+    },
+    {
+      "attributes": 1057,
+      "mode": null,
+      "reparse": true
+    }
+  ]
+}

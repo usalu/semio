@@ -1,3 +1,4 @@
+import bindingCases from "../../../../📤️arguments/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
 /** 🔑️ Contract: no per-invocation value (caller envelope, deadline, cwd, ambient environment) reaches a generated Bazel action input, and generator snapshots restore byte-identically, repair edits and refuse a missing declared output. */
 import {expect,test} from "bun:test";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
@@ -53,12 +54,17 @@ test.skipIf(!python)("the caller envelope, deadline, cwd and ambient environment
 },120000);
 
 test.skipIf(!python)("a generator snapshot restore leaves identical files untouched, repairs edited ones and refuses a missing declared output",async()=>{
- const base=scratch(),root=join(base,"checkout"),snapshot=join(base,"snapshot");mkdirSync(join(root,".cache/b/l/m/data"),{recursive:true});write(root,corpus.files);write(root,corpus.snapshot.files);
+ const base=scratch(),root=join(base,bindingCases.executionTokens.workspace),snapshot=join(base,"snapshot");mkdirSync(join(root,".cache/b/l/m/data"),{recursive:true});write(root,corpus.files);write(root,corpus.snapshot.files);
  const task=(outputs:string[],cache=true,metadata?:unknown)=>({id:"gen:generate",project:"gen",target:"generate",label:"t_"+"a".repeat(16),root:"gen",args:[],dependencies:[],definition:{execution:{kind:"command",command:"true"},outputs,cache,...(metadata?{metadata}:{})}}) as any;
  const facts=()=>Object.fromEntries(Object.keys(corpus.snapshot.files).map(path=>{const stat=statSync(join(root,path),{bigint:true});return[path,[String(stat.ino),String(stat.mtimeNs)]];})),bytes=(path:string)=>readFileSync(join(root,path),"utf8");
  try{
   await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"bazel:snapshot-contract",maximumElapsedMilliseconds:120000},createNativeBuildCallerCapabilitiesV1(root,["run","gen:generate"],"bazel",{}),Date.now()),async (original:ScriptInvocation)=>{
    const control=()=>createIssuedResourceControlV1(original,"bazel:snapshot-contract",0);
+   const example=bindingCases.executionTokens,literalSnapshot=join(base,"literal-snapshot");
+   write(root,{[example.relativeOutput]:"literal"});
+   const selected={...task([example.output]),root:example.root,project:example.project};
+   await executorApi.captureBazelSnapshotV1({workspace:root,task:selected},literalSnapshot,original);
+   expect(JSON.parse(readFileSync(join(literalSnapshot,"snapshot.json"),"utf8")).roots).toEqual([example.relativeOutput]);
    await executorApi.captureBazelSnapshotV1({workspace:root,task:task(corpus.snapshot.outputs)},snapshot,original);
    const before=facts();await new Promise(accept=>setTimeout(accept,25));await executorApi.restoreBazelSnapshotV1(root,snapshot,original,control());
    expect(facts()).toEqual(before);

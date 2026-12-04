@@ -27,8 +27,10 @@
               "runningUnits": { "type": "integer", "minimum": 0 },
               "waitedMilliseconds": { "type": "integer", "minimum": 0 },
               "wardenLevel": { "enum": ["calm", "guard", "danger", null] },
+              "wardenTrigger": { "type": ["string", "null"] },
               "swapOutBytesPerSecond": { "type": "integer", "minimum": 0 },
               "granted": { "type": "boolean" },
+              "alone": { "type": "boolean" },
               "cancelled": { "type": "boolean" },
               "requirePhysicalRoom": { "type": "boolean" },
               "strictPhysicalRoom": { "type": "boolean" },
@@ -41,7 +43,7 @@
             "required": ["admit", "reason"],
             "properties": {
               "admit": { "type": "boolean" },
-              "reason": { "enum": ["fits", "available", "warden", "swap", "waited-out", "unknown", "granted"] }
+              "reason": { "enum": ["fits", "available", "warden", "swap", "waited-out", "unknown", "granted", "alone"] }
             }
           }
         }

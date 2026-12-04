@@ -11,7 +11,7 @@ import { artifactFiles } from "@semio-tech/framework-plugin/browser-bundle/distr
 import { PREVIEW2_VENDOR_RELATIVE } from "@semio-tech/framework-plugin/browser-bundle/imports";
 import { FONT_ASSET } from "@semio-tech/framework-canvas-ts/fonts";
 import type { PlaygroundBuildTarget } from "../../../../../✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🎮️playgrounds/🟦️.ts";
-import { PLAY_RUNTIME_TARGETS, playPaneClosureRoot, playRuntimeComponentIds, playScopeTargets } from "../🟦️.ts";
+import { PLAY_RUNTIME_TARGETS, playPaneClosureRoot, playRuntimeComponentIds, playScopeIdentity, playScopeTargets } from "../🟦️.ts";
 
 //#region 🛣️PlayActivationLanes
 /** 📦️ Repository-relative root of the `@semio-tech/framework-os-dev` package every lane's
@@ -193,8 +193,8 @@ export function readPlayActivation(workspace: string, scope?: string): { readonl
     return { receiptDirectory, extensionsDirectory: join(playLaneRuntimeRoot(workspace, playActivationLanes()[0]!), "extensions"), extensionDirectories: playExtensionDirectories(workspace), receipt };
   }
   const targets = playScopeTargets(scope), lanes = playActivationLanes(targets), first = playLaneRuntimeRoot(workspace, lanes[0]!);
-  const receipt = mergePlayActivationReceipts(lanes.map(lane => readPlayActivationLane(workspace, lane)), playRuntimeComponentIds(targets), scope);
-  const receiptDirectory = lanes.length === 1 ? join(first, "activation") : join(workspace, "🏢️semio-tech/🎡️play/dist/♻️activation", scope);
+  const receipt = mergePlayActivationReceipts(lanes.map(lane => readPlayActivationLane(workspace, lane)), playRuntimeComponentIds(targets), playScopeIdentity(scope));
+  const receiptDirectory = lanes.length === 1 ? join(first, "activation") : join(workspace, "🏢️semio-tech/🎡️play/dist/♻️activation", playScopeIdentity(scope));
   if (lanes.length > 1) { mkdirSync(receiptDirectory, { recursive: true }); publishActivationReceipt(receiptDirectory, receipt); }
   return { receiptDirectory, extensionsDirectory: join(first, "extensions"), extensionDirectories: playExtensionDirectories(workspace, targets), receipt };
 }

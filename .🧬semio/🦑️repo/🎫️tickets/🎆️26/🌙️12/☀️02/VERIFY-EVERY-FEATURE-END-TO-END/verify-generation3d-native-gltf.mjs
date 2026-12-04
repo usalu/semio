@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const workspace = resolve("✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d");
-const output = fileURLToPath(new URL("./🗑️generated/gen3d-gltf/", import.meta.url));
-await mkdir(output, { recursive: false });
+const output = await mkdtemp(fileURLToPath(new URL("./🗑️generated/gen3d-gltf-", import.meta.url)));
+console.log(JSON.stringify({ output }));
 const env = { ...process.env, SEMIO_TEST_ARTIFACT_DIR: output, SEMIO_BUILD_MODE: "prototype" };
 const law = "gltf_prepared_export_retains_rich_channels_and_role_sampling";
 const log = (leaf) => Bun.file(resolve(output, leaf));

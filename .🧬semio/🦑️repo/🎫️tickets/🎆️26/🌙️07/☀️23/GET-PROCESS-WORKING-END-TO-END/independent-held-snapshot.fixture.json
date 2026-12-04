@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "identical",
+      "mutate": false,
+      "alias": false,
+      "equal": true
+    },
+    {
+      "id": "different",
+      "mutate": true,
+      "alias": false,
+      "equal": false
+    },
+    {
+      "id": "live-alias",
+      "mutate": false,
+      "alias": true,
+      "equal": false
+    }
+  ]
+}

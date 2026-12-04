@@ -1,0 +1,9 @@
+# CAD Pane source custody and signed preview rejection
+
+Pane's normal Repo Cargo command froze the checkout at sha256:0fac733973462e7432613cbb492cca353888079bd963899395da446e84bd1878. The live wrapper's child PID 15344 is using that held lane. I read its source receipt and independently compared all 11 scoped files against the live tree. All 11 matched, covering the editor manifest, view-model entry, pane schema, command sources and Place Wall fixture. The command now waits for its 1,663 MB Cargo orchestration grant; no native test or compiler artifact has been emitted.
+
+The signed cache-maintenance tests now exercise an incomplete preview through the worker's signed response and the user-facing Repo status command. That response carries a class refusal, the command exits 1 and the display states that the scan did not finish. The focused cache suite passed all five tests with 119 assertions. It also covers signed lock evidence, the ordinary cache-host pickup and an actual lock wait. The scoped diff check passed.
+
+The active Actor typegen child encountered a source edit during authorizer bundle assembly. The tooling correctly withheld publication, preserved its source verification checks and returned to graph planning. Repo retained the live generator process. It had still not produced a TypeScript compiler verdict at the latest observation.
+
+Dev's original launcher and lifetime observer are still active. Its replacement resident is back in graph inventory and reusing checkpoints; port 6020 still refuses HTTP. Hub waits on the resident. The Linux cache rollout and Windows readiness process remain live. The latest delegation check confirmed that all three requested agent slots remain quota-limited, so the current work continues through native Repo tooling and the running fleet watchers.

@@ -1,7 +1,7 @@
 from pathlib import Path
 import json
 import os
-import subprocess
+from planner_workspace import run as run_planner
 import sys
 
 fixture = next(Path("🧰️framework").glob("🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🎯️affected/🧪️tests/direct-member.json"))
@@ -12,7 +12,7 @@ for lang in ("en", "de"):
             args = ["test-file", "--lang=" + lang, "--affected", "--dry-run", *flags, "--", *changed]
             observations = []
             for index, executable in enumerate(sys.argv[1:]):
-                run = subprocess.run([executable, *args], env={**os.environ, "SEMIO_REPO_PROFILE":"1"}, capture_output=True, check=True, timeout=60)
+                run = run_planner([executable, *args], env={**os.environ, "SEMIO_REPO_PROFILE":"1"}, capture_output=True, check=True, timeout=60)
                 rows = [line for line in run.stderr.decode().splitlines() if line.startswith(("[affected]", "[betroffen]"))]
                 assert len(rows) == (2 if empty else len(set(changed))) and (empty or changed == case["scriptRoutes"] or str(case["memberTests"]) in rows[0]), rows
                 if flags:

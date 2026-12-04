@@ -1,5 +1,6 @@
 import { Writable } from "node:stream";
 import protocol from "./🔣️.json" with { type: "json" };
+import { copyOwnedRunOutputV1,type RunTeeStreamV1 } from "../📜️run-record/🧵️tee/🟦️.ts";
 
 /** 🔌️ Accepts text for the result stream and reports when it was delivered; the shape of a Node stream without its type. */
 export interface MachineOutputSinkV1 { write(text: string | Uint8Array, complete?: (error?: Error | null) => void): unknown }
@@ -35,6 +36,35 @@ export function restoreOutputContractV1(): void { holder[key]?.restore(); }
 
 /** 📤️ The only way to reach the result stream: the real standard output, also while the contract diverts every other writer. */
 export const machineOutputV1: MachineOutputSinkV1 = { write: (text, complete) => (holder[key]?.result ?? (process.stdout as unknown as MachineOutputSinkV1)).write(text, complete) };
+
+/** 🧯️ Owns the CLI stdout write without leaving an unacknowledged Bun stream alive after cancellation. */
+export async function withInterruptibleMachineOutputV1<T>(signal:AbortSignal,body:(output:MachineOutputSinkV1)=>Promise<T>):Promise<T>{
+  if(typeof Bun==="undefined")return body(machineOutputV1);
+  let writer:ReturnType<typeof Bun.stdout.writer>|undefined,pending=0,ended=false;
+  const cancel=()=>{
+    if(!writer||!pending||ended)return;
+    ended=true;
+    try{void Promise.resolve(writer.end()).catch(()=>{});}catch{}
+  };
+  signal.addEventListener("abort",cancel,{once:true});
+  try{
+    return await body({write(text,complete){
+      const send=async()=>{
+        signal.throwIfAborted();
+        const active=writer??=Bun.stdout.writer();
+        pending++;
+        copyOwnedRunOutputV1(process.stdout as unknown as RunTeeStreamV1,text);
+        try{
+          await active.write(text);
+          signal.throwIfAborted();
+          await active.flush();
+        }finally{pending--;}
+      };
+      const sent=send();
+      return complete===undefined?sent:sent.then(()=>complete(),complete);
+    }});
+  }finally{signal.removeEventListener("abort",cancel);cancel();}
+}
 
 /** 🌊️ The result stream as a Node writable: a forwarded child result (`pipe`) reaches the real standard output also while the contract diverts `process.stdout.write`. */
 export function resultStreamV1(): Writable { return new Writable({ write(chunk, _encoding, done) { const real = process.stdout as NodeJS.EventEmitter; let settled = false; const finish = (error?: Error | null): void => { if (settled) return; settled = true; if (!error) real.removeListener("error", finish); done(error ?? undefined); }; real.once("error", finish); try { machineOutputV1.write(chunk, finish); } catch (error) { finish(error as Error); } } }); }

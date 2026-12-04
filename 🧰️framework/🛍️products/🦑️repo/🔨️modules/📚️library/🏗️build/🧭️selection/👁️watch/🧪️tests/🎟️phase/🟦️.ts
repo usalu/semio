@@ -1,4 +1,4 @@
-import {bootstrapRepoCommandV1,publicRepoCommandV1} from "../../../../🚪️door/🚀️launch/🟦️.ts";
+import {bootstrapRepoCommandV1,publicRepoCommandV1} from "../../../../📥️caller/🚪️command/🟦️.ts";
 import {PLAN_HANDOFF_V1} from "../../../../🧭️invocation/🛰️plan/🟦️.ts";
 import {withBuildTestInvocationV1} from "@semio-tech/process/testing/invocation";
 import {declareLibraryBuildTestEnvelopeV1} from "../../../../../🧪️testing/🪪️native-birth/🟦️.ts";

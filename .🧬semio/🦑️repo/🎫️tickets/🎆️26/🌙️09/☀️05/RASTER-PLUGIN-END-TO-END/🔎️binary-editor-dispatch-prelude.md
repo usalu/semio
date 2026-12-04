@@ -1,0 +1,5 @@
+# Binary Editor Dispatch Prelude
+
+The native Binary editor compile reported six unresolved `semio_framework` references from the generated `PluginApp` dispatch implementation. The trait owner uses that qualified name for action/command addresses, staging, app definition and media types. The Binary package already imports `semio_plugin::plugin_app_close_prelude::*` and depends on `semio-plugin`, but the prelude exported framework members rather than the crate name required by those generated paths.
+
+The prelude now explicitly reexports its existing internal `semio_framework` dependency, like its other macro vocabulary exports. This changes neither Cargo manifests nor locks and adds no dependency. The pre-fix compiler output provides the red evidence; compilation of `semio-s-artifact-stdio-binary-editor` and existing plugin app-declarations fixture is still required to establish the fix. The `PluginApp` pattern is used across the workspace, so a textual token check is not a substitute for compiling the real client.

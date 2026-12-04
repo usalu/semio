@@ -8,7 +8,7 @@ import re
 import signal
 import subprocess
 import time
-from watch_priority_owners import process_state
+from watch_priority_owners import process_state, claim_expired_histories
 
 TICKET=Path(__file__).resolve().parent
 GENERATED=TICKET / "🗑️generated"
@@ -79,17 +79,7 @@ def claim_interrupted_wait(paths, histories, owners):
 def claim_expired_wait(paths, histories, resume=resume_selection):
     """🔒️ Claim one unchanged set of expired browser histories before appending."""
     selection = resume(histories)
-    if any(path.read_text(encoding="utf-8") != histories[worker] for worker, path in paths.items()):
-        raise ValueError("Browser history changed before expiry renewal")
-    digest = hashlib.sha256(json.dumps(histories, sort_keys=True).encode()).hexdigest()
-    name = GENERATED / f"cad-browser-expiry-{digest[:32]}.owner"
-    with name.open("x", encoding="utf-8") as claim:
-        json.dump({"pid": os.getpid(), "historiesSha256": digest}, claim)
-        claim.flush()
-        os.fsync(claim.fileno())
-    if any(path.read_text(encoding="utf-8") != histories[worker] for worker, path in paths.items()):
-        name.unlink()
-        raise ValueError("Browser history changed after expiry renewal")
+    claim_expired_histories(paths,histories,selection[0],GENERATED,"cad-browser-expiry")
     return selection
 
 
@@ -105,7 +95,9 @@ def main(resume=resume_selection):
     parser.add_argument("--wait",type=int,default=21600)
     parser.add_argument("--resume-unsubmitted",action="store_true")
     parser.add_argument("--retired-owner",type=int,action="append",default=[])
+    parser.add_argument("--worker", choices=WORKERS, help="Limit the run to one declared platform worker")
     args=parser.parse_args()
+    workers = WORKERS if args.worker is None else {args.worker: WORKERS[args.worker]}
     if args.retired_owner and not args.resume_unsubmitted:
         parser.error("--retired-owner requires --resume-unsubmitted")
     if not args.origins.is_dir() or args.wait<=0 or not Path(TEST).is_file():parser.error("Valid origins, positive wait, and CAD suite source required")
@@ -114,8 +106,8 @@ def main(resume=resume_selection):
     fleet=json.loads(Path("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json").read_text(encoding="utf-8"))["policy"]["budget"]
     try:seconds=fleet_seconds(suite,policy,fleet)
     except ValueError as error:parser.error(str(error))
-    pending=set(WORKERS);outcomes={}
-    paths={worker:GENERATED/f"cad-platform-{platform}-fleet-browser.log" for worker,(platform,_) in WORKERS.items()}
+    pending=set(workers);outcomes={}
+    paths={worker:GENERATED/f"cad-platform-{platform}-fleet-browser.log" for worker,(platform,_) in workers.items()}
     if args.resume_unsubmitted:
         try:
             histories={worker:path.read_text(encoding="utf-8") for worker,path in paths.items()}
@@ -124,12 +116,12 @@ def main(resume=resume_selection):
             parser.error(str(error))
     logs={};processes={};deadline=time.monotonic()+args.wait
     try:
-        for worker,(platform,_) in WORKERS.items():
+        for worker,(platform,_) in workers.items():
             if worker not in pending:continue
             logs[worker]=paths[worker].open("a" if args.resume_unsubmitted else "x",encoding="utf-8",buffering=1)
             print(waiting_line(worker),file=logs[worker])
-        while len(outcomes)<len(WORKERS):
-            for worker,(platform,native) in WORKERS.items():
+        while len(outcomes)<len(workers):
+            for worker,(platform,native) in workers.items():
                 if worker in outcomes:continue
                 log=logs[worker]
                 if worker in processes:
@@ -145,7 +137,7 @@ def main(resume=resume_selection):
                     print("Submitting signed browser test: "+json.dumps(command,ensure_ascii=False),file=log)
                     processes[worker]=subprocess.Popen(command,env={**os.environ,"SEMIO_LANGUAGE":"en","SEMIO_FLEET_RUN_WIRE":"1"},stdout=log,stderr=subprocess.STDOUT)
                 elif time.monotonic()>=deadline:outcomes[worker]=3;print("Readiness/preflight wait ended; no browser submitted",file=log)
-            if len(outcomes)<len(WORKERS):time.sleep(10)
+            if len(outcomes)<len(workers):time.sleep(10)
         return max(outcomes.values())
     finally:
         for process in processes.values():

@@ -24,7 +24,8 @@ async function run(scenario:(typeof corpus.scenarios)[number]){
  const source:{at:number;next:(length:number)=>Uint8Array}=body.zeros?{at:0,next:(length:number)=>new Uint8Array(length)}:{at:0,next:(length:number)=>new Uint8Array(bytes.subarray(source.at,source.at+length))};
  const stream=new ReadableStream<Uint8Array>({pull(controller){if(source.at>=size){events.closed=true;controller.close();return;}const length=Math.min(step,size-source.at),chunk=source.next(length);source.at+=length;controller.enqueue(chunk);},cancel(){events.cancelled=true;}});
  const headers:Record<string,string>={};if(scenario.response.contentLength!==null)headers["content-length"]=scenario.response.contentLength==="@length"?String(size):scenario.response.contentLength;
- const host:NxPackageSourceHostV1=Object.freeze({require:()=>{events.requires++;},authority:()=>({repositoryRoot:scenario.authority.root==="workspace"?workspace:resolve("/elsewhere"),network:{offline:scenario.authority.offline},child:{maximumElapsedMilliseconds:scenario.authority.elapsed??1}}),derive:(phase,milliseconds)=>{events.derived.push(milliseconds);return phase;},fetch:(async(input:string|URL|Request,init?:RequestInit)=>{events.fetches.push({url:String(input),redirect:init?.redirect,signal:init?.signal!==undefined});return body.none?new Response(null,{status:scenario.response.status}):new Response(stream,{status:scenario.response.status,headers});}) as never});
+ const root=scenario.authority.root==="workspace"?workspace:resolve("/elsewhere"),principal={version:1 as const,buildMode:"prototype" as const,repositoryRoot:root,...(scenario.authority.root==="snapshot"?{originalRoot:workspace}:{}),codeRoot:root,artifactDirectory:root,command:{kind:"native-owner-command" as const,manifest:"fixture",workingDirectory:".",program:"node",arguments:[]},transport:{maximumBytes:1,maximumLines:1},network:{offline:scenario.authority.offline},child:{maximumElapsedMilliseconds:scenario.authority.elapsed??1}};
+ const host:NxPackageSourceHostV1=Object.freeze({require:()=>{events.requires++;},authority:()=>({repositoryRoot:root,original:principal,network:principal.network,child:principal.child}),derive:(phase,milliseconds)=>{events.derived.push(milliseconds);return phase;},fetch:(async(input:string|URL|Request,init?:RequestInit)=>{events.fetches.push({url:String(input),redirect:init?.redirect,signal:init?.signal!==undefined});return body.none?new Response(null,{status:scenario.response.status}):new Response(stream,{status:scenario.response.status,headers});}) as never});
  const lock=swap(scenario.lock,built.integrity);
  try{return{archive:await acquireNxPackageSourceV1(workspace,{} as never,lock,control,host),events,built};}catch(error){return{error:(error as Error).message,events,built};}
 }
@@ -39,9 +40,11 @@ test("the corpus is closed by its schema and the maximum matches the archive pol
 
 test("every scenario ends as authored, with the same lock verdict as Python's regular expressions",async()=>{
  const locks=corpus.scenarios.map(scenario=>swap(scenario.lock,"sha512-"+"A".repeat(86)+"==")),verdicts:boolean[]=ask({op:"locks",locks});
+ const checkoutVerdicts:boolean[]=ask({op:"checkouts",rows:corpus.scenarios.map(scenario=>({workspace,root:scenario.authority.root==="workspace"?workspace:resolve("/elsewhere"),original:scenario.authority.root==="snapshot"?workspace:null}))});
  let succeeded=0,refused=0;
  for(const[index,scenario]of corpus.scenarios.entries()){
   const result=await run(scenario),expectation=scenario.expect as {ok?:true;error?:string},label=scenario.name;
+  if(verdicts[index])expect(result.error!=="Original package Source workspace required",label+" Python checkout oracle").toBe(checkoutVerdicts[index]);
   if(expectation.ok){
    succeeded++;expect(result.error,label).toBeUndefined();const archive=result.archive!;
    expect(archive.integrity,label).toBe(result.built.integrity);
@@ -55,7 +58,7 @@ test("every scenario ends as authored, with the same lock verdict as Python's re
    if(expectation.error!=="Exact pinned Nx registry package required")expect(verdicts[index],label+" lock verdict").toBe(true);else expect(verdicts[index],label+" lock verdict").toBe(false);
   }
  }
- expect(succeeded).toBe(5);expect(refused).toBe(corpus.scenarios.length-5);
+ expect(succeeded).toBe(6);expect(refused).toBe(corpus.scenarios.length-6);
 });
 
 test("refusals before the network never reach it and refusals after it always release the stream",async()=>{
@@ -66,3 +69,5 @@ test("refusals before the network never reach it and refusals after it always re
   expect(result.events.requires,scenario.name).toBe(1);
  }
 });
+
+test("the real host retains the issued caller principal",()=>{const root=workspace,principal={version:1,buildMode:"prototype",repositoryRoot:root,codeRoot:root,artifactDirectory:root,command:{kind:"native-owner-command",manifest:"fixture",workingDirectory:".",program:"node",arguments:[]},transport:{maximumBytes:1,maximumLines:1},network:{offline:false},child:{maximumElapsedMilliseconds:1}};expect(NX_PACKAGE_SOURCE_HOST_V1.authority({capabilities:principal} as never).original).toBe(principal);});

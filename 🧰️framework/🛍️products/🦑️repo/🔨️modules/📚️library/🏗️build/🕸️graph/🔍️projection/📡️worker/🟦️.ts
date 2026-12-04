@@ -1,184 +1,17 @@
-import {isAbsolute} from "node:path";
-import {captureOwnedCommandResultV1,finishOwnedCommandChannelInputV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,streamOwnedCommandChannelV1,withOwnedCommandChannelV1,writeOwnedCommandChannelV1,type OwnedCommandOutputSinkV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {checkResourceLeaseControl, type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {advanceScriptInvocation,withIssuedResourceControlV1,withRequestedIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {advanceScriptInvocation,withIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {refuseBuildV1} from "../../../📖️texts/🟦️.ts";
 import {profileMarkV1,profilePhaseV1} from "../../../⏱️profile/🟨️.mjs";
-import {buildTargetForConfigurationV1,buildTaskLabelV1,type BuildDryRunGraphV1,type BuildTaskInputV1,type BuildTaskPlanV1,type BuildTaskRequestV1,type BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
-import type {BuildGraphV1, BuildProjectV1, BuildTargetV1} from "../../📋️model/🟦️.ts";
+import {taskPlanningViewV1,buildTargetForConfigurationV1,buildTaskLabelV1,type BuildDryRunGraphV1,type BuildTaskInputV1,type BuildTaskPlanV1,type BuildTaskRequestV1,type BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
 import inputSchema from "../../../🧮️task-model/📥️declared-inputs/🧬️schema/🔣️.json" with {type:"json"};
 import planSchema from "../../../🧮️task-model/🗓️dry-run/🧬️schema/🔣️.json" with {type:"json"};
+import type {BuildGraphV1,BuildTargetV1} from "../../📋️model/🟦️.ts";
+import {message,project,projectionExecutableV1,sendProjection,worker} from "../👓️reader/🟦️.ts";
+import pinnedInputSchema from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📇️records/🧬️schema/🔣️inputs.json" with {type:"json"};
+import {buildBooleanOptionV1} from "../../../🧭️selection/📥️options/🟦️.ts";
 import transport from "./🔣️.json" with {type:"json"};
-
-import assemblyTransport from "../🧩️assembly/🔣️.json" with {type:"json"};
-import type {GenerationAssemblyV1} from "../../🕰️generations/🔌️load/🟨️.mjs";
-
-const worker = transport.definitions.Worker.const;
-const message = "Invalid native build graph projection / Ungültige native Build-Graph-Projektion";
-
-/** 🔒️ Resolves the exact graph worker bound by the native launcher. */
-export async function projectionExecutableV1(root:string):Promise<string|undefined>{
- if(process.env[worker.environment]!=="1")return undefined;
- const configured=process.env.SEMIO_TOOL_REPO;
- if(!configured||!isAbsolute(configured))return undefined;
- const {registeredToolExecutableV1}=await import("../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts");
- try{const executable=registeredToolExecutableV1("repo",root);return executable===configured?executable:undefined;}
- catch(error){if((error as {code?:string}).code==="tool-missing")return undefined;throw error;}
-}
-
-async function project(root: string, request: object, original: ScriptInvocation, control: ResourceLeaseControl): Promise<Record<string, unknown> | undefined> {
- const executable=await projectionExecutableV1(root);
- if(executable===undefined)return undefined;
- return sendProjection(root,executable,worker.argument,Buffer.from(JSON.stringify(request)),original,control);
-}
-
-async function sendProjection(root:string,executable:string,argument:string,source:Buffer,original:ScriptInvocation,control:ResourceLeaseControl):Promise<Record<string,unknown>|undefined>{
- requireIssuedResourceControlInvocationV1(control, original);
- checkResourceLeaseControl(control);
- if (source.length > worker.maximumBytes) return undefined;
- const result = await captureOwnedCommandResultV1(executable,[argument],root,{
-  control, input:{version:1,base64:source.toString("base64")},
-  env:{}, output:{maximumBytes:worker.maximumBytes+1,maximumLines:1},
- });
- checkResourceLeaseControl(control);
- requireIssuedResourceControlInvocationV1(control, original);
- if (result.status === worker.unavailable && result.signal === null) return undefined;
- if (result.status !== 0 || result.signal !== null || result.stderr !== "") throw Error(message);
- const answer = JSON.parse(result.stdout);
- if (!answer || answer.version !== 1 || Object.keys(answer).length !== 2) throw Error(message);
- return answer;
-}
-
-/** 🌊️ Streams one admitted graph query document through the native renderer and original sink. */
-export async function streamNativeBuildGraphV1(root:string,graph:BuildGraphV1|BuildProjectV1,original:ScriptInvocation,control:ResourceLeaseControl,output:OwnedCommandOutputSinkV1):Promise<boolean>{
- const executable=await projectionExecutableV1(root);
- if(executable===undefined)return false;
- requireIssuedResourceControlInvocationV1(control,original);
- const policy=transport.definitions.Stream.const,{writeJsonStreamV1}=await import("../../🕰️generations/🌊️json-stream/🟨️.mjs");
- await profilePhaseV1("graph.native-stream",()=>withRequestedIssuedResourceControlV1(control,policy.maximumMilliseconds,async reader=>{
-  const result=await withOwnedCommandChannelV1(executable,[policy.argument],root,{control:reader,env:{},output:{maximumBytes:4096,maximumLines:4}},async channel=>{
-   if(await readOwnedCommandChannelLineV1(channel)!==policy.ready)throw Error(message);
-   await streamOwnedCommandChannelV1(channel,{stdout:output,stderr:{write(_text,complete){complete(Error(message));}},streamInput:true});
-   await writeJsonStreamV1(graph,async text=>{
-    const bytes=Buffer.from(text);
-    for(let offset=0;offset<bytes.length;offset+=policy.chunkBytes){
-     checkResourceLeaseControl(reader);
-     await writeOwnedCommandChannelV1(channel,{version:1,base64:bytes.subarray(offset,offset+policy.chunkBytes).toString("base64")});
-    }
-   },{indent:0,chunkCharacters:policy.chunkBytes,signal:reader.signal});
-   await finishOwnedCommandChannelInputV1(channel);
-   const terminal=await readOwnedCommandChannelTerminalV1(channel);
-   if(terminal.status!==0||terminal.signal!==null)throw Error(message);
-  });
-  if(result.capture.status!==0||result.capture.signal!==null)throw Error(message);
- }));
- checkResourceLeaseControl(control);
- requireIssuedResourceControlInvocationV1(control,original);
- profileMarkV1("graph.native-stream.served");
- return true;
-}
-
-/** 🧩️ Sends bounded records from a live shared reader for Rust to reconstruct one graph. */
-export async function nativeBuildGraphAssemblyV1(root:string,original:ScriptInvocation,output:OwnedCommandOutputSinkV1,describe:(rows:NonNullable<BuildGraphV1["unavailable"]>)=>Promise<unknown>){
- const executable=await projectionExecutableV1(root);
- if(executable===undefined)return undefined;
- const policy=assemblyTransport.definitions.Policy.const,{writeJsonStreamV1}=await import("../../🕰️generations/🌊️json-stream/🟨️.mjs");
- return async (source:GenerationAssemblyV1,actual:unknown):Promise<boolean>=>{
-  const control=actual as ResourceLeaseControl,oversize=Error("Native whole graph assembly exceeds its finite stream allocation");
-  requireIssuedResourceControlInvocationV1(control,original);
-  try{
-   return await profilePhaseV1("graph.native-assembly",()=>withRequestedIssuedResourceControlV1(control,policy.maximumMilliseconds,async reader=>{
-    const result=await withOwnedCommandChannelV1(executable,[policy.argument],root,{control:reader,env:{},output:{maximumBytes:4096,maximumLines:4}},async channel=>{
-     const ready=await readOwnedCommandChannelLineV1(channel);
-     if(ready===undefined)return false;
-     if(ready!==policy.ready)throw Error(message);
-     await streamOwnedCommandChannelV1(channel,{stdout:output,stderr:{write(_text,complete){complete(Error(message));}},streamInput:true});
-     let streamBytes=0;
-     const record=async (value:object)=>{
-      let lineBytes=0;
-      const send=async (text:string)=>{
-       const bytes=Buffer.from(text);
-       lineBytes+=bytes.length;streamBytes+=bytes.length;
-       if(lineBytes>policy.maximumLineBytes||streamBytes>policy.maximumStreamBytes)throw oversize;
-       for(let at=0;at<bytes.length;at+=policy.chunkBytes){
-        checkResourceLeaseControl(reader);
-        await writeOwnedCommandChannelV1(channel,{version:1,base64:bytes.subarray(at,at+policy.chunkBytes).toString("base64")});
-       }
-      };
-      await writeJsonStreamV1(value,send,{indent:0,chunkCharacters:policy.chunkBytes,signal:reader.signal});
-      await send("\n");
-     };
-     await record({kind:"begin",registry:source.registry,...source.witness});
-     const tail=await source.read(async projects=>{
-      for(const [name,project] of Object.entries(projects)){
-       const owner=Object.hasOwn(source.owners,name)?source.owners[name]:undefined;
-       if(owner?.kind!=="project")throw Error(message);
-       await record({kind:"member",name,fragment:owner.fragment,project});
-      }
-     });
-     const unavailable=tail.unavailable;
-     await record({kind:"end",dependencies:tail.dependencies,namedInputs:source.namedInputs,externalNodes:tail.externalNodes,unavailable});
-     await describe(unavailable);
-     await finishOwnedCommandChannelInputV1(channel);
-     const terminal=await readOwnedCommandChannelTerminalV1(channel);
-     if(terminal.status===worker.unavailable&&terminal.signal===null)return false;
-     if(terminal.status!==0||terminal.signal!==null)throw Error(message);
-     return true;
-    });
-    checkResourceLeaseControl(control);
-    requireIssuedResourceControlInvocationV1(control,original);
-    if(!result.value)return false;
-    if(result.capture.status!==0||result.capture.signal!==null)throw Error(message);
-    profileMarkV1("graph.native-assembly.served");
-    return true;
-   }));
-  }catch(error){if(error===oversize)return false;throw error;}
- };
-}
-
-/** 📇️ Projects catalogue names from the graph held by the original admitted invocation. */
-export async function nativeCatalogueNamesV1(root:string,subject:"projects"|"targets",projects:readonly {name:string;targets:readonly string[]}[],original:ScriptInvocation,control:ResourceLeaseControl):Promise<string[]|undefined>{
- if(process.env[worker.environment]!=="1")return undefined;
- const rows=subject==="projects"?[projects.map(row=>row.name)]:projects.map(row=>row.targets);
- const answer=await profilePhaseV1("graph.native-catalogue",()=>project(root,{version:1,operation:"catalogue",subject,rows},original,control));
- if(answer===undefined)return undefined;
- if(!Array.isArray(answer.names)||answer.names.some(name=>typeof name!=="string"))throw Error(message);
- profileMarkV1("graph.native-catalogue.served");
- return answer.names as string[];
-}
-
-export type CataloguePresentationV1="json"|"text";
-export type SealedCatalogueResultV1=Readonly<{unavailable:NonNullable<BuildGraphV1["unavailable"]>} & ({names:string[];document?:never}|{document:string;names?:never})>;
-
-/** 📜️ Projects or renders the authenticated manifest supplied by the live graph reader. */
-export async function nativeSealedBuildCatalogueV1(root:string,subject:"projects"|"targets",sealed:Readonly<{document:string;sha256:string;identity:string;generation:number}>,original:ScriptInvocation,control:ResourceLeaseControl,presentation?:CataloguePresentationV1):Promise<SealedCatalogueResultV1|undefined>{
- const policy=transport.definitions.SealedCatalogue.const;
- if(process.env[policy.environment]!=="1")return undefined;
- const executable=await projectionExecutableV1(root);
- if(executable===undefined)return undefined;
- const render=process.env[policy.presentationEnvironment]==="1"?presentation:undefined;
- const {document,...witness}=sealed,header=JSON.stringify({version:1,subject,...witness,...render?{presentation:render}:{}});
- const headerBytes=Buffer.byteLength(header);
- if(headerBytes>policy.maximumHeaderBytes||headerBytes+1+Buffer.byteLength(document)>worker.maximumBytes)return undefined;
- const answer=await profilePhaseV1("graph.native-sealed-catalogue",()=>sendProjection(root,executable,policy.argument,Buffer.from(header+"\n"+document),original,control));
- if(answer===undefined)return undefined;
- const catalogue=answer.catalogue as SealedCatalogueResultV1;
- if(validateJsonSchemaSubset(transport.definitions.SealedCatalogueResult,catalogue,transport).length||Boolean(render)!==("document" in catalogue))throw Error(message);
- profileMarkV1("graph.native-sealed-catalogue.served");
- if(render)profileMarkV1("graph.native-catalogue-rendered");
- return catalogue;
-}
-
-/** 📝️ Renders the single project already admitted by the original generation reader. */
-export async function nativeBuildProjectDocumentV1(root:string,record:unknown,original:ScriptInvocation,control:ResourceLeaseControl):Promise<string|undefined>{
- if(process.env[worker.environment]!=="1")return undefined;
- const answer=await profilePhaseV1("graph.native-project",()=>project(root,{version:1,operation:"single-project",project:record},original,control));
- if(answer===undefined)return undefined;
- if(typeof answer.document!=="string")throw Error(message);
- profileMarkV1("graph.native-project.served");
- return answer.document;
-}
+export {projectionExecutableV1,streamNativeBuildGraphV1,nativeBuildGraphAssemblyV1,nativeCatalogueNamesV1,nativeSealedBuildCatalogueV1,nativeBuildProjectDocumentV1,nativeBuildProjectSelectionV1,type CataloguePresentationV1,type SealedCatalogueResultV1} from "../👓️reader/🟦️.ts";
 
 /** 🧩️ Computes compilation-unit layer numbers on the admitted native executable. */
 export async function nativeUnitLayersV1(root: string, dependencies: readonly (readonly number[])[], original: ScriptInvocation): Promise<number[] | undefined> {
@@ -264,6 +97,27 @@ export async function nativeTaskInputsV1(root:string,graph:BuildGraphV1,target:s
  const answer=await profilePhaseV1("graph.native-task-inputs",()=>project(root,{
   version:1,operation:"task-inputs",graph:source.graph,request:{target,projectOrder:source.projectOrder,targetOrder:source.targetOrder},
  },original,control));
+ return taskInputsResultV1(answer);
+}
+
+/** 📌️ Passes the exact Original snapshot to the verified native reader without rebuilding its graph in TypeScript. */
+export async function nativePinnedTaskInputsV1(root:string,request:Readonly<{store:string;digest:string;target:string;selection:unknown}>,original:ScriptInvocation,control:ResourceLeaseControl):Promise<string|undefined>{
+ const policy=pinnedInputSchema.definitions.Transport.const;
+ if(process.env[policy.environment]!=="1")return undefined;
+ requireIssuedResourceControlInvocationV1(control,original);
+ checkResourceLeaseControl(control);
+ const executable=await projectionExecutableV1(root);
+ if(executable===undefined)return undefined;
+ const body={version:1,workspace:root,...request};
+ if(validateJsonSchemaSubset(pinnedInputSchema,body).length)return undefined;
+ const input=Buffer.from(JSON.stringify(body));
+ if(input.length>policy.maximumRequestBytes)return undefined;
+ const answer=await profilePhaseV1("graph.native-task-inputs",()=>sendProjection(root,executable,policy.argument,input,original,control));
+ if(answer!==undefined)profileMarkV1("inputs.pinned-records.served");
+ return taskInputsResultV1(answer);
+}
+
+function taskInputsResultV1(answer:Record<string,unknown>|undefined):string|undefined{
  if(answer===undefined)return undefined;
  if(validateJsonSchemaSubset(transport.definitions.TaskInputsResult,answer,transport).length)throw Error(message);
  if(typeof answer.reason==="string"){
@@ -280,13 +134,18 @@ export async function nativeTaskPlanV1(root:string,graph:BuildGraphV1,request:Bu
  if(process.env[worker.environment]!=="1"||"lean" in graph&&graph.lean===true)return undefined;
  requireIssuedResourceControlInvocationV1(control,original);
  checkResourceLeaseControl(control);
+ graph=taskPlanningViewV1(graph,request);
  const source=taskPlanningGraph(graph,control,false);
  const {tasks,args=[],authority,configuration,excludeDependencies=false}=request;
  const answer=await profilePhaseV1("graph.native-task-plan",()=>project(root,{version:1,operation:"task-plan",graph:source.graph,
   request:{tasks,args,authority,configuration,excludeDependencies,projectOrder:source.projectOrder,targetOrder:source.targetOrder}},original,control));
  if(answer===undefined)return undefined;
  if(validateJsonSchemaSubset(transport.definitions.TaskPlanResult,answer,transport).length)throw Error(message);
- const plan=answer.plan as {selected:string[];tasks:{id:string;project:string;target:string;configuration?:string;dependencies:string[];arguments:boolean}[]};
+ return attachTaskDefinitions(graph,answer.plan as TaskPlanWireV1,args,control);
+}
+
+type TaskPlanWireV1={selected:string[];tasks:{id:string;project:string;target:string;configuration?:string;dependencies:string[];arguments:boolean}[]};
+function attachTaskDefinitions(graph:BuildGraphV1,plan:TaskPlanWireV1,args:readonly string[],control:ResourceLeaseControl,empty=false):BuildTaskPlanV1 {
  const byId:Record<string,BuildTaskV1>=Object.create(null);
  for(const row of plan.tasks){
   checkResourceLeaseControl(control);
@@ -296,8 +155,59 @@ export async function nativeTaskPlanV1(root:string,graph:BuildGraphV1,request:Bu
   const {id,project,target,configuration,dependencies}=row;
   byId[id]={id,project,target,...(configuration?{configuration}:{}),label:buildTaskLabelV1(id),dependencies,args:row.arguments?[...args]:[],definition:buildTargetForConfigurationV1(base,configuration),root:owner.root};
  }
- if(!plan.selected.length||new Set(plan.selected).size!==plan.selected.length||plan.selected.some(id=>!Object.hasOwn(byId,id)))throw Error(message);
+ if((!plan.selected.length&&(!empty||plan.tasks.length))||new Set(plan.selected).size!==plan.selected.length||plan.selected.some(id=>!Object.hasOwn(byId,id)))throw Error(message);
  return {version:1,tasks:byId,selected:plan.selected};
+}
+
+export type NativeExecutionRequestV1=Readonly<{
+ selection:({operation:"run";task:string}|{operation:"run-many";projects:string[];exclude:string[];targets:string[]}|{operation:"run-argv"|"run-many-argv";argv:readonly string[]}|{operation:"affected-argv";argv:readonly string[];observedFiles?:readonly string[]}|{operation:"affected";files:readonly string[];all:boolean;exclude:string[];targets:string[]})&{mode?:string};
+ configuration?:string;args:string[];authority?:BuildTaskRequestV1["authority"];excludeDependencies:boolean;
+}>;
+
+/** 🧮️ Enables literal task arguments only for the frontend that registered the respective worker. */
+export function nativeTaskArgumentsEnabledV1(operation:"run"|"run-many"|"affected"):boolean{
+ return process.env[operation==="run"?worker.runArgvEnvironment:operation==="affected"?worker.affectedArgvEnvironment:worker.runManyArgvEnvironment]==="1";
+}
+
+/** 🔍️ Projects only revision operands and untracked-file intent for the Original's Git capture. */
+export async function nativeAffectedGitQueryV1(root:string,argv:readonly string[],original:ScriptInvocation,control:ResourceLeaseControl):Promise<{revisions:string[];untracked:boolean}|undefined>{
+ if(process.env[worker.affectedGitQueryEnvironment]!=="1")return undefined;
+ const answer=await project(root,{version:1,operation:"affected-git-query",argv},original,control);
+ if(answer===undefined)return undefined;
+ if(validateJsonSchemaSubset(transport.definitions.AffectedGitQueryResult,answer,transport).length)throw Error(message);
+ profileMarkV1("affected.native-git-query.served");
+ return answer.query as {revisions:string[];untracked:boolean};
+}
+
+function needsAffectedInputs(selection?:{operation?:string;all?:boolean;argv?:readonly string[]}):boolean {
+ return selection?.operation==="affected-argv"?buildBooleanOptionV1(selection.argv!,"all")!==true:selection?.operation==="affected"&&selection.all!==true;
+}
+
+/** 🧭️ Selects and plans real executable tasks in one bounded operation on the Original's graph. */
+export async function nativeExecutionPlanV1(root:string,graph:BuildGraphV1,request:()=>Promise<NativeExecutionRequestV1>,original:ScriptInvocation,control:ResourceLeaseControl):Promise<Readonly<{requested:string[];plan:BuildTaskPlanV1;args:string[]}>|undefined>{
+ if(process.env[worker.taskExecutionEnvironment]!=="1"||"lean" in graph&&graph.lean===true)return undefined;
+ requireIssuedResourceControlInvocationV1(control,original);
+ checkResourceLeaseControl(control);
+ const document=await request(),{selection,args}=document;
+ const source=taskPlanningGraph(graph,control,needsAffectedInputs(selection));
+ const answer=await profilePhaseV1("graph.native-execution-plan",()=>project(root,{
+  version:1,operation:"task-execution-plan",graph:source.graph,request:{...document,projectOrder:source.projectOrder,targetOrder:source.targetOrder},
+ },original,control));
+ if(answer===undefined)return undefined;
+ if(validateJsonSchemaSubset(transport.definitions.ExecutionPlanResult,answer,transport).length)throw Error(message);
+ const {requested,plan,forwarded}=answer.execution as {requested:string[];plan:TaskPlanWireV1;forwarded?:string[]};
+ if((requested.length===0)!==(plan.selected.length===0)||new Set(requested).size!==requested.length)throw Error(message);
+ const raw=selection.operation==="run-argv"||selection.operation==="run-many-argv"||selection.operation==="affected-argv";
+ if(raw!==Array.isArray(forwarded))throw Error(message);
+ if(raw){
+  const boundary=selection.argv.indexOf("--"),expected=boundary<0?[]:selection.argv.slice(boundary+1);
+  if(expected.length!==forwarded!.length||expected.some((value,index)=>value!==forwarded![index]))throw Error(message);
+  profileMarkV1(selection.operation.slice(0,-5)+".native-argv.served");
+ }
+ const literal=forwarded??args;
+ const result=attachTaskDefinitions(graph,plan,literal,control,selection.operation==="affected"||selection.operation==="affected-argv");
+ profileMarkV1("graph.native-execution-plan.served",raw?selection.operation.slice(0,-5):selection.operation);
+ return {requested,plan:result,args:literal};
 }
 
 /** 🎯️ Selects run-many task identities from the Original's admitted project graph. */
@@ -328,7 +238,7 @@ export async function nativeDryRunV1(root: string, graph: BuildGraphV1, request:
  requireIssuedResourceControlInvocationV1(control, original);
  checkResourceLeaseControl(control);
  const document=typeof request==="function"?await request():request;
- const selection=(document as {selection?:{operation?:string;all?:boolean}}).selection,includeInputs=selection?.operation==="affected"&&selection.all!==true;
+ const selection=(document as {selection?:{operation?:string;all?:boolean;argv?:readonly string[]}}).selection,includeInputs=needsAffectedInputs(selection);
  const source=taskPlanningGraph(graph,control,includeInputs);
  const answer = await project(root, {version:1,operation:"dry-run",graph:source.graph,request:{...document,projectOrder:source.projectOrder,targetOrder:source.targetOrder}}, original, control);
  if (answer === undefined) return undefined;
@@ -339,5 +249,6 @@ export async function nativeDryRunV1(root: string, graph: BuildGraphV1, request:
   return refuseBuildV1("invalid",refusal.kind,{task:refusal.task});
  }
  if (validateJsonSchemaSubset(planSchema,answer.plan).length) throw Error(message);
+ if(selection?.operation==="run-argv"||selection?.operation==="run-many-argv"||selection?.operation==="affected-argv")profileMarkV1(selection.operation.slice(0,-5)+".native-argv.served");
  return answer.plan as Readonly<{tasks:BuildDryRunGraphV1;selected:readonly string[]}>;
 }

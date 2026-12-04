@@ -7,6 +7,8 @@ import{Database}from"bun:sqlite";
 import*as owner from"../../🟦️.ts";
 import{nativeStorageFundedChildChargeV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🟦️.ts";
 import{nativeStorageUsedBytesV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📜️journal/🟦️.ts";
+import budget from "../../../../📦️budget/🔣️policy.json" with {type:"json"};
+import {hostShareCapacityV1,partitionNeedBytesV1,requireImageAtFloorV1} from "../../../../📦️budget/📐️elastic/🟦️.ts";
 import policySchema from"../../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🔣️.json"with{type:"json"};
 import schema from"./📋️schema.json"with{type:"json"};
@@ -19,4 +21,19 @@ test("Nx birth quote distinguishes exact committed funding from protected or des
 
 test("actual admission releases Native SH before pool EX and preserves creator and protected retirement branches",()=>{
  const source=ts.createSourceFile("nx-graph.ts",readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),fn=(name:string)=>{const node=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name)as ts.FunctionDeclaration|undefined;if(!node?.body)throw Error("Actual owned function required: "+name);return node;},calls=(node:ts.Node)=>{const rows:ts.CallExpression[]=[];const walk=(n:ts.Node)=>{if(ts.isCallExpression(n))rows.push(n);ts.forEachChild(n,walk);};walk(node);return rows;},name=(node:ts.CallExpression)=>node.expression.getText(source),body=fn("poolWithRoom"),snapshot=calls(body).find(node=>name(node)==="nativeFundingSnapshotV1")!,pool=calls(body).find(node=>name(node)==="pool")!;expect(snapshot.getStart(source)).toBeLessThan(pool.getStart(source));const callback=pool.arguments[1]!;expect(calls(callback).some(node=>name(node)==="nativeFundingSnapshotV1")).toBe(false);expect(calls(callback).some(node=>name(node)==="body"&&node.arguments[0]?.getText(source)==="snapshot")).toBe(true);const read=calls(fn("nativeFundingSnapshotV1"));expect(read.some(node=>name(node)==="withRepositoryPartitionOperationV1")).toBe(true);expect(read.some(node=>name(node)==="observeExistingNativeStorageStateV1")).toBe(true);expect(read.some(node=>/observeNativeStorageStateV1|acquireNativeStorageOwnerV1/u.test(name(node)))).toBe(false);const eviction=calls(fn("evictIdleNamespacesV1"));expect(eviction.find(node=>name(node)==="nativeFundingSnapshotV1")!.getStart(source)).toBeLessThan(eviction.find(node=>name(node)==="pool")!.getStart(source));const birth=fn("openNxGraphNativeChildV1"),prior=birth.body!.statements.find(node=>ts.isIfStatement(node)&&node.expression.getText(source)==="existing[0]")as ts.IfStatement;expect(prior.getText(source)).toContain('quote.status==="funded"');expect(prior.getText(source)).toContain('quote.status!=="stale"');expect(prior.getText(source).indexOf("retireNxGraphNativeChildV1")).toBeGreaterThan(prior.getText(source).indexOf('quote.status!=="stale"'));expect(calls(prior).some(node=>name(node).endsWith(".commit"))).toBe(false);expect(calls(birth).some(node=>name(node)==="withRepositoryCacheStoreFundedChildStorageV1")).toBe(true);expect(calls(birth).some(node=>name(node)==="reservation.commit")).toBe(true);const acquire=calls(fn("acquireNamespace")),admission=acquire.find(node=>name(node)==="requireRoom")!,lease=acquire.find(node=>name(node)==="tryNamespaceLeaseV1")!,open=acquire.find(node=>name(node)==="retainNxGraphChildV1")!;expect(admission.getStart(source)).toBeLessThan(lease.getStart(source));expect(lease.getStart(source)).toBeLessThan(open.getStart(source));expect(fn("retireNxGraphNativeChildV1").getText(source)).toContain('.phase!=="committed"');
+});
+
+test("an empty Nx pool is born with space for its Store and one funded native namespace",()=>{
+ const db=new Database(":memory:"),partition=budget.partitions.nx,mib=1048576;
+ try{
+  const {minimum}=db.query("select (?1 + ?2 + ?3 - 1) / ?3 * ?3 minimum").get(partition.maximumArtifactBytes,fixture.charge,mib) as {minimum:number};
+  for(const platform of ["darwin","linux","win32"])expect(partitionNeedBytesV1(budget,"nx",platform)).toBe(minimum);
+  expect(()=>requireImageAtFloorV1("nx",minimum-mib,minimum)).toThrow();
+  for(const row of fixture.partitionBirthCases){
+   const {capacity}=db.query("select min(?1,max(?2,(?3 * ?4 / 100 / ?5) * ?5)) capacity").get(partition.capacityBytes,minimum,row.availableBytes,partition.hostSharePercent,mib) as {capacity:number};
+   expect(capacity).toBe(row.capacityBytes);
+   expect(hostShareCapacityV1(partition.capacityBytes,partition.hostSharePercent,row.availableBytes,partitionNeedBytesV1(budget,"nx"))).toBe(capacity);
+   expect(capacity-partition.maximumArtifactBytes).toBeGreaterThanOrEqual(fixture.charge);
+  }
+ }finally{db.close();}
 });

@@ -1,0 +1,16 @@
+{
+  "schema": "spatial.typology",
+  "id": "spatial.shape.feature.offset-surface",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Offset Surface", "de": "Fläche versetzen" },
+    "reuse": { "en": "Offset Surface", "de": "Fläche versetzen" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by feature.offsetSurface.", "de": "Typologie, die von feature.offsetSurface erzeugt wird." },
+    "reuse": { "en": "Typology produced by feature.offsetSurface.", "de": "Typologie, die von feature.offsetSurface erzeugt wird." }
+  },
+  "actions": ["feature.offsetFaces"],
+  "interactions": ["feature.offsetSurface"],
+  "primitiveKinds": ["surface"]
+}

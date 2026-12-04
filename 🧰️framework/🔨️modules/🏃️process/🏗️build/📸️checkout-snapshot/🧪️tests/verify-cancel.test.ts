@@ -1,10 +1,10 @@
 import {expect,test} from "bun:test";
 import {createHash} from "node:crypto";
-import {readFile} from "node:fs/promises";
+import {readFile,stat} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {chmodSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,unlinkSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {captureCheckoutSnapshotV1,checkoutSnapshotProtocolV1,verifyCheckoutSnapshotV1} from "../🟦️.ts";
+import {captureCheckoutSnapshotV1,checkoutSnapshotProtocolV1,verifyCheckoutSnapshotV1,type CheckoutSnapshotFileObserverV1} from "../🟦️.ts";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import {makeTestTreeWritableV1} from "../../../🧪️testing/🧰️toolchain/🟦️.ts";
@@ -33,15 +33,18 @@ test("bounded byte observers keep strict traversal, missing files and cancellati
  const extra="extra.txt",stop=new AbortController(),reason=Error("verification cancelled in the byte observer"),fileNames=fixture.files.map(file=>file.name);
  try{
   const snapshot=await captureCheckoutSnapshotV1({workspace:root,state,entries:fileNames,readOnly:false});
-  const check=async(batch:(files:readonly string[])=>Promise<readonly (string|null)[]|undefined>)=>{
+  const check=async(batch:CheckoutSnapshotFileObserverV1["read"])=>{
    const calls:string[][]=[];
-   const result=await verifyCheckoutSnapshotV1(snapshot.root,{strictLinks:true,fileObserver:{maximumFiles:1,read:async files=>{calls.push([...files]);return batch(files);}}});
+   const result=await verifyCheckoutSnapshotV1(snapshot.root,{strictLinks:true,fileObserver:{maximumFiles:1,read:async(files,signal)=>{calls.push([...files]);return batch(files,signal);}}});
    expect(calls.flat().sort()).toEqual(fileNames.filter(file=>!result.changed.includes(file)).sort());
    expect(calls.every(call=>call.length===1)).toBe(true);
    expect(result).toEqual(await verifyCheckoutSnapshotV1(snapshot.root,{strictLinks:true}));
    return result;
   };
-  const hashes=async (files:readonly string[])=>Promise.all(files.map(async file=>createHash("sha256").update(await readFile(join(snapshot.root,file))).digest("hex")));
+  const hashes=async(files:readonly string[])=>Promise.all(files.map(async file=>{
+   const path=join(snapshot.root,file),info=await stat(path);
+   return {sha256:createHash("sha256").update(await readFile(path)).digest("hex"),executable:(info.mode&0o111)!==0};
+  }));
   expect((await check(hashes)).ok).toBe(true);
   expect((await check(async()=>undefined)).ok).toBe(true);
   expect((await check(async()=>[null])).ok).toBe(true);

@@ -1,3 +1,4 @@
+import {compareQueueTicketNamesV1} from "../⚖️fairness/🟦️.ts";
 import {resolveLanguageV1} from "../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {createHash} from "node:crypto";
 import {readdirSync,readFileSync} from "node:fs";
@@ -34,7 +35,7 @@ export function readLeaseQueuesV1(directory:string,observePid=processPidLiveness
  const found:Ticket[]=[],liveness=new Map<number,ReturnType<typeof processPidLivenessV1>>();let names:string[];
  try{names=readdirSync(directory).filter(name=>/^[a-f0-9]{64}\.queue$/u.test(name)).slice(0,protocol.maximumQueueEntries);}catch{return found;}
  for(const name of names){
-  let tickets:string[];try{tickets=readdirSync(join(directory,name)).filter(ticket=>/^[0-9a-z]{10}-[0-9a-z]{7}-[A-Za-z0-9._-]{1,64}$/u.test(ticket)).sort();}catch{continue;}
+  let tickets:string[];try{tickets=readdirSync(join(directory,name)).filter(ticket=>/^[0-9a-z]{10}-[0-9a-z]{7}-[A-Za-z0-9._-]{1,64}$/u.test(ticket)).sort(compareQueueTicketNamesV1);}catch{continue;}
   const rows:Omit<Ticket,"position"|"queued">[]=[];
   for(const ticket of tickets){
    let row:{pid?:unknown;mode?:unknown}|undefined;try{row=JSON.parse(readFileSync(join(directory,name,ticket),"utf8"));}catch{continue;}
@@ -46,7 +47,7 @@ export function readLeaseQueuesV1(directory:string,observePid=processPidLiveness
    if(observed==="absent")continue;
    rows.push({hash:name.slice(0,64),arrivedAtMs:Number.parseInt(ticket.slice(0,10),36),pid,mode:row.mode});
   }
-  rows.sort((left,right)=>left.arrivedAtMs-right.arrivedAtMs).forEach((row,index)=>found.push(Object.freeze({...row,position:index+1,queued:rows.length})));
+  rows.forEach((row,index)=>found.push(Object.freeze({...row,position:index+1,queued:rows.length})));
  }
  return found;
 }

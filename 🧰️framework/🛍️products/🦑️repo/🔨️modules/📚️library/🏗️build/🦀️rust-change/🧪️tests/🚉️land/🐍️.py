@@ -27,6 +27,14 @@ def main():
             if d in pkg: return pkg[d]
             if d in mount: return mount[d]
             d=os.path.dirname(d)
+    def blocks(text):
+        rows={}
+        for block in re.split(r"^\[\[package\]\]\s*$",text or "",flags=re.M)[1:]:
+            rows[re.search(r'name = "([^"]+)"',block).group(1)]=re.sub(r"\s+"," ",block).strip()
+        return rows
+    def changed(before,after,members):
+        one,two=blocks(before),blocks(after)
+        return [n for n in members if one.get(n)!=two.get(n)]
     out={}
     for case in doc["cases"]:
         found=set()
@@ -34,7 +42,7 @@ def main():
             p=e["path"];b=os.path.basename(p)
             if not (p.endswith(".rs") or b in ("Cargo.toml","Cargo.lock")): continue
             members=sorted(n for n,w in space.items() if w==(os.path.dirname(p)+"/" if os.path.dirname(p) else "")+"Cargo.toml")
-            if b=="Cargo.lock" and members: found.update(members);continue
+            if b=="Cargo.lock" and members: found.update(changed(files.get(p),e.get("text"),members));continue
             o=owner(p)
             if b=="Cargo.toml": found.update(members)
             if o: found.add(o)

@@ -5,7 +5,7 @@ use super::*;
 /// 🧾️ The actual current fixed receipt reaches the original caller without JSON allocation or scalar loss.
 #[test]
 fn owned_result_preserves_original_fixed_actor_receipt_without_allocation() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../⚛️reactor/🎟️context/🌉️call/📤️receipt/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let hex = fixture["failureHex"].as_str().unwrap();
     let bytes: Vec<u8> = hex.as_bytes().chunks_exact(2).map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()).collect();
     let expected = original_actor_context::OriginalActorFixedReceipt::read(&bytes).unwrap().0;

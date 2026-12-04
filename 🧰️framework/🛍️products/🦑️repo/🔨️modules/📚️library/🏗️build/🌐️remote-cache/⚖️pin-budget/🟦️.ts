@@ -38,9 +38,16 @@ export function remoteCacheBoundV1(facts:RemoteCacheBoundFactsV1):number{
  return relieved(bound,Math.min(census.ownPinnedBytes,census.pinnedBytes));
 }
 
-/** 🌡️ The bytes the host store has to shed: what it holds above its cap in force or what its partition lacks to the hard free-space reserve, whichever is larger; zero when the store is healthy or a figure is not known.
+/** 🧾️ The refused upload bytes included in each applicable capacity limit. */
+export type RemoteCacheUploadDemandV1=Readonly<{capBytes:number;reserveBytes:number}>;
+
+/** 🌡️ The bytes the host store has to shed: what it holds above its cap in force or what its partition lacks to the hard free-space reserve, whichever is larger. A refused upload contributes its declared bytes to each limit that applies to it.
  * @see ./🧬️schema/🔣️.json */
-export const remoteCachePressureBytesV1=(facts:Readonly<{usedBytes?:number;capBytes:number;freeBytes?:number;reserveBytes?:number}>):number=>Math.max(0,facts.usedBytes===undefined?0:facts.usedBytes-facts.capBytes,facts.freeBytes===undefined||facts.reserveBytes===undefined?0:facts.reserveBytes-facts.freeBytes);
+export const remoteCachePressureBytesV1=(facts:Readonly<{usedBytes?:number;capBytes:number;freeBytes?:number;reserveBytes?:number;upload?:RemoteCacheUploadDemandV1}>):number=>Math.max(
+ 0,
+ facts.usedBytes===undefined?0:facts.usedBytes+(facts.upload?.capBytes??0)-facts.capBytes,
+ facts.freeBytes===undefined||facts.reserveBytes===undefined?0:facts.reserveBytes+(facts.upload?.reserveBytes??0)-facts.freeBytes,
+);
 
 /** 🏷️ Whether a pin holder is a cache server's (its bytes are what the bound limits). */
 export const remoteCacheOwnHolderV1=(holder:string):boolean=>holder.startsWith(policy.ownHolderPrefix);

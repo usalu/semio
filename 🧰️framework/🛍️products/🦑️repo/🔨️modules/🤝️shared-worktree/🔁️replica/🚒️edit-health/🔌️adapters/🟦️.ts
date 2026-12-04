@@ -59,8 +59,8 @@ const rustRunnerV1:EditHealthRunnerV1=async(root,files,signal)=>{
 
 type EditHealthReservationV1=Readonly<{granted:Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>;release:()=>void;ended:()=>Promise<void>}>;
 /** 🚪️ Holds the lane's actual capacity and refuses to run when admission failed. */
-export async function runEditHealthGrantV1<T>(label:string,body:(environment?:NodeJS.ProcessEnv)=>Promise<T>,signal:AbortSignal,reserve:(input:{label:string;megabytes?:number;retainReservation?:boolean;observe?:(pid:number)=>Promise<number|null>;signal:AbortSignal})=>EditHealthReservationV1):Promise<T>{
- const typescript=label==="edit-health typescript",reservation=reserve({label,signal,...typescript?{megabytes:Math.max(policy.typescriptCapacityMegabytes,BUILD_HOST_CAPACITY_POLICY_V1.kinds.check.megabytes),retainReservation:true,observe:async()=>null}:{}});
+export async function runEditHealthGrantV1<T>(label:string,body:(environment?:NodeJS.ProcessEnv)=>Promise<T>,signal:AbortSignal,reserve:(input:{label:string;megabytes?:number;priority:"batch";retainReservation?:boolean;observe?:(pid:number)=>Promise<number|null>;signal:AbortSignal})=>EditHealthReservationV1):Promise<T>{
+ const typescript=label==="edit-health typescript",reservation=reserve({label,priority:"batch",signal,...typescript?{megabytes:Math.max(policy.typescriptCapacityMegabytes,BUILD_HOST_CAPACITY_POLICY_V1.kinds.check.megabytes),retainReservation:true,observe:async()=>null}:{}});
  try{const grant=await reservation.granted;if(grant===undefined)throw Error("Edit health capacity admission failed");return await body(typescript?grant.environment:undefined);}finally{reservation.release();await reservation.ended();}
 }
 

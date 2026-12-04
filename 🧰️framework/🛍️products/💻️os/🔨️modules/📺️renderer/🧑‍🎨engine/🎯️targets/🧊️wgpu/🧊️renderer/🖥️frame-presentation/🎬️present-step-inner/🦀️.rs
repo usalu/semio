@@ -113,8 +113,12 @@ impl AppPresenter {
                     let candidate = cursor.raster_witness.ok_or_else(|| "engine raster operation witness was missing".to_string())?;
                     let expected = self.raster_operation_authority.current().ok_or_else(|| "engine raster operation authority was empty".to_string())?;
                     match self.engine.realize_step(&mut self.gpu, packet, candidate, expected) {
-                        Ok(true) => cursor.engine += 1,
-                        Ok(false) => return Ok(AppPresentStep::Pending),
+                        Ok(semio_renderer_wgpu_engine_registry::prepared_engine_canvas::EngineCanvasRealize::Published) => cursor.engine += 1,
+                        Ok(semio_renderer_wgpu_engine_registry::prepared_engine_canvas::EngineCanvasRealize::Pending) => return Ok(AppPresentStep::Pending),
+                        Ok(semio_renderer_wgpu_engine_registry::prepared_engine_canvas::EngineCanvasRealize::Superseded) => {
+                            cursor.phase = AppPresentPhase::Aborted;
+                            return Ok(AppPresentStep::Pending);
+                        }
                         Err(error) => {
                             cursor.phase = AppPresentPhase::Aborted;
                             if self.retained_fault.is_none() {

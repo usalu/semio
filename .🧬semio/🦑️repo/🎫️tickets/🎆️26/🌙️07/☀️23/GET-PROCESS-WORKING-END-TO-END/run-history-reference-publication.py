@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import signal
 import subprocess
+import sys
 from threading import Event, Thread
 import time
 
@@ -12,6 +13,7 @@ TICKET = Path(__file__).resolve().parent
 ROOT = TICKET.parents[6]
 GENERATED = TICKET / "🗑️generated"
 WAIT_SECONDS = 28800
+PUBLICATION_WAIT_SECONDS = 49 * 3600
 
 
 def wait_for_file(path, cancellation, process=None):
@@ -24,6 +26,36 @@ def wait_for_file(path, cancellation, process=None):
         if cancellation.wait(5):
             return False
     raise TimeoutError(f"Missing retained receipt {path.name}")
+
+
+def wait_for_publication_release(paths, cancellation, seconds=PUBLICATION_WAIT_SECONDS):
+    """🔐 Wait for every prior owner to record a terminal outcome."""
+    pending = set(paths)
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        for path in tuple(pending):
+            try:
+                receipt = path.read_text(encoding="utf-8")
+            except FileNotFoundError:
+                continue
+            if re.fullmatch(r"[a-zA-Z0-9_-]+ status=[0-9]+\n", receipt):
+                pending.remove(path)
+        if not pending:
+            return True
+        if cancellation.wait(5):
+            return False
+    raise TimeoutError(f"Missing terminal publication receipts: {', '.join(sorted(map(str, pending)))}")
+
+
+def release_publication(paths, permission, cancellation, seconds, on_failure):
+    """🔐 Publish permission only after every predecessor has a terminal receipt."""
+    try:
+        if wait_for_publication_release(paths, cancellation, seconds):
+            marker = permission.with_suffix(".tmp")
+            marker.write_text("preview stopped\n", encoding="utf-8")
+            marker.replace(permission)
+    except Exception as error:
+        on_failure(error)
 
 
 def release_source(source, holder):
@@ -77,16 +109,26 @@ def run_stage(command, **options):
             raise subprocess.CalledProcessError(code, command)
 
 
-def main():
+def controller_arguments(words=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("previous")
     parser.add_argument("supplemental")
     parser.add_argument("tag")
     parser.add_argument("--history-capability", action="store_true")
-    args = parser.parse_args()
+    parser.add_argument("--all-components", action="store_true")
+    parser.add_argument("--prior-controller", type=Path, action="append", default=[])
+    parser.add_argument("--publication-wait-seconds", type=int, default=PUBLICATION_WAIT_SECONDS)
+    args = parser.parse_args(words)
+    if args.publication_wait_seconds <= 0:
+        parser.error("Publication wait must be positive")
     if (not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,32}", args.tag)
             or not all(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", item) for item in (args.previous, args.supplemental))):
         parser.error("Use portable lowercase run tags")
+    return args
+
+
+def main():
+    args = controller_arguments()
     signal.signal(signal.SIGTERM, cancel)
     tag = args.tag
     with (GENERATED / f"{tag}-controller.claim").open("x", encoding="utf-8") as claim:
@@ -106,26 +148,39 @@ def main():
                             "PUBLISH_ONLY": "1", "PROCESS_ACCEPTANCE_SOURCE_TAG": tag,
                             "PROCESS_ACCEPTANCE_REUSE_LANE": "1", "PROCESS_ACCEPTANCE_OWN_CAPACITY": "1",
                             "PUBLISH_AFTER_PREVIEW_STOP": str(permission),
-                            "PUBLICATION_WAIT_SECONDS": str(WAIT_SECONDS)}
+                            "PUBLICATION_WAIT_SECONDS": str(args.publication_wait_seconds)}
+        if args.all_components:
+            env |= {"PROCESS_ACCEPTANCE_ALL_COMPONENTS": "1", "PROCESS_ACCEPTANCE_REUSE_LANE": "0",
+                    "PROCESS_ACCEPTANCE_IDENTITY_TAG": tag, "PROCESS_ACCEPTANCE_ISOLATED_TARGET": "1"}
         with (GENERATED / f"{tag}-source.log").open("xb") as source_log, subprocess.Popen(
             starter, cwd=ROOT, env=env, stdout=source_log, stderr=subprocess.STDOUT
         ) as holder:
             try:
                 wait_for_file(source.with_suffix(".json"), cancellation, holder)
 
-                def release_publication():
-                    receipt = GENERATED / f"{args.supplemental}-controller.status"
-                    if wait_for_file(receipt, cancellation):
-                        permission.write_text("preview stopped\n", encoding="utf-8")
+                def watch_source():
+                    while not cancellation.wait(1):
+                        if holder.poll() is not None:
+                            os.kill(os.getpid(), signal.SIGTERM)
+                            return
 
-                monitor = Thread(target=release_publication, daemon=True)
+                Thread(target=watch_source, daemon=True).start()
+
+                receipts = (GENERATED / f"{args.supplemental}-controller.status",
+                            *(path.resolve() for path in args.prior_controller))
+                def publication_failed(error):
+                    print(f"Publication release failed: {error}", file=sys.stderr, flush=True)
+                    os.kill(os.getpid(), signal.SIGTERM)
+
+                monitor = Thread(target=release_publication,
+                                 args=(receipts, permission, cancellation, args.publication_wait_seconds, publication_failed), daemon=True)
                 monitor.start()
                 phase = "candidate"
                 with (GENERATED / f"{tag}-controller.log").open("xb") as log:
                     run_stage(["/bin/zsh", str(TICKET / "rebuild-process-acceptance.sh")],
                               cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
                 if (GENERATED / f"{tag}.status").read_text(encoding="utf-8").strip() != "published status=0":
-                    raise RuntimeError("The History-reference source cut did not publish both components")
+                    raise RuntimeError("The History-reference source cut did not publish its components")
                 phase = "grouped-firefox"
                 env |= {name: (GENERATED / f"{tag}-{component}-identity.value").read_text(encoding="utf-8").strip()
                         for name, component in (("EXPECTED_PROCESS_IDENTITY", "process"), ("EXPECTED_ROBOTIC_IDENTITY", "robotic"))}

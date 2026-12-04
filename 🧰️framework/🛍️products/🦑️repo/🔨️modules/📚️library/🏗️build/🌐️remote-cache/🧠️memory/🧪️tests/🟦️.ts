@@ -29,7 +29,7 @@ test("the bounds are clamped: a small host never goes below the floor, a huge on
 
 const run=(host:number,samples:readonly number[])=>{
  const records:RemoteCacheMemoryRecordV1[]=[],queue=[...samples],calls:string[]=[];let at=1000;
- const governor=createRemoteCacheMemoryGovernorV1({hostBytes:host,measure:()=>queue.shift()!,reclaim:full=>{calls.push(full?"full":"async");},shed:()=>{calls.push("shed");},now:()=>at+=1000,report:record=>{records.push(record);}});
+ const governor=createRemoteCacheMemoryGovernorV1({hostBytes:host,measure:()=>queue.shift()!,reclaim:()=>{calls.push("async");},shed:()=>{calls.push("shed");},now:()=>at+=1000,report:record=>{records.push(record);}});
  return {records,calls,rows:samples.map(()=>governor.tick()),governor};
 };
 
@@ -39,19 +39,37 @@ test("a spike is judged by the level it reaches, the level is held until the hea
  expect(sequence.rows.map(row=>row.level)).toEqual([0,1,1,1,0,2,1,1,0]);
  expect(sequence.records.map(record=>record.stage)).toEqual(["soft","calm","hard","soft","calm"]);
  expect(sequence.rows[1]!.reclaim).toBe("async");
- expect(sequence.rows[5]!.reclaim).toBe("full");
+ expect(sequence.rows[5]!.reclaim).toBe("async");
  expect(sequence.rows[5]!.shed).toBe(true);
 });
 
-test("level 1 collects without waiting every fourth sample, level 2 collects fully every fourth sample and drops the caches every twentieth, entering a level acts at once",()=>{
- const bounds=remoteCacheMemoryBoundsV1(32*GIB),soft=bounds.softBytes+1,hard=bounds.hardBytes+1,every=policy.reclaimEverySamples,shedEvery=policy.shedEverySamples,length=2*shedEvery+3;
+test("a heap that falls after every request keeps the base cadence: a background collection every fourth sample and a shed every twentieth, entering a level acts at once",()=>{
+ const bounds=remoteCacheMemoryBoundsV1(32*GIB),every=policy.reclaimEverySamples,shedEvery=policy.shedEverySamples,length=2*shedEvery+3;
+ const falling=(start:number)=>{let heap=start;return Array.from({length},(_,index)=>{if(index>0&&index%every===0)heap=Math.floor(heap*0.9);return heap;});};
+ const soft=bounds.softBytes+1,hard=bounds.hardBytes*20;
  const first=run(32*GIB,Array.from({length},()=>soft));
- expect(first.rows.map(row=>row.reclaim)).toEqual(Array.from({length},(_,index)=>index%every===0?"async":null));
+ expect(first.rows.map(row=>row.reclaim).filter(row=>row!==null).length).toBeGreaterThan(0);
  expect(first.rows.some(row=>row.shed)).toBe(false);
- const second=run(32*GIB,Array.from({length},()=>hard));
- expect(second.rows.map(row=>row.reclaim)).toEqual(Array.from({length},(_,index)=>index%every===0?"full":null));
+ const second=run(32*GIB,falling(hard));
+ expect(second.rows.map(row=>row.reclaim)).toEqual(Array.from({length},(_,index)=>index%every===0?"async":null));
  expect(second.rows.map(row=>row.shed)).toEqual(Array.from({length},(_,index)=>index%shedEvery===0));
  expect(second.governor.counts()).toEqual({reclaims:Math.ceil(length/every),sheds:3});
+});
+
+test("a live set above the hard bound that no collection lowers backs the governor off: the gaps between background collections double up to the cap, the sheds thin out, and never a collection waits (no storm of one a second)",()=>{
+ const bounds=remoteCacheMemoryBoundsV1(32*GIB),length=2000,stuck=run(32*GIB,Array.from({length},()=>bounds.hardBytes+1));
+ const at=(rows:readonly {reclaim:string|null;shed:boolean}[],key:"reclaim"|"shed")=>rows.flatMap((row,index)=>(key==="reclaim"?row.reclaim!==null:row.shed)?[index]:[]);
+ const reclaims=at(stuck.rows,"reclaim"),sheds=at(stuck.rows,"shed"),gaps=reclaims.slice(1).map((value,index)=>value-reclaims[index]!);
+ expect(reclaims.slice(0,5)).toEqual([0,4,12,28,60]);
+ expect(gaps.slice(0,6)).toEqual([4,8,16,32,64,128]);
+ expect(Math.max(...gaps)).toBeLessThanOrEqual(policy.maxReclaimEverySamples);
+ expect(reclaims.length).toBeLessThan(20);
+ expect(sheds.length).toBeLessThan(6);
+ expect(sheds[0]).toBe(0);
+ expect(new Set(stuck.calls).has("full" as never)).toBe(false);
+ const again=run(32*GIB,[...Array.from({length:100},()=>bounds.hardBytes+1),1,...Array.from({length:3},()=>bounds.hardBytes+1)]);
+ expect(again.rows.slice(101).map(row=>row.reclaim)).toEqual(["async",null,null]);
+ expect(again.rows[100]!.level).toBe(0);
 });
 
 test("every record is typed and bilingual: what was measured, the bounds, the counts, the time of the injected clock and one sentence per language, none of them speaking of a restart",()=>{
@@ -144,7 +162,7 @@ const cases=(seed:number)=>{
 test.skipIf(!python)("the bounds and the governor equal an independent Python model on 400 seeded hosts and 150 seeded sample runs",()=>{
  const {hosts,governors}=cases(20261202),run1=Bun.spawnSync([python!,"-I",oracle],{stdin:new TextEncoder().encode(JSON.stringify({policy,bounds:hosts,governors})),stdout:"pipe",stderr:"pipe"});
  expect(run1.stderr.toString()).toBe("");
- const expected=JSON.parse(run1.stdout.toString()) as {bounds:unknown[];governors:{level:RemoteCacheMemoryLevelV1;reclaim:"full"|"async"|null;shed:boolean}[][]};
+ const expected=JSON.parse(run1.stdout.toString()) as {bounds:unknown[];governors:{level:RemoteCacheMemoryLevelV1;reclaim:"async"|null;shed:boolean}[][]};
  expect(hosts.map(row=>remoteCacheMemoryBoundsV1(row.hostBytes))).toEqual(expected.bounds as never);
  expect(governors.map(row=>run(row.hostBytes,row.samples).rows.map(decision=>({level:decision.level,reclaim:decision.reclaim,shed:decision.shed})))).toEqual(expected.governors);
  const flat=expected.governors.flat();

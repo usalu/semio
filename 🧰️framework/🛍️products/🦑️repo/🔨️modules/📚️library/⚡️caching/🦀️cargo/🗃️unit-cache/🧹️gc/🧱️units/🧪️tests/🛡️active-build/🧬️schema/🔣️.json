@@ -4,7 +4,7 @@
  "description": "Language-agnostic scenarios of the safety of an active build against the cache collector: build units exist at given ages in profiles of the compiler image, a holder (the compiler's own build-directory lock of a native Cargo, the build lease of a repository launcher, or the marker of an entered lane) is present or absent in each phase, the collector runs under maximum pressure and the set of units it removes is stated. A holder that `appearsAfterPlan` starts after the collector measured and planned and before it removes, the window of a check-then-delete race.",
  "definitions": {
   "Holder": {
-   "enum": ["none", "native-compiler", "build-lease", "lane-marker"]
+   "enum": ["none", "native-compiler", "build-lease", "lane-marker", "restart-hold"]
   },
   "Unit": {
    "type": "object",

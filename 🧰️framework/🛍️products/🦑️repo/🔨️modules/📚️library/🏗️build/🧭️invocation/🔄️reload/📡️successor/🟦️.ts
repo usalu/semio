@@ -1,5 +1,5 @@
 /** 🔐️ Follow only a verified published implementation whose answering host names the same checkout and state. */
-export async function verifiedHostSuccessorV1({current,identity,checked,status}:Readonly<{current:string;identity:Readonly<{root:string;state:string}>;checked:()=>Promise<Readonly<{implementation:string;blocked?:string}>>;status:(implementation:string)=>Promise<Readonly<{implementation?:string;identity?:Readonly<{implementation?:string;root?:string;state?:string}>}>|undefined>}>):Promise<string>{
+export async function verifiedHostSuccessorV1({current,identity,checked,status}:Readonly<{current:string;identity:Readonly<{root:string;state:string}>;checked:()=>Promise<Readonly<{implementation:string;blocked?:string}>>;status:(implementation:string)=>Promise<Readonly<{implementation?:string;identity?:Readonly<Record<string,unknown>>}>|undefined>}>):Promise<string>{
  try{
   const found=await checked(),next=found.implementation;
   if(found.blocked||!/^[0-9a-f]{64}$/u.test(next)||next===current)return current;

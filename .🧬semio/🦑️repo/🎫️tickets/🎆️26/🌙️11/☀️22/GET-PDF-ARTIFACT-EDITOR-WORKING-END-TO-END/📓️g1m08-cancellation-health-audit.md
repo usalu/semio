@@ -1,0 +1,3 @@
+# g1-m08 Cancellation Health Audit
+
+The targeted recovery log reports a broken g1-m08 edit in the host-capacity cancellation scheduler tests and aggregate test entry, then a bounded wait of up to 120 seconds. It subsequently reaches Cargo source admission and compiles `proc-macro2` and `unicode-ident`, so the health wait is no longer blocking that invocation. The warning itself contains no diagnostic code, message or source revision. The available launcher refuses the direct `repo replica` route, and this audit did not establish the remote record or its freshness. These reported test paths alone do not prove a PDF or connected runtime fault. No typecheck, worker probe, Cargo or source edit was initiated by this audit.

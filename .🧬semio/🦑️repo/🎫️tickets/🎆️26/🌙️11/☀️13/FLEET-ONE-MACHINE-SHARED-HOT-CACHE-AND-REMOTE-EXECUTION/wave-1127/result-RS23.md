@@ -1,0 +1,12 @@
+ready to land: /Users/ueli/semio-wave-sp/1203/R8/stage (R8c), /Users/ueli/semio-wave-sp/1203/SC1/stage (SC1b), /Users/ueli/semio-wave-sp/1203/N3/stage (N3c)
+
+# RS23 (12/04): restage R8b, SC1, N3b onto live after B160451
+
+Precheck now prints OK for R8c, SC1b, N3c. Queue lines edited in place; the `after` column of SA1c now names N3c. None of the three stages was in flight when the queue was edited.
+
+- R8b -> R8c: live landed its own owner liveness (4-state `Owner`, load-aware `due`, `queue::ticket_owner`, `queued_ticket_owners`), so the stage's own owner model and `queue::queued_pids` were dropped (queue stage file removed, base removed). Rebuilt as a diff of intent onto live: `tick::lost_cause`/`lost_reason`, `ended` port (warden cancel records), `cause`/`silentMs`/`detail` on the lost event, `grace()` shared; `writer/🫀️owner` shrunk to `host_root` + `ended_by`; store file unchanged (base equals live). New bases written for tick and writer (the old writer base blob was missing). The G1-chain test files stay chain-dependent. Rust harness (nightly-2026-07-20, private target dir, `repo cargo` was refused by live churn): 10 passed, 0 failed, incl. the 80-case lost-cause fixture and the warden reason test. TypeScript lost-cause check not rerun (needs G1 overlay).
+- SC1 -> SC1b: schema base was an older G1 tree. Base is now the current G1d tree file (chain rule), tree = G1 + `absent` enum line; merge onto live is clean. Tests in overlay: pause 26 pass, absent 3 pass (SEMIO_TEST_PYTHON_BINARY=python3.14). tsc 0 in-stage errors.
+- N3b -> N3c: catalog and help fixture hand-merged with the live `stage` command (both lists carry `stage` and `check`, `--json`/`--strict` lists in en and de); operations schema enum rebuilt as a diff of intent (base blob was missing: live + `check`); `script.ts` merged. Live moved again at 20:14-20:23 (selection graph-pinned, catalog and requires texts), so all 7 moved files were rebased onto it (selection schema `freeVerbs` + `check`). Added a `stage` exclusion row to the mcp build-surface asset: live was red on `stage test`/`stage typecheck` there (not covered). Tests: file-check 14, operations 17, selection 2, help-offline 1, build-surface 6 all pass; tsc 0 in-stage errors. Red on pure live too, not touched: cli entrypoint `test-operand-bare-file`.
+- Missing base blobs equal to live were filled for all three stages.
+- Not mine: SA1c (stacked on N3) now reports `conflict:📖️help`, because its help base is the old N3b tree. It needs a restage on N3c.
+- Overlay deleted, no processes left.

@@ -4,7 +4,7 @@ import * as hostPath from "node:path";
 import {dirname,isAbsolute,join,posix,relative,resolve,sep} from "node:path";
 import sourceSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import rustPolicy from "../../../🦀️rust-change/🔣️.json" with {type:"json"};
-import {rustCrateOfPathV1,rustGraphV1,type RustGraphV1} from "../../../🦀️rust-change/🟦️.ts";
+import {rustCrateOfPathV1,rustGraphV1,rustMountedRootsByCrateV1,type RustGraphV1} from "../../../🦀️rust-change/🟦️.ts";
 import {snapshotDigestV1,snapshotLinkTargetV1,snapshotRequireManifestV1,type SnapshotReceiptV1} from "../../../📸️snapshot/🟦️.ts";
 import {cargoSelectionV1} from "../🟦️.ts";
 
@@ -44,10 +44,10 @@ export function cargoSourceIdentityV1(request:Readonly<{root:string;cwd:string;a
  const clean=(path:string)=>{const normalized=path.split("\\").join("/");if(!normalized||isAbsolute(path)||normalized.split("/").some(part=>part===".."||part==="."||part===""))throw Error("Invalid Cargo source path");return normalized;};
  const checked=(path:string)=>{let current=root;for(const part of clean(path).split("/")){current=join(current,part);const info=stat(current);if(info.isSymbolicLink())throw Error("Linked Cargo source "+JSON.stringify(relative(root,current).split(sep).join("/").slice(0,1024)));}return current;};
  const add=(path:string,required:boolean)=>{path=clean(path);const held=cut.has(path);let present=true;try{checked(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"&&!held&&!required)present=false;else throw error;}if(present){if(!held)throw Error("Cargo source outside held cut");paths.add(path);}else if(held||required)throw Error("Cargo source missing");};
- const directories=new Set<string>(),requiredDirectories=new Set<string>();
+ const directories=new Set<string>(),requiredDirectories=new Set<string>(),mounts=rustMountedRootsByCrateV1(graph,reach);
  for(const name of reach){
   const own=clean(graph.directories.get(name)!);directories.add(own);requiredDirectories.add(own);
-  for(const [path,owner] of graph.owners)if(owner===name&&path!==own)directories.add(clean(path));
+  for(const path of mounts.get(name)??[])directories.add(clean(path));
   add(posix.join(own,"Cargo.toml"),true);
   const workspace=clean(graph.workspaces.get(name)??"Cargo.toml");add(workspace,true);add(posix.join(posix.dirname(workspace),"Cargo.lock").replace(/^\.\//u,""),false);
  }

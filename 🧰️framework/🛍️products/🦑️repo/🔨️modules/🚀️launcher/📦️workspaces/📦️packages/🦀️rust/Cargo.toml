@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-repo-launcher-workspaces"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-store-gate = { path = "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust" }
+semio-framework-hash.workspace = true
+semio-framework-schema-validator.workspace = true
+serde_json.workspace = true
+
+[build-dependencies]
+semio-framework-hash.workspace = true
+semio-framework-schema-validator.workspace = true
+serde_json.workspace = true

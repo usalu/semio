@@ -1,0 +1,5 @@
+# R29 Final Placement Order Audit
+
+The retained R29 log shows the `semio_os_mcp` release library artifact and continuing generic command heartbeats, but no correlated binary placement outcome. This evidence does not distinguish an offload gate or offer, a cache claim, remote execution, or local broker admission. No terminal binary artifact is demonstrated by those lines.
+
+`🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts:395` calls `offloadUnitV1()` before local `compile(...)` at line 400. Its gate at lines 320–324 checks fleet fit, host and broker wait and can offer a qualifying unit with the gate queue policy. A local compile grant is therefore not a prerequisite for an offload offer, although eligibility, worker capacity, policy, output custody and actual admission still govern the outcome. Placement reporting is emitted only when an outcome is known (lines 217–218); its absence does not prove which earlier wait is active. No build, retry, cancellation, or scheduler mutation was performed.

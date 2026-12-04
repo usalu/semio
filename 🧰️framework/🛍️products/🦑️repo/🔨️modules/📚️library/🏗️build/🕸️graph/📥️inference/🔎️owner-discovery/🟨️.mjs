@@ -5,13 +5,13 @@ import {wasmCompileOutputIndexV1,wasmCompileOutputV1} from "./🕸️wasm-output
 import {typeScriptPackageOutputProducerV1} from "./../../../../⚡️caching/📦️artifacts/🟦️typescript/🔗️binding/🏭️producer/🟦️.ts";
 /** 🔎️ Discovers canonical owners, their native manifests and the selected executable Source closures. */
 import { checkResourceLeaseControl } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import { pinnedAuthorityReadV1 } from "../../../📥️inputs/🔏️revision/🟨️.mjs";
+import { pinnedAuthorityReadV1, settleAuthorityTextV1, settledAuthorityTextV1 } from "../../../📥️inputs/🔏️revision/🟨️.mjs";
 import { checkScriptInvocation, requireIssuedResourceControlInvocationV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { createHash } from "node:crypto";
 import { parserTypescriptV1 } from "../../../🚀️bootstrap/📦️parsers/🟨️.mjs";
 import { dirname, isAbsolute, join, relative, resolve, posix } from "node:path";
 import { loadCatalogBuildProvidersV1, catalogBuildContributionForManifestV1 } from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts";
-import { importObservedModuleV1, memoizedObservedAsyncComputationV1, observedSourceAnalysisPairV1, observedRequireResolve, observedTypeScriptHost, observedFs, recordRegistryOwnerV1, memoizedObservedComputationV1, observedFieldV1, registerFieldExtractorV1, withObservationRoundV1, observeGlobalFactV1, observeDetachedSyncV1, observationScopeV1, registerGlobalFactV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
+import { importObservedModuleV1, memoizedObservedAsyncComputationV1, observedSourceAnalysisPairV1, observedRequireResolve, observedTypeScriptHost, observedFs, recordRegistryOwnerV1, memoizedObservedComputationV1, observedFieldV1, registerFieldExtractorV1, withObservationRoundV1, observeGlobalFactV1, observeDetachedSyncV1, observedBoundedSourceTextV1, retainObservedRowsV1, observationScopeV1, registerGlobalFactV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { generatorContractReadHoldsV1, selectGeneratorContractsV1, trackGeneratorContractsV1 } from "../📜️contract-reads/🟨️.mjs";
 import { pathToFileURL } from "node:url";
 import * as loadedProjectInputs from "../../../../🏗️build/📥️inputs/🟨️.mjs";
@@ -22,6 +22,8 @@ import { buildInputSourceRoleV1, buildSourceDemandV1, buildNativeSourceObservati
 import {refuseBuildV1} from "../../../📖️texts/🟦️.ts";
 import {INFERENCE_LIMITS_V1} from "../🧬️schema/🟨️.mjs";
 import {observationRoundV1} from "../../../👁️observation/🟨️.mjs";
+import {profileMarkV1} from "../../../⏱️profile/🟨️.mjs";
+import {authoredOwnerTextBytesV1,authoredOwnerWorkerEnabledV1,nativeAuthoredOwnerFactsV1} from "../🪪️authored/🟦️.ts";
 import{isOpaqueSourcePathV1}from"../../../📥️inputs/👻️opaque-source/🟨️.mjs";
 const { existsSync, lstatSync, readFileSync, readdirSync } = observedFs;
 
@@ -333,6 +335,27 @@ export async function readBuildSourceInputMatchesV1(scans,workspaceRoot,context)
  return {matched,compileMatched,compileByTarget};
 }
 
+async function nativeAuthoredDiscoveryV1(owner,targets,text,declaration,context){
+ if(!context.invocation||!authoredOwnerWorkerEnabledV1()||!targets.length||targets.some(name=>declaration.targets?.[name]?.executor!=="repo:script")||
+  context.selection?.tasks?.some(task=>task.project===owner.name&&task.configuration!==undefined))return undefined;
+ const {workspaceRoot,invocation,phaseControl}=context,scriptPath=join(workspaceRoot,owner.root,SCRIPT_BASENAME);
+ const source=observeDetachedSyncV1(()=>{
+  try{
+   const script=observedBoundedSourceTextV1(scriptPath,authoredOwnerTextBytesV1),packagePath=join(workspaceRoot,owner.root,"package.json");
+   if(script===null)return undefined;
+   const packageText=existsSync(packagePath)?observedBoundedSourceTextV1(packagePath,authoredOwnerTextBytesV1):null;
+   return {script,package:packageText};
+  }catch{return undefined;}
+ });
+ if(source.value===undefined)return undefined;
+ const facts=await nativeAuthoredOwnerFactsV1(workspaceRoot,{owner:owner.name,root:owner.root,targets,declaration:text,...source.value},invocation,phaseControl);
+ if(facts===undefined)return undefined;
+ retainObservedRowsV1(source.rows);
+ for(const rows of source.layers)retainObservedRowsV1(rows);
+ profileMarkV1("graph.native-authored-owner.targets",owner.name);
+ return {facts,scriptPath,packageText:source.value.package};
+}
+
 /** 🚪️ Observes one canonical owner and only its selected executable source closures. */
 export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,inputNames=[]){
  await libraryBootstrap;const {workspaceRoot}=context,nativeCache=context.nativeCache??new Map(),nativeClosures=context.nativeClosures??new Map();
@@ -341,7 +364,8 @@ export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,
  await stage("declaration");
  askOwnerRegistryV1(workspaceRoot,registry,["row",owner.name]);
  const path=join(workspaceRoot,owner.manifest),source=readPhysicalSource(path);
- const declaration=owner.manifest.endsWith("Cargo.toml")?readToml(path):JSON.parse(source.toString("utf8"));;
+ const cargoOwner=owner.manifest.endsWith("Cargo.toml"),text=source.toString("utf8"),declaration=cargoOwner?readToml(path):JSON.parse(text);
+ const authored=cargoOwner?undefined:await nativeAuthoredDiscoveryV1(owner,targets,text,declaration,context);
  const authoredTargets=owner.manifest.endsWith("Cargo.toml")?{}:declaration.targets??{},scripts=createScriptInputCache(context),nativeDeclarations=await cargoTargets(owner.root,workspaceRoot,undefined,scripts),json=owner.manifest.endsWith("Cargo.toml")?{name:declaration.package?.name,root:owner.root,targets:nativeDeclarations}:{...declaration,root:owner.root};
  if(json.name!==owner.name)throw Error("Admitted canonical build owner differs: "+owner.manifest);
  json.targets={...nativeDeclarations,...json.targets,...componentBuildTargets(owner.root,workspaceRoot),...await printDocumentTargets(json,owner.root,workspaceRoot,scripts)};;
@@ -367,7 +391,12 @@ export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,
   for(const input of sources.closure??[]){if(typeof input==="string"){if(input.startsWith("{workspaceRoot}/"))addFile(input.slice("{workspaceRoot}/".length));}else if(input!==null&&typeof input==="object"&&!Array.isArray(input)&&Object.keys(input).length===2&&typeof input.input==="string"&&Array.isArray(input.projects)&&input.projects.length>0)for(const project of input.projects)addInput(project,input.input);else throw refuseBuildV1("invalid","graph.command-closure-reference-required",{input:JSON.stringify(input).slice(0,256)});}
 
  }
- const packageFile=join(workspaceRoot,owner.root,"package.json");const packageText=readVanishableTextV1(packageFile);if(packageText!==undefined){const manifest=JSON.parse(packageText);addFile(buildPath(relative(workspaceRoot,packageFile)));for(const name of inputRole==="compile"?Object.keys({...manifest.dependencies,...manifest.peerDependencies,...manifest.optionalDependencies}):[]){const owner=byPackage.get(name);if(owner&&owner!==json.name)dependencies.add(owner);}}
+ const packageFile=join(workspaceRoot,owner.root,"package.json"),packageText=readVanishableTextV1(packageFile);
+ if(packageText!==undefined){
+  addFile(buildPath(relative(workspaceRoot,packageFile)));
+  const packageNames=authored&&authored.packageText===packageText?authored.facts.packages:(()=>{const manifest=JSON.parse(packageText);return Object.keys({...manifest.dependencies,...manifest.peerDependencies,...manifest.optionalDependencies});})();
+  if(inputRole==="compile")for(const name of packageNames){const owner=byPackage.get(name);if(owner&&owner!==json.name)dependencies.add(owner);}
+ }
  const nativeRoot=json.metadata?.nativeRoot??owner.root,nativeManifest=join(workspaceRoot,nativeRoot,"Cargo.toml"),nativeTargets=Object.entries(selected).filter(([,target])=>target.metadata?.semio?.execution?.kind!=="source"),nativeObservation=()=>buildNativeSourceObservationV1({selectedSource:Object.values(selected).some(target=>target.metadata?.semio?.execution?.kind==="source"),selectedNative:nativeTargets.length>0,requestedInputs:inputNames.length>0,dependencyInputs:caretInputs.size>0,inputRole});let nativeObserved=false;
  const observeNative=()=>{if(nativeObserved)return;nativeObserved=true;if(existsSync(nativeManifest))for(const root of nativeDependencyRoots(nativeRoot,workspaceRoot,true,nativeCache,nativeClosures)){addFile(root+"/Cargo.toml");const dependency=byRoot.get(root);if(!dependency)throw Object.assign(Error("Canonical native dependency owner required: "+root),{code:"BUILD_SOURCE_AUTHORITY"});if(dependency!==json.name)dependencies.add(dependency);}};
  await stage("native-closure");if(nativeObservation()!=="none")observeNative();
@@ -400,7 +429,12 @@ export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,
  const compiler=parserTypescriptV1(),host=observedTypeScriptHost(compiler.sys),pending=[],demands=new Map(),visited=new Map(),enqueue=(target,file,role)=>{const rows=demands.get(target)??new Map(),next=buildSourceDemandV1(rows.get(file),role);if(next!==rows.get(file)){rows.set(file,next);demands.set(target,rows);pending.push({target,file});}};let index=0;
  for(const [target,files] of compileModules)for(const file of files)enqueue(target,file,roles.compileInput);for(const [target,files] of declaredCompileEntries)for(const file of files)enqueue(target,file,roles.declaredEntry);for(const [target,files] of commandModules)for(const file of files)enqueue(target,file,roles.command);
  await stage("compile-closure");
-  while(pending.length){await yieldInferenceV1(context,"build:selected-compile-imports",++index);const {target,file:absolute}=pending.pop(),phase=demands.get(target).get(absolute),seen=visited.get(target)??new Map();if(seen.get(absolute)===phase)continue;seen.set(absolute,phase);visited.set(target,seen);const path=buildPath(relative(workspaceRoot,absolute));requirePhysicalSourceV1(absolute);const {module,references}=prepareSourceAnalysesV1(),[facts,{runtime}]=observedSourceAnalysisPairV1(module,references,absolute),imports=phase===roles.compileInput?facts.imports:facts.runtimeImports;
+  while(pending.length){await yieldInferenceV1(context,"build:selected-compile-imports",++index);const {target,file:absolute}=pending.pop(),phase=demands.get(target).get(absolute),seen=visited.get(target)??new Map();if(seen.get(absolute)===phase)continue;seen.set(absolute,phase);visited.set(target,seen);const path=buildPath(relative(workspaceRoot,absolute));requirePhysicalSourceV1(absolute);
+  const [facts,runtime]=authored&&authored.scriptPath===absolute?[
+   authored.facts,{imports:authored.facts.runtimeImports,requires:[]},
+  ]:(()=>{const {module,references}=prepareSourceAnalysesV1(),[facts,{runtime}]=observedSourceAnalysisPairV1(module,references,absolute);return [facts,runtime];})();
+  if(authored?.scriptPath===absolute)profileMarkV1("graph.native-authored-owner.imports",owner.name);
+  const imports=phase===roles.compileInput?facts.imports:facts.runtimeImports;
   for(const specifier of imports){
    await yieldInferenceV1(context,"build:selected-compile-imports",++index);
    const relativeImport=specifier.startsWith(".");if(!relativeImport){const name=specifier.startsWith("@")?specifier.split("/").slice(0,2).join("/"):specifier.split("/")[0],dependency=byPackage.get(name);if(!dependency)continue;if(dependency!==json.name)dependencies.add(dependency);}
@@ -421,7 +455,13 @@ export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,
 /** 🧾️ Reads the pinned registry for inference, or the current physical registry when checking a native owner failure. */
 export function readBuildOwnerRegistrySourceV1(workspaceRoot, policy) {
   const path=join(workspaceRoot,"📋️build-owners.json"),read=()=>readPhysicalSource(path).toString("utf8");
-  return policy==="current"?read():pinnedAuthorityReadV1(path,read);
+  return settledAuthorityTextV1(path)??(policy==="current"?read():pinnedAuthorityReadV1(path,read));
+}
+
+/** 🧲️ Makes every later registry read of the held snapshot `workspaceRoot` (this reader and every pinned authority read of the registry file, the source boundary of the graph discovery included) answer `text`, the registry the snapshot settles to, until it is called again with `undefined`; the snapshot files are never written.
+ * @param {string} workspaceRoot @param {string|undefined} text */
+export function settleBuildOwnerRegistrySourceV1(workspaceRoot, text) {
+  settleAuthorityTextV1(join(workspaceRoot,"📋️build-owners.json"),text);
 }
 
 /** 📦️ Resolves an ignored generator or exact authored compiled-package publication to its actual producer. */

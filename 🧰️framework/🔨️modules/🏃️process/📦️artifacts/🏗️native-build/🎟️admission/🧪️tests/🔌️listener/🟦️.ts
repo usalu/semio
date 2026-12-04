@@ -2,6 +2,7 @@
  * @see ../../🟦️.ts (`startAdmissionBrokerV1`, `removeStaleBrokerEndpointsV1`)
  * @see ../../🦀️.rs (`admit_with_retries`, `unreachable_broker`) */
 import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
 import {createConnection} from "node:net";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -64,4 +65,28 @@ test("messages exist in both languages and the retry pauses of the scheduler out
  const pauses=Array.from({length:ADMISSION_POLICY_V1.bounds.attempts-1},(_,index)=>Math.min(2**(index+1),minimum)*1000).reduce((sum,pause)=>sum+pause,0);
  expect(pauses).toBeGreaterThan(ADMISSION_POLICY_V1.bounds.listenerCheckMilliseconds+ADMISSION_POLICY_V1.bounds.listenerProbeMilliseconds);
  expect(ADMISSION_POLICY_V1.bounds.backlog).toBeGreaterThan(128);
+});
+
+test("closing the broker retires clients that have not completed a request",async()=>{
+ const row=cases.shutdown;
+ const oracle=spawnSync("python3",["-I","-c",`import json,sqlite3,sys; row=json.load(sys.stdin); print(json.dumps(sqlite3.connect(':memory:').execute("select count(*), coalesce(sum(case when json_valid(value) then length(value) else 0 end), 0) from json_each(?)",(json.dumps(row['requests']),)).fetchone()))`],{input:JSON.stringify(row),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ expect(JSON.parse(oracle.stdout)).toEqual([row.closed,row.replyBytes]);
+ const broker=await startAdmissionBrokerV1({physicalBytes:1024*MiB,reserveBytes:0,...common});
+ const clients=row.requests.map(()=>createConnection(broker.endpoint));
+ let closed=0,replyBytes=0,settled=false,stop:Promise<void>|undefined;
+ try{
+  await Promise.all(clients.map((socket,index)=>new Promise<void>((ready,fail)=>{
+   socket.on("data",chunk=>{replyBytes+=chunk.length;});
+   socket.once("close",()=>{closed++;});
+   socket.once("error",fail);
+   socket.once("connect",()=>{const request=row.requests[index]!;if(request)socket.write(request,()=>ready());else ready();});
+  })));
+  stop=broker.close().then(()=>{settled=true;});
+  expect(await eventually(()=>settled&&closed===row.closed,600)).toBe(true);
+  expect([closed,replyBytes]).toEqual([row.closed,row.replyBytes]);
+ }finally{
+  for(const socket of clients)socket.destroy();
+  await (stop??broker.close());
+ }
 });

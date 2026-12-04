@@ -243,7 +243,7 @@ pub async fn create_space_app() -> App {
     let mut app = app.workflow("s", "S Studio", "studio").await;
     for (id, label) in S_STUDIO_EXAMPLES {
         let document = parse_demo_space_document().await;
-        let document_value = semio_framework_value::ToValue::to_value(document.vcs.genesis.facts().snapshot());
+        let document_value = semio_framework_value_intrinsic::ToValue::to_value(document.vcs.genesis.facts().snapshot());
         let json = semio_framework_pack_json::to_string_pretty(&semio_framework_pack_json::from_dsl_value(&document_value));
         app = app.example(*id, LocalizedLabel::data(*label), json, "file-text").await;
     }

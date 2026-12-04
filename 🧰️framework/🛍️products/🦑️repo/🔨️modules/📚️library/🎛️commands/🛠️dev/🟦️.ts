@@ -186,25 +186,28 @@ export class DevScript extends Script {
    * Extra argv passes straight through to the binary (`--folder`, `--hub`, `--principal`, `--scopes`, `--auto-approve`, …). */
   private async runMcpOs(extra: string[]): Promise<void> {
     const { isMcpBinaryStagingTargetV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️binary/🎯️staging/🟦️.ts");
-    const { servePublishedMcpStdioV1, createMcpPublicationProbeV1, takeMcpPluginCatalog, stageMcpBinaryAsync, buildMcpArtifactV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️packages/🟦️typescript/🟦️.ts");
+    const { servePublishedMcpStdioV1, createMcpPublicationProbeV1, takeMcpPluginCatalog, stageMcpBinaryAsync, buildMcpArtifactV1, MCP_MANIFEST_REL } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️packages/🟦️typescript/🟦️.ts");
     const {withHandledScriptInvocationSignalV1,withContainedScriptInvocationV1} = await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
     const catalog = takeMcpPluginCatalog(extra, this.root), stopped = new AbortController();
     const result = await withHandledScriptInvocationSignalV1(this.invocation,stopped.signal,async invocation=>{
       const control = createIssuedResourceControlV1(invocation, "dev:mcp:stdio", 0);
       const {projectOwnedBuildChildEnvironmentV1} = await import("../../🏗️build/📥️caller/📤️child/🟦️.ts");
       const [{ ensureRootDependenciesV1 }, { rootCommandRegistryV1 }] = await Promise.all([import("../🗂️registry/🥾️provision/🟦️.ts"), import("../🗂️registry/🟦️.ts")]);
-      const { withMcpBuildCapacityV1, mcpBuildChildEnvironmentV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🟦️.ts");
-      const admitted = <T>(target: string, progress: (line: string) => void, signal: AbortSignal, body: () => Promise<T>): Promise<T> => withMcpBuildCapacityV1(`mcp staging ${target}`, signal, progress, async () => {
+      const { withMcpBuildCapacityV1, mcpBuildChildEnvironmentV1, mcpStagingAdmissionKeyV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🟦️.ts");
+      const admitted = <T>(target: string, progress: (line: string) => void, signal: AbortSignal, body: () => Promise<T>, exclusiveKey?:string): Promise<T> => withMcpBuildCapacityV1(`mcp staging ${target}`, signal, progress, async () => {
         await ensureRootDependenciesV1(this.root, rootCommandRegistryV1(), "dev", signal);
         return body();
-      });
+      },{exclusiveKey});
       const stage = async (target: string, progress: (line: string) => void, signal: AbortSignal): Promise<number> => {
-        if (isMcpBinaryStagingTargetV1(target)) return admitted(target, progress, signal, async () => {
-          progress("[semio-os-mcp] building the owned native publication");
-          const built = await withContainedScriptInvocationV1(invocation, inner => buildMcpArtifactV1(this.root, inner, scriptCompilerAdmissionControlV1(inner, "dev:mcp:build", 0, signal), progress));
-          if (built.status === "failed") throw built.error;
-          return 0;
-        });
+        if (isMcpBinaryStagingTargetV1(target)) {
+          const mode=readBuildMode((invocation.capabilities as {buildMode?:unknown}).buildMode??"prototype");
+          return admitted(target, progress, signal, async () => {
+            progress("[semio-os-mcp] building the owned native publication");
+            const built = await withContainedScriptInvocationV1(invocation, inner => buildMcpArtifactV1(this.root, inner, scriptCompilerAdmissionControlV1(inner, "dev:mcp:build", 0, signal), progress));
+            if (built.status === "failed") throw built.error;
+            return 0;
+          },mcpStagingAdmissionKeyV1(resolve(this.root,MCP_MANIFEST_REL),mode));
+        }
         await admitted(target, progress, signal, async () => undefined);
         const phase = createRequestedIssuedResourceControlV1(control,0,signal);
         const environment = mcpBuildChildEnvironmentV1(await projectOwnedBuildChildEnvironmentV1(this.root, ["run", target, "--output=stream"], invocation, phase));

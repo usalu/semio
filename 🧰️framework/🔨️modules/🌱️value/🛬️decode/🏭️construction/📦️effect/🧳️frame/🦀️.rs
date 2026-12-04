@@ -269,6 +269,30 @@ fn charged<E:NativeReceivingEffectError>(effect:&mut RetainedAllocationEffect<'_
 impl<E:NativeReceivingEffectError> Default for NativeReceivingEffect<E>{fn default()->Self{Self::empty()}}
 impl<E:NativeReceivingEffectError> NativeReceivingEffect<E>{/// 🌱️ Creates only vacant native metadata without issuing any authority.
  pub const fn empty()->Self{Self{ack_identity:None,binding:None,ready:false,settled_progress:RetainedCloneProgress{copied_items:0,copied_bytes:0,retained_capacity_bytes:0,released_bytes:0},phase:NativeReceivingEffectPhase::Empty,maximum_work:None,relay:ManuallyDrop::new(EffectRelay::Empty),producer_refusal:ManuallyDrop::new(None),recipient:None,action:None,demand:RetirementDemand{copy_bytes:0,capacity_bytes:0,release_bytes:0,depth:0},grant:None,actual:None,unallocated_started:false,work_settled:false,work_commit_pending:false,work_reported:0,retiring:false,actual_work:0,performed:None,partial_work:ManuallyDrop::new(None),work_claim:ManuallyDrop::new(None),work_proof:None,work_action:None,work_issuer:None,allocation:ManuallyDrop::new(None),work_refusal:ManuallyDrop::new(None),receipt_primary:ManuallyDrop::new(OriginalReceivingPrimary::empty())}}}
+
+macro_rules! empty_native_effect_fields {
+ ($($field:ident=$value:expr),+ $(,)?)=>{
+  impl<E:NativeReceivingEffectError> NativeReceivingEffect<E>{
+   /// 📏️ Number of independently initialized vacant effect fields.
+   pub const EMPTY_FIELD_COUNT:usize=[$(stringify!($field)),+].len();
+   /// 🧮️ Quotes the two typed moves of one vacant effect field.
+   pub fn empty_field_demand(index:usize)->Result<RetirementDemand,ValueError>{
+    fn extent<S,T>(_:fn(&S)->&T)->usize{std::mem::size_of::<T>()}
+    let fields=[$(2*extent::<Self,_>(|owner|&owner.$field)),+];
+    Ok(RetirementDemand{copy_bytes:*fields.get(index).ok_or_else(||ValueError::invariant("vacant receiving field index is invalid"))?,depth:1,..Default::default()})
+   }
+   /// 🌱️ Places one vacant field in exclusive, uninitialized final storage.
+   /// # Safety
+   /// The field must be initialized exactly once; the owner may be used or dropped only after every field is initialized.
+   pub unsafe fn initialize_empty_field(target:*mut Self,index:usize,bytes:usize)->Result<(),ValueError>{
+    if bytes!=Self::empty_field_demand(index)?.copy_bytes{return Err(ValueError::invariant("vacant receiving field quote differs"))}
+    let fields:[fn(*mut Self);{[$(stringify!($field)),+].len()}]=[$(|owner|unsafe{std::ptr::addr_of_mut!((*owner).$field).write($value)}),+];
+    fields[index](target);Ok(())
+   }
+  }
+ }
+}
+empty_native_effect_fields!(ack_identity=None,binding=None,ready=false,settled_progress=Default::default(),phase=NativeReceivingEffectPhase::Empty,maximum_work=None,relay=ManuallyDrop::new(EffectRelay::Empty),producer_refusal=ManuallyDrop::new(None),recipient=None,action=None,demand=Default::default(),grant=None,actual=None,unallocated_started=false,work_settled=false,work_commit_pending=false,work_reported=0,retiring=false,actual_work=0,performed=None,partial_work=ManuallyDrop::new(None),work_claim=ManuallyDrop::new(None),work_proof=None,work_action=None,work_issuer=None,allocation=ManuallyDrop::new(None),work_refusal=ManuallyDrop::new(None),receipt_primary=ManuallyDrop::new(OriginalReceivingPrimary::empty()));
 impl<E:NativeReceivingEffectError> NativeReceivingEffect<E>{
 
  pub fn prepare_original<H:NativeReceivingEffectHost+?Sized>(&mut self,control:&mut H,demand:RetirementDemand,maximum_work:u64)->Result<bool,ValueError>{
@@ -730,6 +754,19 @@ impl<E:NativeReceivingEffectError> crate::retirement::RetireOwned for NativeRece
 mod marker_tests{
  use super::*;
 
+ #[test]
+ fn vacant_fields_build_the_original_empty_frame_and_allow_partial_cancellation(){
+  type Frame=NativeReceivingEffect<ValueError>;
+  for cut in 0..=Frame::EMPTY_FIELD_COUNT{
+   let mut storage=Box::<Frame>::new_uninit();
+   for index in 0..cut{
+    let demand=Frame::empty_field_demand(index).unwrap();
+    assert!(demand.copy_bytes+std::mem::size_of::<(usize,usize)>()<=32768,"effect field {index}: {demand:?}");
+    unsafe{Frame::initialize_empty_field(storage.as_mut_ptr(),index,demand.copy_bytes).unwrap()};
+   }
+   if cut==Frame::EMPTY_FIELD_COUNT{let frame=unsafe{storage.assume_init()};assert!(frame.has_no_retained_custody());assert_eq!(frame.phase(),NativeReceivingEffectPhase::Empty);drop(frame);}else{drop(storage)}
+  }
+ }
 
  #[test]
  fn empty_phase_keeps_an_owned_refusal_out_of_terminal_retirement(){

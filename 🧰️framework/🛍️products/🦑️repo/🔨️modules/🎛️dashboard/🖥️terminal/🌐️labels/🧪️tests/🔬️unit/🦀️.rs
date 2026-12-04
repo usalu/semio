@@ -77,6 +77,16 @@ fn tab_text_keeps_the_verb_and_elides_the_subject_in_the_middle() {
 }
 
 #[test]
+fn repeated_unicode_tab_captions_follow_creation_order() {
+    let rows = include_str!("tab-captions.tsv").lines().map(|line| line.split_once('\t').unwrap()).collect::<Vec<_>>();
+    let labels = rows.iter().map(|(subject, _)| TaskLabel {
+        verb: "run".into(), owner: vec![], subject: (*subject).into(), qualifier: String::new(), parameters: vec![], members: 0,
+    }).collect::<Vec<_>>();
+    let tabs = tab_texts(&labels.iter().collect::<Vec<_>>(), Locale::De, 32);
+    assert_eq!(tabs, rows.iter().map(|(_, expected)| *expected).collect::<Vec<_>>());
+}
+
+#[test]
 fn a_document_caption_keeps_its_state_and_position_when_the_path_is_long() {
     let root = (if cfg!(unix) { std::path::PathBuf::from("/tmp") } else { std::env::temp_dir() }).join(format!("sc{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
     let folders = ["a".repeat(30), "b".repeat(30), "c".repeat(30), "d".repeat(30)].join("/");

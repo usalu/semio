@@ -465,7 +465,7 @@ impl En1992Snapshot {
     pub fn flat_slab_punching() -> Self {
         let base = Self::compliant_office_frame();
         let slab = base.members.iter().find(|m| m.kind == MemberKind::FlatSlab).cloned().expect("the office frame has a flat slab");
-        let column = |id: &str, en: &str, de: &str, position: ColumnPosition, g_punch: f64, q_punch: f64, rows: (u32, f64, f64, u32, f64, f64, f64)| RcMember {
+        let column = |id: &str, en: &str, de: &str, position: ColumnPosition, g_punch: f64, q_punch: f64, rows: (u32, f64, f64, u32, f64, f64)| RcMember {
             id: id.into(),
             label_en: en.into(),
             label_de: de.into(),
@@ -480,7 +480,7 @@ impl En1992Snapshot {
                 LoadCaseActions { id: "Q-office".into(), kind: ActionKind::Imposed, category: PsiCategory::Office, source: ActionSource::External, g_k_line: 0.0, q_k_line: 0.0, point_force: 0.0, m_k: 15.0e3, n_k: 0.0, v_k: 0.0, t_k: 0.0, v_k_punch: q_punch },
             ],
             deflection_sensitive: false,
-            stud_rows: (0..rows.0).map(|k| StudRow { id: format!("r{}", k + 1), angle: (rows.1 + (rows.2 - rows.1) * f64::from(k) / f64::from((rows.0 - 1).max(1))).to_radians(), count: rows.3, spacing_first: rows.4, spacing_radial: if k + 1 == rows.0 { rows.6 } else { rows.5 }, diameter: 0.012 }).collect(),
+            stud_rows: (0..rows.0).map(|k| StudRow { id: format!("r{}", k + 1), angle: (rows.1 + (rows.2 - rows.1) * f64::from(k) / f64::from((rows.0 - 1).max(1))).to_radians(), count: rows.3, spacing_first: rows.4, spacing_radial: rows.5, diameter: 0.012 }).collect(),
             openings: vec![],
             ..slab.clone()
         };
@@ -490,9 +490,9 @@ impl En1992Snapshot {
             reinforcement_grades: vec![ReinforcementGrade::b500b("b500")],
             prestress_steels: vec![],
             members: vec![
-                column("slab-FS-interior", "Flat slab interior column", "Flachdecke Innenstütze", ColumnPosition::Interior, 300.0e3, 110.0e3, (12, 0.0, 330.0, 4, 0.10, 0.14, 0.14)),
-                column("slab-FS-edge", "Flat slab edge column", "Flachdecke Randstütze", ColumnPosition::Edge, 160.0e3, 60.0e3, (8, 90.0, 270.0, 4, 0.10, 0.14, 0.14)),
-                column("slab-FS-corner", "Flat slab corner column", "Flachdecke Eckstütze", ColumnPosition::Corner, 85.0e3, 30.0e3, (5, 180.0, 270.0, 4, 0.10, 0.14, 0.24)),
+                column("slab-FS-interior", "Flat slab interior column", "Flachdecke Innenstütze", ColumnPosition::Interior, 300.0e3, 110.0e3, (12, 0.0, 330.0, 4, 0.10, 0.14)),
+                column("slab-FS-edge", "Flat slab edge column", "Flachdecke Randstütze", ColumnPosition::Edge, 160.0e3, 60.0e3, (8, 90.0, 270.0, 4, 0.10, 0.14)),
+                column("slab-FS-corner", "Flat slab corner column", "Flachdecke Eckstütze", ColumnPosition::Corner, 85.0e3, 30.0e3, (5, 180.0, 270.0, 4, 0.10, 0.24)),
             ],
             anchors: vec![],
             placements: vec![],

@@ -1,0 +1,5 @@
+# Repo Graph Import Repair
+
+The generation writer and project-scope test imported `project-frames.mjs`, but the publication directory contained no such file. Fresh graph-dependent CLI commands retried the unresolved module error. The existing generation manifest schema and SQLite-backed project-scope test specify the index: owner-only distinct neighbors, wildcard support, project byte windows, and omission when its serialized size exceeds the budget. The repaired implementation uses a null-prototype object for names such as `__proto__`, checks cancellation, and registers the module among graph authority sources.
+
+`repo tools list` completed successfully after repair. `repo tools exec --light bun -- test ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/project-scope.test.ts` passed: two tests, thirteen assertions, including the empty index at one- and two-byte budgets. The initial `repo test-file` was stopped while capturing its workspace snapshot to avoid resource pressure. No Hub or dev process was restarted.

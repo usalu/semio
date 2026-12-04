@@ -1,0 +1,14 @@
+[package]
+name = "semio-framework-repo-dependency-ownership"
+workspace = "../../../../../../../../../../.."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+semio-framework-hash = { path = "../../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }

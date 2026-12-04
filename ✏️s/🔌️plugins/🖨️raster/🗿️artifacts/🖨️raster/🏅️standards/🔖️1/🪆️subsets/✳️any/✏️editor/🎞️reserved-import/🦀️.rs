@@ -105,6 +105,7 @@ impl RasterImportJob{
   Ok(self.decoded)
  }
  fn step_value<'a>(&'a mut self,request:&mut Request,cx:&mut StepContext<'_>)->Turn<'a>{
+  if semio_framework_job::runtime_diagnostics_enabled(){static SAMPLES:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);let n=SAMPLES.fetch_add(1,std::sync::atomic::Ordering::Relaxed);if n<8192&&n%256==0{eprintln!("raster-media step={} cancelled={} yielding={} fuel={} grant={:?} codec_pending={} codec_ready={} ingress={} bytes={} png_started={} png_ready={} candidate={} asset={} mutations={} decoded={} checkpoint={} emission={} completed={}",n,cx.is_cancelled(),cx.should_yield(),cx.fuel_remaining(),cx.retained_grant(),self.codec_failure.pending(),self.codec_failure.ready(),self.ingress.started(),self.ingress.bytes.as_ref().map_or(0,Vec::len),self.png.started(),self.png.ready(),self.candidate.is_some(),self.asset.is_some(),self.mutations.is_some(),self.decoded,self.checkpoint_delivered,self.emission.is_some(),self.completed);}}
   if cx.is_cancelled(){return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into)}
   if cx.should_yield(){return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into)}
   if self.decode_error.is_some()||self.fault_text.is_some(){return self.fault_outcome(cx)}

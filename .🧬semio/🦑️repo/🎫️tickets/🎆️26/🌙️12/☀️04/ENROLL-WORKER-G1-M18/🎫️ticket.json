@@ -1,8 +1,9 @@
 {
-  "title": "Enroll Worker G1 M17",
+  "title": "Enroll Worker G1 M18",
   "emoji": "🖥️",
-  "status": "open",
+  "status": "closed",
   "description": "Set up this Mac as a worker in the current semio fleet and verify replication and scheduler readiness.",
+  "summary": "Provisioned and verified this macOS worker as g1-m18. Native bootstrap and host preflight passed. The scheduler ran jobs on this worker and fleet readiness reported ready. Full replica verify exited zero after checking 731,975 paths. Topology preflight completed with one failure for 11 existing shared tracked paths that violate fleet path policy.",
   "goal": "aioptimizedrepo",
   "sessions": [
     "82426dce-8ef5-4392-affd-08148b5e090d"
@@ -16,6 +17,23 @@
       "client": "codex",
       "checkpoint": "",
       "prompt": "Set up this Mac as a worker in the current semio fleet and verify replication and scheduler readiness."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-04 13:54:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "c7d39e7de9493bf026c64ab1d3e87e4c04b03a98",
+      "summary": "Provisioned and verified this macOS worker as g1-m18. Native bootstrap and host preflight passed. The scheduler ran jobs on this worker and fleet readiness reported ready. Full replica verify exited zero after checking 731,975 paths. Topology preflight completed with one failure for 11 existing shared tracked paths that violate fleet path policy.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ENROLL-WORKER-G1-M18/Enrollment.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ENROLL-WORKER-G1-M18/Provision Worker.command"
+        }
+      ]
     }
   ]
 }

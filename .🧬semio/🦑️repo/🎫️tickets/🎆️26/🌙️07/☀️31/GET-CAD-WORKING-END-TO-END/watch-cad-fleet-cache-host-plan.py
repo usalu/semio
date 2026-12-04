@@ -21,18 +21,36 @@ def read(path):
         return {}
 
 
-def wait_for_rollout(after_source, deadline):
+def cache_after_source(record, changed_ms, now_ms, running_code=None):
+    """🪪️ Recognize a fresh cache process that started after the source change."""
+    if not isinstance(record, dict) or record.get("origin") != OWNER.name:
+        return False
+    roles, stamp = record.get("roles"), record.get("atMs")
+    cache = roles.get("cache") if isinstance(roles, dict) else None
+    if not isinstance(cache, dict) or type(stamp) is not int:
+        return False
+    pid, started, age, running = (cache.get(key) for key in ("pid", "startedMs", "ageSeconds", "running"))
+    if not (type(pid) is int and pid > 0 and type(started) is int and changed_ms < started <= stamp
+            and type(age) is int and age >= 0 and 0 <= now_ms - stamp
+            and now_ms - stamp + age * 1000 < 120000
+            and isinstance(running, str) and re.fullmatch(r"[a-f0-9]{12}", running)):
+        return False
+    if running_code is not None:
+        return running == running_code
+    return cache.get("current") is True and running == cache.get("disk")
+
+
+def wait_for_rollout(after_source, deadline, running_code=None):
     changed_ms = after_source.stat().st_mtime_ns // 1_000_000
-    print("Waiting for a current cache role newer than the collector lock-wait source", flush=True)
+    print("Waiting for a cache role newer than the collector source", flush=True)
     while time.monotonic() < deadline:
         record = read(OWNER / "sidecar-code.json")
-        cache = record.get("roles", {}).get("cache", {})
-        if record.get("origin") == OWNER.name and cache.get("current") is True and cache.get("running") == cache.get("disk") and cache.get("startedMs", 0) > changed_ms:
-            print("Cache role reloaded after the lock-wait fix", cache["pid"], cache["running"], flush=True)
+        if cache_after_source(record, changed_ms, time.time_ns() // 1_000_000, running_code):
+            cache = record["roles"]["cache"]
+            print("Cache role reloaded after the collector change", cache["pid"], cache["running"], flush=True)
             return
         time.sleep(20)
     raise TimeoutError("The live cache role did not reload")
-
 
 
 def signed_terminal(report, request):
@@ -93,15 +111,18 @@ def retry_plan_once(source, predecessor, deadline):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--after-source", type=Path)
+    parser.add_argument("--running-code", help="Accept this exact observed cache closure while newer code lands")
     parser.add_argument("--retry-after")
     args = parser.parse_args()
+    if args.running_code is not None and (not args.after_source or args.retry_after or not re.fullmatch(r"[a-f0-9]{12}", args.running_code)):
+        parser.error("--running-code requires a 12-digit closure and --after-source")
     deadline = time.monotonic() + 21600
     if args.retry_after is not None:
         if args.after_source is None or not re.fullmatch(r"[a-f0-9]{12}", args.retry_after):
             parser.error("--retry-after requires a signed request id and --after-source")
         return retry_plan_once(args.after_source, args.retry_after, deadline)
     if args.after_source:
-        wait_for_rollout(args.after_source, deadline)
+        wait_for_rollout(args.after_source, deadline, args.running_code)
         return subprocess.run(["repo", "fleet", "collect", OWNER.name, "--what=content-store", "--dry-run", "--wait=1200", "--json"], check=False).returncode
     print("Waiting for the g1-server cache role or its requested dry run", flush=True)
     while time.monotonic() < deadline:

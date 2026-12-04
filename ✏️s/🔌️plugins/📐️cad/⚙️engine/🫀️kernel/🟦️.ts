@@ -1,5 +1,5 @@
 /** 🫀️ merged cad `core` engine surface (geometry + spatial + registry), re-exported as one value+type namespace */
-export { fnv1aHex, hashAnchorRecord, hashEdgeRecord, hashFaceRecord, hashPrimitivePayload, hashShellRecord, hashSolidRecord, hashVertexPosition, hashWireRecord, quantizeCoord } from "@semio-tech/s-spatial-kernel-ts/geometry";
+export { fnv1a128Hex, hashAnchorRecord, hashEdgeRecord, hashFaceRecord, hashPrimitivePayload, hashShellRecord, hashSolidRecord, hashVertexPosition, hashWireRecord, primitiveTicks } from "@semio-tech/s-spatial-kernel-ts/geometry";
 export type { AnchorAttachment, AnchorRecord, AnchorRef, EdgeRecord, EdgeRef, FaceRecord, FaceRef, FaceSurface, GeometryPrimitiveHash, KernelGeometryJson, KernelTopologyKind, ModelEntityKind, ModelJson, ModelPrimitiveHashes, ObjectRef, ShellRecord, ShellRef, SolidPrimitive, SolidRecord, SolidRef, SpatialObjectPrimitives, SpatialObjectRecord, TypologyPrimitiveKind, TypologyRef, VertexRecord, VertexRef, WireRecord, WireRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
 export { ModelSpace } from "@semio-tech/s-spatial-kernel-ts/geometry/model-space";
 export type { ModelSpaceJson } from "@semio-tech/s-spatial-kernel-ts/geometry/model-space";

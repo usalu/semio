@@ -233,7 +233,7 @@ class LintScript extends BundleScript {
 }
 
 //#region 🔖️Typegen
-const TYPEGEN_TEST_FILTER = "exports_typescript_bindings";
+const TYPEGEN_TEST_ARGS = ["test", "--lib", "typegen_tests::exports_typescript_bindings", "--", "--exact"];
 
 function generatedManifestPath(root: string): string {
   return join(root, "..", "..", "🔨️modules", "🛂️manifest", "🤖️generated", "🪪️manifest", "🟦️.ts");
@@ -242,7 +242,7 @@ function generatedManifestPath(root: string): string {
 /** 🧬️ Runs the owned framework schema export test, optionally writing its stable projection. */
 async function runTypegenExportTest(original:ScriptInvocation,workspace:string,root: string, outPath?: string): Promise<void> {
   const env = outPath === undefined ? process.env : { ...process.env, SEMIO_TYPEGEN_OUT: outPath };
-  const status = await captureCargo(original,workspace,root,["test",TYPEGEN_TEST_FILTER],env);
+  const status = await captureCargo(original,workspace,root,TYPEGEN_TEST_ARGS,env);
   if (status !== 0) {
     console.error("framework typegen: owned schema export failed — see output above.");
     process.exit(status);
@@ -267,7 +267,7 @@ class PreviewGeneratedScript extends BundleScript {
     let content: Buffer;
     try {
       const outPath = join(temp, basename(targetPath));
-      const policy=readCargoTestPolicyV1(process.env),status=await captureCargo(this.invocation,this.repoRoot,this.root,["test","--locked",TYPEGEN_TEST_FILTER],{...process.env,SEMIO_CARGO_TEST_POLICY:JSON.stringify({...policy,targetDirectory:join(temp,"target")}),SEMIO_TYPEGEN_OUT:outPath},false);
+      const policy=readCargoTestPolicyV1(process.env),status=await captureCargo(this.invocation,this.repoRoot,this.root,TYPEGEN_TEST_ARGS,{...process.env,SEMIO_CARGO_TEST_POLICY:JSON.stringify({...policy,targetDirectory:join(temp,"target")}),SEMIO_TYPEGEN_OUT:outPath},false);
       if(status!==0)throw new Error(`framework preview export failed: ${status}`);
       content = readFileSync(outPath);
     } finally {

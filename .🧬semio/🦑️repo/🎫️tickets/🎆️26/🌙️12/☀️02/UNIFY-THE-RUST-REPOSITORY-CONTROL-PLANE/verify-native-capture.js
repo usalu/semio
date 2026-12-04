@@ -1,0 +1,26 @@
+const fs=await import("node:fs"),path=await import("node:path"),url=await import("node:url"),crypto=await import("node:crypto");
+const root="/Users/ueli/Documents/semio",library=path.join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library"),graph=path.join(library,"🏗️build/🕸️graph"),inference=path.join(graph,"📥️inference");
+const read=p=>fs.readFileSync(p,"utf8"),json=p=>JSON.parse(read(p)),sha=s=>crypto.createHash("sha256").update(s).digest("hex"),load=(s,n)=>{const a=s.indexOf(n),b=s.indexOf("\n}",a);if(a<0||b<0)throw Error("missing function "+n);return s.slice(a,b+2).replace(/^export /u,"");};
+const protocol=json(path.join(inference,"🔖️stamps/🧬️schema/🔣️.json")).definitions.Protocol.const,manifest=json(path.join(inference,"🗂️components/🔣️.json"));
+const sections=json(path.join(inference,"♻️revision/🧬️schema/🔣️.json")).definitions.Sections.const.files;
+const coords=read(path.join(inference,"📍️coordinates/🟨️.mjs")),values={};for(const m of coords.matchAll(/export const ([A-Z_]+)\s*=\s*("[^"]*");/gu))values[m[1]]=JSON.parse(m[2]);
+const rev=read(path.join(inference,"♻️revision/🟨️.mjs")),body=load(rev,"function implementationFiles()"),names=Object.keys(values),implementationFiles=new Function(...names,body+";return implementationFiles();")(...names.map(k=>values[k]));
+const manager=path.join(library,"⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers"),catalog=json(path.join(manager,"🔣️catalog.json"));
+const producer=[path.join(inference,"🟨️.mjs"),path.join(inference,"🪢️revision-graph/🟨️.mjs"),path.join(inference,"🗂️components/🔣️.json"),...manifest.components.map(c=>path.resolve(inference,c.path)),path.join(manager,"🟨️.cjs"),...["🔣️catalog.json","🔣️policy.json",...Object.values(catalog.adapters).map(v=>v+"/🔣️.json")].map(n=>path.join(manager,n)),...implementationFiles.filter(x=>!x.endsWith("taxonomy.json")).map(x=>path.resolve(library,x))];
+const authorityPath=path.join(graph,"🔐️authority/🟦️.ts"),authority=read(authorityPath),origin=url.pathToFileURL(authorityPath).href,findLine=prefix=>{const x=authority.split("\n").find(l=>l.startsWith(prefix));if(!x)throw Error(prefix);return x.replace("export const ","const ").replaceAll("physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL)","baseOrigin");};
+const graphCode=[findLine("export const graphSelfUrlsV1="),findLine("const graphImplementationUrlsV1=")].join("\n");
+const compiled=new Bun.Transpiler({loader:"ts"}).transformSync(graphCode),snapshot=()=>new URL("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/🔣️policy.json",url.pathToFileURL(path.join(graph,"📏️policy/🟦️.ts")));
+const graphUrls=new Function("baseOrigin","graphSnapshotPolicyUrlV1",compiled+";return graphImplementationUrlsV1();")(origin,snapshot).map(url.fileURLToPath);
+const codec=read(path.join(graph,"🕰️generations/🧮️fact-codec/🟨️.mjs")),environment=read(path.join(graph,"🕰️generations/🌍️environment/🟨️.mjs"));
+const compare=load(codec,"export function compareCodePointsV1"),canonical=load(codec,"export function canonicalJsonV1"),sectional=load(environment,"export function sectionalDigestV1");
+const sect=new Function("sha256",compare+"\n"+canonical+"\n"+sectional+";return sectionalDigestV1;")(sha);
+const unique=[...new Set(producer)],raw=[...graphUrls,...unique].map(p=>{const stat=fs.lstatSync(p),bytes=fs.readFileSync(p),local=path.relative(library,p).split(path.sep).join("/"),ignore=sections[local],inside=path.relative(root,p).split(path.sep).join("/");return{kind:"digest",path:inside,fact:{sha256:ignore?sect(bytes.toString("utf8"),ignore):sha(bytes),size:stat.size,mtimeMs:stat.mtimeMs,...ignore?{ignore}:{}}};});
+const stamps=read(path.join(inference,"🔖️stamps/🟨️.mjs"));const classifier=load(stamps,"export function classifyImplementationRowsV1"),match=stamps.split("\n").find(l=>l.startsWith("export const matchesFragmentsV1")),active=stamps.split("\n").find(l=>l.startsWith("export const inferrerActiveV1")),stampPath=stamps.split("\n").find(l=>l.startsWith("export const inferrerStampPathV1"));
+const classify=new Function("protocol","effective",[active,match,stampPath].map(x=>x.replace("export const ","const ")).join("\n")+"\n"+classifier+";return classifyImplementationRowsV1;")(protocol,new Map());
+const specs=JSON.parse(process.env.SEMIO_CORPUS),cases=[];
+for(const spec of specs.cases){const rows=structuredClone(raw),active=new Map(spec.active.map(id=>[id,protocol.inferrers[id].stamp+"+"+"a".repeat(32)]));
+ if(spec.mutation==="unclassified"){const r=rows.find(x=>x.path.endsWith("/🕸️graph/📏️policy/🟦️.ts"));if(!r)throw Error("unclassified witness missing");r.fact.sha256="b".repeat(64);}
+ if(spec.mutation==="ignored"||spec.mutation==="kept"){const r=rows.find(x=>x.fact.ignore?.includes("storage"));if(!r)throw Error("section witness missing");const f=path.join(root,r.path),document=json(f);if(spec.mutation==="ignored")document.storage={fixture:"changed"};else document.__native_capture_fixture="changed";r.fact.sha256=sect(JSON.stringify(document),r.fact.ignore);}
+ cases.push({name:spec.name,active:Object.fromEntries(active),raw:rows,classified:classify(rows,protocol,active)});
+}
+console.log(JSON.stringify({version:1,protocol,roster:{graph:graphUrls.length,producer:unique.length,components:manifest.components.map(x=>x.name)},cases}));

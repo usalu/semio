@@ -2,6 +2,7 @@
 import { EMPTY_EXAMPLE_ID, SET_ACTIVE_EXAMPLE_ACTION_ID, appSwitchesExamples, appOffersRegisteredExamples, buildActiveExampleAction, exampleRestoredAfterUnappliedLoadV1, exampleSelectionAfterInputV1, offeredVisibleExampleIdV1, commandRoutesThroughInputFunnelV1, frameworkOwnsExampleSwitch, navbarExampleIdFromHistoryUpserts, rememberedExampleIdFromDispatchV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import settlementFixture from "./settlement.json";
 import historyFixture from "./history.json";
+import commandRoutingFixture from "./command-routing.json";
 import exampleOfferFixture from "../../../🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/📚️example-offer/🔣️.json";
 import exampleOfferSchema from "../../../🧱️elements/🐚️Shell/📚️example-offer/🔣️.json";
 import Ajv2020 from "ajv/dist/2020";
@@ -12,11 +13,10 @@ import { expect, it } from "vitest";
 
 /** 🔀 Registers the example offer, neutral ownership vector, switch admission and remembered example tests. */
 export function registerExampleOffersAndSwitchingTests(): void {
-  it("routes the command bar's example switch through the input funnel and nothing else", () => {
-    expect(commandRoutesThroughInputFunnelV1(SET_ACTIVE_EXAMPLE_ACTION_ID)).toBe(true);
-    expect(commandRoutesThroughInputFunnelV1("setStock")).toBe(false);
+  it("routes example switches and mutation commands through the settling input funnel", () => {
+    for (const row of commandRoutingFixture) expect(commandRoutesThroughInputFunnelV1(row.command, row.kind)).toBe(row.funnel);
     const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx"), "utf8");
-    expect(source).toMatch(/commandRoutesThroughInputFunnelV1\(commandId\).*\)\s*\{\s*void onActionStable\(/);
+    expect(source).toMatch(/commandRoutesThroughInputFunnelV1\(commandId,.*\).*\)\s*\{\s*void onActionStable\(/);
   });
   it("shows an example loaded through any route as the picker value only when the picker offers it, else as no example", () => {
     const offered = [{ id: "demo" }, { id: "concrete-forest" }];

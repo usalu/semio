@@ -20,6 +20,8 @@ if dashboard_memory is not None:
         assert plan["memoryMegabytes"]>=int(dashboard_memory)+256, "host reservation must cover guest memory and virtualizer overhead"
         assert os.environ.get("SEMIO_GUEST_DASHBOARD_BINARY") and os.environ.get("SEMIO_GUEST_DASHBOARD_TEST_LOG"), "name the exact dashboard and journey artifacts"
 scratch=Path(tempfile.mkdtemp(prefix="dash-linux-",dir=store)) if dashboard_human else store/"land-status" if land_status else store
+if os.environ.get("SEMIO_GUEST_RELEASE_CHECKOUT")=="1":
+    scratch=Path(tempfile.mkdtemp(prefix="release-linux-",dir=store))
 scratch.mkdir(exist_ok=True)
 output=bytearray()
 initrd_path=scratch/"probe-initrd"
@@ -64,6 +66,14 @@ if len(sys.argv)>2:file("native-tests",Path(sys.argv[2]).read_bytes(),0o100755)
 if len(sys.argv)>3:file("cli-tests",Path(sys.argv[3]).read_bytes(),0o100755)
 if len(sys.argv)>4:file("workspace-tests",Path(sys.argv[4]).read_bytes(),0o100755)
 repo_root=next(p for p in ticket.parents if (p/"Cargo.toml").is_file())
+if os.environ.get("SEMIO_GUEST_RELEASE_CHECKOUT")=="1":
+    import hashlib
+    proofs=ticket/"🗑️generated/routes"
+    linux=json.loads(Path(os.environ["SEMIO_GUEST_RELEASE_SUBJECT"]).read_bytes())
+    repo_root=Path(linux["root"])
+    assert json.loads((repo_root/".snapshot.json").read_bytes())["digest"]==linux["cut"]
+    assert hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest()==linux["sha256"]
+
 fixture=repo_root/"🧰️framework/🔨️modules/📁️filesystem/🛡️durability/🔀️rename/🧪️tests/cases.json"
 file("rename-cases.json",fixture.read_bytes(),0o100644)
 directories=set()
@@ -279,7 +289,7 @@ if dashboard_human:
 if os.environ.get("SEMIO_GUEST_OCI")=="1":
     authority="🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json"
     registry=json.loads((repo_root/authority).read_bytes())
-    for name in (authority,registry["language"]["protocol"],registry["restart"]["policy"],registry["routing"]["catalogue"]):
+    for name in (authority,registry["language"]["protocol"],registry["restart"]["policy"],registry["routing"]["catalogue"],registry["implementation"]["version"]["file"]):
         entry("oci-root/workspaces/semio/"+name,(repo_root/name).read_bytes())
     if os.environ.get("SEMIO_GUEST_APT")=="1":
         mirror=ticket/"🗑️generated/devcontainer-apt"
@@ -349,7 +359,13 @@ if os.environ.get("SEMIO_GUEST_RUNTIME")=="1" and os.environ.get("SEMIO_GUEST_MI
     assert ("SEMIO_LINUX_SCRIPT_OPAQUE_PASS" if os.environ.get("SEMIO_GUEST_SCRIPT_OPAQUE")=="1" else "SEMIO_LINUX_PUBLIC_PROCESS_PASS") in serial
 if os.environ.get("SEMIO_GUEST_LIMITS")=="1":assert "SEMIO_LINUX_LIMITS_INVENTORY_PASS" in serial
 
-if os.environ.get("SEMIO_GUEST_OCI")=="1":assert "SEMIO_DEVCONTAINER_PASS" in serial
+if os.environ.get("SEMIO_GUEST_OCI")=="1":
+    assert "SEMIO_DEVCONTAINER_PASS" in serial
+    declared=registry["implementation"]["version"]
+    expected=json.loads((repo_root/declared["file"]).read_bytes())[declared["key"]]
+    message=registry["messages"]["versionImplementation"]["en"].format(version=expected,source=declared["file"])
+    assert message in serial and "version unreadable" not in serial
+
 
 if os.environ.get("SEMIO_GUEST_INSTALL")=="1":assert "SEMIO_DEVCONTAINER_INSTALL_PASS" in serial
 

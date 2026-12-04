@@ -1,0 +1,17 @@
+{
+  "files": {
+    "app.js": "export const app = 1;\n",
+    "bridge.js": "bridge\n",
+    "descriptor.json": "{}\n"
+  },
+  "order": [
+    "app.js",
+    "bridge.js",
+    "descriptor.json"
+  ],
+  "sha256": {
+    "app.js": "f615240bdf4b9ae589da60e1a702728dc65b34ae174ed23a9f07e61732232ec5",
+    "bridge.js": "062ad4dc6d69b881c197df69db5ed14214ae62614f63c2e2dc370aec2d2c18de",
+    "descriptor.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+  }
+}

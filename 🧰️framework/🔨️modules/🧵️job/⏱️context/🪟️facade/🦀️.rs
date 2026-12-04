@@ -70,7 +70,7 @@ pub mod testkit {
         original_total_retained_start, payload_ledger, refuse_current_retained_receipt, renew_payload_page_grant, renew_pinned_turn, renew_turn, succeed_event_stock,
         request_return_publisher, retained_grant_mut, retained_progress_mut, return_budget_is_bound, return_budget_is_inherited,
         return_budget_snapshot, return_source_is_borrowed, return_source_pinned, return_table_present, set_cancel_receipt_refusal,
-        set_birth_receipt_refusal, narrow_birth_receipt, set_loan_receipt_refusal, source_return_budget_is_bound, take_issued_event_stock, with_native_decode_progress, with_original_work_refusals,
+        set_birth_receipt_refusal, set_publisher_birth_receipt_refusal, arm_publisher_birth_receipt_refusal, narrow_birth_receipt, set_loan_receipt_refusal, source_return_budget_is_bound, take_issued_event_stock, with_native_decode_progress, with_original_work_refusals,
         with_retained_receipt_policy
     };
     use super::*;

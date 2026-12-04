@@ -58,10 +58,16 @@ test("cache and inputs operations are translated or refused like the corpus and 
 
 test("the exec wrapper exports the neutral names from the Nx names, keeps the rest of the environment and returns the exit status of the wrapped command",()=>{
  expect<unknown>({...nxExecEnvironmentMappingV1}).toEqual(corpus.exec.mapping);
- const wrapper=nxExecWrapperV1();expect(wrapper.length).toBe(3);expect(wrapper[0]).toBe(process.execPath);expect(wrapper[1]).toBe("-e");expect(/["$`\\%!]/u.test(wrapper[2]!)).toBe(false);
  for(const code of corpus.exec.exitCodes){
-  const script="import os,sys\nprint(os.environ['SEMIO_PROJECT_NAME']+'|'+os.environ['SEMIO_PROJECT_ROOT']+'|'+os.environ['KEEP'])\nsys.exit("+code+")";
-  const run=spawnSync(wrapper[0]!,[wrapper[1]!,wrapper[2]!,python,"-I","-c",script],{encoding:"utf8",env:{...process.env,...corpus.exec.environment,KEEP:"kept"}});
-  expect(run.status,String(code)).toBe(code);expect(run.stdout.trim(),String(code)).toBe("project-x|owners/x|kept");
+  const script="import json,os,sys\nprint(json.dumps([os.environ['SEMIO_PROJECT_NAME'],os.environ['SEMIO_PROJECT_ROOT'],os.environ['KEEP'],sys.argv[1:]],ensure_ascii=False))\nsys.exit("+code+")";
+  const command=[python,"-I","-c",script,...corpus.exec.literal],wrapper=nxExecWrapperV1(command);
+  expect(wrapper.slice(0,2)).toEqual([process.execPath,"-e"]);
+  expect(wrapper[3]).toBe(ask("exec-packet",[command])[0]);
+  expect(wrapper.length).toBe(4);
+  expect(/["$`\\%!]/u.test(wrapper[2]!)).toBe(false);
+  expect(/^[A-Za-z0-9_-]+$/u.test(wrapper[3]!)).toBe(true);
+  const run=spawnSync(wrapper[0]!,wrapper.slice(1),{encoding:"utf8",env:{...process.env,...corpus.exec.environment,KEEP:"kept"}});
+  expect(run.status,String(code)).toBe(code);
+  expect(JSON.parse(run.stdout),String(code)).toEqual(["project-x","owners/x","kept",corpus.exec.literal]);
  }
 });

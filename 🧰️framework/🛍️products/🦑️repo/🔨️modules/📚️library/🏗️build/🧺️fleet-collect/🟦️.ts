@@ -8,7 +8,7 @@ import{storeGateV1}from"../../../../../../🔨️modules/📁️filesystem/🔌�
 import{processIdentityOfV1}from"../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
-const P=schema.definitions.Policy.const;
+const P=schema.definitions.Policy.const,collectorRole=new RegExp(schema.definitions.CollectorRole.pattern,"u");
 
 /** 🧺️ The declared policy of `repo fleet collect`: the closed classes, the record names, the times, the bounds and the legal state transitions. */
 export const FLEET_COLLECT_POLICY_V1=P;
@@ -25,7 +25,17 @@ export type FleetCollectPickupOwnerV1=Readonly<{version:1;kind:"collect-pickup-o
 export type FleetCollectEnvelopeV1=Readonly<{request:FleetCollectRequestV1;signature:string}>;
 export type FleetCollectKeptV1=Readonly<{reason:string;count:number;bytes:number}>;
 export type FleetCollectItemV1=Readonly<{path:string;bytes:number;reason:string}>;
-export type FleetCollectClassRowV1=Readonly<{class:string;state:"done"|"dry-run"|"refused"|"failed"|"cancelled";bytes:number;kept:readonly FleetCollectKeptV1[];items:readonly FleetCollectItemV1[];keptItems?:readonly FleetCollectItemV1[];refusal?:FleetCollectRefusalV1}>;
+export type FleetCollectCasLockV1=Readonly<{state:"unknown"}|{state:"observed";pid:number;beatMs:number;role?:string}>;
+export type FleetCollectClassRowV1=Readonly<{class:string;state:"done"|"dry-run"|"refused"|"failed"|"cancelled";bytes:number;kept:readonly FleetCollectKeptV1[];items:readonly FleetCollectItemV1[];keptItems?:readonly FleetCollectItemV1[];refusal?:FleetCollectRefusalV1;casLock?:FleetCollectCasLockV1}>;
+
+/** 🔒️ Carries only bounded CAS lock observations through the signed failed-class result. */
+export class FleetCollectCasBusyV1 extends Error {
+ readonly casLock:FleetCollectCasLockV1;
+ constructor(holder?:Readonly<{pid:number;beatMs:number;role?:string}>){
+  super("Cache host CAS collector is busy");
+  this.casLock=holder&&Number.isSafeInteger(holder.pid)&&holder.pid>0&&holder.pid<=4294967295&&Number.isSafeInteger(holder.beatMs)&&holder.beatMs>=0?Object.freeze({state:"observed",pid:holder.pid,beatMs:holder.beatMs,...typeof holder.role==="string"&&collectorRole.test(holder.role)?{role:holder.role}:{}}):Object.freeze({state:"unknown"});
+ }
+}
 export type FleetCollectResultV1=Readonly<{version:1;kind:"collect-result";id:string;requester:string;origin:string;state:"picked-up"|"running"|"done"|"refused"|"cancelled";dryRun:boolean;startedAtMs:number;updatedAtMs:number;finishedAtMs?:number;durationMs?:number;bytes?:number;progress:Readonly<{done:number;total:number;current:string|null}>;classes:readonly FleetCollectClassRowV1[];refusal?:FleetCollectRefusalV1}>;
 export type FleetCollectResultEnvelopeV1=Readonly<{result:FleetCollectResultV1;signature:string}>;
 /** 🧺️ What one collector answers: the bytes freed (or, in a dry run, that would be), what it kept and why (grouped by reason, and every kept item with its size and reason), the removed items, or a typed refusal. */
@@ -205,7 +215,7 @@ export async function runFleetCollectRequestV1(ports:FleetCollectWorkerPortsV1,r
     rows.push({class:name,state:outcome.refusal!==undefined?"refused":request.dryRun?"dry-run":"done",bytes:outcome.refusal!==undefined?0:Math.max(0,Math.floor(outcome.bytes)),kept:(outcome.kept??[]).slice(0,P.maximumKept),items:(outcome.items??[]).slice(0,P.maximumListed).map(fitItem),...outcome.keptItems===undefined?{}:{keptItems:outcome.keptItems.slice(0,P.maximumKeptItems).map(fitItem)},...outcome.refusal===undefined?{}:{refusal:outcome.refusal}});
    }catch(error){
     const cancelled=controller.signal.aborted;
-    rows.push({class:name,state:cancelled?"cancelled":"failed",bytes:0,kept:[],items:[],...cancelled?{}:{refusal:fleetCollectRefusalV1("failed",{class:name,message:String((error as Error)?.message??error).slice(0,200)})}});
+    rows.push({class:name,state:cancelled?"cancelled":"failed",bytes:0,kept:[],items:[],...cancelled?{}:{refusal:fleetCollectRefusalV1("failed",{class:name,message:String((error as Error)?.message??error).slice(0,200)}),...name==="content-store"&&error instanceof FleetCollectCasBusyV1?{casLock:error.casLock}:{}}});
     if(cancelled)break;
    }finally{active=false;}
   }
@@ -242,6 +252,7 @@ async function handle(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerSt
   const at=ports.now();publish(ports,last,{version:1,kind:"collect-result",id:request.id,requester,origin:ports.origin,state:"refused",dryRun:request.dryRun,startedAtMs:at,updatedAtMs:at,finishedAtMs:at,durationMs:0,bytes:0,progress:{done:0,total:request.classes.length,current:null},classes:[],refusal});return true;
  };
  if(!await ports.signing.verify(requester,P.requestRole,P.requestLabel,fleetCollectSignedTextV1(request),signature))return refuse(fleetCollectRefusalV1("bad-signature",{requester}));
+ if(ports.signal?.aborted===true)return false;
  const busy=state.running!==null?state.running:ports.busy();
  if(busy!==null)return refuse(fleetCollectRefusalV1("busy",{detail:busy}));
  state.running=request.id;
@@ -266,16 +277,25 @@ export async function pickUpFleetCollectV1(ports:FleetCollectWorkerPortsV1,state
  return answered;
 }
 
-/** 📮️ Runs the pickup in the background of a worker, at most one at a time and at most every `pollMilliseconds`; a failing pickup is dropped and the next one tries again. A worker without a store says nothing.
+export type FleetCollectPickupV1=Readonly<{tick():Promise<number>;stop():Promise<void>}>;
+
+/** 📮️ Runs one pickup at a time and lets a departing worker publish its signed cancellation before stopping.
  * @see ./🧪️tests/🟦️.ts */
-export function createFleetCollectPickupV1(ports:FleetCollectWorkerPortsV1):Readonly<{tick():Promise<number>}>{
- const state=createFleetCollectWorkerStateV1();
- return Object.freeze({async tick():Promise<number>{
-  const at=ports.now();
-  if(state.lastPickupAt!==undefined&&at-state.lastPickupAt<P.pollMilliseconds)return 0;
-  state.lastPickupAt=at;
-  try{return await pickUpFleetCollectV1(ports,state);}catch{return 0;}
- }});
+export function createFleetCollectPickupV1(ports:FleetCollectWorkerPortsV1):FleetCollectPickupV1{
+ const state=createFleetCollectWorkerStateV1(),stop=new AbortController();
+ const signal=ports.signal===undefined?stop.signal:AbortSignal.any([ports.signal,stop.signal]);
+ const worker={...ports,signal};
+ let active:Promise<number>|undefined;
+ return Object.freeze({
+  async tick():Promise<number>{
+   const at=ports.now();
+   if(signal.aborted||active!==undefined||state.lastPickupAt!==undefined&&at-state.lastPickupAt<P.pollMilliseconds)return 0;
+   state.lastPickupAt=at;
+   active=pickUpFleetCollectV1(worker,state).catch(()=>0).finally(()=>{active=undefined;});
+   return active;
+  },
+  async stop():Promise<void>{stop.abort();await active;},
+ });
 }
 
 export type FleetCollectTargetV1=Readonly<{origin:string;id:string;expiresAtMs:number}>;

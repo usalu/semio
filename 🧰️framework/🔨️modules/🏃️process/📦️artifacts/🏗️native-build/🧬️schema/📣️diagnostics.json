@@ -10,6 +10,7 @@
         "staged": "[nx-native] staged {count} deliverable(s) in {directory}",
         "repoCargoAdmittedShared": "[repo cargo] shared store, {tokens} of {cores} cores admitted, rustc memory budget {budget} GiB",
         "repoCargoAdmittedIsolated": "[repo cargo] isolated store, {tokens} of {cores} cores admitted, rustc memory budget {budget} GiB",
+        "provenanceRechecking": "[cargo-provenance] rechecking retained file claims: {work} of {totalWork} files, {bytes} of {totalBytes} bytes",
         "provenanceReading": "[cargo-provenance] reading build records: {work} file operation(s), {bytes} of {totalBytes} bytes",
         "recipeReading": "[cargo-target-recipe] reading the target recipe inputs: {work} file operation(s), {bytes} of {totalBytes} bytes",
         "jobserverRetirementFailed": "[repo cargo] warning: the job token pool could not be removed ({path}), the build result is kept: {reason}"
@@ -20,6 +21,7 @@
         "staged": "[nx-native] {count} Ergebnisdatei(en) bereitgestellt in {directory}",
         "repoCargoAdmittedShared": "[repo cargo] gemeinsamer Speicher, {tokens} von {cores} Kernen zugelassen, rustc-Speicherbudget {budget} GiB",
         "repoCargoAdmittedIsolated": "[repo cargo] isolierter Speicher, {tokens} von {cores} Kernen zugelassen, rustc-Speicherbudget {budget} GiB",
+        "provenanceRechecking": "[cargo-provenance] Zurückbehaltene Dateinachweise werden geprüft: {work} von {totalWork} Dateien, {bytes} von {totalBytes} Bytes",
         "provenanceReading": "[cargo-provenance] Build-Dateien werden gelesen: {work} Dateivorgang/-vorgänge, {bytes} von {totalBytes} Bytes",
         "recipeReading": "[cargo-target-recipe] Eingaben des Target-Rezepts werden gelesen: {work} Dateivorgang/-vorgänge, {bytes} von {totalBytes} Bytes",
         "jobserverRetirementFailed": "[repo cargo] Warnung: der Jobtoken-Pool konnte nicht entfernt werden ({path}), das Build-Ergebnis bleibt erhalten: {reason}"

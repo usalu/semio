@@ -7,7 +7,7 @@ import {parseBuildInvocationV1} from "../../../🧭️invocation/🟦️.ts";
 import {buildOptionV1} from "../../../🧭️selection/🟦️.ts";
 import {runBuildGraphQueryV1} from "../🟦️.ts";
 
-/** 🔎️ Runs only current generation queries inside the captured reader's source and invocation custody. */
+/** 🔎️ Runs current graph queries inside the captured reader's source and invocation custody. */
 export async function runCapturedBuildSourceV1(args:readonly string[],proof:CapturedBuildCommandProofV1):Promise<void>{
  if(answerKernelCheckV1(args,proof))return;
  await runCapturedRepositoryKernelV1(args,proof,import.meta.semioCapturedImplementationIdentity,import.meta.semioCapturedLoaderIdentity,async(root,argv,parent,phase)=>{

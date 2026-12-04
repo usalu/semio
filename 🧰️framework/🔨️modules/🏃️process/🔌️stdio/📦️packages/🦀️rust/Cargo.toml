@@ -1,0 +1,17 @@
+[package]
+name = "semio-framework-process-stdio"
+version = "0.1.0"
+edition = "2021"
+workspace = "../../../../../.."
+rust-version.workspace = true
+description = "Cancellation-aware pipe transport for standalone process workers."
+
+[package.metadata.semio]
+role = "framework"
+id = "process-stdio"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"

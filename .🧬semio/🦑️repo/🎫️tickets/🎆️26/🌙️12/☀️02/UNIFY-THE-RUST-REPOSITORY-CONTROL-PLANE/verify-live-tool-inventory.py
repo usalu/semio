@@ -22,10 +22,11 @@ def inventory_rows(stdout):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", type=Path, help="public repo executable or stable installed dispatcher")
+    parser.add_argument("--source", type=Path, help="authoritative checkout or captured Source for inventory fixtures")
     args = parser.parse_args()
     binary = args.repo.absolute()
     ticket = Path(__file__).resolve().parent
-    checkout = next(path for path in ticket.parents if (path / "Cargo.toml").is_file())
+    checkout = args.source if args.source else next(path for path in ticket.parents if (path / "Cargo.toml").is_file())
     generated = ticket / "🗑️generated"
     generated.mkdir(exist_ok=True)
     launcher = Path("🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json")

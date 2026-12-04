@@ -1,0 +1,2501 @@
+{
+  "version": 1,
+  "protocolSha256": "1cdd60d9e6fe534a6682a1982bd448f99077fc0ba87deedaff541043dfbc4d21",
+  "roster": {
+    "graph": 66,
+    "producer": 101,
+    "components": [
+      "coordinates",
+      "stamps",
+      "bootstrap",
+      "source-analyses",
+      "bun-lock",
+      "target-policy",
+      "native-manifests",
+      "script-inputs",
+      "generator-outputs",
+      "component-targets",
+      "playground-targets",
+      "project-assembly",
+      "owner-discovery",
+      "project-nodes",
+      "dependency-edges",
+      "revision",
+      "internals",
+      "invocation"
+    ]
+  },
+  "raw": [
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🟦️.ts",
+      "fact": {
+        "sha256": "c0939162d4ba198fda01ac2f12bffd527b22beb4b03574ba0ca43ec0432de237",
+        "size": 1836,
+        "mtimeMs": 1796382740490.0713
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📏️policy/🟦️.ts",
+      "fact": {
+        "sha256": "63e312dc518959d318c8f8511928cc8707466683d05b7bfee390dec90e840aca",
+        "size": 1526,
+        "mtimeMs": 1796382828244.8909
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📌️retained/🟦️.ts",
+      "fact": {
+        "sha256": "30eacf9cbc43e865e7e26ebd0f400ab4e0f015a5c9bc0e947b2bced41d00b60c",
+        "size": 6085,
+        "mtimeMs": 1796387417404.059
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🗣️messages/🟨️.mjs",
+      "fact": {
+        "sha256": "562f6ae22cfc8d84c8a167cc7251c70b226362c227baf7ea0b5a0c943843d7d3",
+        "size": 15161,
+        "mtimeMs": 1796382740491.193
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧭️registry-follow/🟦️.ts",
+      "fact": {
+        "sha256": "400ad57ec01151d031a92f3e4c15837b8f0c34ca334e38f8b00177f12c9eb60a",
+        "size": 10256,
+        "mtimeMs": 1796349447969.0283
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔐️authority/🟦️.ts",
+      "fact": {
+        "sha256": "4bc44304419ba533b5af49031af3e5c86434bf1500dfe0ffc1beeb29b61d7d9e",
+        "size": 18179,
+        "mtimeMs": 1796382828546.2437
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📜️contract/🟦️.ts",
+      "fact": {
+        "sha256": "809a446459f638517722a1e9be4faec84f55412badd34517e6aa52f477f1a075",
+        "size": 7001,
+        "mtimeMs": 1796269808358.5686
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🛑️custody/🟦️.ts",
+      "fact": {
+        "sha256": "8aa39ce93bac377b883e00eb802279a32e29eebe4a2d9ec4ef187b2cbf34d81e",
+        "size": 11364,
+        "mtimeMs": 1795924750266.0378
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕊️release/🟦️.ts",
+      "fact": {
+        "sha256": "e17888b341c1ea04272a5b868ae7b68d70cace0dbd31327b1cdf05ced48ba8e1",
+        "size": 3383,
+        "mtimeMs": 1795701067636.453
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📁️workspace/🟦️.ts",
+      "fact": {
+        "sha256": "95768f92aefb25210188e23c1e8867bc66220f1b59f344aea74100efa49e98db",
+        "size": 15762,
+        "mtimeMs": 1796346693260.506
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧭️discovery/🟦️.ts",
+      "fact": {
+        "sha256": "6753cf6bd016d4d5d4698588170c3a3ed2ac8121c56f8f81a9cf3fb3403230c2",
+        "size": 28705,
+        "mtimeMs": 1796307400492.781
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📍️pin/🟦️.ts",
+      "fact": {
+        "sha256": "31efd72bd5cfd2cc756be0ea6d79d5e51a6a29370b3608a0c32e61a3cff93021",
+        "size": 1296,
+        "mtimeMs": 1794449103153.22
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏷️retention/🟦️.ts",
+      "fact": {
+        "sha256": "5a57d0d6d94778d247619ff17480a0e5bc1dec2b07aef2ce62b1ac0f8b14a91f",
+        "size": 3379,
+        "mtimeMs": 1794449103152.8916
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️host/🟦️.ts",
+      "fact": {
+        "sha256": "2019a7e00735c8c194fc09e1d12a07a8071b15b45bfc9241044a820f79307a22",
+        "size": 42593,
+        "mtimeMs": 1796395338308.5579
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🤝️prefetch/🟦️.ts",
+      "fact": {
+        "sha256": "1696776658bccfca84d977485dadfa0004de6dc47d67d3c64970d0620705451e",
+        "size": 30545,
+        "mtimeMs": 1796307400491.683
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts",
+      "fact": {
+        "sha256": "0c7f5c97ae16e947544bf0efe4cad7d22173314bc09e2dc69b9c5ad25ac5d643",
+        "size": 81887,
+        "mtimeMs": 1796382740489.2756
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️resolve/🟦️.ts",
+      "fact": {
+        "sha256": "cfb6b41dbd01c36b490753af36870d98f95b97c7ec4c6e11134ef7623ad74634",
+        "size": 1844,
+        "mtimeMs": 1794449103152.2866
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/🔢️row-table/🟨️.mjs",
+      "fact": {
+        "sha256": "15741fa8a6f180af6506a2f5eda1e3296680ff021194af6f06867639bbc2e70e",
+        "size": 22369,
+        "mtimeMs": 1796165344005.322
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧭️roster/🟨️.mjs",
+      "fact": {
+        "sha256": "12482b2e57deac39838a8de26320f8a8f52c4ba2569f3c9ed42183c3b136ed79",
+        "size": 4808,
+        "mtimeMs": 1796022658962.8442
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/🟨️.mjs",
+      "fact": {
+        "sha256": "f823dbaa4687c9b491010a55fefdfea65b991f09d1fa786fb9ba6865e4a93a33",
+        "size": 185620,
+        "mtimeMs": 1796369036373.907
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "7db66a162506c87f32bc0cb4f457669ff55aa6f30fa620f79d65cb00c0655a3f",
+        "size": 26602,
+        "mtimeMs": 1795862235198.2136
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/📥️read/🟨️.mjs",
+      "fact": {
+        "sha256": "3acf74e8679f2279d6a68095104c0f9cdddd12d366ed00aded2823c11719de08",
+        "size": 19240,
+        "mtimeMs": 1794761948539.982
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/📥️reuse/🟨️.mjs",
+      "fact": {
+        "sha256": "ba8b60c09de79fd75c23de3ad4449d2ead5b826c9adae3c1db78b686f7b7c6cc",
+        "size": 24328,
+        "mtimeMs": 1795545742868.4858
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/📥️reuse/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "5fae6ec34ebb172c48acd66ac55c0a4baf27806d0ea7e014d1b8ccf22d4da710",
+        "size": 9247,
+        "mtimeMs": 1795544252344.9773
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/🟨️.mjs",
+      "fact": {
+        "sha256": "4119a87838f920a833c1214a1400713d6ef57a866bf1179586b83f6b5beb03be",
+        "size": 5901,
+        "mtimeMs": 1794449103098.5103
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/📥️load/🟨️.mjs",
+      "fact": {
+        "sha256": "e0ebd8559f366c0f891fca92b517ecae319353494e150354a1b90481aa689d13",
+        "size": 4033,
+        "mtimeMs": 1794449103098.3926
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "105088ccaf5c217cb9fadfba5ad2b0651dd3c3518456a0eee7735e52c92a0e24",
+        "size": 1615,
+        "mtimeMs": 1794449103098.793
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/📥️read/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "99f251274b8fe707efd7cf01b45d149f8f3e0976a13a5e463167937726f57f66",
+        "size": 2923,
+        "mtimeMs": 1794449103106.473
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🟦️.ts",
+      "fact": {
+        "sha256": "0dcffd509d0af9c04210e41bf5e49e5f9c15cf8fe5b945389e69e94e2411a06b",
+        "size": 40368,
+        "mtimeMs": 1796383208618.6382
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/📥️options/🟦️.ts",
+      "fact": {
+        "sha256": "220497e09f2732da1326040de2a3299253b95f7e8729b0ab8ccb1d0cb20596ce",
+        "size": 6417,
+        "mtimeMs": 1796383208617.5388
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/🚪️selection.json",
+      "fact": {
+        "sha256": "9bcc5e7a0ef0f153c06122a988694495b10460ce59b3c85ac0ac0acbc4bf3425",
+        "size": 2501,
+        "mtimeMs": 1795441708278.8723
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📋️owners.json",
+      "fact": {
+        "sha256": "e91270c8d62b2305a76bfc85a3db72715e3309cfe5a663efdcfae2dd695f6fab",
+        "size": 2257,
+        "mtimeMs": 1794449103242.8499
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/🚪️admission.json",
+      "fact": {
+        "sha256": "c6e79540b08dccc03e5217c6e6c2a775e7e1ba3b2eb749028f7cca9617c7465b",
+        "size": 19631,
+        "mtimeMs": 1796356739298.6116
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/🪶️lean.json",
+      "fact": {
+        "sha256": "a1d1190e6f6ad8147a81dab6315646024cd9eea544ef6db2f9b064ce62e47bda",
+        "size": 1448,
+        "mtimeMs": 1794449103243.9807
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🟨️.mjs",
+      "fact": {
+        "sha256": "e2818cdd0b9ddf4984e93346fc39b363b9041fc46d9c1a49045edf2e1be01ba9",
+        "size": 52372,
+        "mtimeMs": 1796363378530.1033
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🔒️writer/🟨️.mjs",
+      "fact": {
+        "sha256": "6ffc75a6bee89c3e90f0759fb013fac7821f9e0d57f22f831cb1aaba8e972cee",
+        "size": 2598,
+        "mtimeMs": 1795304349143.7854
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "c0d850bf3f2a55d9b838bfa4d7a1def30b94a2d3d976cfd14a1e73635d9df46c",
+        "size": 38952,
+        "mtimeMs": 1795978807617.6628
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/📒️ledger/🟨️.mjs",
+      "fact": {
+        "sha256": "cad050e11687d3e3ab3b41cbfc9815077e3671ce6d52c291f0cb02b7a8296a59",
+        "size": 14146,
+        "mtimeMs": 1796322678384.0137
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔏️revision/🟨️.mjs",
+      "fact": {
+        "sha256": "98de694bf7f951420fe0810602dec4fccb9211380b41fc9790247ed1a5f34724",
+        "size": 18336,
+        "mtimeMs": 1796364944251.9229
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔏️revision/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "ba785bedeaf9d514991a6cde07974186200bd38e6aa33415066994401ff68aca",
+        "size": 12588,
+        "mtimeMs": 1796364944250.036
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔁retry/🟨️.mjs",
+      "fact": {
+        "sha256": "53677703f84c5c6017f610e8a5d0e9351b2c10bd74c07f5453f8f66f14805064",
+        "size": 4004,
+        "mtimeMs": 1794954303633.2422
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔁retry/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "a0f4e804bbac7d51a40b669dce9016cb15065b7d658616b37f81cb99d2f0c69a",
+        "size": 6185,
+        "mtimeMs": 1794963780759.47
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🗂️generation-files/🟦️.ts",
+      "fact": {
+        "sha256": "45ed2f33306f026577c37938ab9ad894ff71af9fe42235b63ad43fd46c815deb",
+        "size": 2069,
+        "mtimeMs": 1796327770472.4343
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🟨️.mjs",
+      "fact": {
+        "sha256": "0dd99b207b70359e915dad1b6b56923cdcd64f1d36e043807105e6f672bc6ee1",
+        "size": 63518,
+        "mtimeMs": 1796326842128.232
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧱️guards/🟨️.mjs",
+      "fact": {
+        "sha256": "16b23d32bb08d8c1fb4078a26236e624e49d2f1e61fdd326431afb5a1e373079",
+        "size": 2157,
+        "mtimeMs": 1794449103195.5867
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🟨️.mjs",
+      "fact": {
+        "sha256": "e88810d558fb96705a618214f0a36c79ab571e7e416dea11bf4521bb9d7c7c01",
+        "size": 9014,
+        "mtimeMs": 1796275942137.0562
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "3e46ce1cdf34bb8ad27f5d43e152a433a36a2d4dc548ab34df6b15a135753532",
+        "size": 48189,
+        "mtimeMs": 1796275628054.4622
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "a4f7c6063a8647b3b066705dfc3ef4127e54bf737af327b3a8f937c1729fa5a9",
+        "size": 9308,
+        "mtimeMs": 1795653217004.2844
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.mjs",
+      "fact": {
+        "sha256": "dac56d8d75b69586ac0c08a24a02d426348defafb2b47cd2cb8837330725af35",
+        "size": 81481,
+        "mtimeMs": 1796395338308.9854
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🌍️environment/🟨️.mjs",
+      "fact": {
+        "sha256": "abf517e538ee02ee0c71ef7457a1aa2039db32427e78b7a3cc9314e092308c49",
+        "size": 6551,
+        "mtimeMs": 1794708211434.8147
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧭️file-owner/🟨️.mjs",
+      "fact": {
+        "sha256": "ebad4d49e21cbb1208866b7663cfbe39c65ac4a95ca0613e6463713650e49df8",
+        "size": 1574,
+        "mtimeMs": 1794529547098.7146
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🟦️.ts",
+      "fact": {
+        "sha256": "e7cf5daaa7dbabd74c270a5a91daec210d7ecdd7265fff102a04fe0c66ffd35f",
+        "size": 62551,
+        "mtimeMs": 1796289377089.872
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "baa0893ddac964c85caf10ad139674f0025d4e8b0670fa56fbfc747a8565ff2d",
+        "size": 51461,
+        "mtimeMs": 1796281794473.5403
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/👷️closure-read-worker/🟨️.mjs",
+      "fact": {
+        "sha256": "b7965fbafa0e7293915ca30eabdb96b6065d5c91274e3c0782571fc807be5ac1",
+        "size": 36241,
+        "mtimeMs": 1796281794462.4644
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🟨️.mjs",
+      "fact": {
+        "sha256": "fd725976024c871612bb04854a8a7bdaacce23ed1ace22e1554804b7582f1f67",
+        "size": 14714,
+        "mtimeMs": 1796277009246.9521
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟦️.ts",
+      "fact": {
+        "sha256": "9dacb2ec65535f470b1b635b63a84e262c5a41b744b9804f66e5030740120de3",
+        "size": 20587,
+        "mtimeMs": 1796378685846.2146
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "ddc3d474b8181e8affc3aa9448f456ec12a006c88571a8fa72c55c5f758672da",
+        "size": 19072,
+        "mtimeMs": 1796381171404.974
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/📡️session/🟦️.ts",
+      "fact": {
+        "sha256": "9921a31aa37539a17c81c6b1dc4d5a2b472140af32bd9f894c3dbe01b5ff064b",
+        "size": 15938,
+        "mtimeMs": 1796358793337.7273
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/📡️session/🟨️.mjs",
+      "fact": {
+        "sha256": "f4b722bfa8601de6d2a215a71c0dc2edb3ad02e17e597e2633cb16775edea2e0",
+        "size": 8171,
+        "mtimeMs": 1794449102777.7588
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🎯️precision/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "7aa48334a8af5a431bb9dcf850005d412c69a13fdf0dbc851b8fcc98ab9b83c2",
+        "size": 23050,
+        "mtimeMs": 1794449103088.0083
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🦀️resolution/🟦️.ts",
+      "fact": {
+        "sha256": "f4bfc35240f284c2a9934df0c18a2ea4d9741e88e130b8e6364b4bcf0d1b0341",
+        "size": 25805,
+        "mtimeMs": 1794449103102.7183
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🦀️resolution/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "74fec4d4a73deae3d04f67d8777ce8a3c8f1accedbdc9d46c54332fb3e53f90a",
+        "size": 14270,
+        "mtimeMs": 1794449103103.3547
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🦀️resolution/💾️receipt/🟨️.mjs",
+      "fact": {
+        "sha256": "408d885bc03e41b7750f6449b12224450b1a69b71897e0e9c493d1a8eb895a2a",
+        "size": 2952,
+        "mtimeMs": 1795539195115.7007
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧠️memory/🟨️.mjs",
+      "fact": {
+        "sha256": "8e908f9b46216543f67986d6805efb0434757029bf7b642ed8b6af08098ab1ed",
+        "size": 42581,
+        "mtimeMs": 1795918557308.422
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/🔣️policy.json",
+      "fact": {
+        "sha256": "5d319ee460e88105eb1668c082b1025ba4fdb3c86d7ab0b0156d5c9de473a50d",
+        "size": 381,
+        "mtimeMs": 1794449102783.348
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "47ddc043b5ce02b29df7a1157b393047670e525974e0aace70766805e8a539ef",
+        "size": 5231,
+        "mtimeMs": 1796090334612.9424
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🟨️.mjs",
+      "fact": {
+        "sha256": "acf95463abe41537f07dd87c74fade9e59dd8ceb6832db5f80c6be379015b97d",
+        "size": 12519,
+        "mtimeMs": 1795868664340.4521
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🪢️revision-graph/🟨️.mjs",
+      "fact": {
+        "sha256": "56b920dfae6e8a71f68b8975ca24cd82a7369865ea2c54eccaed648c6498c880",
+        "size": 5378,
+        "mtimeMs": 1794449103177.2908
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🗂️components/🔣️.json",
+      "fact": {
+        "sha256": "ac76febb304f2e42b0edc22f43152f7d21ba0bcb7cf819654641ac5964b4d642",
+        "size": 4254,
+        "mtimeMs": 1794657900647.533
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📍️coordinates/🟨️.mjs",
+      "fact": {
+        "sha256": "dd2d7cde45f859dc28c799d61de6810ccb29767fcf66f92135212be6ff4d0805",
+        "size": 5747,
+        "mtimeMs": 1796382934110.6912
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔖️stamps/🟨️.mjs",
+      "fact": {
+        "sha256": "62660da3ab71d5d2d044b6bdd9ad832fc5badba461e5ebf9c743ee9f8fbd1e97",
+        "size": 10115,
+        "mtimeMs": 1794726791898.6594
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔁️bootstrap/🟨️.mjs",
+      "fact": {
+        "sha256": "b2d6e28de16faef8a2c397391e352c8f53d79fa268dc4d9ce76ace2890360d04",
+        "size": 8946,
+        "mtimeMs": 1794657900646.2012
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧬️source-analyses/🟨️.mjs",
+      "fact": {
+        "sha256": "3c5fb134a87ee4cb389258a97c3882e561e83b5e807a928b36e677113d442ba0",
+        "size": 16871,
+        "mtimeMs": 1795288768025.499
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧶️bun-lock/🟨️.mjs",
+      "fact": {
+        "sha256": "c786e0fd75f61db34c075abbc0088232dfcdd9d92422975607c27d2c933fe02e",
+        "size": 7262,
+        "mtimeMs": 1796301069287.1875
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎯️target-policy/🟨️.mjs",
+      "fact": {
+        "sha256": "1fd477806b4a41a8cf50bf842e93f8e6e45f9e2d32116a06746a1a3530abbfc1",
+        "size": 12132,
+        "mtimeMs": 1794492319732.1064
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🦀️native-manifests/🟨️.mjs",
+      "fact": {
+        "sha256": "cac73d30ab7838c1c19c2b437428ac17f320b09a36e96a53b03e53e3d241be88",
+        "size": 30779,
+        "mtimeMs": 1796015274652.185
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs",
+      "fact": {
+        "sha256": "8c206f4969eac00ac7c04937faf4592f6e1dc83221e66fdaf4f1545c817e1ce3",
+        "size": 231854,
+        "mtimeMs": 1796356623633.7334
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🏭️generator-outputs/🟨️.mjs",
+      "fact": {
+        "sha256": "adb5aa257364840f52617e2692b03bdb4a9c95372845b20cb42c28b8c4c2abf9",
+        "size": 6116,
+        "mtimeMs": 1796015274652.2383
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.mjs",
+      "fact": {
+        "sha256": "71ed725fec68960f85ab39b2ac7deabdd2aef8ee8a1bed4550827b4b50c08949",
+        "size": 14563,
+        "mtimeMs": 1796346488061.8372
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs",
+      "fact": {
+        "sha256": "ba80064cdfecb7780d0b35e297cb9016a57c47260a979503919c0ab6b644fca2",
+        "size": 33797,
+        "mtimeMs": 1796351856842.0986
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧱️project-assembly/🟨️.mjs",
+      "fact": {
+        "sha256": "87b618f1b45098b0b0b43cfa91f78995ec5a9243c5559ef1b0ee6a8e8e3de6f1",
+        "size": 57096,
+        "mtimeMs": 1796346488070.132
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🟨️.mjs",
+      "fact": {
+        "sha256": "0077dcbde86c02af1403ed073a3c0480c1fdfd2300193a776e3597d4fe9cd35c",
+        "size": 50139,
+        "mtimeMs": 1796382143164.69
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs",
+      "fact": {
+        "sha256": "21d50aef1040a0387de476f0db0363f95855122ea3ae37182e15175dd9fce0c8",
+        "size": 144008,
+        "mtimeMs": 1796179241723.3208
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🕸️dependency-edges/🟨️.mjs",
+      "fact": {
+        "sha256": "12f7d11ecb54fd410f55b538ce3935ff566b3f0d53401809ae66ca6d1261fdc3",
+        "size": 21451,
+        "mtimeMs": 1795781291714.5208
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/♻️revision/🟨️.mjs",
+      "fact": {
+        "sha256": "195fc2b1a4b285921ae04f8a18cea5ce2ac5cf7dca26a10dc7e2ae462c4f0bb5",
+        "size": 12488,
+        "mtimeMs": 1796276244774.0046
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧰️internals/🟨️.mjs",
+      "fact": {
+        "sha256": "8ff473c45901fffa79e73613a301d16ff2a0d0decadc0bd839646d893ffab30d",
+        "size": 6381,
+        "mtimeMs": 1794449103176.6707
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🚦️invocation/🟨️.mjs",
+      "fact": {
+        "sha256": "d6ec18d3a226ba948c4fa932c583d0184c231e5ae4094de1e5a6f6857f3e644d",
+        "size": 4655,
+        "mtimeMs": 1794449103161.3704
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🟨️.cjs",
+      "fact": {
+        "sha256": "0ac04474d46f2603e595a1b54d9df795aeb551bce4767c6b77a866100709b41b",
+        "size": 3053,
+        "mtimeMs": 1794449102848.3276
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🔣️catalog.json",
+      "fact": {
+        "sha256": "df4db8d04940923fdd3e6d71bc5bb07cb103cad6085c7b76d85cb2821381de2e",
+        "size": 195,
+        "mtimeMs": 1794449102847.883
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🔣️policy.json",
+      "fact": {
+        "sha256": "2fbc2aa9677b1e76919dd87f48aac1d5015215f1c8d3b6e70bc4449f992e3929",
+        "size": 146,
+        "mtimeMs": 1794449102848.0007
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🍞️bun/🔣️.json",
+      "fact": {
+        "sha256": "504cc2abd03279ed2536b3da4a871e72dfb91112f2cfaa370095123de3ac601f",
+        "size": 5306,
+        "mtimeMs": 1795755739018.4783
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/📦️npm/🔣️.json",
+      "fact": {
+        "sha256": "ed7babfd8075a183ad44edffa6cecd0e0e58a12ce2654b141b0acf82d5dc27e4",
+        "size": 4090,
+        "mtimeMs": 1794449102847.678
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🦀️cargo/🔣️.json",
+      "fact": {
+        "sha256": "c7ca02b92cd2e861055de39ea5d2aeb7f4ca1cf74b935a1e1564ffa712316579",
+        "size": 3387,
+        "mtimeMs": 1794449102848.4307
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🐹️go/🔣️.json",
+      "fact": {
+        "sha256": "583572317f90c73650c94cb37bc12a582a68e8ced9fbefced8dffb4f0a90ff3d",
+        "size": 3101,
+        "mtimeMs": 1794449102847.1577
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🐍️uv/🔣️.json",
+      "fact": {
+        "sha256": "df4b8ba53bd6cff242009d3a91530a607cfd5db086c299d6bb1a4470856af9e5",
+        "size": 3945,
+        "mtimeMs": 1794654612228.6296
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🔷️dotnet/🔣️.json",
+      "fact": {
+        "sha256": "f6c9b95174c13f090507a3f6f4a591ddadaaac2af147e442409356615edd7ce3",
+        "size": 3220,
+        "mtimeMs": 1794449102848.0972
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔏️revision/🟨️.mjs",
+      "fact": {
+        "sha256": "98de694bf7f951420fe0810602dec4fccb9211380b41fc9790247ed1a5f34724",
+        "size": 18336,
+        "mtimeMs": 1796364944251.9229
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔏️revision/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "ba785bedeaf9d514991a6cde07974186200bd38e6aa33415066994401ff68aca",
+        "size": 12588,
+        "mtimeMs": 1796364944250.036
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/♻️revision/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "53bfad3e837af8d7b9683649e7052883ad2e7e9f495125f1c7432da0f10c6ff4",
+        "size": 1953,
+        "mtimeMs": 1794449103153.8176
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json",
+      "fact": {
+        "sha256": "42fe5253d9692bd4298b68485692bbd7243f0300844283ec27a81463b1aea19e",
+        "size": 15665,
+        "mtimeMs": 1796277452719.6519,
+        "ignore": [
+          "storage"
+        ]
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json",
+      "fact": {
+        "sha256": "15d52916b89c58025b27e2500a11497b9c5c6983e9484c6094313bdef121b1b0",
+        "size": 24326,
+        "mtimeMs": 1796329577625.2053,
+        "ignore": [
+          "hostCapacity",
+          "workers",
+          "remoteCache",
+          "remoteExecution"
+        ]
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "65142fd60fd8ded3f2fe5945c9a46816f9f68998ae5c3a83dc1231796c8448c8",
+        "size": 2801,
+        "mtimeMs": 1796280694446.234
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/💾️cache.json",
+      "fact": {
+        "sha256": "d4deab3fb359cec34d52b80a1e4be4bb0441ee4d6abd200d199cf0ffe0b356fd",
+        "size": 5053,
+        "mtimeMs": 1794449103043.0996
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📥️inference/🟨️.mjs",
+      "fact": {
+        "sha256": "488006b29a566e854143418af583ec29c8321b3884c37ce3e6222854ce47e8c7",
+        "size": 9243,
+        "mtimeMs": 1794449102798.8674
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🟨️.mjs",
+      "fact": {
+        "sha256": "ceb8c91485172e884a5f1e91bfa256f2604bcb0c97bc33220257b0a87c071cde",
+        "size": 10368,
+        "mtimeMs": 1796377806023.9243
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/🟨️.mjs",
+      "fact": {
+        "sha256": "f823dbaa4687c9b491010a55fefdfea65b991f09d1fa786fb9ba6865e4a93a33",
+        "size": 185620,
+        "mtimeMs": 1796369036373.907
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/📥️reuse/🟨️.mjs",
+      "fact": {
+        "sha256": "ba8b60c09de79fd75c23de3ad4449d2ead5b826c9adae3c1db78b686f7b7c6cc",
+        "size": 24328,
+        "mtimeMs": 1795545742868.4858
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/📥️reuse/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "5fae6ec34ebb172c48acd66ac55c0a4baf27806d0ea7e014d1b8ccf22d4da710",
+        "size": 9247,
+        "mtimeMs": 1795544252344.9773
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/🏃️execution/🟦️.ts",
+      "fact": {
+        "sha256": "dc9e6c3c53695826438867ddd2560ad6128e8b67674b68489457504cc48ec8f3",
+        "size": 7682,
+        "mtimeMs": 1794449099070.5615
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/🏃️execution/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "62a23334db82ddce703c572e2b1b4c64db3834ede50d4ce8c545de6c7c5f9746",
+        "size": 5020,
+        "mtimeMs": 1794449099070.8596
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🔣️.json",
+      "fact": {
+        "sha256": "f9951ecef8b7d64650f8261b0b22c1d191b63aec21abc5669d42b957eb5f431c",
+        "size": 840,
+        "mtimeMs": 1794449102991.1318
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "cd279ce290a38ea6c2310b7fcf42b868bfc5c330125e433fabb475858bd016f0",
+        "size": 957,
+        "mtimeMs": 1794449102991.485
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/👓️walk-views/🟨️.mjs",
+      "fact": {
+        "sha256": "4984a30657fe620aad550f7f6d8af8e33bbda9212fbe42c20fa8de3ccaa2bb27",
+        "size": 4497,
+        "mtimeMs": 1794726791904.5034
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/👓️walk-views/🔣️.json",
+      "fact": {
+        "sha256": "c9365cc993b76ca8a605f36609ba72e26ab428fdab21f90e579ce0811d14122e",
+        "size": 1287,
+        "mtimeMs": 1794449103172.035
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/👓️walk-views/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "8f31bd19b94dd42f59be28402be1120ae2df95ae39ca4146271bda3063263cc8",
+        "size": 2947,
+        "mtimeMs": 1794449103172.6587
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔌️provider-closures/🟨️.mjs",
+      "fact": {
+        "sha256": "42048af8724f37dc2f6df6af46cd8ff60b0ce8f43d80985db9517f6475d6bc9f",
+        "size": 6041,
+        "mtimeMs": 1794449103173.5151
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔌️provider-closures/🔣️.json",
+      "fact": {
+        "sha256": "98e1a430db8800ceb04fc72a14a801ed2d9d63b8f7a3afd50c1367e84ce1c9d5",
+        "size": 19318,
+        "mtimeMs": 1795508573293.879
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔌️provider-closures/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "4d506e3ca7eea5b7bc4366c3631ff975d96d6fc44154c178beb839820a7ed358",
+        "size": 4528,
+        "mtimeMs": 1794761948561.3218
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🟨️.mjs",
+      "fact": {
+        "sha256": "0acd54d21a4443dd4df15ff89075616cc2cfd89bac043eecf5c6550864f14930",
+        "size": 2161,
+        "mtimeMs": 1794449103037.3655
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts",
+      "fact": {
+        "sha256": "57c6c0148565d4cf7a59deed5ed90e51ddf90c3f420347d89f3f0c98458bd98f",
+        "size": 216,
+        "mtimeMs": 1794449099020.1887
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🟨️.mjs",
+      "fact": {
+        "sha256": "6f6c3fb2f561765ef56cac5377b3714422d4e14ece320d1d49b036347991fd21",
+        "size": 34711,
+        "mtimeMs": 1796346488029.0579
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🟦️.ts",
+      "fact": {
+        "sha256": "0dcffd509d0af9c04210e41bf5e49e5f9c15cf8fe5b945389e69e94e2411a06b",
+        "size": 40368,
+        "mtimeMs": 1796383208618.6382
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/🚪️admission.json",
+      "fact": {
+        "sha256": "c6e79540b08dccc03e5217c6e6c2a775e7e1ba3b2eb749028f7cca9617c7465b",
+        "size": 19631,
+        "mtimeMs": 1796356739298.6116
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/🟨️.mjs",
+      "fact": {
+        "sha256": "4119a87838f920a833c1214a1400713d6ef57a866bf1179586b83f6b5beb03be",
+        "size": 5901,
+        "mtimeMs": 1794449103098.5103
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/📥️load/🟨️.mjs",
+      "fact": {
+        "sha256": "e0ebd8559f366c0f891fca92b517ecae319353494e150354a1b90481aa689d13",
+        "size": 4033,
+        "mtimeMs": 1794449103098.3926
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "105088ccaf5c217cb9fadfba5ad2b0651dd3c3518456a0eee7735e52c92a0e24",
+        "size": 1615,
+        "mtimeMs": 1794449103098.793
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/🟨️.mjs",
+      "fact": {
+        "sha256": "fefcb50735e1b78ff796e669d6146ece8a521a351e8df425ab7cf8f259ea72be",
+        "size": 4594,
+        "mtimeMs": 1794761948535.118
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/🔣️schema.json",
+      "fact": {
+        "sha256": "e175ad4d5a5a17cf52dc1811ef0ff77dfdf305732554173e35ec06876f8dda4a",
+        "size": 1176,
+        "mtimeMs": 1794449103106.5398
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/📥️read/🟨️.mjs",
+      "fact": {
+        "sha256": "3acf74e8679f2279d6a68095104c0f9cdddd12d366ed00aded2823c11719de08",
+        "size": 19240,
+        "mtimeMs": 1794761948539.982
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/📥️read/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "99f251274b8fe707efd7cf01b45d149f8f3e0976a13a5e463167937726f57f66",
+        "size": 2923,
+        "mtimeMs": 1794449103106.473
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔒️lock/🟨️.mjs",
+      "fact": {
+        "sha256": "f5f45d8ed9a2731d76bc0989fdbf9fdcbbc07961e60dfd56495f24e71cb5576e",
+        "size": 2163,
+        "mtimeMs": 1794449103100.4675
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔒️lock/🔣️schema.json",
+      "fact": {
+        "sha256": "db447e6935f84e663c35b8b713b413f4b779d7d22fdc31e59878cdf30a153a8a",
+        "size": 1465,
+        "mtimeMs": 1794449103100.2986
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔒️lock/📥️read/🟨️.mjs",
+      "fact": {
+        "sha256": "c9fa96d1ca22c5c00734836fccdd7a3d142fd4e9bff94e45a66bde1348985eb8",
+        "size": 5948,
+        "mtimeMs": 1794449103100.2402
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🟨️.mjs",
+      "fact": {
+        "sha256": "e2818cdd0b9ddf4984e93346fc39b363b9041fc46d9c1a49045edf2e1be01ba9",
+        "size": 52372,
+        "mtimeMs": 1796363378530.1033
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/📒️ledger/🟨️.mjs",
+      "fact": {
+        "sha256": "cad050e11687d3e3ab3b41cbfc9815077e3671ce6d52c291f0cb02b7a8296a59",
+        "size": 14146,
+        "mtimeMs": 1796322678384.0137
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "c0d850bf3f2a55d9b838bfa4d7a1def30b94a2d3d976cfd14a1e73635d9df46c",
+        "size": 38952,
+        "mtimeMs": 1795978807617.6628
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🟦️.ts",
+      "fact": {
+        "sha256": "e7cf5daaa7dbabd74c270a5a91daec210d7ecdd7265fff102a04fe0c66ffd35f",
+        "size": 62551,
+        "mtimeMs": 1796289377089.872
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "baa0893ddac964c85caf10ad139674f0025d4e8b0670fa56fbfc747a8565ff2d",
+        "size": 51461,
+        "mtimeMs": 1796281794473.5403
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/👷️closure-read-worker/🟨️.mjs",
+      "fact": {
+        "sha256": "b7965fbafa0e7293915ca30eabdb96b6065d5c91274e3c0782571fc807be5ac1",
+        "size": 36241,
+        "mtimeMs": 1796281794462.4644
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🟨️.mjs",
+      "fact": {
+        "sha256": "fd725976024c871612bb04854a8a7bdaacce23ed1ace22e1554804b7582f1f67",
+        "size": 14714,
+        "mtimeMs": 1796277009246.9521
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟦️.ts",
+      "fact": {
+        "sha256": "9dacb2ec65535f470b1b635b63a84e262c5a41b744b9804f66e5030740120de3",
+        "size": 20587,
+        "mtimeMs": 1796378685846.2146
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "ddc3d474b8181e8affc3aa9448f456ec12a006c88571a8fa72c55c5f758672da",
+        "size": 19072,
+        "mtimeMs": 1796381171404.974
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/📡️session/🟦️.ts",
+      "fact": {
+        "sha256": "9921a31aa37539a17c81c6b1dc4d5a2b472140af32bd9f894c3dbe01b5ff064b",
+        "size": 15938,
+        "mtimeMs": 1796358793337.7273
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/📡️session/🟨️.mjs",
+      "fact": {
+        "sha256": "f4b722bfa8601de6d2a215a71c0dc2edb3ad02e17e597e2633cb16775edea2e0",
+        "size": 8171,
+        "mtimeMs": 1794449102777.7588
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🟨️.mjs",
+      "fact": {
+        "sha256": "0dd99b207b70359e915dad1b6b56923cdcd64f1d36e043807105e6f672bc6ee1",
+        "size": 63518,
+        "mtimeMs": 1796326842128.232
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧱️guards/🟨️.mjs",
+      "fact": {
+        "sha256": "16b23d32bb08d8c1fb4078a26236e624e49d2f1e61fdd326431afb5a1e373079",
+        "size": 2157,
+        "mtimeMs": 1794449103195.5867
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🟨️.mjs",
+      "fact": {
+        "sha256": "e88810d558fb96705a618214f0a36c79ab571e7e416dea11bf4521bb9d7c7c01",
+        "size": 9014,
+        "mtimeMs": 1796275942137.0562
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "3e46ce1cdf34bb8ad27f5d43e152a433a36a2d4dc548ab34df6b15a135753532",
+        "size": 48189,
+        "mtimeMs": 1796275628054.4622
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🎯️precision/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "7aa48334a8af5a431bb9dcf850005d412c69a13fdf0dbc851b8fcc98ab9b83c2",
+        "size": 23050,
+        "mtimeMs": 1794449103088.0083
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🦀️resolution/🟦️.ts",
+      "fact": {
+        "sha256": "f4bfc35240f284c2a9934df0c18a2ea4d9741e88e130b8e6364b4bcf0d1b0341",
+        "size": 25805,
+        "mtimeMs": 1794449103102.7183
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🦀️resolution/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "74fec4d4a73deae3d04f67d8777ce8a3c8f1accedbdc9d46c54332fb3e53f90a",
+        "size": 14270,
+        "mtimeMs": 1794449103103.3547
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🦀️resolution/💾️receipt/🟨️.mjs",
+      "fact": {
+        "sha256": "408d885bc03e41b7750f6449b12224450b1a69b71897e0e9c493d1a8eb895a2a",
+        "size": 2952,
+        "mtimeMs": 1795539195115.7007
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗃️records/🟦️.ts",
+      "fact": {
+        "sha256": "280b428168b9a522ed650c191b94b6789b5dda9061045be380ca7caef9c21ff1",
+        "size": 16947,
+        "mtimeMs": 1794449102829.3567
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json",
+      "fact": {
+        "sha256": "14f828182c08213f7bc19f1d44962e21e9013df65a40049b41d9f71b228bff7a",
+        "size": 4133,
+        "mtimeMs": 1796172695578.4475
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧩️runtime/🟨️.mjs",
+      "fact": {
+        "sha256": "ef0ad0350157d51a16a184b0bc849503d4e8d0464643580ffeec51aee189ef06",
+        "size": 3368,
+        "mtimeMs": 1794449103336.4136
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🟦️typescript/🟨️.mjs",
+      "fact": {
+        "sha256": "cf2d96b4bd7d4e04a3bbbb5d8fa278a4907e539de7d836ed85e754809f719229",
+        "size": 10336,
+        "mtimeMs": 1794985202856.0286
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚙️engine/🧭️selection/🟨️.mjs",
+      "fact": {
+        "sha256": "aad6f43612e8738c5e78d0d78fc2d9c1ce6bd961dcbea368441f10bdfa731bb4",
+        "size": 2083,
+        "mtimeMs": 1794449102138.4097
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧩️composition/🟨️.mjs",
+      "fact": {
+        "sha256": "0be820c7c01b4ce321cf4ea9ec57e59d2bef374e1cd47f2faa008e192e2dd8e7",
+        "size": 417,
+        "mtimeMs": 1794449101725.9336
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎮️playground/🖥️native-host/🟨️.mjs",
+      "fact": {
+        "sha256": "dae17aaa8e523231b0fa97d34c5f5053548b66d6ec669b622afa79b492015b6b",
+        "size": 10157,
+        "mtimeMs": 1794449102988.872
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📇️catalog/🚚️deployment/🟨️.mjs",
+      "fact": {
+        "sha256": "0684b81d7843bd63c2e40fefe51ad16da3d689149b4c5696b649b1f5653534fd",
+        "size": 459,
+        "mtimeMs": 1794449103271.3123
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🔨️modules/🪪️identity/📁️installation/🟨️.mjs",
+      "fact": {
+        "sha256": "0131d28a833a26c6522e190497d4473a968a406949fa85e066d29f5e1713414e",
+        "size": 1776,
+        "mtimeMs": 1794449100616.644
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🔨️modules/🪪️identity/📁️installation/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "ef2f933280c319f3303ee9e31a49e0f4ff0e886eed29bfdd12fd9d7509e95f23",
+        "size": 348,
+        "mtimeMs": 1794449100616.9028
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "47ddc043b5ce02b29df7a1157b393047670e525974e0aace70766805e8a539ef",
+        "size": 5231,
+        "mtimeMs": 1796090334612.9424
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔖️stamps/🧮️conformance/🟨️.mjs",
+      "fact": {
+        "sha256": "8344623915bd641a39c99afd21d8215e8a1402eabde27d4608017eb7ff28daf4",
+        "size": 13125,
+        "mtimeMs": 1795690648231.9812
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔖️stamps/🧮️conformance/🔣️.json",
+      "fact": {
+        "sha256": "c5050890e98dac499fc57149be3b0993a7819caa84bc1753ce56eee646c9be79",
+        "size": 1934,
+        "mtimeMs": 1794656570437.9482
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔖️stamps/🧮️conformance/🧬️schema/🔣️.json",
+      "fact": {
+        "sha256": "bb860d67b6edd75af5c345fed4ba2c0d2c48ada3dfa5c8a690386e5fd3d7ba85",
+        "size": 5490,
+        "mtimeMs": 1794656570452.6465
+      }
+    },
+    {
+      "kind": "digest",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔖️stamps/🧮️conformance/🏃️runners/🟨️.mjs",
+      "fact": {
+        "sha256": "ed18205630eb4c750195a6b6eb0fa03e6e6127ed29bf22ec957319827519713a",
+        "size": 13882,
+        "mtimeMs": 1795691692018.6167
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "both-settled",
+      "active": {
+        "input-precision": "semio.graph-inferrer.input-precision/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "package-managers": "semio.graph-inferrer.package-managers/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "changes": [],
+      "facts": [
+        [
+          "stamp",
+          "inferrer:bootstrap",
+          "semio.graph-inferrer.bootstrap/1"
+        ],
+        [
+          "stamp",
+          "inferrer:bun-lock",
+          "semio.graph-inferrer.bun-lock/1"
+        ],
+        [
+          "stamp",
+          "inferrer:component-targets",
+          "semio.graph-inferrer.component-targets/1"
+        ],
+        [
+          "stamp",
+          "inferrer:coordinates",
+          "semio.graph-inferrer.coordinates/1"
+        ],
+        [
+          "stamp",
+          "inferrer:dependency-edges",
+          "semio.graph-inferrer.dependency-edges/1"
+        ],
+        [
+          "stamp",
+          "inferrer:generator-outputs",
+          "semio.graph-inferrer.generator-outputs/1"
+        ],
+        [
+          "stamp",
+          "inferrer:graph-assembly",
+          "semio.graph-inferrer.graph-assembly/1"
+        ],
+        [
+          "stamp",
+          "inferrer:helpers",
+          "semio.graph-inferrer.helpers/1"
+        ],
+        [
+          "stamp",
+          "inferrer:input-precision",
+          "semio.graph-inferrer.input-precision/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "stamp",
+          "inferrer:native-manifests",
+          "semio.graph-inferrer.native-manifests/1"
+        ],
+        [
+          "stamp",
+          "inferrer:observation",
+          "semio.graph-inferrer.observation/1"
+        ],
+        [
+          "stamp",
+          "inferrer:owner-discovery",
+          "semio.graph-inferrer.owner-discovery/1"
+        ],
+        [
+          "stamp",
+          "inferrer:package-managers",
+          "semio.graph-inferrer.package-managers/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "stamp",
+          "inferrer:playground-targets",
+          "semio.graph-inferrer.playground-targets/1"
+        ],
+        [
+          "stamp",
+          "inferrer:project-assembly",
+          "semio.graph-inferrer.project-assembly/2"
+        ],
+        [
+          "stamp",
+          "inferrer:project-nodes",
+          "semio.graph-inferrer.project-nodes/1"
+        ],
+        [
+          "stamp",
+          "inferrer:script-inputs",
+          "semio.graph-inferrer.script-inputs/5"
+        ],
+        [
+          "stamp",
+          "inferrer:source-analyses",
+          "semio.graph-inferrer.source-analyses/3"
+        ],
+        [
+          "stamp",
+          "inferrer:target-policy",
+          "semio.graph-inferrer.target-policy/3"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json",
+          "42fe5253d9692bd4298b68485692bbd7243f0300844283ec27a81463b1aea19e"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🔣️.json",
+          "f9951ecef8b7d64650f8261b0b22c1d191b63aec21abc5669d42b957eb5f431c"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🧬️schema/🔣️.json",
+          "cd279ce290a38ea6c2310b7fcf42b868bfc5c330125e433fabb475858bd016f0"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/💾️cache.json",
+          "d4deab3fb359cec34d52b80a1e4be4bb0441ee4d6abd200d199cf0ffe0b356fd"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🔣️.json",
+          "65142fd60fd8ded3f2fe5945c9a46816f9f68998ae5c3a83dc1231796c8448c8"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json",
+          "15d52916b89c58025b27e2500a11497b9c5c6983e9484c6094313bdef121b1b0"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📌️retained/🟦️.ts",
+          "30eacf9cbc43e865e7e26ebd0f400ab4e0f015a5c9bc0e947b2bced41d00b60c"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📏️policy/🟦️.ts",
+          "63e312dc518959d318c8f8511928cc8707466683d05b7bfee390dec90e840aca"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧬️schema/🔣️.json",
+          "a4f7c6063a8647b3b066705dfc3ef4127e54bf737af327b3a8f937c1729fa5a9"
+        ]
+      ],
+      "sha256": "9a486012f26d1833cea557db4b55fe8702228fe4ebd289245a8c33fe42783d7a"
+    },
+    {
+      "name": "precision-unavailable",
+      "active": {
+        "package-managers": "semio.graph-inferrer.package-managers/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "changes": [],
+      "facts": [
+        [
+          "stamp",
+          "inferrer:bootstrap",
+          "semio.graph-inferrer.bootstrap/1"
+        ],
+        [
+          "stamp",
+          "inferrer:bun-lock",
+          "semio.graph-inferrer.bun-lock/1"
+        ],
+        [
+          "stamp",
+          "inferrer:component-targets",
+          "semio.graph-inferrer.component-targets/1"
+        ],
+        [
+          "stamp",
+          "inferrer:coordinates",
+          "semio.graph-inferrer.coordinates/1"
+        ],
+        [
+          "stamp",
+          "inferrer:dependency-edges",
+          "semio.graph-inferrer.dependency-edges/1"
+        ],
+        [
+          "stamp",
+          "inferrer:generator-outputs",
+          "semio.graph-inferrer.generator-outputs/1"
+        ],
+        [
+          "stamp",
+          "inferrer:graph-assembly",
+          "semio.graph-inferrer.graph-assembly/1"
+        ],
+        [
+          "stamp",
+          "inferrer:helpers",
+          "semio.graph-inferrer.helpers/1"
+        ],
+        [
+          "stamp",
+          "inferrer:native-manifests",
+          "semio.graph-inferrer.native-manifests/1"
+        ],
+        [
+          "stamp",
+          "inferrer:observation",
+          "semio.graph-inferrer.observation/1"
+        ],
+        [
+          "stamp",
+          "inferrer:owner-discovery",
+          "semio.graph-inferrer.owner-discovery/1"
+        ],
+        [
+          "stamp",
+          "inferrer:package-managers",
+          "semio.graph-inferrer.package-managers/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "stamp",
+          "inferrer:playground-targets",
+          "semio.graph-inferrer.playground-targets/1"
+        ],
+        [
+          "stamp",
+          "inferrer:project-assembly",
+          "semio.graph-inferrer.project-assembly/2"
+        ],
+        [
+          "stamp",
+          "inferrer:project-nodes",
+          "semio.graph-inferrer.project-nodes/1"
+        ],
+        [
+          "stamp",
+          "inferrer:script-inputs",
+          "semio.graph-inferrer.script-inputs/5"
+        ],
+        [
+          "stamp",
+          "inferrer:source-analyses",
+          "semio.graph-inferrer.source-analyses/3"
+        ],
+        [
+          "stamp",
+          "inferrer:target-policy",
+          "semio.graph-inferrer.target-policy/3"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json",
+          "42fe5253d9692bd4298b68485692bbd7243f0300844283ec27a81463b1aea19e"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🔣️.json",
+          "f9951ecef8b7d64650f8261b0b22c1d191b63aec21abc5669d42b957eb5f431c"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🧬️schema/🔣️.json",
+          "cd279ce290a38ea6c2310b7fcf42b868bfc5c330125e433fabb475858bd016f0"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/💾️cache.json",
+          "d4deab3fb359cec34d52b80a1e4be4bb0441ee4d6abd200d199cf0ffe0b356fd"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🔣️.json",
+          "65142fd60fd8ded3f2fe5945c9a46816f9f68998ae5c3a83dc1231796c8448c8"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🎯️precision/🧬️schema/🔣️.json",
+          "7aa48334a8af5a431bb9dcf850005d412c69a13fdf0dbc851b8fcc98ab9b83c2"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🎯️precision/🧬️schema/🔣️.json",
+          "7aa48334a8af5a431bb9dcf850005d412c69a13fdf0dbc851b8fcc98ab9b83c2"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json",
+          "15d52916b89c58025b27e2500a11497b9c5c6983e9484c6094313bdef121b1b0"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📌️retained/🟦️.ts",
+          "30eacf9cbc43e865e7e26ebd0f400ab4e0f015a5c9bc0e947b2bced41d00b60c"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📏️policy/🟦️.ts",
+          "63e312dc518959d318c8f8511928cc8707466683d05b7bfee390dec90e840aca"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧬️schema/🔣️.json",
+          "a4f7c6063a8647b3b066705dfc3ef4127e54bf737af327b3a8f937c1729fa5a9"
+        ]
+      ],
+      "sha256": "8fa4a77b14878a4aa28e2a59e19aa8fea9421b1380da0cad8349e11edb18e889"
+    },
+    {
+      "name": "both-unavailable",
+      "active": {},
+      "changes": [],
+      "facts": [
+        [
+          "stamp",
+          "inferrer:bootstrap",
+          "semio.graph-inferrer.bootstrap/1"
+        ],
+        [
+          "stamp",
+          "inferrer:bun-lock",
+          "semio.graph-inferrer.bun-lock/1"
+        ],
+        [
+          "stamp",
+          "inferrer:component-targets",
+          "semio.graph-inferrer.component-targets/1"
+        ],
+        [
+          "stamp",
+          "inferrer:coordinates",
+          "semio.graph-inferrer.coordinates/1"
+        ],
+        [
+          "stamp",
+          "inferrer:dependency-edges",
+          "semio.graph-inferrer.dependency-edges/1"
+        ],
+        [
+          "stamp",
+          "inferrer:generator-outputs",
+          "semio.graph-inferrer.generator-outputs/1"
+        ],
+        [
+          "stamp",
+          "inferrer:graph-assembly",
+          "semio.graph-inferrer.graph-assembly/1"
+        ],
+        [
+          "stamp",
+          "inferrer:helpers",
+          "semio.graph-inferrer.helpers/1"
+        ],
+        [
+          "stamp",
+          "inferrer:native-manifests",
+          "semio.graph-inferrer.native-manifests/1"
+        ],
+        [
+          "stamp",
+          "inferrer:observation",
+          "semio.graph-inferrer.observation/1"
+        ],
+        [
+          "stamp",
+          "inferrer:owner-discovery",
+          "semio.graph-inferrer.owner-discovery/1"
+        ],
+        [
+          "stamp",
+          "inferrer:playground-targets",
+          "semio.graph-inferrer.playground-targets/1"
+        ],
+        [
+          "stamp",
+          "inferrer:project-assembly",
+          "semio.graph-inferrer.project-assembly/2"
+        ],
+        [
+          "stamp",
+          "inferrer:project-nodes",
+          "semio.graph-inferrer.project-nodes/1"
+        ],
+        [
+          "stamp",
+          "inferrer:script-inputs",
+          "semio.graph-inferrer.script-inputs/5"
+        ],
+        [
+          "stamp",
+          "inferrer:source-analyses",
+          "semio.graph-inferrer.source-analyses/3"
+        ],
+        [
+          "stamp",
+          "inferrer:target-policy",
+          "semio.graph-inferrer.target-policy/3"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json",
+          "42fe5253d9692bd4298b68485692bbd7243f0300844283ec27a81463b1aea19e"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🍞️bun/🔣️.json",
+          "504cc2abd03279ed2536b3da4a871e72dfb91112f2cfaa370095123de3ac601f"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🐍️uv/🔣️.json",
+          "df4b8ba53bd6cff242009d3a91530a607cfd5db086c299d6bb1a4470856af9e5"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🐹️go/🔣️.json",
+          "583572317f90c73650c94cb37bc12a582a68e8ced9fbefced8dffb4f0a90ff3d"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/📦️npm/🔣️.json",
+          "ed7babfd8075a183ad44edffa6cecd0e0e58a12ce2654b141b0acf82d5dc27e4"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🔣️catalog.json",
+          "df4db8d04940923fdd3e6d71bc5bb07cb103cad6085c7b76d85cb2821381de2e"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🔣️policy.json",
+          "2fbc2aa9677b1e76919dd87f48aac1d5015215f1c8d3b6e70bc4449f992e3929"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🔷️dotnet/🔣️.json",
+          "f6c9b95174c13f090507a3f6f4a591ddadaaac2af147e442409356615edd7ce3"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🦀️cargo/🔣️.json",
+          "c7ca02b92cd2e861055de39ea5d2aeb7f4ca1cf74b935a1e1564ffa712316579"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🔣️.json",
+          "f9951ecef8b7d64650f8261b0b22c1d191b63aec21abc5669d42b957eb5f431c"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🧬️schema/🔣️.json",
+          "cd279ce290a38ea6c2310b7fcf42b868bfc5c330125e433fabb475858bd016f0"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/💾️cache.json",
+          "d4deab3fb359cec34d52b80a1e4be4bb0441ee4d6abd200d199cf0ffe0b356fd"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🔣️.json",
+          "65142fd60fd8ded3f2fe5945c9a46816f9f68998ae5c3a83dc1231796c8448c8"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🎯️precision/🧬️schema/🔣️.json",
+          "7aa48334a8af5a431bb9dcf850005d412c69a13fdf0dbc851b8fcc98ab9b83c2"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🎯️precision/🧬️schema/🔣️.json",
+          "7aa48334a8af5a431bb9dcf850005d412c69a13fdf0dbc851b8fcc98ab9b83c2"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json",
+          "15d52916b89c58025b27e2500a11497b9c5c6983e9484c6094313bdef121b1b0"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📌️retained/🟦️.ts",
+          "30eacf9cbc43e865e7e26ebd0f400ab4e0f015a5c9bc0e947b2bced41d00b60c"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📏️policy/🟦️.ts",
+          "63e312dc518959d318c8f8511928cc8707466683d05b7bfee390dec90e840aca"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧬️schema/🔣️.json",
+          "a4f7c6063a8647b3b066705dfc3ef4127e54bf737af327b3a8f937c1729fa5a9"
+        ]
+      ],
+      "sha256": "a48646c66086e13a1a969a4b1fd4e04cfb9602c349dbf35d47cd284214cfa251"
+    },
+    {
+      "name": "changed-unclassified",
+      "active": {
+        "input-precision": "semio.graph-inferrer.input-precision/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "package-managers": "semio.graph-inferrer.package-managers/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "changes": [
+        {
+          "index": 1,
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "facts": [
+        [
+          "stamp",
+          "inferrer:bootstrap",
+          "semio.graph-inferrer.bootstrap/1"
+        ],
+        [
+          "stamp",
+          "inferrer:bun-lock",
+          "semio.graph-inferrer.bun-lock/1"
+        ],
+        [
+          "stamp",
+          "inferrer:component-targets",
+          "semio.graph-inferrer.component-targets/1"
+        ],
+        [
+          "stamp",
+          "inferrer:coordinates",
+          "semio.graph-inferrer.coordinates/1"
+        ],
+        [
+          "stamp",
+          "inferrer:dependency-edges",
+          "semio.graph-inferrer.dependency-edges/1"
+        ],
+        [
+          "stamp",
+          "inferrer:generator-outputs",
+          "semio.graph-inferrer.generator-outputs/1"
+        ],
+        [
+          "stamp",
+          "inferrer:graph-assembly",
+          "semio.graph-inferrer.graph-assembly/1"
+        ],
+        [
+          "stamp",
+          "inferrer:helpers",
+          "semio.graph-inferrer.helpers/1"
+        ],
+        [
+          "stamp",
+          "inferrer:input-precision",
+          "semio.graph-inferrer.input-precision/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "stamp",
+          "inferrer:native-manifests",
+          "semio.graph-inferrer.native-manifests/1"
+        ],
+        [
+          "stamp",
+          "inferrer:observation",
+          "semio.graph-inferrer.observation/1"
+        ],
+        [
+          "stamp",
+          "inferrer:owner-discovery",
+          "semio.graph-inferrer.owner-discovery/1"
+        ],
+        [
+          "stamp",
+          "inferrer:package-managers",
+          "semio.graph-inferrer.package-managers/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "stamp",
+          "inferrer:playground-targets",
+          "semio.graph-inferrer.playground-targets/1"
+        ],
+        [
+          "stamp",
+          "inferrer:project-assembly",
+          "semio.graph-inferrer.project-assembly/2"
+        ],
+        [
+          "stamp",
+          "inferrer:project-nodes",
+          "semio.graph-inferrer.project-nodes/1"
+        ],
+        [
+          "stamp",
+          "inferrer:script-inputs",
+          "semio.graph-inferrer.script-inputs/5"
+        ],
+        [
+          "stamp",
+          "inferrer:source-analyses",
+          "semio.graph-inferrer.source-analyses/3"
+        ],
+        [
+          "stamp",
+          "inferrer:target-policy",
+          "semio.graph-inferrer.target-policy/3"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json",
+          "42fe5253d9692bd4298b68485692bbd7243f0300844283ec27a81463b1aea19e"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🔣️.json",
+          "f9951ecef8b7d64650f8261b0b22c1d191b63aec21abc5669d42b957eb5f431c"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🧬️schema/🔣️.json",
+          "cd279ce290a38ea6c2310b7fcf42b868bfc5c330125e433fabb475858bd016f0"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/💾️cache.json",
+          "d4deab3fb359cec34d52b80a1e4be4bb0441ee4d6abd200d199cf0ffe0b356fd"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🔣️.json",
+          "65142fd60fd8ded3f2fe5945c9a46816f9f68998ae5c3a83dc1231796c8448c8"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json",
+          "15d52916b89c58025b27e2500a11497b9c5c6983e9484c6094313bdef121b1b0"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📌️retained/🟦️.ts",
+          "30eacf9cbc43e865e7e26ebd0f400ab4e0f015a5c9bc0e947b2bced41d00b60c"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📏️policy/🟦️.ts",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧬️schema/🔣️.json",
+          "a4f7c6063a8647b3b066705dfc3ef4127e54bf737af327b3a8f937c1729fa5a9"
+        ]
+      ],
+      "sha256": "55b9cb2b537bb8dc01a998d478158fda8692a4059cb66f89428e360626503e1a"
+    },
+    {
+      "name": "changed-ignored-section",
+      "active": {
+        "input-precision": "semio.graph-inferrer.input-precision/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "package-managers": "semio.graph-inferrer.package-managers/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "changes": [],
+      "facts": [
+        [
+          "stamp",
+          "inferrer:bootstrap",
+          "semio.graph-inferrer.bootstrap/1"
+        ],
+        [
+          "stamp",
+          "inferrer:bun-lock",
+          "semio.graph-inferrer.bun-lock/1"
+        ],
+        [
+          "stamp",
+          "inferrer:component-targets",
+          "semio.graph-inferrer.component-targets/1"
+        ],
+        [
+          "stamp",
+          "inferrer:coordinates",
+          "semio.graph-inferrer.coordinates/1"
+        ],
+        [
+          "stamp",
+          "inferrer:dependency-edges",
+          "semio.graph-inferrer.dependency-edges/1"
+        ],
+        [
+          "stamp",
+          "inferrer:generator-outputs",
+          "semio.graph-inferrer.generator-outputs/1"
+        ],
+        [
+          "stamp",
+          "inferrer:graph-assembly",
+          "semio.graph-inferrer.graph-assembly/1"
+        ],
+        [
+          "stamp",
+          "inferrer:helpers",
+          "semio.graph-inferrer.helpers/1"
+        ],
+        [
+          "stamp",
+          "inferrer:input-precision",
+          "semio.graph-inferrer.input-precision/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "stamp",
+          "inferrer:native-manifests",
+          "semio.graph-inferrer.native-manifests/1"
+        ],
+        [
+          "stamp",
+          "inferrer:observation",
+          "semio.graph-inferrer.observation/1"
+        ],
+        [
+          "stamp",
+          "inferrer:owner-discovery",
+          "semio.graph-inferrer.owner-discovery/1"
+        ],
+        [
+          "stamp",
+          "inferrer:package-managers",
+          "semio.graph-inferrer.package-managers/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "stamp",
+          "inferrer:playground-targets",
+          "semio.graph-inferrer.playground-targets/1"
+        ],
+        [
+          "stamp",
+          "inferrer:project-assembly",
+          "semio.graph-inferrer.project-assembly/2"
+        ],
+        [
+          "stamp",
+          "inferrer:project-nodes",
+          "semio.graph-inferrer.project-nodes/1"
+        ],
+        [
+          "stamp",
+          "inferrer:script-inputs",
+          "semio.graph-inferrer.script-inputs/5"
+        ],
+        [
+          "stamp",
+          "inferrer:source-analyses",
+          "semio.graph-inferrer.source-analyses/3"
+        ],
+        [
+          "stamp",
+          "inferrer:target-policy",
+          "semio.graph-inferrer.target-policy/3"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json",
+          "42fe5253d9692bd4298b68485692bbd7243f0300844283ec27a81463b1aea19e"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🔣️.json",
+          "f9951ecef8b7d64650f8261b0b22c1d191b63aec21abc5669d42b957eb5f431c"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🧬️schema/🔣️.json",
+          "cd279ce290a38ea6c2310b7fcf42b868bfc5c330125e433fabb475858bd016f0"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/💾️cache.json",
+          "d4deab3fb359cec34d52b80a1e4be4bb0441ee4d6abd200d199cf0ffe0b356fd"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🔣️.json",
+          "65142fd60fd8ded3f2fe5945c9a46816f9f68998ae5c3a83dc1231796c8448c8"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json",
+          "15d52916b89c58025b27e2500a11497b9c5c6983e9484c6094313bdef121b1b0"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📌️retained/🟦️.ts",
+          "30eacf9cbc43e865e7e26ebd0f400ab4e0f015a5c9bc0e947b2bced41d00b60c"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📏️policy/🟦️.ts",
+          "63e312dc518959d318c8f8511928cc8707466683d05b7bfee390dec90e840aca"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧬️schema/🔣️.json",
+          "a4f7c6063a8647b3b066705dfc3ef4127e54bf737af327b3a8f937c1729fa5a9"
+        ]
+      ],
+      "sha256": "9a486012f26d1833cea557db4b55fe8702228fe4ebd289245a8c33fe42783d7a"
+    },
+    {
+      "name": "changed-kept-section",
+      "active": {
+        "input-precision": "semio.graph-inferrer.input-precision/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "package-managers": "semio.graph-inferrer.package-managers/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "changes": [
+        {
+          "index": 99,
+          "sha256": "06c26c0fe5b36ea0657ad1dc585d096a1f621a3418bbac0e97e88435b32d8bbb"
+        }
+      ],
+      "facts": [
+        [
+          "stamp",
+          "inferrer:bootstrap",
+          "semio.graph-inferrer.bootstrap/1"
+        ],
+        [
+          "stamp",
+          "inferrer:bun-lock",
+          "semio.graph-inferrer.bun-lock/1"
+        ],
+        [
+          "stamp",
+          "inferrer:component-targets",
+          "semio.graph-inferrer.component-targets/1"
+        ],
+        [
+          "stamp",
+          "inferrer:coordinates",
+          "semio.graph-inferrer.coordinates/1"
+        ],
+        [
+          "stamp",
+          "inferrer:dependency-edges",
+          "semio.graph-inferrer.dependency-edges/1"
+        ],
+        [
+          "stamp",
+          "inferrer:generator-outputs",
+          "semio.graph-inferrer.generator-outputs/1"
+        ],
+        [
+          "stamp",
+          "inferrer:graph-assembly",
+          "semio.graph-inferrer.graph-assembly/1"
+        ],
+        [
+          "stamp",
+          "inferrer:helpers",
+          "semio.graph-inferrer.helpers/1"
+        ],
+        [
+          "stamp",
+          "inferrer:input-precision",
+          "semio.graph-inferrer.input-precision/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "stamp",
+          "inferrer:native-manifests",
+          "semio.graph-inferrer.native-manifests/1"
+        ],
+        [
+          "stamp",
+          "inferrer:observation",
+          "semio.graph-inferrer.observation/1"
+        ],
+        [
+          "stamp",
+          "inferrer:owner-discovery",
+          "semio.graph-inferrer.owner-discovery/1"
+        ],
+        [
+          "stamp",
+          "inferrer:package-managers",
+          "semio.graph-inferrer.package-managers/1+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+          "stamp",
+          "inferrer:playground-targets",
+          "semio.graph-inferrer.playground-targets/1"
+        ],
+        [
+          "stamp",
+          "inferrer:project-assembly",
+          "semio.graph-inferrer.project-assembly/2"
+        ],
+        [
+          "stamp",
+          "inferrer:project-nodes",
+          "semio.graph-inferrer.project-nodes/1"
+        ],
+        [
+          "stamp",
+          "inferrer:script-inputs",
+          "semio.graph-inferrer.script-inputs/5"
+        ],
+        [
+          "stamp",
+          "inferrer:source-analyses",
+          "semio.graph-inferrer.source-analyses/3"
+        ],
+        [
+          "stamp",
+          "inferrer:target-policy",
+          "semio.graph-inferrer.target-policy/3"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json",
+          "06c26c0fe5b36ea0657ad1dc585d096a1f621a3418bbac0e97e88435b32d8bbb"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🔣️.json",
+          "f9951ecef8b7d64650f8261b0b22c1d191b63aec21abc5669d42b957eb5f431c"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🧬️schema/🔣️.json",
+          "cd279ce290a38ea6c2310b7fcf42b868bfc5c330125e433fabb475858bd016f0"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/💾️cache.json",
+          "d4deab3fb359cec34d52b80a1e4be4bb0441ee4d6abd200d199cf0ffe0b356fd"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🔣️.json",
+          "65142fd60fd8ded3f2fe5945c9a46816f9f68998ae5c3a83dc1231796c8448c8"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json",
+          "15d52916b89c58025b27e2500a11497b9c5c6983e9484c6094313bdef121b1b0"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📌️retained/🟦️.ts",
+          "30eacf9cbc43e865e7e26ebd0f400ab4e0f015a5c9bc0e947b2bced41d00b60c"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📏️policy/🟦️.ts",
+          "63e312dc518959d318c8f8511928cc8707466683d05b7bfee390dec90e840aca"
+        ],
+        [
+          "digest",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧬️schema/🔣️.json",
+          "a4f7c6063a8647b3b066705dfc3ef4127e54bf737af327b3a8f937c1729fa5a9"
+        ]
+      ],
+      "sha256": "6cc0f922f27bd7dc795a8dcb6846d77b1f03f05ecf0deb4c7b31516f20e37936"
+    }
+  ]
+}

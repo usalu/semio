@@ -25,6 +25,7 @@ import {
 } from "../../🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { uiIntakeOwesYieldV1 } from "../../🧱️elements/🔌️PluginRuntime/🟦️.tsx";
 import type { UiDirtyScope } from "@semio-tech/framework";
+import jobDriverSource from "../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts?raw";
 
 // 🔗️ `🐚️Shell` is imported FIRST on purpose: `ShellHelpers` and `Shell` are mutually recursive, and a
 // suite that enters the cycle through `ShellHelpers` alone evaluates `shellLabel` before `Shell`'s
@@ -42,6 +43,16 @@ describe("🚪️ refresh ingress-generation gate", () => {
     expect(fixture.contract.hostInputsNeverJoin).toBe(true);
     expect(fixture.contract.unknownCoverageRefuses).toBe(true);
     expect(fixture.contract.joinerInheritsThePassVerdict).toBe(true);
+  });
+
+  it("counts a job terminal entering the guest after a refresh captured its bodies", () => {
+    const start = jobDriverSource.indexOf("const deliverJobCompletionTurn");
+    const end = jobDriverSource.indexOf("const deliverJobCompletion =", start);
+    const completion = jobDriverSource.slice(start, end);
+    const submit = completion.indexOf('submitTurn(actorId, [{ kind: "job-completed", payload }]');
+    const note = completion.indexOf("noteGuestIngressV1(instanceId);");
+    expect(submit).toBeGreaterThan(-1);
+    expect(note >= 0 && note < submit).toBe(fixture.contract.jobCompletionPublicationBumpsIngress);
   });
 
   for (const scenario of fixture.coverage) {

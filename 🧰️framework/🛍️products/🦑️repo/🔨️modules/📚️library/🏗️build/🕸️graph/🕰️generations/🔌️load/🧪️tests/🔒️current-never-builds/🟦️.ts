@@ -144,10 +144,10 @@ test("explicit current queries use normal sealed readers without task preparatio
   files[manifest]=JSON.stringify({...JSON.parse(files[manifest]!),name});
   await seed(dir,files);
   const runtime=new URL("../../../../../⌨️command/⚙️runtime/🟦️.ts",import.meta.url),source=await Bun.file(runtime).text(),tree=ts.createSourceFile(runtime.pathname,source,ts.ScriptTarget.Latest,true);
-  const queryPath=new URL("../../../../../⌨️command/🔎️graph-query/🟦️.ts",import.meta.url),queryTree=ts.createSourceFile(queryPath.pathname,await Bun.file(queryPath).text(),ts.ScriptTarget.Latest,true);
-  const names=["runOwnedBuildInLeasesV1","runBuildGraphQueryV1","describeWithheldV1","writeGraphQueryResultV1"],functions=names.map(name=>[...(name==="runOwnedBuildInLeasesV1"?tree:queryTree).statements].find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name));
+  const queryRoot=new URL("../../../../../⌨️command/🔎️graph-query/",import.meta.url),querySources=await Promise.all(["🟦️.ts","🧷️pinned/📥️query/🟦️.ts","🎯️owners/🟦️.ts","🎨️result/🟦️.ts"].map(async path=>{const file=new URL(path,queryRoot);return ts.createSourceFile(file.pathname,await Bun.file(file).text(),ts.ScriptTarget.Latest,true);}));
+  const names=["runOwnedBuildInLeasesV1","runBuildGraphQueryV1","writeCurrentWholeBuildGraphV1","runPinnedBuildGraphQueryV1","requireSelectedGraphQueryOwnersV1","renderAdmittedBuildGraphQueryV1","describeWithheldV1","writeGraphQueryResultV1","writeProjectDocumentV1"],functions=names.map(name=>[tree,...querySources].flatMap(file=>[...file.statements]).find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name));
   const program=ts.transpileModule(functions.map(node=>node?.getText().replace(/^export\s+/u,"")??"").join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace(/\bimport\(/gu,"load(").replaceAll("import.meta.dirname","''").replace(/\bexport \{\};\s*$/u,"");
-  const projectArgs=["show","project",name,"--graph-policy=current","--json"],invocation={control:{signal:new AbortController().signal}},phase={},packets:string[]=[],preGraph:string[]=[];
+  const projectArgs=["show","project",name,"--graph-policy=current","--json"],invocation={control:{signal:new AbortController().signal}},phase=invocation.control,packets:string[]=[],preGraph:string[]=[],graphReaders:string[]=[];
   const refuse=()=>{throw Error("Current graph query attempted writer admission");};
   type GraphOptions=Parameters<typeof loadGenerationGraphV1>[1];
   async function query(mock:ReturnType<typeof createMockHost>,args:readonly string[]=projectArgs,environment:Readonly<Record<string,string|undefined>>={},pinned=false,observe?:(graph:GraphOptions,reuse:boolean)=>unknown){
@@ -158,10 +158,16 @@ test("explicit current queries use normal sealed readers without task preparatio
     if(specifier.endsWith("/🚀️bootstrap/⌨️cli/🟦️.ts"))return {runNativeRepoRecoveryV1:async()=>false};
     if(specifier.endsWith("/🚀️bootstrap/⌨️cli/🔌️ports/🟦️.ts"))return {};
     if(specifier.endsWith("/🕸️graph/📍️pin/🟦️.ts"))return {boundGenerationPinV1:pinned?()=>({generation:1}):boundGenerationPinV1};
-    if(specifier.endsWith("/📥️opening/🏪️store/🟦️.ts"))return {withRepositoryCacheStoreV1:async(_root:string,_partition:string,_invocation:unknown,_control:unknown,body:(store:unknown,phase:unknown)=>unknown)=>{preGraph.push("store");return body({},phase);}};
-    if(specifier.endsWith("/🕸️graph/🚪️admission/🟦️.ts"))return {buildInvocationGraphSelectionV1,readBuildOwnerRegistryV1};
-    if(specifier.endsWith("/📥️options/🟦️.ts"))return {selectLiteralBuildProjectsV1};
-    if(specifier.endsWith("/📥️inference/🟨️.mjs"))return {readBuildOwnerRegistrySourceV1:()=>JSON.stringify({version:1,owners:[{name,root:"pkg/p2",manifest:"pkg/p2/📋️project.json",packages:[]}],catalogProviders:[]})};
+    if(specifier.endsWith("/📥️opening/🏪️store/🟦️.ts"))return {withRepositoryCacheStoreV1:async(_root:string,partition:string,_invocation:unknown,_control:unknown,body:(store:unknown,phase:unknown)=>unknown)=>{(partition==="graph"?graphReaders:preGraph).push("store");return body({},phase);}};
+    if(specifier.endsWith("/🕸️graph/🚪️admission/🟦️.ts"))return {buildInvocationGraphSelectionV1,readBuildOwnerRegistryV1,requireBuildGraphAdmissionV1:(graph:any,selection:unknown)=>expect(graph.admission.selection).toEqual(selection)};
+    if(specifier.endsWith("/📥️options/🟦️.ts"))return {selectLiteralBuildProjectsV1,buildOptionV1:()=>undefined};
+    if(specifier.endsWith("/📥️inference/📍️coordinates/📖️physical/🟨️.mjs"))return {readBuildOwnerRegistrySourceV1:()=>JSON.stringify({version:1,owners:[{name,root:"pkg/p2",manifest:"pkg/p2/📋️project.json",packages:[]}],catalogProviders:[]})};
+    if(specifier.endsWith("/🕸️graph/📌️retained/🟦️.ts"))return {
+     withRepositoryBuildGraphPublicationV1:async(_root:string,_control:unknown,body:(value:unknown,digest:string,actual:unknown)=>Promise<unknown>)=>{
+      const graph=await observe?.({policy:selected.policy,...args[0]==="show"?{lean:true}:{}},true);
+      return body({...graph as object,admission:{selection:buildInvocationGraphSelectionV1(selected.args)}},"digest",phase);
+     },
+    };
     if(specifier.endsWith("/🕸️graph/📥️load/🟦️.ts"))return {
      projectCurrentBuildGraphV1:async(_root:string,_original:unknown,_control:unknown,body:(graph:unknown,control:unknown)=>Promise<unknown>)=>{
       const options={policy:"current" as const};
@@ -186,8 +192,8 @@ test("explicit current queries use normal sealed readers without task preparatio
      if(JSON.stringify(options.selection)!=='{"kind":"all"}')throw Error("Current graph query requested selected graph facts");
      return observe?observe(options.graph,options.reuse):(await loadGenerationGraphV1(mock.host,options.graph)).graph;
     }};
-    if(specifier.endsWith("/🔍️projection/📡️worker/🟦️.ts"))return {streamNativeBuildGraphV1:async()=>false,nativeBuildGraphAssemblyV1:async()=>undefined,nativeCatalogueNamesV1:async()=>undefined};
-    if(specifier.endsWith("/🧭️selection/🟦️.ts"))return {buildOptionV1:()=>undefined,semioTaskPlanOnlyV1:()=>false};
+    if(["📡️worker","👓️reader"].some(name=>specifier.endsWith("/🔍️projection/"+name+"/🟦️.ts")))return {streamNativeBuildGraphV1:async()=>false,nativeBuildGraphAssemblyV1:async()=>undefined,nativeCatalogueNamesV1:async()=>undefined};
+    if(specifier.endsWith("/🧭️selection/🟦️.ts"))return {buildOptionV1:()=>undefined,repositoryTaskPlanOnlyV1:()=>false};
     if(specifier.endsWith("/🌊️json-stream/🟨️.mjs"))return {writeJsonStreamV1};
     throw Error("Unexpected current query import "+specifier);
    };
@@ -226,7 +232,7 @@ test("explicit current queries use normal sealed readers without task preparatio
   for(const row of queryCases.cases){
    const {args,environment,pinned}=row,current=(args.find(arg=>arg.startsWith("--graph-policy="))?.split("=")[1]??environment.SEMIO_BUILD_GRAPH_POLICY??"current")==="current";
    const read=route.get({$current:+current,$pinned:+pinned,$reuse:+(environment.SEMIO_BUILD_REUSE_GRAPH==="true"),$command:args[0]!, $verify:+(environment.SEMIO_BUILD_GRAPH_VERIFY==="1")}) as {direct:number;lean:number};
-   packets.length=0;preGraph.length=0;
+   packets.length=0;preGraph.length=0;graphReaders.length=0;
    const checked=createMockHost(dir);
    await query(checked,args,environment,pinned,(graph,reuse)=>{
     expect(graph?.sealedOnly,row.name).toBeUndefined();
@@ -240,6 +246,7 @@ test("explicit current queries use normal sealed readers without task preparatio
     return guardedGraph;
    });
    expect(preGraph,row.name).toEqual(read.direct?[]:["dependencies","store","maintenance"]);
+   expect(graphReaders,row.name).toEqual(environment.SEMIO_BUILD_REUSE_GRAPH==="true"?["store"]:[]);
    const output=JSON.parse(packets.join(""));
    if(args[1]==="projects")expect(output,row.name).toEqual(Object.keys(expectedGraph.projects).sort());
    else if(args[1]==="targets")expect(output,row.name).toEqual(queryCases.targets);

@@ -23,7 +23,7 @@ for attempt in 1 2 3 4 5 6; do
     break
   fi
   rm -f -- "$terminal_file"
-  [ "$BROWSER_RETRY_PREVIEW" = "1" ] && rm -f -- "$G/$TAG-preview-metadata.json"
+  [ "$BROWSER_RETRY_PREVIEW" = "1" ] && rm -f -- "$G/$TAG-preview-metadata.json" "$G/$TAG-preview-metadata-after.json"
   SEMIO_ADMISSION_STATUS_FILE="$terminal_file" LIVE_LOG="$G/$TAG-live.txt" python3 "$T/guard-admitted-command.py" repo capacity run --memory=${BROWSER_MEMORY:-2600} --cpu=1 -- "$B" "$T/verify-process-firefox-bidi.ts" > "$G/$TAG-out.txt" 2>&1 &
   runner=$!
   wait_for_terminal "$runner" "$terminal_file"; s=$?

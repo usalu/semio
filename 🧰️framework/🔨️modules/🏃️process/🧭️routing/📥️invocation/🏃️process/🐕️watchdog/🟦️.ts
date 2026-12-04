@@ -93,14 +93,18 @@ export function scriptProcessWatchdogNoticeV1(kind:keyof typeof notices,values:R
 export function scriptProcessStallActionV1(mainThread:boolean):"exit"|"abort"{return mainThread?"exit":"abort";}
 /** ▶️ Starts the stall watchdog; `onStall` runs once with the idle time, the decision and the live child pids. */
 export function startScriptProcessWatchdogV1(options:Readonly<{onStall:(idleMilliseconds:number,decision:"stalled"|"tree-stalled",children:readonly number[],treeIdleMilliseconds:number)=>void;now?:()=>number;children?:()=>readonly number[]|undefined;cpu?:(pids:readonly number[])=>number|undefined;stallMilliseconds?:number;idleTreeMilliseconds?:number;checkMilliseconds?:number;defunct?:()=>number}>):()=>void{
- const now=options.now??Date.now,children=options.children??liveChildPidsV1,cpu=options.cpu??treeCpuMillisecondsV1,natural=naturalV1,stall=options.stallMilliseconds??natural(policy.stallEnvironment)??policy.stallMilliseconds,idleTree=options.idleTreeMilliseconds??natural(policy.idleTreeEnvironment)??policy.idleTreeMilliseconds;const defunctIdle=natural(policy.defunctIdleEnvironment)??policy.defunctIdleMilliseconds,defunctOf=options.defunct??defunctChildCountV1;let observed=now(),treeCpu:number|undefined,treeSince=observed;lastProgress=observed;
+ const now=options.now??Date.now,children=options.children??liveChildPidsV1,cpu=options.cpu??treeCpuMillisecondsV1,natural=naturalV1,stall=options.stallMilliseconds??natural(policy.stallEnvironment)??policy.stallMilliseconds,idleTree=options.idleTreeMilliseconds??natural(policy.idleTreeEnvironment)??policy.idleTreeMilliseconds;const defunctIdle=natural(policy.defunctIdleEnvironment)??policy.defunctIdleMilliseconds,defunctOf=options.defunct??defunctChildCountV1;let observed=now(),treeCpu:number|undefined,treeSince=observed,hadChildren=false;lastProgress=observed;
  const timer=setInterval(()=>{
   const clock=now(),idle=clock-Math.max(lastProgress,observed);
   if(serving>0){observed=clock;return;}
   const waiting=activeScriptProcessWaitsV1(clock);if(waiting>0){observed=clock;return;}
   if(idle<stall)return;
   const pids=children();
-  if(pids!==undefined&&pids.length===0){clearInterval(timer);options.onStall(idle,"stalled",pids,0);return;}
+  if(pids!==undefined&&pids.length===0){
+   if(hadChildren){hadChildren=false;treeCpu=undefined;treeSince=observed=clock;return;}
+   clearInterval(timer);options.onStall(idle,"stalled",pids,0);return;
+  }
+  if(pids!==undefined)hadChildren=true;
   const used=pids===undefined?undefined:cpu(pids);
   if(used===undefined||treeCpu===undefined||used!==treeCpu){treeCpu=used;treeSince=clock;return;}
   const treeIdle=clock-treeSince;

@@ -1,0 +1,15 @@
+# Successor publication release
+
+The five-component successor can seal and build its isolated source cut while V10 checks are still running. Its controller uses the completed predecessor for source admission, the V10 grouped run as the supplemental owner, and one `--prior-controller` option for each independent cold, mounted Viewer, and Chromium owner. The publication marker appears only after all four owners have recorded complete terminal receipts. The marker is written to a sibling file and installed atomically.
+
+An unsuccessful terminal receipt releases that owner's custody. The previous browser or native verdict remains unsuccessful and cannot count toward acceptance of the successor. A receipt without its final newline is still being written and cannot release publication.
+
+The new multi-owner test first reproduced the missing gate, then passed with the implementation. It holds publication through an incomplete receipt, releases after a fully written unsuccessful terminal result, and exits on cancellation. The existing stage/descendant/source cancellation checks and five-component proof/identity tests passed. A separate Zsh comparison against the shell publisher's terminal status expression agreed across six completed and malformed receipt cases. All four live controller implementations end their terminal receipt with a newline.
+
+The successor has not captured a source cut yet. The Viewer renderer and scene changes must be present in the cut and usable by the served React host. The V10 Responsive report also showed an initial demo-load timeout before any resize. All viewport and visible-canvas assertions ran, but the timeline prerequisite stayed unavailable, so that run cannot independently establish a resize regression.
+
+Both acceptance browsers start fresh Vite processes with the Process configuration. Their renderer aliases point directly at workspace TypeScript. The browser host therefore does not need a separate bundle publication for these gates. The held Rust source identity and five component receipts do not certify what Vite serves. The browser run must also verify the served renderer and its continuity across the suite.
+
+The V11 controller is running under PID 24543 and is waiting for its retained source admission. Its release gate names the V10 grouped Firefox, cold native, mounted Viewer, and Chromium controllers explicitly. Before dispatch I verified the passive Viewer scene declaration and recorded SHA-256 digests for the scene source and all four affected renderer source files. The running V10 checks continue with their original controllers.
+
+The V11 source capture completed after admission and reported a consistent root snapshot of 178,464 files. I read the exact held snapshot and matched SHA-256 for the Viewer scene and all four affected renderer source files to the recorded pre-dispatch inputs. The capture digest is `sha256:9ebbc867698ea213af42c66b38fded07328ce57b11cd14dc07705cca4c45293b`. This proves build input custody. The V11 component links, publication, and browser and native verdicts are still outstanding.

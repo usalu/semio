@@ -734,6 +734,12 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         Ok(item)
     }
 
+    /// 🧭️ Whether the next worker lifecycle step is funded by the Close family: cancellation, terminal work, a refused admission and producer retirement always are, and so is an outcome acknowledgement the `preparation` grant cannot fund. A non-terminal outcome whose acknowledgement fits it stays in the preparation family, so one host turn drives pump, semantic, acknowledgement and resume back to back instead of alternating families (one receipt family per host turn).
+    pub fn worker_step_is_closing(&self, cancelled: bool, preparation: RetainedCloneGrant) -> bool {
+        if cancelled || self.terminal_seen || self.user_cancel_requested || self.producer_request_retirement.is_some() || self.session_rejected.is_some() { return true; }
+        self.worker_outcome_pending && self.worker_step_demands(preparation.maximum_copy_bytes).map_or(true, |demand| !semio_framework_value::retained_clone::retained_clone_grant_admits(preparation, demand))
+    }
+
     fn worker_retirement_pending(&self) -> bool {
         self.original_producer_pending() || self.session.is_some() || self.session_rejected.is_some() || self.worker_semantic_pending || self.worker_outcome_pending || self.worker_fault_capture.is_some()
     }

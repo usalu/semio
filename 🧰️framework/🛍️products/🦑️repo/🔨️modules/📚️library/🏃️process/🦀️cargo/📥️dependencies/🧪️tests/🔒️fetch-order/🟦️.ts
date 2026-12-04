@@ -106,3 +106,25 @@ test("a long-running registry reader does not block a concurrent online or offli
   }
  }finally{reader.release();rmSync(directory,{recursive:true,force:true});}
 });
+
+
+test("fetch recovery re-enters released custody only for the authenticated child",async()=>{
+ const {withCargoFetchWardenRecoveryV1,offlineCargoFetchFailureV1}=await import("../../🛡️warden/🟦️.ts"),fixture=(await import("./🛡️warden.json")).default,fixtureSchema=(await import("./🛡️warden.schema.json")).default,db=new Database(":memory:");expect(new Ajv().validate(fixtureSchema,fixture)).toBe(true);
+ try{for(const row of fixture){const controller=new AbortController(),failure=Error("cargo output"),source=Error("source changed"),cancel=Error("cancelled");let attempts=0,reads=0,held=false,error:unknown;
+ try{await withCargoFetchWardenRecoveryV1(async capture=>{expect(held).toBe(false);attempts++;held=true;try{if(row.kind==="danger"&&attempts>1)return;capture(failure,42,row.kind==="exit"?null:"SIGTERM");if(row.kind==="source")throw source;if(row.kind==="cancel"){controller.abort(cancel);throw failure;}throw failure;}finally{held=false;}},{signal:controller.signal,report:()=>{},directory:".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/🗑️generated/warden-test-absent",read:(pid,now)=>{reads++;return row.kind==="sigterm"?null:{version:1,pid:row.kind==="unrelated"?pid+1:pid,start:"test",kind:"cargo",owner:"",command:"cargo fetch",megabytes:1,atMs:row.kind==="stale"?0:now,reason:row.kind==="cap"?"cap":"danger",ancestors:[]};}});}catch(e){error=e;}
+ const oracle=db.query("SELECT 1+(?=\x27danger\x27) attempts").get(row.kind) as {attempts:number};expect(attempts).toBe(row.attempts);expect(attempts).toBe(oracle.attempts);expect(reads).toBe(row.reads);expect(held).toBe(false);if(row.kind==="cap"){expect((error as Error).cause).toBe(failure);expect((error as Error).message).toContain(failure.message);expect(offlineCargoFetchFailureV1(error,failure,true)).toBe(error);expect((error as Error).cause).toBe(failure);expect((error as Error).message).toContain("Original offline");}else expect(error).toBe(row.kind==="danger"?undefined:row.kind==="source"?source:row.kind==="cancel"?cancel:failure);
+ }}finally{db.close();}
+});
+
+
+test("owned capture reports the spawned child and actual failed terminal without losing diagnostics",async()=>{
+ const {captureOwnedCommandV1}=await import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts");let pid:number|undefined,terminal:Readonly<{status:number|null;signal:string|null}>|undefined,failed:unknown;
+ try{await captureOwnedCommandV1(process.execPath,["-e","process.stderr.write(\"owned detail\");process.exit(7)"],process.cwd(),{onSpawn:child=>{pid=child;},onOutcome:value=>{terminal=value;}});}catch(error){failed=error;}
+ expect(pid).toBeGreaterThan(0);expect(terminal).toMatchObject({status:7,signal:null});expect((failed as Error).message).toContain("owned detail");
+});
+
+
+test("offline fetch diagnostics are applied after recovery only to the same failed child",async()=>{
+ const {offlineCargoFetchFailureV1}=await import("../../🛡️warden/🟦️.ts"),failure=Error("original fetch"),other=Error("source drift");
+ expect(offlineCargoFetchFailureV1(failure,failure,false)).toBe(failure);expect(offlineCargoFetchFailureV1(other,failure,true)).toBe(other);const wrapped=offlineCargoFetchFailureV1(failure,failure,true) as Error;expect(wrapped.cause).toBe(failure);expect(wrapped.message).toContain("Original offline Cargo dependency acquisition refused: original fetch");
+});

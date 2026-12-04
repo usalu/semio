@@ -1,0 +1,131 @@
+import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync,type Stats} from "node:fs";
+import {basename,dirname,join} from "node:path";
+import {mergeChangeRowsV1,type ChangeCursorV1,type ChangeRowV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🟦️.ts";
+import type {ChangeJournalClientV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧭️client/🟦️.ts";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+
+/** 🏷️ The declared policy of the change sync: the decision table, the manifest suffix and the age after which a full walk is due (`./🧬️schema/🔣️.json`). */
+export const STAGE_SYNC_POLICY_V1=Object.freeze({...schema.definitions.Policy.const});
+/** 🧱️ The state of one path: absent, a file, a link or a directory. */
+export type StageStateV1="absent"|"file"|"link"|"dir";
+/** 🎬️ What a row leads to for its path. */
+export type StageActionV1="ignore"|"keep"|"remove"|"clone"|"replace"|"relink"|"link"|"members"|"subtree";
+/** 🔎️ The facts a decision is made from: the row, the live and held state, whether they are the same (size and time, link target), whether the path is a linked member, whether it lies inside one. */
+export type StageDecisionInputV1=Readonly<{row:"a"|"m"|"r"|"n";directory:boolean;live:StageStateV1;held:StageStateV1;same:boolean;skipped:boolean;inside:boolean}>;
+/** 🔌️ The slice of the change journal client the sync reads. */
+export type StageSyncJournalV1=Pick<ChangeJournalClientV1,"cursor"|"since"|"excluder">;
+type Rule=Readonly<{when:Readonly<Record<string,readonly(string|boolean)[]>>;action:StageActionV1}>;
+
+/** ⚖️ Judges one row: the first rule of the table whose conditions all hold.
+ * @see ./🧪️tests/🐍️change-decision.py the Python oracle of the table */
+export function stageChangeActionV1(input:StageDecisionInputV1,rules:readonly Rule[]=STAGE_SYNC_POLICY_V1.rules as unknown as readonly Rule[]):StageActionV1{
+ for(const rule of rules)if(Object.entries(rule.when).every(([key,values])=>values.includes((input as Record<string,string|boolean>)[key]!)))return rule.action;
+ throw new Error("Declared decision rule required");
+}
+
+/** 🧾️ What the sync leaves behind for the next run. */
+export type StageSyncManifestV1=Readonly<{version:1;epoch:string;seq:number;at:number;roots:readonly string[];staged:readonly string[]}>;
+/** 🗺️ How a run brings its overlay up to date: from the rows of the journal, or by a full walk (with the reason as text key and the cursor taken before the walk). */
+export type StageSyncPlanV1=Readonly<{mode:"journal";rows:readonly ChangeRowV1[];cursor:ChangeCursorV1;linked:(relative:string)=>boolean;walk:readonly string[]}>|Readonly<{mode:"full";reason:string;cursor?:ChangeCursorV1;linked:(relative:string)=>boolean;walk:readonly string[]}>;
+
+/** 📥️ Reads the manifest of an overlay; undefined when missing, torn or foreign. */
+export function readStageSyncManifestV1(file:string):StageSyncManifestV1|undefined{
+ try{
+  const value=JSON.parse(readFileSync(file,"utf8")) as Partial<StageSyncManifestV1>;
+  return value.version===1&&typeof value.epoch==="string"&&/^[0-9a-f]{16}$/u.test(value.epoch)&&Number.isSafeInteger(value.seq)&&Number.isSafeInteger(value.at)&&Array.isArray(value.roots)&&Array.isArray(value.staged)?value as StageSyncManifestV1:undefined;
+ }catch{return undefined;}
+}
+
+/** 📤️ Writes the manifest of an overlay atomically (or removes it when there is no cursor, so the next run walks). */
+export function writeStageSyncManifestV1(file:string,manifest:StageSyncManifestV1|undefined):void{
+ if(manifest===undefined){rmSync(file,{force:true});return;}
+ const temporary=file+"."+process.pid;
+ writeFileSync(temporary,JSON.stringify(manifest));renameSync(temporary,file);
+}
+
+const kindOf=(stat:Stats|undefined):StageStateV1=>stat===undefined?"absent":stat.isSymbolicLink()?"link":stat.isDirectory()?"dir":"file";
+const probe=(path:string):Stats|undefined=>{try{return lstatSync(path);}catch{return undefined;}};
+const sameFile=(held:Stats,live:Stats):boolean=>held.size===live.size&&Math.abs(held.mtimeMs-live.mtimeMs)<2;
+const cancelled=(signal:AbortSignal|undefined,fail:()=>Error):void=>{if(signal?.aborted)throw fail();};
+
+/** 🪞️ Brings the overlay folder `target` up to date with the live folder `source`, in place: a file whose size and modification time equal the live file's stays, a changed or missing one is cloned again (copy-on-write where the file system can), a link is re-pointed when it differs, anything the live folder no longer holds is removed, and a directory `linked` names becomes a link to the live one. `deep=false` judges only the members of the folder (a directory the overlay already holds as a directory is not entered). `relative` is the workspace-relative path of `source`. */
+export function stageSyncTreeV1(source:string,target:string,relative:string,linked:(relative:string)=>boolean,fail:()=>Error,signal?:AbortSignal,deep:boolean=true):void{
+ cancelled(signal,fail);
+ const held=probe(target);
+ if(held===undefined||!held.isDirectory()||held.isSymbolicLink()){rmSync(target,{recursive:true,force:true});mkdirSync(target,{recursive:true});}
+ const names=new Set(readdirSync(source));
+ for(const name of readdirSync(target))if(!names.has(name))rmSync(join(target,name),{recursive:true,force:true});
+ for(const name of names){
+  const from=join(source,name),to=join(target,name),child=relative===""?name:relative+"/"+name,entry=probe(from);
+  if(entry===undefined)continue;
+  const have=probe(to);
+  if(entry.isDirectory()&&linked(child)){
+   const real=realpathSync(from);
+   if(have?.isSymbolicLink()&&readlinkSync(to)===real)continue;
+   rmSync(to,{recursive:true,force:true});symlinkSync(real,to,"junction");continue;
+  }
+  if(entry.isDirectory()){
+   if(have!==undefined&&!have.isDirectory())rmSync(to,{recursive:true,force:true});
+   if(deep||have===undefined||!have.isDirectory()||have.isSymbolicLink())stageSyncTreeV1(from,to,child,linked,fail,signal,deep);
+   continue;
+  }
+  if(entry.isSymbolicLink()){
+   if(have?.isSymbolicLink()&&readlinkSync(to)===readlinkSync(from))continue;
+   rmSync(to,{recursive:true,force:true});symlinkSync(readlinkSync(from),to);continue;
+  }
+  if(have!==undefined&&have.isFile()&&sameFile(have,entry))continue;
+  rmSync(to,{recursive:true,force:true});
+  copyFileSync(from,to,constants.COPYFILE_FICLONE);utimesSync(to,entry.atime,entry.mtime);
+ }
+}
+
+/** 🔔️ Applies the rows of the journal under the top folder `top` of the live checkout `root` to the overlay `overlay`: every row is judged by the live state of its path against the state the overlay holds (`stageChangeActionV1`); the members of the parent folder of a path that appeared, vanished or was renamed are judged too (a case-only rename, a ghost entry). Returns the number of rows applied. */
+export function stageSyncRowsV1(root:string,overlay:string,top:string,rows:readonly ChangeRowV1[],linked:(relative:string)=>boolean,fail:()=>Error,signal?:AbortSignal):number{
+ let applied=0;const parents=new Set<string>();
+ const sync=(relative:string,deep:boolean):void=>stageSyncTreeV1(join(root,relative),join(overlay,relative),relative,linked,fail,signal,deep);
+ for(const [kind,directory,path] of rows){
+  if(path!==top&&!path.startsWith(top+"/"))continue;
+  cancelled(signal,fail);
+  const parts=path.split("/"),outside=parts.slice(1,-1).some((_,index)=>linked(parts.slice(0,index+2).join("/")));
+  if(outside)continue;
+  applied++;
+  const from=join(root,path),to=join(overlay,path),live=probe(from),held=probe(to);
+  const missing=parts.slice(0,-1).findIndex((_,index)=>!probe(join(overlay,...parts.slice(0,index+1)))?.isDirectory());
+  if(missing>=0){const up=parts.slice(0,missing+1).join("/");if(probe(join(root,up))?.isDirectory()){sync(up,true);continue;}}
+  const state=kindOf(probe(to)),liveKind=kindOf(live),skipped=linked(path)&&liveKind==="dir";
+  const same=liveKind==="file"&&state==="file"?sameFile(held!,live!):liveKind==="link"&&state==="link"?readlinkSync(to)===readlinkSync(from):skipped&&state==="link"?readlinkSync(to)===realpathSync(from):false;
+  const action=stageChangeActionV1({row:kind,directory:directory===1,live:liveKind,held:state,same,skipped,inside:false});
+  if(action==="remove")rmSync(to,{recursive:true,force:true});
+  else if(action==="clone"||action==="replace"){rmSync(to,{recursive:true,force:true});mkdirSync(dirname(to),{recursive:true});copyFileSync(from,to,constants.COPYFILE_FICLONE);utimesSync(to,live!.atime,live!.mtime);}
+  else if(action==="relink"){rmSync(to,{recursive:true,force:true});symlinkSync(readlinkSync(from),to);}
+  else if(action==="link"){rmSync(to,{recursive:true,force:true});symlinkSync(realpathSync(from),to,"junction");}
+  else if(action==="members")sync(path,false);
+  else if(action==="subtree")sync(path,true);
+  if(kind!=="m"&&!directory&&parts.length>1)parents.add(parts.slice(0,-1).join("/"));
+ }
+ for(const parent of parents)if(probe(join(root,parent))?.isDirectory()&&probe(join(overlay,parent))?.isDirectory())sync(parent,false);
+ return applied;
+}
+
+/** 🧭️ Plans the sync of a run: the rows since the cursor of the manifest when the journal vouches for them (the paths the stage wrote last time are judged again), else a full walk with the reason; the cursor of a full walk is taken BEFORE it, so a change made during the walk is replayed by the next run. */
+export async function stagePlanSyncV1(input:Readonly<{manifest:string;journal:StageSyncJournalV1|null;warm:boolean;resync:boolean;names:readonly string[];walked:readonly string[];now:()=>number;render:(reason:string,detail?:string)=>string;signal?:AbortSignal}>):Promise<StageSyncPlanV1>{
+ const policy=STAGE_SYNC_POLICY_V1,excluder=input.journal?.excluder()??(()=>false),names=new Set(input.names);
+ const inside=(relative:string,roots:readonly string[]):boolean=>roots.some(root=>relative===root||relative.startsWith(root+"/"));
+ const linked=(relative:string):boolean=>names.has(basename(relative))||(excluder(relative)&&!inside(relative,input.walked));
+ const full=async(reason:string):Promise<StageSyncPlanV1>=>{
+  const taken=input.journal===null?undefined:await input.journal.cursor(input.signal).catch(()=>undefined);
+  return Object.freeze({mode:"full" as const,reason,...taken!==undefined&&!("exact" in taken)?{cursor:taken}:{},linked,walk:input.walked});
+ };
+ if(input.journal===null)return full(input.render("disabled"));
+ if(!input.warm)return full(input.render("cold"));
+ if(input.resync)return full(input.render("forced"));
+ const held=readStageSyncManifestV1(input.manifest);
+ if(held===undefined)return full(input.render("manifest"));
+ if(input.now()-held.at>policy.resyncAfterSeconds*1000)return full(input.render("aged"));
+ const answer=await input.journal.since({epoch:held.epoch,seq:held.seq},[""],input.signal).catch(()=>undefined);
+ if(answer===undefined)return full(input.render("unreachable"));
+ if(!answer.exact)return full(input.render(answer.reason,answer.path??answer.detail));
+ if(answer.rows.some(row=>row[2]===""))return full(input.render("root"));
+ const rows=mergeChangeRowsV1([...answer.rows,...held.staged.map(path=>["m",0,path] as const)]);
+ return Object.freeze({mode:"journal" as const,rows,cursor:answer.cursor,linked,walk:input.walked});
+}

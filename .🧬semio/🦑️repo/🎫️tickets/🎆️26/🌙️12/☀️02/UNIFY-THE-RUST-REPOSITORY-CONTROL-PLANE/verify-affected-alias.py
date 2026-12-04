@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 import os
-import subprocess
+from planner_workspace import run as run_planner
 import sys
 
 modules=Path("🧰️framework/🛍️products/🦑️repo/🔨️modules")
@@ -12,7 +12,7 @@ for row in rows:
     answers=[]
     for index,binary in enumerate(sys.argv[1:]):
         env={**os.environ,"SEMIO_REPO_PROFILE":"1","SEMIO_LANGUAGE":"en"}
-        run=subprocess.run([binary,*row["args"],"--",*files],env=env,capture_output=True,timeout=60,check=True)
+        run=run_planner([binary,*row["args"],"--",*files],env=env,capture_output=True,timeout=60,check=True)
         lines=run.stderr.decode().splitlines()
         native=any("\tcli.native.served\t" in line and line.endswith("\t"+row["owner"]) for line in lines)
         assert native == (index==0), (binary,row)
@@ -28,7 +28,7 @@ for language in ("en", "de"):
     env = {**os.environ, "SEMIO_LANGUAGE": language, "SEMIO_SOURCE_SNAPSHOT_MODE": "off"}
     changed = Path(directory)
     cwd, operand = (Path.cwd() / changed.parent, changed.name) if language == "de" else (Path.cwd(), directory)
-    capture = lambda args: subprocess.run([sys.argv[1], *args], cwd=cwd, env=env, text=True, capture_output=True, timeout=90)
+    capture = lambda args: run_planner([sys.argv[1], *args], cwd=cwd, env=env, text=True, capture_output=True, timeout=90)
     canonical = capture(["test-file", "--affected", "--json", "--", operand])
     assert canonical.returncode == 0, canonical.stderr
     alias = capture(["test", "--json", "--", operand])

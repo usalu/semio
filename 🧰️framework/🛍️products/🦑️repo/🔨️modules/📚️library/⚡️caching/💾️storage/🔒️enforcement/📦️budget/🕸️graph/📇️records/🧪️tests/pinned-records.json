@@ -1,0 +1,142 @@
+{
+  "closed": {
+    "json": "{\"version\":2,\"graph\":{\"version\":1,\"namedInputs\":{\"default\":[\"{projectRoot}/**/*\"]},\"unavailable\":[{\"root\":\"pkg/z\",\"source\":\"pkg/z/project.json\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"bad\"}],\"admission\":{\"selection\":{\"kind\":\"all\"},\"registry\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"closure\":\"2222222222222222222222222222222222222222222222222222222222222222\"}},\"projects\":[[\"alpha\",\"27d5db99c14a0877f8892098264be782299e99ea38e4df8cd92dd5a6972673bd\"],[\"beta\",\"2b1648afc3685020a382e68afab650f10a12aae5eaafab68f0be249dbaa9e458\"],[\"gamma\",\"71d86ce5eb431e951a80484dfa43769496c27bb9007e0d02cad6f6f24b1a43f3\"],[\"delta\",\"0257f824b8d5df20a044a4aa998dee7e493a6bd6a8f865eaaa15cb25d4b9357a\"],[\"twin\",\"e505c552a597894eb4cc6e773dd7c684b02bebb4a2130c25312a09819236ba59\"]],\"dependencies\":[\"6db66d4b000c9c198e8d03358d227a759d5535a4b23991bcf4264ea8f0a755c3\"],\"externalNodes\":[\"dd6c2bf65f142d6e1f9d097fe5809c424894e0e9839a03daa57cc98ae9d02690\"]}",
+    "digest": "059020b1377660105c06da9daee5cd61a0adaa63ca61b392c882b857ebfda341"
+  },
+  "refused": [
+    {
+      "json": "{\"version\":2,\"graph\":{\"version\":1,\"namedInputs\":{\"default\":[\"{projectRoot}/**/*\"]},\"unavailable\":[{\"root\":\"pkg/z\",\"source\":\"pkg/z/project.json\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"bad\"}],\"admission\":{\"selection\":{\"kind\":\"all\"},\"registry\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"closure\":\"2222222222222222222222222222222222222222222222222222222222222222\"}},\"projects\":[[\"alpha\",\"27d5db99c14a0877f8892098264be782299e99ea38e4df8cd92dd5a6972673bd\"],[\"beta\",\"2b1648afc3685020a382e68afab650f10a12aae5eaafab68f0be249dbaa9e458\"],[\"gamma\",\"71d86ce5eb431e951a80484dfa43769496c27bb9007e0d02cad6f6f24b1a43f3\"],[\"delta\",\"0257f824b8d5df20a044a4aa998dee7e493a6bd6a8f865eaaa15cb25d4b9357a\"],[\"twin\",\"e505c552a597894eb4cc6e773dd7c684b02bebb4a2130c25312a09819236ba59\"]],\"dependencies\":[\"6db66d4b000c9c198e8d03358d227a759d5535a4b23991bcf4264ea8f0a755c3\"],\"externalNodes\":[\"dd6c2bf65f142d6e1f9d097fe5809c424894e0e9839a03daa57cc98ae9d02690\"],\"extra\":true}",
+      "digest": "d53db0474abaa0bf76b658e38af503b10538a826dc12dfe36c1ac288160cddc1"
+    },
+    {
+      "json": "{\"version\":2,\"graph\":{\"version\":1,\"namedInputs\":{\"default\":[\"{projectRoot}/**/*\"]},\"unavailable\":[{\"root\":\"pkg/z\",\"source\":\"pkg/z/project.json\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"bad\"}],\"admission\":{\"selection\":{\"kind\":\"all\"},\"registry\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"closure\":\"2222222222222222222222222222222222222222222222222222222222222222\"}},\"projects\":[[\"alpha\",\"27d5db99c14a0877f8892098264be782299e99ea38e4df8cd92dd5a6972673bd\"],[\"beta\",\"2b1648afc3685020a382e68afab650f10a12aae5eaafab68f0be249dbaa9e458\"],[\"gamma\",\"71d86ce5eb431e951a80484dfa43769496c27bb9007e0d02cad6f6f24b1a43f3\"],[\"delta\",\"0257f824b8d5df20a044a4aa998dee7e493a6bd6a8f865eaaa15cb25d4b9357a\"],[\"twin\",\"e505c552a597894eb4cc6e773dd7c684b02bebb4a2130c25312a09819236ba59\"]],\"dependencies\":[\"../unexpected\"],\"externalNodes\":[\"dd6c2bf65f142d6e1f9d097fe5809c424894e0e9839a03daa57cc98ae9d02690\"]}",
+      "digest": "826950d2dedaae417b80e512f9276efea91ca7d8efdae355bb24aaee82a0fa9a"
+    },
+    {
+      "json": "{\"version\":3,\"graph\":{\"version\":1,\"namedInputs\":{\"default\":[\"{projectRoot}/**/*\"]},\"unavailable\":[{\"root\":\"pkg/z\",\"source\":\"pkg/z/project.json\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"reason\":\"bad\"}],\"admission\":{\"selection\":{\"kind\":\"all\"},\"registry\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"closure\":\"2222222222222222222222222222222222222222222222222222222222222222\"}},\"projects\":[[\"alpha\",\"27d5db99c14a0877f8892098264be782299e99ea38e4df8cd92dd5a6972673bd\"],[\"beta\",\"2b1648afc3685020a382e68afab650f10a12aae5eaafab68f0be249dbaa9e458\"],[\"gamma\",\"71d86ce5eb431e951a80484dfa43769496c27bb9007e0d02cad6f6f24b1a43f3\"],[\"delta\",\"0257f824b8d5df20a044a4aa998dee7e493a6bd6a8f865eaaa15cb25d4b9357a\"],[\"twin\",\"e505c552a597894eb4cc6e773dd7c684b02bebb4a2130c25312a09819236ba59\"]],\"dependencies\":[\"6db66d4b000c9c198e8d03358d227a759d5535a4b23991bcf4264ea8f0a755c3\"],\"externalNodes\":[\"dd6c2bf65f142d6e1f9d097fe5809c424894e0e9839a03daa57cc98ae9d02690\"]}",
+      "digest": "d6132d0eb56312af75fde6c4425bb05b2cf564ec20492002039222c4c89f7096"
+    }
+  ],
+  "records": [
+    {
+      "digest": "27d5db99c14a0877f8892098264be782299e99ea38e4df8cd92dd5a6972673bd",
+      "hex": "1f8b08000000000000ffab56ca4bcc4d55b2524acc29c84854d2512acacf2f01720bb2d3f56142258945e9a925c54a56d54a49a59939292046665e412948285aa9ba3cbf28bbb82031393508a8b5561fa4035d2c098b58b2526c6d6d2d00fdc086d680000000",
+      "content": {
+        "name": "alpha",
+        "root": "pkg/alpha",
+        "targets": {
+          "build": {
+            "inputs": [
+              "{workspaceRoot}/a",
+              "{workspaceRoot}/b",
+              "{workspaceRoot}/c"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "digest": "2b1648afc3685020a382e68afab650f10a12aae5eaafab68f0be249dbaa9e458",
+      "hex": "1f8b08000000000000ff6d8c410a80201405eff2d6427b2f11b40d03cd8f88a5a2460bf1ee25b58a76ef0dcc5478b91338141509861442b95f7466784991c950c9e015eab09beec3fa787434a39e21b91ce54ad36db6a11b5fa67ed80ac1a02992d779f4bdb43c75d15abb00df25517d95000000",
+      "content": {
+        "name": "beta",
+        "root": "pkg/beta",
+        "targets": {
+          "build": {
+            "inputs": [
+              "{workspaceRoot}/a",
+              "{workspaceRoot}/b",
+              "{workspaceRoot}/c"
+            ],
+            "dependsOn": [
+              "^build"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "digest": "71d86ce5eb431e951a80484dfa43769496c27bb9007e0d02cad6f6f24b1a43f3",
+      "hex": "1f8b08000000000000ffab56ca4bcc4d55b2524a4fcccd4d54d2512acacf2f01720bb2d3f56142258945e9a925c54a56d5b5204e3a9015ad74784fdee1f51fe6cf68508aad05006ee1fcb445000000",
+      "content": {
+        "name": "gamma",
+        "root": "pkg/gamma",
+        "targets": {},
+        "tags": [
+          "ünï😀"
+        ]
+      }
+    },
+    {
+      "digest": "0257f824b8d5df20a044a4aa998dee7e493a6bd6a8f865eaaa15cb25d4b9357a",
+      "hex": "1f8b08000000000000ffab56ca4bcc4d55b2524a49cd294954d2512acacf2f01720bb2d3f56142258945e9a925c54a56d5b5b500e368588030000000",
+      "content": {
+        "name": "delta",
+        "root": "pkg/delta",
+        "targets": {}
+      }
+    },
+    {
+      "digest": "e505c552a597894eb4cc6e773dd7c684b02bebb4a2130c25312a09819236ba59",
+      "hex": "1f8b08000000000000ffab56ca4bcc4d55b2522a29cfcc53d2512acacf2f01f20ab2d3f55352734a128142258945e9a925c54a56d5b5b50068da3f002f000000",
+      "content": {
+        "name": "twin",
+        "root": "pkg/delta",
+        "targets": {}
+      }
+    },
+    {
+      "digest": "6db66d4b000c9c198e8d03358d227a759d5535a4b23991bcf4264ea8f0a755c3",
+      "hex": "1f8b08000000000000ff8bae562ace2f2d4a4e55b2524a4a2d4954d2512a492c4a4f2d01f213730a32c002950520e9e292c492cc64a55a1d242de989b9b958f4a0a84949cd4135176c0f8a9292f2cc3c64157905b95639a96925ba058929042cc4340cc33e2c6e827b0dbb8db100a75ffff817010000",
+      "content": [
+        {
+          "source": "beta",
+          "target": "alpha",
+          "type": "static"
+        },
+        {
+          "source": "gamma",
+          "target": "alpha"
+        },
+        {
+          "source": "delta",
+          "target": "beta"
+        },
+        {
+          "source": "twin",
+          "target": "npm:left-pad"
+        },
+        {
+          "source": "gamma",
+          "target": "beta"
+        },
+        {
+          "source": "delta",
+          "target": "alpha"
+        },
+        {
+          "source": "alpha",
+          "target": "npm:left-pad"
+        }
+      ]
+    },
+    {
+      "digest": "dd6c2bf65f142d6e1f9d097fe5809c424894e0e9839a03daa57cc98ae9d02690",
+      "hex": "1f8b08000000000000ffab56ca2bc8b5ca494d2bd12d484c51b2aa56ca4bcc4d55b252820be9289554168044800a956a75c0eaf34b32528b901443f8d85496646416211b0be1a3aaac05008c633cb385000000",
+      "content": {
+        "npm:left-pad": {
+          "name": "left-pad",
+          "type": "npm"
+        },
+        "npm:other": {
+          "name": "other",
+          "type": "npm"
+        },
+        "npm:third": {
+          "name": "third",
+          "type": "npm"
+        }
+      }
+    }
+  ]
+}

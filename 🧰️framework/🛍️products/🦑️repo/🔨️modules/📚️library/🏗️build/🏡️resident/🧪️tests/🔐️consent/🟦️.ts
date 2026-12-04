@@ -10,6 +10,7 @@ import type {AccessReceiptV1} from "../../🔐️consent/🟨️.mjs";
 import {ACCESS_PROOF_VERSION_V1,createMountReproofV1,mountSignatureV1,forgetLaunchdRefusalV1,launchdRefusalV1,rememberLaunchdRefusalV1,sampleAccessInChildV1,sampleAccessV1,invalidateLauncherMarkerV1,launcherStateV1,launcherConsentedV1,launcherMarkerPathV1,writeLauncherMarkerV1,accessDirectoryV1,accessReceiptsLackingV1,consentIdentityV1,consentRefusalV1,probeConsentV1,protectedFolderOfV1,readAccessReceiptsV1,writeAccessReceiptV1} from "../../🔐️consent/🟨️.mjs";
 import receiptSchema from "../../🔐️consent/🧬️schema/🔣️.json" with {type:"json"};
 import resident from "../../🧬️schema/🔣️.json" with {type:"json"};
+import launcherFixture from "./🔣️.json" with {type:"json"};
 
 const home="/Users/worker",mac={platform:"darwin",home},base:AccessReceiptV1={version:1,role:"service",pid:4242,state:"denied",root:`${home}/Documents/semio`,folder:"Documents",identity:`${home}/.local/share/semio/launcher/bin/repo`,at:1_000_000},receipt=(over:Record<string,unknown>={}):AccessReceiptV1=>({...base,...over});
 
@@ -280,4 +281,24 @@ test("a proof counts only for the exact launcher bytes and the exact checkout, a
       expect(spawnSync(process.execPath,[probe,root],{env,encoding:"utf8"}).status).toBe(0);expect(launcherStateV1(root,options)).toBe("consented");
     }
   }finally{rmSync(sandbox,{recursive:true,force:true});}
+});
+
+test("launcher status updates preserve the proof written by the consent probe",()=>{
+ const home=mkdtempSync(join(tmpdir(),"consent-status-")),root=join(home,"Documents","semio"),options={platform:"darwin",home,environment:{}};
+ const launcher=consentIdentityV1(options)!.path,directory=accessDirectoryV1(root,options);
+ const ajv=new Ajv(),accepts=ajv.compile({...receiptSchema,$ref:"#/definitions/Receipt"}),acceptsProof=ajv.compile({definitions:receiptSchema.definitions,$ref:"#/definitions/LauncherProof"});
+ try{
+  mkdirSync(join(launcher,".."),{recursive:true});writeFileSync(launcher,launcherFixture.launcher);
+  writeLauncherMarkerV1(root,options);
+  const proof=readFileSync(launcherMarkerPathV1(root,options),"utf8");
+  expect(acceptsProof(JSON.parse(proof))).toBe(true);
+  for(const state of launcherFixture.statuses){
+   const status=receipt({role:"launcher",state,root,identity:launcher}) as AccessReceiptV1;
+   expect(accepts(status)).toBe(true);
+   writeAccessReceiptV1(directory,status);
+   expect(readAccessReceiptsV1(directory)).toEqual([status]);
+   expect(readFileSync(launcherMarkerPathV1(root,options),"utf8")).toBe(proof);
+   expect(launcherConsentedV1(root,options)).toBe(true);
+  }
+ }finally{rmSync(home,{recursive:true,force:true});}
 });

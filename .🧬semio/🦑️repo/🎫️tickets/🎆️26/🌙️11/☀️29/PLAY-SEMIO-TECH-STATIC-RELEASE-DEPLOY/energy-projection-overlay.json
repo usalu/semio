@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "captureRoot": "/Users/ueli/.l/3f08/sn/n",
+  "change": "Native Energy child restore projection",
+  "files": [
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs",
+      "capturedSha256": "9a0f87465741507da437069804499769ecb54ef95162c3c62561240cb8ab87a2",
+      "liveSha256": "6b0e415cff61e22b84b26c4c09b8a5c7e266da36eb22fd7116100faaa35e3e8d"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs",
+      "capturedSha256": "2d9ae782f04fa46a753b47412c8c90da11bcf5d406fb6059ff3509d5856a2b44",
+      "liveSha256": "efe8798f3be7e3fde07ead041ae9d7b5f09305d83b06e6030d2e3332ba67f6f4"
+    }
+  ],
+  "note": "Review source difference and rehash both sides immediately before any authorized fresh capture update; live files include semantic tests. Do not edit an active capture."
+}

@@ -171,7 +171,7 @@ impl ArtifactViewer for EnergyModelViewer {
     const DOCUMENT_SCHEMA: &'static str = ENERGY_MODEL_DOCUMENT_SCHEMA;
 
     fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
-        snapshot::reference::energy_child_restore_projection(snapshot)
+        semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| Fault::from(format!("energy model child projection failed: {error}")))
     }
 
     fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> {
@@ -356,3 +356,11 @@ pub mod original_initial_source;
 #[path="🌱️initialization/🦀️.rs"]
 mod original_initialization;
 pub use original_initialization::EnergyModelViewerNativeRegistration;
+
+#[cfg(test)]
+#[test]
+fn native_child_restore_projection_is_empty() {
+    let snapshot = EnergyModelSnapshot::empty().expect("native energy snapshot");
+    let projection = <EnergyModelViewer as ArtifactViewer>::child_restore_projection(&snapshot).expect("native child projection");
+    assert!(projection.is_empty());
+}

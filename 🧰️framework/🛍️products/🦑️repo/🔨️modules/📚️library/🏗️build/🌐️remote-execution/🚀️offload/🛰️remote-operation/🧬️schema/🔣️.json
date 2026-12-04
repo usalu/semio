@@ -207,7 +207,7 @@
     "registry": {"directory": "f/remote-operations", "maximumAgeSeconds": 172800, "watchKind": "remote-operation"},
     "clean": {"namePattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "maximumNames": 32},
     "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "clean"],
-    "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "unavailable"]
+    "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "fleet-store-full", "unavailable"]
   },
   "messages": {
     "en": {
@@ -225,6 +225,7 @@
       "fault.timeout": "the operation {operation} exceeded its budget of {seconds} s and its processes were stopped",
       "fault.too-large": "the result is larger than {maximum} bytes",
       "fault.adoption": "the sealed generation could not be adopted: {detail}",
+      "fault.fleet-store-full": "The fleet content store has insufficient storage. {detail}",
       "fault.unavailable": "no worker could take the operation: {detail}",
       "line.accepted": "{operation} accepted by {worker}.",
       "line.progress": "{operation} on {worker}: {done} of {total}{rate}{eta}",
@@ -235,6 +236,7 @@
       "line.adopted": "Sealed graph generation {generation} ({owners} owners) adopted from {worker} by digest {digest}.",
       "line.cleaned": "Removed {count} folder(s) of {base}: {names}.",
       "line.kept": "Kept {name}: {reason}.",
+      "error.platform": "Unsupported platform {value}. Choose: {platforms}",
       "error.syntax": "usage: repo fleet run --on <worker|any> [--platform <os-arch>] [--capability <name>] [--headroom <MB>] [--memory <MB>] [--seconds <n>] <operation> [--<argument>[=<value>]]... | repo fleet clean <name>...",
       "error.target": "--on names a worker or any",
       "reason.protected": "it holds the checkout, the machine store or is not a plain folder",
@@ -255,6 +257,7 @@
       "fault.timeout": "die Operation {operation} überschritt ihr Budget von {seconds} s und ihre Prozesse wurden beendet",
       "fault.too-large": "das Ergebnis ist größer als {maximum} Bytes",
       "fault.adoption": "die versiegelte Generation konnte nicht übernommen werden: {detail}",
+      "fault.fleet-store-full": "Der Flotten-Inhaltsspeicher hat nicht genügend Speicherplatz. {detail}",
       "fault.unavailable": "kein Worker konnte die Operation übernehmen: {detail}",
       "line.accepted": "{operation} von {worker} angenommen.",
       "line.progress": "{operation} auf {worker}: {done} von {total}{rate}{eta}",
@@ -265,6 +268,7 @@
       "line.adopted": "Versiegelte Graph-Generation {generation} ({owners} Owner) von {worker} über den Digest {digest} übernommen.",
       "line.cleaned": "{count} Ordner von {base} entfernt: {names}.",
       "line.kept": "{name} behalten: {reason}.",
+      "error.platform": "Nicht unterstützte Plattform {value}. Zur Auswahl: {platforms}",
       "error.syntax": "Verwendung: repo fleet run --on <Worker|any> [--platform <OS-Arch>] [--capability <Name>] [--headroom <MB>] [--memory <MB>] [--seconds <n>] <Operation> [--<Argument>[=<Wert>]]... | repo fleet clean <Name>...",
       "error.target": "--on nennt einen Worker oder any",
       "reason.protected": "er enthält den Checkout, den Maschinenspeicher oder ist kein einfacher Ordner",

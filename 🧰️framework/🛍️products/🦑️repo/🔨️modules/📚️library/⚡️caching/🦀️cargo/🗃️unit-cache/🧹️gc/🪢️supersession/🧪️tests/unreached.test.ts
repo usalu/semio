@@ -20,7 +20,7 @@ test("unreached publication grace is bounded and does not shelter stale content"
   const entry={key:"unit",storedAt:1,refs:[sha("output")],declaration:declareV1({kind:"rust-unit",toolchain:sha("tool"),sources:row.stale?[{path:"source",sha256:sha("before")}]:[],externs:[]})};
   const result=await judgeStalenessV1([entry],{now:1+row.ageMs,graceMilliseconds:100,unreachedGraceMilliseconds:grace,digest:async()=>sha("after")});
   const oracle=db.query("SELECT CASE WHEN ?1 AND ?2>=100 THEN 'stale' WHEN ?2 < CASE WHEN ?1 THEN 100 ELSE ?3 END THEN 'grace' ELSE 'unreached' END AS state").get(Number(row.stale),row.ageMs,grace) as {state:string};
-  expect(result.get("unit")?.state).toBe(row.expected);expect(oracle.state).toBe(row.expected);
+  expect<string|undefined>(result.get("unit")?.state).toBe(row.expected);expect(oracle.state).toBe(row.expected);
  }}finally{db.close();}
 });
 

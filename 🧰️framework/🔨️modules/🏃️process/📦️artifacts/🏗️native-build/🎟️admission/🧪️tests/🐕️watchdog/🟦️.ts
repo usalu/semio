@@ -93,9 +93,9 @@ test("a timed-out forecast retains memory evidence only for matching local compi
  const sharedEvidence=connect(broker.endpoint,{...shared,op:"probe",localInputKey:exact});
  try{
   expect(await eventually(()=>matching.closed()&&changed.closed()&&sharedEvidence.closed())).toBe(true);
-  expect(matching.replies).toContainEqual({v:1,op:"headroom",wait:true});
-  expect(changed.replies).toContainEqual({v:1,op:"headroom",wait:false});
-  expect(sharedEvidence.replies).toContainEqual({v:1,op:"headroom",wait:true});
+  expect(matching.replies).toContainEqual(expect.objectContaining({v:1,op:"headroom",wait:true,predictedBytes:Math.ceil(1.15*6000*MiB)}));
+  expect(changed.replies).toContainEqual(expect.objectContaining({v:1,op:"headroom",wait:false}));
+  expect(sharedEvidence.replies).toContainEqual(expect.objectContaining({v:1,op:"headroom",wait:true}));
  }finally{matching.socket.destroy();changed.socket.destroy();sharedEvidence.socket.destroy();await broker.close();}
 });
 
@@ -170,12 +170,12 @@ test.skipIf(process.platform==="win32")("a process stopped by SIGSTOP reads as s
 });
 
 
-test("a strict final that fits the machine is never refused at the queue bound for room that is only not free now: it holds the door and compiles once the free memory reaches its estimate",async()=>{
+test("a strict final of a broker without a grant that fits the machine is never refused at the queue bound for room that is only not free now: it holds the door and compiles once the free memory reaches its estimate",async()=>{
  for(const row of expiryCases){
   const request={...unit("final"),target:row.target,crateTypes:row.crateTypes,primary:true,emitsLink:true};
   const key=unitKeyV1(request,pass.profile), observation={v:1 as const,key,peakRssBytes:500*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0};
   let availableNow=0;const lines:string[]=[];
-  const broker=await startAdmissionBrokerV1({physicalBytes:8192*MiB,reserveBytes:0,parentMemoryAllowanceBytes:2000*MiB,history:new Map([[key,[observation]]]),...common,available:()=>availableNow*MiB,log:line=>lines.push(line),waits:{publishMilliseconds:20,progressMilliseconds:60000},bounds:{queueMilliseconds:150}});
+  const broker=await startAdmissionBrokerV1({physicalBytes:8192*MiB,reserveBytes:0,strictFinals:true,history:new Map([[key,[observation]]]),...common,available:()=>availableNow*MiB,log:line=>lines.push(line),waits:{publishMilliseconds:20,progressMilliseconds:60000},bounds:{queueMilliseconds:150}});
   broker.registerPass(pass); const client=connect(broker.endpoint,request);
   try{
    expect(await eventually(()=>lines.some(line=>line.includes("holds the admission door")&&line.includes("Zulassungstür"))),row.name).toBe(true);

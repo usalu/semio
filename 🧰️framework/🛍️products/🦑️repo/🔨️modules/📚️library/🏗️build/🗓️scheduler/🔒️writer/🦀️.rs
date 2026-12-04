@@ -63,6 +63,18 @@ fn open_log(path: &Path) -> io::Result<File> {
     Ok(file)
 }
 
+fn load_per_core() -> Option<f64> {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    {
+        unsafe extern "C" { fn getloadavg(loadavg: *mut f64, nelem: i32) -> i32; }
+        let mut load = 0.0;
+        if unsafe { getloadavg(&mut load, 1) } != 1 || !load.is_finite() { return None; }
+        Some(load / std::thread::available_parallelism().ok()?.get() as f64)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    { None }
+}
+
 fn host(env: Environment<'_>) -> Option<(u64, u64)> {
     let (total, available) = memory()?;
     let total = total >> 20;
@@ -101,10 +113,20 @@ pub(super) fn transact<T>(directory: &Path, env: Environment<'_>, operation: &st
     let at = session_store::now();
     held.beat()?;
     let mut written = Vec::new();
+    let load = load_per_core();
+    let queued = queue::queued_ticket_owners(&directory);
+    let owners = std::cell::RefCell::new(std::collections::HashMap::new());
+    let ticket_owner = |subject: &Value| {
+        let Some(key) = subject["pid"].as_u64().zip(subject["start"].as_str()).map(|(pid, start)| (pid, start.to_owned())) else { return tick::Owner::Unknown; };
+        if let Some(owner) = owners.borrow().get(&key).copied() { return owner; }
+        let owner = queue::ticket_owner(&queued, subject);
+        owners.borrow_mut().insert(key, owner);
+        owner
+    };
     let ticket_pause = |subject: &Value| read_pause(env,subject["pid"].as_u64()?,Some(subject["start"].as_str()?),at);
-    tick::apply(&mut journal.state, &mut written, at, budget, available, &ticket_pause).ok_or_else(invalid)?;
+    tick::apply(&mut journal.state, &mut written, at, budget, available, &ticket_pause, &ticket_owner, load).ok_or_else(invalid)?;
     let mut result = body(&mut journal.state, &mut written, at).ok_or_else(invalid)?;
-    tick::apply(&mut journal.state, &mut written, at, budget, available, &ticket_pause).ok_or_else(invalid)?;
+    tick::apply(&mut journal.state, &mut written, at, budget, available, &ticket_pause, &ticket_owner, load).ok_or_else(invalid)?;
     lock.verify()?;
     check()?;
     let path = directory.join(text(&store_protocol()["journal"]));

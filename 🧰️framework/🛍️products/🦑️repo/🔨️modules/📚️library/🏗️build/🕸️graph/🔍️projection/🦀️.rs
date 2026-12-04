@@ -6,8 +6,11 @@ pub(super) mod assembly;
 #[path="📇️sealed/🦀️.rs"]
 pub(super) mod sealed;
 
+#[path="current.rs"]
+pub mod current;
+
 use serde_json::{value::RawValue, Value};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};
 
 /// 🗂️ The four queries served by the repository graph commands.
@@ -79,21 +82,8 @@ fn read_unavailable(document: &str) -> Result<Vec<UnavailableProject>, QueryErro
     }).collect()
 }
 
-fn sorted(mut names: Vec<String>) -> Vec<String> {
-    names.sort_unstable_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
-    names
-}
-
-/// 📇️ Sorts and deduplicates the names projected from admitted catalogue records.
-pub fn catalogue_names<'a>(names: impl IntoIterator<Item = &'a str>, cancelled: &dyn Fn() -> bool) -> Option<Vec<String>> {
-    let mut unique = HashSet::new();
-    for (index, name) in names.into_iter().enumerate() {
-        if index % 256 == 0 && cancelled() { return None; }
-        unique.insert(name);
-    }
-    if cancelled() { return None; }
-    Some(sorted(unique.into_iter().map(str::to_owned).collect()))
-}
+pub use semio_framework_repo_graph_generation_reader::catalogue::catalogue_names;
+use semio_framework_repo_graph_generation_reader::catalogue::sorted;
 
 /// 📏️ Conditions that prevent returning an admitted native rendering.
 #[derive(Debug, Eq, PartialEq)]

@@ -38,22 +38,65 @@ impl RasterSelectionSpansBuilder{
     pub fn output_ready(&self)->bool{!self.closing&&self.output.is_some()}
     pub fn demands(&self)->Result<RetirementDemand,ValueError>{
         if self.closing||self.output_ready(){return Err(fault());}
-        if self.builder.output_ready(){return Ok(fixed(size_of::<RasterSelectionSpans>()));}
+        if self.builder.output_ready(){
+            let mut demand = self.builder.take_demand()?;
+            demand.copy_bytes += size_of::<Option<RasterSelectionSpans>>();
+            return Ok(demand);
+        }
         if !self.builder.accepts_row(){return self.builder.demand();}
         if self.sealed.is_some(){return self.builder.adopt_demand();}
-        if self.page.as_ref().is_some_and(|page|page.is_full()||self.finishing&&page.len()>0){return Ok(RetirementDemand{capacity_bytes:SealedShared::<RasterSpanPage>::birth_bytes(),..fixed(size_of::<RasterSpanPage>())});}
+        if self.page.as_ref().is_some_and(|page| page.is_full() || self.finishing && page.len() > 0) {
+            return SealedShared::<RasterSpanPage>::source_admission_demand();
+        }
         if self.finishing{return self.builder.finish_demand();}Err(fault())
     }
-    pub fn advance_work_demand(&self)->Result<u64,ValueError>{self.demands()?;Ok(if self.builder.output_ready(){2}else if !self.builder.accepts_row(){self.builder.advance_work_demand()?}else{4})}
+    pub fn advance_work_demand(&self) -> Result<u64, ValueError> {
+        self.demands()?;
+        if self.builder.output_ready() {
+            return Ok(self.builder.take_work_demand()? + 1);
+        }
+        if !self.builder.accepts_row() {
+            return self.builder.advance_work_demand();
+        }
+        if self.sealed.is_none() && self.page.is_some() {
+            return Ok(SealedShared::<RasterSpanPage>::source_admission_work_demand());
+        }
+        Ok(1)
+    }
     pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<Result<RetainedCloneStep,ValueError>>,ValueError>{
-        let d=self.demands()?;if !retained_clone_grant_admits(effect.grant(),d){return Ok(Some(Ok(RetainedCloneStep::Progress(Default::default()))));}
+        let d = self.demands()?;
+        if !retained_clone_grant_admits(effect.grant(), d) || effect.remaining_work_units()? < self.advance_work_demand()? {
+            return Ok(Some(Ok(RetainedCloneStep::Progress(Default::default()))));
+        }
         if self.builder.output_ready(){
             let mut pages=None;let Some(settled)=local(effect,|effect,reply|self.builder.take_into(&mut pages,effect,reply))?else{return Ok(None)};
-            return Ok(Some(settled.and_then(|step|{let Some(pages)=pages else{return Ok(RetainedCloneStep::Progress(step.progress()))};let mut p=step.progress();match RasterSelectionSpans::from_pages(pages,self.expected,self.maximum_end){Ok(output)=>*self.output=Some(output),Err((error,pages))=>{*self.refused=Some(pages);return Err(error.with_retained_progress(p));}}p.copied_bytes+=size_of::<RasterSelectionSpans>();Ok(RetainedCloneStep::Complete(p))})));
+            return Ok(Some(settled.and_then(|step| {
+                let Some(pages) = pages else { return Ok(RetainedCloneStep::Progress(step.progress())); };
+                let mut progress = step.progress();
+                let paid = effect.performed(1).and_then(|performed| performed.then_some(()).ok_or_else(fault));
+                if let Err(error) = paid {
+                    *self.refused = Some(pages);
+                    return Err(error.with_retained_progress(progress));
+                }
+                progress.copied_bytes += size_of::<Option<RasterSelectionSpans>>();
+                match RasterSelectionSpans::from_pages(pages, self.expected, self.maximum_end) {
+                    Ok(output) => {
+                        *self.output = Some(output);
+                        Ok(RetainedCloneStep::Complete(progress))
+                    }
+                    Err((error, pages)) => {
+                        *self.refused = Some(pages);
+                        Err(error.with_retained_progress(progress))
+                    }
+                }
+            })));
         }
         if !self.builder.accepts_row(){return local(effect,|effect,reply|self.builder.advance_into(effect,reply));}
         if self.sealed.is_some(){return local(effect,|effect,reply|self.builder.adopt_into(&mut self.sealed,effect,reply));}
-        if self.page.is_some(){let mut page=self.page.take();let turn=SealedShared::admit_from(&mut page,SharedIssuer::owned(),&mut self.sealed,effect);self.page=page;return Ok(Some(turn.result.map(|step|{let mut p=step.progress();p.copied_bytes+=size_of::<RasterSpanPage>();RetainedCloneStep::Progress(p)})));}
+        if self.page.is_some() {
+            let turn = SealedShared::admit_from(&mut self.page, SharedIssuer::owned(), &mut self.sealed, effect);
+            return Ok(Some(turn.result.map(|step| RetainedCloneStep::Progress(step.progress()))));
+        }
         local(effect,|effect,reply|self.builder.finish_into(effect,reply))
     }
     pub fn take_demands(&self)->Result<RetirementDemand,ValueError>{if !self.output_ready(){return Err(fault());}Ok(fixed(size_of::<Option<RasterSelectionSpans>>()))}

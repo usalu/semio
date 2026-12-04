@@ -152,6 +152,33 @@ pub fn inverse_pixel_region(region: &RasterPixelRegion, base: &RasterSnapshot) -
     Some(RasterPixelRegion { samples: rect_samples(&frame.rgba8, target.source.width, region.x, region.y, region.width, region.height)?, ..region.clone() })
 }
 
+/// 🖌️ Applies a validated rectangle to the existing canvas and files the resulting image.
+pub fn painted_region(snapshot: &RasterSnapshot, region: &RasterPixelRegion) -> Result<Painted, protocol::MutationApplyError> {
+    let refuse = |refusal: Refusal| match refusal {
+        Refusal::Error(code, message) | Refusal::Fatal(code, message) => protocol::MutationApplyError::new(code, message),
+    };
+    let target = canvas(&region.layer_id, &region.target, snapshot).map_err(refuse)?;
+    let (width, height) = (target.source.width, target.source.height);
+    let Some(frame) = target.source.frames.first() else {
+        return Err(protocol::MutationApplyError::new("mutation.apply.image-invalid", "The target image has no frame."));
+    };
+    let fits = region.width > 0
+        && region.height > 0
+        && region.x.checked_add(region.width).is_some_and(|end| end <= width)
+        && region.y.checked_add(region.height).is_some_and(|end| end <= height)
+        && region.samples.len() == (region.width as usize) * (region.height as usize) * 4;
+    if !fits {
+        return Err(protocol::MutationApplyError::new("mutation.apply.invalid-region", "The pixel region lies outside the image or carries the wrong sample count."));
+    }
+    let mut pixels = frame.rgba8.clone();
+    let row_bytes = (region.width as usize) * 4;
+    for row in 0..region.height as usize {
+        let at = ((region.y as usize + row) * width as usize + region.x as usize) * 4;
+        pixels[at..at + row_bytes].copy_from_slice(&region.samples[row * row_bytes..(row + 1) * row_bytes]);
+    }
+    Ok(painted(target, pixels, &region.layer_id))
+}
+
 /// 🔺️ The diff a repaint of `layer_id`'s `target` makes on `base`: the painted image filed under its content key, the
 /// layer (or its mask) pointed at it — at its `reshape`d extent and placement when the repaint moved the pixel grid — the
 /// replaced image released when nothing else shows it.

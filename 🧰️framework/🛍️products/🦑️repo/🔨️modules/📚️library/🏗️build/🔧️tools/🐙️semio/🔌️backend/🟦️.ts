@@ -1,3 +1,4 @@
+import {withBuildOrchestrationTaskEnvironmentV1} from "../../../📥️caller/📤️orchestration/🟦️.ts";
 import {createHash} from "node:crypto";
 import {repoProfileV1} from "../../../⏱️profile/🟨️.mjs";
 import {join,resolve} from "node:path";
@@ -13,10 +14,10 @@ import type { BuildCacheContextV1, BuildCacheToolV1 } from "../../../⚙️opera
 import type {RemoteCacheToolV1} from "../../../🌐️remote-cache/⌨️command/🟦️.ts";
 import {remoteCacheBaseUrlV1,remoteCacheEffectiveUploadV1} from "../../../🌐️remote-cache/🟦️.ts";
 import {refreshFleetCacheFactsV1,remoteCacheFetchV1,resolveRemoteCacheV1} from "../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
-import {buildAffectedFilesV1,buildBooleanOptionV1,buildDispatchOptionsV1,buildOptionV1,buildOptionsV1,affectedBuildProjectsV1,planOnlyInvocationV1,selectBuildTasksV1} from "../../../🧭️selection/🟦️.ts";
+import {buildAffectedFilesV1,buildBooleanOptionV1,buildDispatchOptionsV1,buildExecutionOptionsV1,buildOptionV1,buildOptionsV1,affectedBuildProjectsV1,planOnlyInvocationV1,selectBuildTasksV1} from "../../../🧭️selection/🟦️.ts";
 import {buildExecEnvironmentV1} from "../../../⚙️operations/🌱️exec-environment/🟦️.ts";
-import {buildDryRunPlanV1,buildTaskInputsV1,planBuildTasksV1,type BuildTaskRequestV1,type BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
-import inputSchema from "../../../🧮️task-model/📥️declared-inputs/🧬️schema/🔣️.json" with {type:"json"};
+import {buildDryRunPlanV1,planBuildTasksV1,type BuildTaskPlanV1,type BuildTaskRequestV1,type BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
+import type {NativeExecutionRequestV1} from "../../../🕸️graph/🔍️projection/📡️worker/🟦️.ts";
 import {SemioStoreV1} from "../🗄️store/🟦️.ts";
 import {semioHttpRemoteV1,type SemioRemoteV1} from "../🌐️remote/🟦️.ts";
 import {semioLocalExecutorV1,semioRuntimeOutputV1,type SemioEnvironmentScopeV1} from "../🚀️exec/🟦️.ts";
@@ -53,7 +54,7 @@ const cache:BuildCacheToolV1=Object.freeze({
   await context.progress("measuring");
   return openStore({root:context.root,invocation:context.invocation,phase:context.phaseControl,args:[],tool:"semio"},async store=>{const usage=await store.status();return Object.freeze({version:1 as const,tool:"semio",available:true,directory:store.directory,entries:usage.entries,bytes:usage.bytes});});
  },
- async clear(context:BuildCacheContextV1){await openStore({root:context.root,invocation:context.invocation,phase:context.phaseControl,args:[],tool:"semio"},store=>store.clear());}
+ async clear(context:BuildCacheContextV1){const {resetSemioProductsV1}=await import("../🗄️store/🗑️reset/🟦️.ts");await resetSemioProductsV1(context.root,context.invocation,context.phaseControl);}
 });
 
 const remote:RemoteCacheToolV1=Object.freeze<RemoteCacheToolV1>({
@@ -79,7 +80,7 @@ export function semioCargoDirectoriesV1(root:string,task:BuildTaskV1):Record<str
  return Object.fromEntries(CARGO_DIRECTORIES.flatMap(key=>{const value=task.definition.execution.env?.[key];return typeof value==="string"?[[key,resolve(root,value)]]:[];}));
 }
 
-async function run(context:BackendExecutionContextV1,request:BuildTaskRequestV1,watch?:string):Promise<void>{
+async function run(context:BackendExecutionContextV1,request:BuildTaskRequestV1,watch?:string,prepared?:BuildTaskPlanV1):Promise<void>{
  const {root,invocation,graph,phase}=context,caller=await import("../../../📥️caller/🟦️.ts"),orchestration=await import("../../../📥️caller/📤️orchestration/🟨️.mjs") as {buildOrchestrationContextV1(projects:unknown,selection:unknown):unknown;buildOrchestrationDelegatesV1(execution:unknown):boolean};
  await refreshFleetCacheFactsV1({root});
  const resolved=resolveRemoteCacheV1({...process.env,SEMIO_WORKSPACE_ROOT:process.env.SEMIO_WORKSPACE_ROOT??root}),contract=resolved?.contract,token=resolved?.token;
@@ -87,9 +88,9 @@ async function run(context:BackendExecutionContextV1,request:BuildTaskRequestV1,
  const remoteClient:SemioRemoteV1|undefined=client&&{get:client.get,put:upload?client.put:async()=>{}};
  const authorized=semioAuthorizedRequestV1(request,(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {buildMode?:string}).buildMode);
  const {nativeTaskPlanV1}=await import("../../../🕸️graph/🔍️projection/📡️worker/🟦️.ts");
- const native=await nativeTaskPlanV1(root,graph,authorized,invocation,phase),plan=native??planBuildTasksV1(graph,authorized);
+ const native=prepared??await nativeTaskPlanV1(root,graph,authorized,invocation,phase),plan=native??planBuildTasksV1(graph,authorized);
  if(native)await advanceScriptInvocation(invocation,"build:semio:native-task-plan","running");
- const namespace=hash(JSON.stringify({selected:plan.selected,args:authorized.args,configuration:authorized.configuration})).slice(0,16),chain=(process.env.SEMIO_BUILD_SELECTION_CHAIN??"").split(":").filter(Boolean);
+ const namespace=hash(JSON.stringify({selected:plan.selected,args:authorized.args,exec:authorized.exec,configuration:authorized.configuration})).slice(0,16),chain=(process.env.SEMIO_BUILD_SELECTION_CHAIN??"").split(":").filter(Boolean);
  if(chain.includes(namespace))throw Error(both("Recursive build task selection refused","Rekursive Build-Task-Auswahl abgelehnt"));
  const base=(task:BuildTaskV1)=>({...semioTaskBaseEnvironmentV1(root,task,process.env),SEMIO_BUILD_SELECTION_CHAIN:[...chain,namespace].join(":")});
  const issued=(task:BuildTaskV1,environment:NodeJS.ProcessEnv=base(task))=>{
@@ -113,7 +114,7 @@ async function run(context:BackendExecutionContextV1,request:BuildTaskRequestV1,
   if(orchestration.buildOrchestrationDelegatesV1(delegation)){
    const context=orchestration.buildOrchestrationContextV1(graph.projects,{project:task.project,target:task.target,...(task.configuration?{configuration:task.configuration}:{})}) as object;
    await authorize(task);
-   return caller.withBuildOrchestrationTaskEnvironmentV1(root,invocation,phase,task.definition.execution,task.args,base(task),context,(planned,asked)=>planBuildTasksV1(planned,semioAuthorizedRequestV1(asked,(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {buildMode?:string}).buildMode)),(environment,actual)=>body({...environment,...semioCargoDirectoriesV1(root,task)},actual.signal));
+   return withBuildOrchestrationTaskEnvironmentV1(root,invocation,phase,task.definition.execution,task.args,base(task),context,(planned,asked)=>planBuildTasksV1(planned,semioAuthorizedRequestV1(asked,(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {buildMode?:string}).buildMode)),(environment,actual)=>body({...environment,...semioCargoDirectoriesV1(root,task)},actual.signal));
   }
   return body(issued(task));
  };
@@ -167,37 +168,53 @@ export const backend:BuildBackendV1=Object.freeze({
  async execute(context:BackendExecutionContextV1){
   const {root,invocation,graph}=context,args=[...context.args],command=args[0]!;
   if(command==="inputs"){
-   const target=args[1]??"",{nativeTaskInputsV1,nativeDeclaredInputsV1}=await import("../../../🕸️graph/🔍️projection/📡️worker/🟦️.ts");
-   const document=await nativeTaskInputsV1(root,graph,target,invocation,context.phase);
-   if(document!==undefined){
-    repoProfileV1().mark("inputs.projection","rust");
-    console.log(document);
-    return;
-   }
-   if(!target){const {en,de}=inputSchema.definitions.MissingTask.const;throw Error(both(en,de));}
-   const plan=planBuildTasksV1(graph,{tasks:[target],excludeDependencies:true});
-   const task=plan.tasks[plan.selected[0]!]!;
-   const projected=await nativeDeclaredInputsV1(root,graph,task,invocation,context.phase);
-   repoProfileV1().mark("inputs.projection",projected===undefined?"typescript":"rust");
-   console.log(JSON.stringify(projected??buildTaskInputsV1(graph,task),null,2));
+   const {projectSemioTaskInputsV1}=await import("../../../📥️inputs/⌨️command/🟦️.ts");
+   console.log(await projectSemioTaskInputsV1(root,graph,args[1]??"",invocation,context.phase));
    return;
   }
   const boundary=args.indexOf("--"),head=args.slice(0,boundary<0?undefined:boundary);
   let affectedFiles:Promise<readonly string[]>|undefined;
-  const readAffectedFiles=()=>affectedFiles??=buildAffectedFilesV1(root,head,invocation);
+  const readAffectedFiles=()=>affectedFiles??=buildAffectedFilesV1(root,head,invocation,context.phase);
   const choose=()=>selectBuildTasksV1(root,graph,args,invocation,files=>affectedSelection(context,files),readAffectedFiles,context.phase);
+  const mode=(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {buildMode?:string}).buildMode;
+  const plannerRequest=async (operation:"run"|"run-many"|"affected"):Promise<NativeExecutionRequestV1>=>{
+   const authority=mode==="prototype"||mode==="release"?mode:undefined;
+   const environment=process.env.SEMIO_BUILD_MODE;
+   const {nativeTaskArgumentsEnabledV1}=await import("../../../🕸️graph/🔍️projection/📡️worker/🟦️.ts");
+   if(nativeTaskArgumentsEnabledV1(operation)){
+    const argv=args.slice(1);
+    if(operation==="affected"){
+     const explicit=buildOptionsV1(head,["files"]).some(value=>value.split(",").some(Boolean));
+     const query=!explicit&&!buildBooleanOptionV1(head,"all");
+     return {selection:{operation:"affected-argv",argv,mode:environment,...(query?{observedFiles:await readAffectedFiles()}:{})},args:[],authority,excludeDependencies:false};
+    }
+    return {selection:{operation:operation==="run"?"run-argv":"run-many-argv",argv,mode:environment},args:[],authority,excludeDependencies:false};
+   }
+   if(operation!=="affected"){
+    const {readRunRequestV1,readRunManyRequestV1}=await import("../../../🧭️selection/🏃️run-many/🟦️.ts");
+    if(operation==="run"){
+     const {task,...request}=readRunRequestV1(args);
+     return {...request,authority,selection:{operation,task,mode:environment}};
+    }
+    const {projects,exclude,targets,...request}=readRunManyRequestV1(args);
+    return {...request,authority,selection:{operation,projects,exclude,targets,mode:environment}};
+   }
+   const list=(...names:string[])=>buildOptionsV1(head,names).flatMap(value=>value.split(",").filter(Boolean));
+   const all=buildBooleanOptionV1(head,"all")??false;
+   const selection={operation,files:all?[]:await readAffectedFiles(),all,exclude:list("exclude"),targets:list("targets","target","t"),mode:environment};
+   return {selection,configuration:buildOptionV1(head,"configuration","c"),args:boundary<0?[]:args.slice(boundary+1),authority,
+    excludeDependencies:buildBooleanOptionV1(head,["exclude-dependencies","exclude-task-dependencies"])??false};
+  };
+  if(command==="exec"&&planOnlyInvocationV1(head)){
+   const {publishExecPlanV1}=await import("../../../⚙️operations/🗓️exec-plan/🟦️.ts");
+   await publishExecPlanV1(root,graph,head,invocation,context.phase);
+   return;
+  }
   if(planOnlyInvocationV1(head)){
-   const mode=(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {buildMode?:string}).buildMode;
    let plan:ReturnType<typeof buildDryRunPlanV1>|undefined;
    if(command==="run"||command==="run-many"||command==="affected"){
-    const list=(...names:string[])=>buildOptionsV1(head,names).flatMap(value=>value.split(",").filter(Boolean));
-    const common={operation:command,mode:process.env.SEMIO_BUILD_MODE};
     const {nativeDryRunV1}=await import("../../../🕸️graph/🔍️projection/📡️worker/🟦️.ts");
-    const native=await nativeDryRunV1(root,graph,async()=>{
-     const many={...common,exclude:list("exclude"),targets:list("targets","target","t")};
-     const selection=command==="run"?{...common,task:head[1]??""}:command==="run-many"?{...many,projects:list("projects","p")}:{...many,files:await readAffectedFiles(),all:buildBooleanOptionV1(head,"all")??false};
-     return {selection,configuration:buildOptionV1(head,"configuration","c"),args:boundary<0?[]:args.slice(boundary+1),authority:mode==="prototype"||mode==="release"?mode:undefined,excludeDependencies:buildBooleanOptionV1(head,["exclude-dependencies","exclude-task-dependencies"])??false};
-    },invocation,context.phase);
+    const native=await nativeDryRunV1(root,graph,()=>plannerRequest(command),invocation,context.phase);
     if(native instanceof Error){
      buildDispatchOptionsV1(head);
      repoProfileV1().mark("dry-run.native-refusal");
@@ -213,14 +230,20 @@ export const backend:BuildBackendV1=Object.freeze({
     const request=await choose(),untouched=command==="affected"&&!request.tasks.length;
     plan=buildDryRunPlanV1(untouched?{version:1,tasks:{},selected:[]}:planBuildTasksV1(graph,semioAuthorizedRequestV1(request,mode)));
    }
-   const output=buildOptionV1(args,"graph");
+   const output=buildOptionV1(head,"graph");
    if(output&&output!=="stdout"&&output!=="true"){const {withRepositoryBuildReportV1}=await import("../../../📊️reporting/🟦️.ts");await withRepositoryBuildReportV1(root,output,plan,invocation,async artifact=>{console.log(artifact.path);});}
    else console.log(JSON.stringify(plan,null,2));
    return;
   }
-  const request=await choose();
+  let prepared:Readonly<{requested:string[];plan:BuildTaskPlanV1;args:string[]}>|undefined,selection:BuildTaskRequestV1|undefined;
+  if(command==="run"||command==="run-many"||command==="affected"){
+   const {nativeExecutionPlanV1}=await import("../../../🕸️graph/🔍️projection/📡️worker/🟦️.ts");
+   prepared=await nativeExecutionPlanV1(root,graph,()=>plannerRequest(command),invocation,context.phase);
+   if(prepared)selection={...buildExecutionOptionsV1(head),tasks:prepared.requested,args:prepared.args};
+  }
+  const request=selection??await choose();
   if(command==="affected"&&!request.tasks.length){console.log("[semio] no affected tasks");return;}
   const {storeReceiptTasksV1,withStoreReceiptsV1}=await import("../../../🧾️store-receipt/🟦️.ts");
-  await withStoreReceiptsV1({root,tasks:await storeReceiptTasksV1(root,graph,args,invocation,readBuildMode(process.env.SEMIO_BUILD_MODE),request),run:()=>run(context,request,context.watch),repair:task=>run(context,{...request,tasks:[task.id],args:request.tasks.includes(task.id)?request.args:[],skipCache:true,excludeDependencies:true})});
+  await withStoreReceiptsV1({root,tasks:await storeReceiptTasksV1(root,graph,args,invocation,readBuildMode(process.env.SEMIO_BUILD_MODE),request),run:()=>run(context,request,context.watch,prepared?.plan),repair:task=>run(context,{...request,tasks:[task.id],args:request.tasks.includes(task.id)?request.args:[],skipCache:true,excludeDependencies:true})});
  }
 });

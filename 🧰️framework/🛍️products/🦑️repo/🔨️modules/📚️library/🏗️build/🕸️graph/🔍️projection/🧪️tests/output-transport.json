@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "payloadCharacters": 524288,
+  "minimumQueuedBytes": 4096,
+  "cases": [
+    {
+      "id": "stream-blocked-output-interrupt",
+      "worker": "stream",
+      "action": "interrupt",
+      "exit": 130
+    },
+    {
+      "id": "finite-blocked-output-interrupt",
+      "worker": "finite",
+      "action": "interrupt",
+      "exit": 130
+    },
+    {
+      "id": "stream-resumed-drain",
+      "worker": "stream",
+      "action": "resume",
+      "exit": 0
+    },
+    {
+      "id": "finite-resumed-drain",
+      "worker": "finite",
+      "action": "resume",
+      "exit": 0
+    },
+    {
+      "id": "assembly-blocked-output-interrupt",
+      "worker": "assembly",
+      "action": "interrupt",
+      "exit": 130
+    },
+    {
+      "id": "project-blocked-output-interrupt",
+      "worker": "project",
+      "action": "interrupt",
+      "exit": 130
+    },
+    {
+      "id": "pinned-blocked-output-interrupt",
+      "worker": "pinned",
+      "action": "interrupt",
+      "exit": 130
+    },
+    {
+      "id": "assembly-resumed-drain",
+      "worker": "assembly",
+      "action": "resume",
+      "exit": 0
+    },
+    {
+      "id": "project-resumed-drain",
+      "worker": "project",
+      "action": "resume",
+      "exit": 0
+    },
+    {
+      "id": "pinned-resumed-drain",
+      "worker": "pinned",
+      "action": "resume",
+      "exit": 0
+    },
+    {
+      "id": "current-catalogue-blocked-output-interrupt",
+      "worker": "current",
+      "action": "interrupt",
+      "exit": 130
+    },
+    {
+      "id": "current-catalogue-resumed-drain",
+      "worker": "current",
+      "action": "resume",
+      "exit": 0
+    }
+  ]
+}

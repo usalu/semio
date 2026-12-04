@@ -2,7 +2,7 @@ import {availableParallelism}from"node:os";
 import {validateJsonSchemaSubset}from"../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {currentHostProbeV1,parseDarwinCountersV1,readHostCountersV1,type HostProbeV1}from"../../🌡️host-capacity/📡️sampling/🟦️.ts";
 import {readLiveHostCapacityJobMegabytesV1,readLiveHostCapacityPlanV1}from"../../🌡️host-capacity/🎫️gate/🟦️.ts";
-import {cargoUnitsFittingV1}from"../../🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
+import {cargoUnitsFittingV1,type CargoMemoryTargetV1}from"../../🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import type{CompilerCapacityRequestV1}from"../🎫️lease/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
@@ -62,13 +62,13 @@ export function compileUnitMegabytesV1(history:ReadonlyMap<string,readonly Reado
 /** 🔨️ Plans counted compile capacity from the live host: one compile may use `shareBasisPoints` of the cores (so at least two run side by side), never more than its work can use, than the machine admission carries (its granted jobs, or more when the memory its jobs may hold carries more compile units at the measured footprint of one: a compile is one action that runs several units), than the memory its admission reserved carries at the worst case of the largest rustc classes (`reservedJobMegabytes`, `cargoUnitsFittingV1`: a build fits its grant, whatever the cores say), than the free memory carries (`unitMegabytes` each above the reserve), one core under critical pressure and half under raised pressure; it starts once `minimumShareBasisPoints` of that are free. Under a machine admission the compile may hold the memory of its grant, and never less than its planned units need at the measured footprint (`budgetMegabytes`).
  * @see ./🧬️schema/🔣️.json
  * @see ./🧪️tests/🐍️oracle/🐍️.py */
-export function planCompileUnitsV1(hostValue:CompileUnitsHostV1,intentValue:CompileUnitsIntentV1={needed:null}):CompileUnitsDecisionV1{
+export function planCompileUnitsV1(hostValue:CompileUnitsHostV1,intentValue:CompileUnitsIntentV1={needed:null},targets?:readonly CargoMemoryTargetV1[]):CompileUnitsDecisionV1{
  const host=requireDefinition<CompileUnitsHostV1>("Host",hostValue),intent=requireDefinition<CompileUnitsIntentV1>("Intent",intentValue);
  let units=compileUnitsShareV1(host.cores).preferred,reason:CompileUnitsReasonV1="share";
  const limit=(value:number,why:CompileUnitsReasonV1)=>{if(value<units){units=Math.max(1,value);reason=why;}};
  if(intent.needed!==null)limit(intent.needed,"needed");
  if(host.grantedJobs!==null)limit(Math.max(host.grantedJobs,host.grantedMegabytes===null?0:Math.floor(host.grantedMegabytes/host.unitMegabytes)),"granted");
- if(host.reservedJobMegabytes!==undefined&&host.reservedJobMegabytes!==null)limit(cargoUnitsFittingV1(host.reservedJobMegabytes),"reservation");
+ if(host.reservedJobMegabytes!==undefined&&host.reservedJobMegabytes!==null)limit(cargoUnitsFittingV1(host.reservedJobMegabytes,targets),"reservation");
  if(host.availableMegabytes!==null)limit(Math.floor(Math.max(0,host.availableMegabytes-policy.reserveMegabytes)/host.unitMegabytes),"memory");
  if(host.pressure==="critical")limit(1,"pressure-critical");
  else if(host.pressure==="warn")limit(Math.ceil(units/policy.localPressureWarnDivisor),"pressure-warn");
@@ -108,12 +108,12 @@ export async function readCompileUnitsHostV1(options:Readonly<{environment?:Read
 }
 
 /** 🚦️ Plans and requests in one step from the live host: the request the compile hands to the compiler capacity scope and the plan it logs. */
-export async function compileUnitsForHostV1(options:Readonly<{environment?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;needed?:number;probe?:HostProbeV1;cores?:number;history?:ReadonlyMap<string,readonly Readonly<{peakRssBytes:number}>[]>}>={}):Promise<Readonly<{host:CompileUnitsHostV1;decision:CompileUnitsDecisionV1;request:CompilerCapacityRequestV1}>>{
+export async function compileUnitsForHostV1(options:Readonly<{environment?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;needed?:number;targets?:readonly CargoMemoryTargetV1[];probe?:HostProbeV1;cores?:number;history?:ReadonlyMap<string,readonly Readonly<{peakRssBytes:number}>[]>}>={}):Promise<Readonly<{host:CompileUnitsHostV1;decision:CompileUnitsDecisionV1;request:CompilerCapacityRequestV1}>>{
  const environment=options.environment??process.env;
  const limit=Number(environment.SEMIO_COMPILER_PARALLELISM);
  const host=await readCompileUnitsHostV1(options);
  const needed=Number.isSafeInteger(limit)&&limit>0&&limit<host.cores?Math.min(limit,options.needed??limit):options.needed??null;
- const decision=planCompileUnitsV1(host,{needed});
+ const decision=planCompileUnitsV1(host,{needed},options.targets);
  return Object.freeze({host,decision,request:compileUnitsRequestV1(decision)});
 }
 

@@ -256,6 +256,11 @@ pub mod canvas_content {
 }
 // #endregion 🔖️CanvasContent
 
+// #region 🔖️FrameGate
+#[path = "🚦️frame-gate/🦀️.rs"]
+pub mod frame_gate;
+// #endregion 🔖️FrameGate
+
 // 🌉️ `target_arch = "wasm32"` is TRUE for `wasm32-wasip2` too; this is the browser WebGPU canvas
 // session shared by every surface/editor session bridge, so it is narrowed to exclude the WASI
 // component target (which attaches no `HtmlCanvasElement`).
@@ -271,6 +276,10 @@ mod tests;
 #[cfg(test)]
 #[path = "../🧪️tests/🏷️label-fit/🦀️.rs"]
 mod label_fit_laws;
+
+#[cfg(test)]
+#[path = "../🧪️tests/🚦️frame-gate/🦀️.rs"]
+mod frame_gate_laws;
 
 
 #[cfg(test)]

@@ -28,7 +28,7 @@ export type RemoteExecutionConfinementV1="full"|"none";
 export type RemoteExecutionNetworkV1="denied"|"unenforced"|"allowed";
 
 /** 🚫️ Why a worker refused an action: its own admission at arrival, or (`warden-cancelled`) the host warden cancelled the compiler of a running action. */
-export type RemoteExecutionRefusalV1="memory"|"swap"|"swap-activity"|"pressure-critical"|"pressure-warn"|"files"|"attaches"|"load"|"queue-order"|"ramp"|"quiet-limit"|"slots"|"disk"|"not-ready"|"draining"|"warden-cancelled"|"replica-behind"|"input-differs";
+export type RemoteExecutionRefusalV1="memory"|"swap"|"swap-activity"|"pressure-critical"|"pressure-warn"|"files"|"attaches"|"load"|"queue-order"|"ramp"|"quiet-limit"|"occupied"|"slots"|"disk"|"not-ready"|"draining"|"warden-cancelled"|"replica-behind"|"input-differs";
 
 /** 🤝️ The scheduler's answer to a registration. */
 export type RemoteExecutionWorkerRegisteredV1=Readonly<{version:1;id:string;heartbeatSeconds:number;pollSeconds:number;leaseSeconds:number;cache:Readonly<{url:string;relative:boolean}>;language:"en"|"de"|"none"}>;

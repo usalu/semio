@@ -16,3 +16,7 @@ A Viewer test failure used to stop the platform runner before it dispatched the 
 The reproduction first failed because the Mesh dispatch was missing. The passing suite exercised valid Viewer, a Viewer exit of 101, and a Viewer result with no signature. An independent SQLite result check agreed with all three controller exits. Every case verified the separate Mesh receipt against its selected identity.
 
 The Linux and Windows observers were replaced while idle. The new `-run-all` watchers are live under the same V9 signed source data; both old observers had no dispatch records. Actual fleet test receipts are still pending.
+
+## Signed native and V10 scope
+
+The active Linux and Windows supervisors request the exact Process3D Viewer and Editor Mesh import native test files. Matching signed executions would establish the selected V9 native closure on each platform. The existing source measurement is a request identity and no signed test result has yet arrived. The distinct V10 browser cut governs the five-component publication and its mounted Firefox, Viewer, Chromium and cold companions. There is no authored same-cut requirement for the separate signed native suites. Establishing equality with V10 would require measuring and comparing the selected closure through its own held source.

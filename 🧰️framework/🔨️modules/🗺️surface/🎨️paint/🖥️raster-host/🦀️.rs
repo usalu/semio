@@ -283,6 +283,11 @@ impl RasterHost {
         self.hovered_id = hovered_id.map(str::to_string);
     }
 
+    /// 🔍️ Whether [`RasterHost::sync_interaction`] with these arguments would leave the selection and hover as they are.
+    pub fn interaction_matches(&self, selected_ids: &[String], hovered_id: Option<&str>) -> bool {
+        self.selected_ids == selected_ids && self.hovered_id.as_deref() == hovered_id
+    }
+
     pub fn camera_json(&self) -> String {
         serde_json::json!({ "x": self.camera.x, "y": self.camera.y, "zoom": self.camera.zoom }).to_string()
     }

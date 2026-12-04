@@ -19,6 +19,7 @@ import policy from "../🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import liveTablePolicy from "./native-table-policy.json" with {type:"json"};
 import nativePhasePlans from "./🧾️cad-native-phase-plan.json" with {type:"json"};
 import catalogue from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import {readTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,renderTestFileResultV1,resolveTestFilesV1,routeTestFilesV1,testFileArgumentsV1,testFileBunCountsV1,testFileDeclaresTestsV1,testFileRanNothingV1,testFileEnvelopeArgumentsV1,testFileOptionNamesV1,testFileOracleArgumentsV1,testFileOracleOwnerV1,testFileResultV1,testFileTailV1,testFileWantsPythonV1,validateTestFileDocumentV1} from "../🟦️.ts";
@@ -42,12 +43,21 @@ const here="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️l
 process.env.SEMIO_TEST_FILE_OFFLOAD="never";
 const run=async(args:readonly string[])=>{const lines:string[]=[],code=await runTestFileCliV1(root,args,{...process.env,SEMIO_LANGUAGE:"en"},line=>{lines.push(line);},{notice:()=>{}});return {code,json:JSON.parse(lines.join("\n")) as ReturnType<typeof testFileResultV1>};};
 
+test("checkout suite registrations are validated as policy data",()=>{
+ const rules={...readTestFilePolicyV1(),tables:[liveTablePolicy.table]};
+ expect(readTestFilePolicyV1(rules).tables).toEqual([liveTablePolicy.table]);
+ const changed={...rules,needs:{...rules.needs,files:[liveTablePolicy.executionNeed]}};
+ expect(validator("Policy")(changed)).toBe(true);
+ expect(readTestFilePolicyV1(changed).needs.files).toEqual([liveTablePolicy.executionNeed]);
+ expect(()=>readTestFilePolicyV1({...rules,tables:[{...liveTablePolicy.table,id:liveTablePolicy.invalidId}]})).toThrow();
+});
+
 test("the policy satisfies its closed schema under the in-repo validator and under Ajv, and both reject the same mutations",()=>{
  const check=validator("Policy");
  expect(check(policy),JSON.stringify(check.errors?.[0])).toBe(true);
  expect(validateTestFileDocumentV1("Policy",policy)).toEqual([]);
  expect(readTestFilePolicyV1()).toBe(policy as never);
- const mutations:Record<string,(value:any)=>void>={extra:value=>{value.extra=1;},noTables:value=>{value.tables=[];},badTable:value=>{value.tables[0].project="nope";},badLimit:value=>{value.limits.maximumFiles=0;},missingCargoFunding:value=>{delete value.native.cargo.maximumFundedMs;},unboundedCargoFunding:value=>{value.native.cargo.maximumFundedMs=7200001;},noOracle:value=>{delete value.oracle;},badOracle:value=>{value.oracle.command="Check!";},badMode:value=>{value.defaultBuildMode="debug";},missing:value=>{delete value.scrub;},badProvider:value=>{value.providers[0].provider="nope";},noProviders:value=>{delete value.providers;}};
+ const mutations:Record<string,(value:any)=>void>={extra:value=>{value.extra=1;},noTables:value=>{value.tables=[];},badTable:value=>{value.tables[0].project="";},badLimit:value=>{value.limits.maximumFiles=0;},missingCargoFunding:value=>{delete value.native.cargo.maximumFundedMs;},unboundedCargoFunding:value=>{value.native.cargo.maximumFundedMs=7200001;},noOracle:value=>{delete value.oracle;},badOracle:value=>{value.oracle.command="Check!";},badMode:value=>{value.defaultBuildMode="debug";},missing:value=>{delete value.scrub;},badProvider:value=>{value.providers[0].provider="nope";},noProviders:value=>{delete value.providers;}};
  for(const [name,mutate] of Object.entries(mutations)){
   const copy=JSON.parse(JSON.stringify(policy));mutate(copy);
   expect(check(copy),name+" ajv").toBe(false);

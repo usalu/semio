@@ -1,0 +1,5 @@
+# Retained graph manifest bytes
+
+The store reader now checks the manifest digest on the descriptor bytes while it holds the original read lease and hands that same buffer directly to the graph decoder. Previously it decoded the descriptor to text, hashed text, re-encoded it, copied the buffer again and decoded it for JSON. Manifest inspection and gzip record decoding now use strict UTF-8. Valid multibyte names and a literal replacement character round trip. Truncated and isolated continuation bytes are refused.
+
+Six maintained tests passed with 38 assertions. Coverage includes an independent Python reconstruction, Ajv policy validation, compressed record digests, malformed input and a 5,000-project graph memory test. The regression case previously accepted invalid names. The public native task-input fixture passed 126 assertions on a private published and retained graph, including bilingual command output and refusals. Startup and whole-checkout latency have not been remeasured. These changes apply to the store reader used by the Rust projection and await a later release cut.

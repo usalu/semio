@@ -1,0 +1,5 @@
+# Local 3-D sheet span rename
+
+The cold sheet-reference rewrite used by recalculation did not recognize the first endpoint in a local 3-D span. For example, renaming `Sheet1` to `Archive` left `SUM(Sheet1:Sheet3!A1)` unchanged. The source now recognizes local unquoted and single-quoted span qualifiers and rewrites either matching endpoint, preserving external workbook qualifiers. When a resulting endpoint needs quoting, it quotes the complete span and escapes apostrophes.
+
+The language-neutral `sheetSpanRenames` fixture is mounted in the shared-formula unit test. An actual-source Rust harness passed all 11 cases; OpenPyXL independently tokenized and saved/reopened the expected formulas. OpenPyXL is not an independent sheet-rename oracle, so the expected rewrite semantics are specified by the neutral cases rather than attributed to OpenPyXL. The existing cold recalculation followup calls this rewriter; native product routing, browser save/reopen, deletion of a span endpoint, and full 3-D recalculation remain outside this proof. The focused package reported no near/over source limits.

@@ -1,0 +1,695 @@
+{
+  "version": 1,
+  "results": [
+    {
+      "id": "declared",
+      "accepted": true,
+      "budget": {
+        "version": 1,
+        "maximumBytes": 206158430208,
+        "maximumControlBytes": 8388608,
+        "partitionBytes": 182067396608,
+        "headroomBytes": 24082644992,
+        "partitions": {
+          "rust": {
+            "directory": ".cache/b/r",
+            "capacityBytes": 103080263680,
+            "maximumLogicalBytes": 103079215104,
+            "imageShards": {
+              "enabled": true,
+              "headroomPercent": 100,
+              "hostFreeReservePercent": 66,
+              "roots": [
+                {
+                  "prefix": "u/l",
+                  "pattern": "^[a-z0-9]{1,12}$",
+                  "needBytes": 8589934592
+                },
+                {
+                  "prefix": "u",
+                  "pattern": "^(sealed|w)$",
+                  "needBytes": 4294967296
+                },
+                {
+                  "prefix": "",
+                  "pattern": "^(cargo|components)$",
+                  "needBytes": 8589934592
+                }
+              ]
+            },
+            "usableBytes": 102672891904,
+            "filesystemBytes": 103079215104,
+            "maximumArtifactBytes": 103079215104
+          },
+          "tools": {
+            "directory": ".cache/b/t",
+            "capacityBytes": 8589934592,
+            "maximumLogicalBytes": 8588886016,
+            "hostSharePercent": 10,
+            "needBytes": {
+              "darwin": 6442450944,
+              "linux": 6442450944,
+              "win32": 6442450944
+            },
+            "usableBytes": 8551665664,
+            "filesystemBytes": 8588886016,
+            "maximumArtifactBytes": 8588886016
+          },
+          "graph": {
+            "directory": ".cache/b/g",
+            "capacityBytes": 6442450944,
+            "maximumLogicalBytes": 6441402368,
+            "usableBytes": 6412570624,
+            "filesystemBytes": 6441402368,
+            "maximumArtifactBytes": 6441402368
+          },
+          "dependencies": {
+            "directory": ".cache/b/d",
+            "capacityBytes": 34359738368,
+            "maximumLogicalBytes": 34358689792,
+            "hostSharePercent": 20,
+            "needBytes": {
+              "darwin": 29177675776,
+              "linux": 31656509440,
+              "win32": 31656509440
+            },
+            "imageShards": {
+              "enabled": false,
+              "headroomPercent": 50,
+              "hostFreeReservePercent": 80,
+              "roots": [
+                {
+                  "prefix": "j",
+                  "pattern": "^[0-9a-f]{20}$",
+                  "needBytes": 3221225472
+                }
+              ]
+            },
+            "usableBytes": 34220806144,
+            "filesystemBytes": 34358689792,
+            "maximumArtifactBytes": 34358689792
+          },
+          "products": {
+            "directory": ".cache/b/p",
+            "capacityBytes": 25769803776,
+            "maximumLogicalBytes": 25768755200,
+            "usableBytes": 25664425984,
+            "filesystemBytes": 25768755200,
+            "maximumArtifactBytes": 25768755200
+          },
+          "diagnostics": {
+            "directory": ".cache/b/o",
+            "capacityBytes": 2147483648,
+            "maximumLogicalBytes": 2146435072,
+            "hostSharePercent": 2,
+            "usableBytes": 2135429120,
+            "filesystemBytes": 2146435072,
+            "maximumArtifactBytes": 2146435072
+          },
+          "nx": {
+            "directory": ".cache/b/n",
+            "capacityBytes": 1610612736,
+            "maximumArtifactBytes": 536870912,
+            "maximumLogicalBytes": 1609564160,
+            "hostSharePercent": 3,
+            "usableBytes": 1600655360,
+            "filesystemBytes": 1609564160
+          },
+          "leases": {
+            "directory": ".cache/b/l",
+            "capacityBytes": 67108864,
+            "maximumLogicalBytes": 62914560,
+            "hostSharePercent": 1,
+            "usableBytes": 63140000,
+            "filesystemBytes": 66060288,
+            "maximumArtifactBytes": 66060288
+          }
+        }
+      }
+    },
+    {
+      "id": "oversize-new",
+      "accepted": false
+    },
+    {
+      "id": "oversize-existing",
+      "accepted": true,
+      "budget": {
+        "version": 1,
+        "maximumBytes": 274877906944,
+        "maximumControlBytes": 8388608,
+        "partitionBytes": 211058425856,
+        "headroomBytes": 63811092480,
+        "partitions": {
+          "rust": {
+            "directory": ".cache/b/r",
+            "capacityBytes": 103080263680,
+            "maximumLogicalBytes": 103079215104,
+            "imageShards": {
+              "enabled": true,
+              "headroomPercent": 100,
+              "hostFreeReservePercent": 66,
+              "roots": [
+                {
+                  "prefix": "u/l",
+                  "pattern": "^[a-z0-9]{1,12}$",
+                  "needBytes": 8589934592
+                },
+                {
+                  "prefix": "u",
+                  "pattern": "^(sealed|w)$",
+                  "needBytes": 4294967296
+                },
+                {
+                  "prefix": "",
+                  "pattern": "^(cargo|components)$",
+                  "needBytes": 8589934592
+                }
+              ]
+            },
+            "usableBytes": 102672891904,
+            "filesystemBytes": 103079215104,
+            "maximumArtifactBytes": 103079215104
+          },
+          "tools": {
+            "directory": ".cache/b/t",
+            "capacityBytes": 8589934592,
+            "maximumLogicalBytes": 8588886016,
+            "hostSharePercent": 10,
+            "needBytes": {
+              "darwin": 6442450944,
+              "linux": 6442450944,
+              "win32": 6442450944
+            },
+            "usableBytes": 8551665664,
+            "filesystemBytes": 8588886016,
+            "maximumArtifactBytes": 8588886016
+          },
+          "graph": {
+            "directory": ".cache/b/g",
+            "capacityBytes": 35433480192,
+            "maximumLogicalBytes": 6441402368,
+            "usableBytes": 35290353664,
+            "filesystemBytes": 35432431616,
+            "maximumArtifactBytes": 35432431616
+          },
+          "dependencies": {
+            "directory": ".cache/b/d",
+            "capacityBytes": 34359738368,
+            "maximumLogicalBytes": 34358689792,
+            "hostSharePercent": 20,
+            "needBytes": {
+              "darwin": 29177675776,
+              "linux": 31656509440,
+              "win32": 31656509440
+            },
+            "imageShards": {
+              "enabled": false,
+              "headroomPercent": 50,
+              "hostFreeReservePercent": 80,
+              "roots": [
+                {
+                  "prefix": "j",
+                  "pattern": "^[0-9a-f]{20}$",
+                  "needBytes": 3221225472
+                }
+              ]
+            },
+            "usableBytes": 34220806144,
+            "filesystemBytes": 34358689792,
+            "maximumArtifactBytes": 34358689792
+          },
+          "products": {
+            "directory": ".cache/b/p",
+            "capacityBytes": 25769803776,
+            "maximumLogicalBytes": 25768755200,
+            "usableBytes": 25664425984,
+            "filesystemBytes": 25768755200,
+            "maximumArtifactBytes": 25768755200
+          },
+          "diagnostics": {
+            "directory": ".cache/b/o",
+            "capacityBytes": 2147483648,
+            "maximumLogicalBytes": 2146435072,
+            "hostSharePercent": 2,
+            "usableBytes": 2135429120,
+            "filesystemBytes": 2146435072,
+            "maximumArtifactBytes": 2146435072
+          },
+          "nx": {
+            "directory": ".cache/b/n",
+            "capacityBytes": 1610612736,
+            "maximumArtifactBytes": 536870912,
+            "maximumLogicalBytes": 1609564160,
+            "hostSharePercent": 3,
+            "usableBytes": 1600655360,
+            "filesystemBytes": 1609564160
+          },
+          "leases": {
+            "directory": ".cache/b/l",
+            "capacityBytes": 67108864,
+            "maximumLogicalBytes": 62914560,
+            "hostSharePercent": 1,
+            "usableBytes": 63140000,
+            "filesystemBytes": 66060288,
+            "maximumArtifactBytes": 66060288
+          }
+        }
+      }
+    },
+    {
+      "id": "oversize-shard-limit",
+      "accepted": false
+    },
+    {
+      "id": "duplicate-case",
+      "accepted": false
+    },
+    {
+      "id": "overlap",
+      "accepted": false
+    },
+    {
+      "id": "control-overlap",
+      "accepted": false
+    },
+    {
+      "id": "unaligned",
+      "accepted": false
+    },
+    {
+      "id": "negative-headroom",
+      "accepted": false
+    },
+    {
+      "id": "max-overflow",
+      "accepted": false
+    },
+    {
+      "id": "string-capacity",
+      "accepted": false
+    },
+    {
+      "id": "fractional-capacity",
+      "accepted": false
+    },
+    {
+      "id": "boolean-share",
+      "accepted": false
+    },
+    {
+      "id": "artifact-too-large",
+      "accepted": false
+    },
+    {
+      "id": "tiny-logical-too-large",
+      "accepted": false
+    },
+    {
+      "id": "artifact-minimum",
+      "accepted": false
+    },
+    {
+      "id": "unknown-field",
+      "accepted": false
+    },
+    {
+      "id": "zero-headroom",
+      "accepted": true,
+      "budget": {
+        "version": 1,
+        "maximumBytes": 182075785216,
+        "maximumControlBytes": 8388608,
+        "partitionBytes": 182067396608,
+        "headroomBytes": 0,
+        "partitions": {
+          "rust": {
+            "directory": ".cache/b/r",
+            "capacityBytes": 103080263680,
+            "maximumLogicalBytes": 103079215104,
+            "imageShards": {
+              "enabled": true,
+              "headroomPercent": 100,
+              "hostFreeReservePercent": 66,
+              "roots": [
+                {
+                  "prefix": "u/l",
+                  "pattern": "^[a-z0-9]{1,12}$",
+                  "needBytes": 8589934592
+                },
+                {
+                  "prefix": "u",
+                  "pattern": "^(sealed|w)$",
+                  "needBytes": 4294967296
+                },
+                {
+                  "prefix": "",
+                  "pattern": "^(cargo|components)$",
+                  "needBytes": 8589934592
+                }
+              ]
+            },
+            "usableBytes": 102672891904,
+            "filesystemBytes": 103079215104,
+            "maximumArtifactBytes": 103079215104
+          },
+          "tools": {
+            "directory": ".cache/b/t",
+            "capacityBytes": 8589934592,
+            "maximumLogicalBytes": 8588886016,
+            "hostSharePercent": 10,
+            "needBytes": {
+              "darwin": 6442450944,
+              "linux": 6442450944,
+              "win32": 6442450944
+            },
+            "usableBytes": 8551665664,
+            "filesystemBytes": 8588886016,
+            "maximumArtifactBytes": 8588886016
+          },
+          "graph": {
+            "directory": ".cache/b/g",
+            "capacityBytes": 6442450944,
+            "maximumLogicalBytes": 6441402368,
+            "usableBytes": 6412570624,
+            "filesystemBytes": 6441402368,
+            "maximumArtifactBytes": 6441402368
+          },
+          "dependencies": {
+            "directory": ".cache/b/d",
+            "capacityBytes": 34359738368,
+            "maximumLogicalBytes": 34358689792,
+            "hostSharePercent": 20,
+            "needBytes": {
+              "darwin": 29177675776,
+              "linux": 31656509440,
+              "win32": 31656509440
+            },
+            "imageShards": {
+              "enabled": false,
+              "headroomPercent": 50,
+              "hostFreeReservePercent": 80,
+              "roots": [
+                {
+                  "prefix": "j",
+                  "pattern": "^[0-9a-f]{20}$",
+                  "needBytes": 3221225472
+                }
+              ]
+            },
+            "usableBytes": 34220806144,
+            "filesystemBytes": 34358689792,
+            "maximumArtifactBytes": 34358689792
+          },
+          "products": {
+            "directory": ".cache/b/p",
+            "capacityBytes": 25769803776,
+            "maximumLogicalBytes": 25768755200,
+            "usableBytes": 25664425984,
+            "filesystemBytes": 25768755200,
+            "maximumArtifactBytes": 25768755200
+          },
+          "diagnostics": {
+            "directory": ".cache/b/o",
+            "capacityBytes": 2147483648,
+            "maximumLogicalBytes": 2146435072,
+            "hostSharePercent": 2,
+            "usableBytes": 2135429120,
+            "filesystemBytes": 2146435072,
+            "maximumArtifactBytes": 2146435072
+          },
+          "nx": {
+            "directory": ".cache/b/n",
+            "capacityBytes": 1610612736,
+            "maximumArtifactBytes": 536870912,
+            "maximumLogicalBytes": 1609564160,
+            "hostSharePercent": 3,
+            "usableBytes": 1600655360,
+            "filesystemBytes": 1609564160
+          },
+          "leases": {
+            "directory": ".cache/b/l",
+            "capacityBytes": 67108864,
+            "maximumLogicalBytes": 62914560,
+            "hostSharePercent": 1,
+            "usableBytes": 63140000,
+            "filesystemBytes": 66060288,
+            "maximumArtifactBytes": 66060288
+          }
+        }
+      }
+    },
+    {
+      "id": "maximum-headroom",
+      "accepted": true,
+      "budget": {
+        "version": 1,
+        "maximumBytes": 274877906944,
+        "maximumControlBytes": 8388608,
+        "partitionBytes": 182067396608,
+        "headroomBytes": 92802121728,
+        "partitions": {
+          "rust": {
+            "directory": ".cache/b/r",
+            "capacityBytes": 103080263680,
+            "maximumLogicalBytes": 103079215104,
+            "imageShards": {
+              "enabled": true,
+              "headroomPercent": 100,
+              "hostFreeReservePercent": 66,
+              "roots": [
+                {
+                  "prefix": "u/l",
+                  "pattern": "^[a-z0-9]{1,12}$",
+                  "needBytes": 8589934592
+                },
+                {
+                  "prefix": "u",
+                  "pattern": "^(sealed|w)$",
+                  "needBytes": 4294967296
+                },
+                {
+                  "prefix": "",
+                  "pattern": "^(cargo|components)$",
+                  "needBytes": 8589934592
+                }
+              ]
+            },
+            "usableBytes": 102672891904,
+            "filesystemBytes": 103079215104,
+            "maximumArtifactBytes": 103079215104
+          },
+          "tools": {
+            "directory": ".cache/b/t",
+            "capacityBytes": 8589934592,
+            "maximumLogicalBytes": 8588886016,
+            "hostSharePercent": 10,
+            "needBytes": {
+              "darwin": 6442450944,
+              "linux": 6442450944,
+              "win32": 6442450944
+            },
+            "usableBytes": 8551665664,
+            "filesystemBytes": 8588886016,
+            "maximumArtifactBytes": 8588886016
+          },
+          "graph": {
+            "directory": ".cache/b/g",
+            "capacityBytes": 6442450944,
+            "maximumLogicalBytes": 6441402368,
+            "usableBytes": 6412570624,
+            "filesystemBytes": 6441402368,
+            "maximumArtifactBytes": 6441402368
+          },
+          "dependencies": {
+            "directory": ".cache/b/d",
+            "capacityBytes": 34359738368,
+            "maximumLogicalBytes": 34358689792,
+            "hostSharePercent": 20,
+            "needBytes": {
+              "darwin": 29177675776,
+              "linux": 31656509440,
+              "win32": 31656509440
+            },
+            "imageShards": {
+              "enabled": false,
+              "headroomPercent": 50,
+              "hostFreeReservePercent": 80,
+              "roots": [
+                {
+                  "prefix": "j",
+                  "pattern": "^[0-9a-f]{20}$",
+                  "needBytes": 3221225472
+                }
+              ]
+            },
+            "usableBytes": 34220806144,
+            "filesystemBytes": 34358689792,
+            "maximumArtifactBytes": 34358689792
+          },
+          "products": {
+            "directory": ".cache/b/p",
+            "capacityBytes": 25769803776,
+            "maximumLogicalBytes": 25768755200,
+            "usableBytes": 25664425984,
+            "filesystemBytes": 25768755200,
+            "maximumArtifactBytes": 25768755200
+          },
+          "diagnostics": {
+            "directory": ".cache/b/o",
+            "capacityBytes": 2147483648,
+            "maximumLogicalBytes": 2146435072,
+            "hostSharePercent": 2,
+            "usableBytes": 2135429120,
+            "filesystemBytes": 2146435072,
+            "maximumArtifactBytes": 2146435072
+          },
+          "nx": {
+            "directory": ".cache/b/n",
+            "capacityBytes": 1610612736,
+            "maximumArtifactBytes": 536870912,
+            "maximumLogicalBytes": 1609564160,
+            "hostSharePercent": 3,
+            "usableBytes": 1600655360,
+            "filesystemBytes": 1609564160
+          },
+          "leases": {
+            "directory": ".cache/b/l",
+            "capacityBytes": 67108864,
+            "maximumLogicalBytes": 62914560,
+            "hostSharePercent": 1,
+            "usableBytes": 63140000,
+            "filesystemBytes": 66060288,
+            "maximumArtifactBytes": 66060288
+          }
+        }
+      }
+    },
+    {
+      "id": "minimum-artifact",
+      "accepted": true,
+      "budget": {
+        "version": 1,
+        "maximumBytes": 206158430208,
+        "maximumControlBytes": 8388608,
+        "partitionBytes": 182067396608,
+        "headroomBytes": 24082644992,
+        "partitions": {
+          "rust": {
+            "directory": ".cache/b/r",
+            "capacityBytes": 103080263680,
+            "maximumLogicalBytes": 103079215104,
+            "imageShards": {
+              "enabled": true,
+              "headroomPercent": 100,
+              "hostFreeReservePercent": 66,
+              "roots": [
+                {
+                  "prefix": "u/l",
+                  "pattern": "^[a-z0-9]{1,12}$",
+                  "needBytes": 8589934592
+                },
+                {
+                  "prefix": "u",
+                  "pattern": "^(sealed|w)$",
+                  "needBytes": 4294967296
+                },
+                {
+                  "prefix": "",
+                  "pattern": "^(cargo|components)$",
+                  "needBytes": 8589934592
+                }
+              ]
+            },
+            "usableBytes": 102672891904,
+            "filesystemBytes": 103079215104,
+            "maximumArtifactBytes": 103079215104
+          },
+          "tools": {
+            "directory": ".cache/b/t",
+            "capacityBytes": 8589934592,
+            "maximumLogicalBytes": 8588886016,
+            "hostSharePercent": 10,
+            "needBytes": {
+              "darwin": 6442450944,
+              "linux": 6442450944,
+              "win32": 6442450944
+            },
+            "usableBytes": 8551665664,
+            "filesystemBytes": 8588886016,
+            "maximumArtifactBytes": 8588886016
+          },
+          "graph": {
+            "directory": ".cache/b/g",
+            "capacityBytes": 6442450944,
+            "maximumLogicalBytes": 6441402368,
+            "usableBytes": 6412570624,
+            "filesystemBytes": 6441402368,
+            "maximumArtifactBytes": 6441402368
+          },
+          "dependencies": {
+            "directory": ".cache/b/d",
+            "capacityBytes": 34359738368,
+            "maximumLogicalBytes": 34358689792,
+            "hostSharePercent": 20,
+            "needBytes": {
+              "darwin": 29177675776,
+              "linux": 31656509440,
+              "win32": 31656509440
+            },
+            "imageShards": {
+              "enabled": false,
+              "headroomPercent": 50,
+              "hostFreeReservePercent": 80,
+              "roots": [
+                {
+                  "prefix": "j",
+                  "pattern": "^[0-9a-f]{20}$",
+                  "needBytes": 3221225472
+                }
+              ]
+            },
+            "usableBytes": 34220806144,
+            "filesystemBytes": 34358689792,
+            "maximumArtifactBytes": 34358689792
+          },
+          "products": {
+            "directory": ".cache/b/p",
+            "capacityBytes": 25769803776,
+            "maximumLogicalBytes": 25768755200,
+            "usableBytes": 25664425984,
+            "filesystemBytes": 25768755200,
+            "maximumArtifactBytes": 25768755200
+          },
+          "diagnostics": {
+            "directory": ".cache/b/o",
+            "capacityBytes": 2147483648,
+            "maximumLogicalBytes": 2146435072,
+            "hostSharePercent": 2,
+            "usableBytes": 2135429120,
+            "filesystemBytes": 2146435072,
+            "maximumArtifactBytes": 2146435072
+          },
+          "nx": {
+            "directory": ".cache/b/n",
+            "capacityBytes": 1610612736,
+            "maximumArtifactBytes": 33554432,
+            "maximumLogicalBytes": 1609564160,
+            "hostSharePercent": 3,
+            "usableBytes": 1600655360,
+            "filesystemBytes": 1609564160
+          },
+          "leases": {
+            "directory": ".cache/b/l",
+            "capacityBytes": 67108864,
+            "maximumLogicalBytes": 62914560,
+            "hostSharePercent": 1,
+            "usableBytes": 63140000,
+            "filesystemBytes": 66060288,
+            "maximumArtifactBytes": 66060288
+          }
+        }
+      }
+    }
+  ]
+}

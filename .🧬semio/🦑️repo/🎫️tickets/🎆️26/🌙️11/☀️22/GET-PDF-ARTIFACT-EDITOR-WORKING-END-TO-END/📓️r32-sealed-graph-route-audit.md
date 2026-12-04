@@ -1,0 +1,5 @@
+# R32 Sealed Graph Route Audit
+
+`SEMIO_REPO_SEAL=sealed|live|promote` selects the repository implementation snapshot, not an authenticated precomputed project graph. Its schema `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json` declares live as default and describes sealed snapshots of the implementation, potentially older than current changes. The implementation identity selects a service generation; it does not demonstrate bypass of the machine-wide prior-slice handover.
+
+The managed task path `🏗️build/⌨️command/🏃️task/🤝️shared/🟦️.ts:17–28` obtains and pins the verified invocation graph before backend execution under its original invocation and control. The prior `🧭️official-entry-readiness.md` audit found the current graph fast entry covers graph and show, not exec. No verified compatible graph artifact and authorized handoff for this exact os-hub release invocation were established. Changing seal modes or fabricating a plan is not evidence of such a route. No service, build or source was changed.

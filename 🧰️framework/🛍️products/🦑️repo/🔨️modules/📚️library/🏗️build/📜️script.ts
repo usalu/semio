@@ -148,7 +148,7 @@ export async function runBuildCliV1(root:string,typed:readonly string[],environm
     const{withImplementationPinV1}=await import("./📥️inputs/🔏️revision/🟨️.mjs");
     const plannedByService=await(async()=>{try{return(await(await import("./🧭️invocation/🛰️plan/🟦️.ts")).invocationPlanRequestV1(root,args.slice(prefix),environment))!==undefined;}catch{return false;}})();
     const{withIdleCollectorAdmissionV1}=await import("./🧹️cache-gc/🛌️idle/🔒️single/🟦️.ts");
-    await withIdleCollectorAdmissionV1(diagnostic,options=>profilePhaseV1("door.capacity",()=>withBuildCapacityV1(args.slice(prefix),environment,async granted=>{(await import("./🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🟨️.mjs")).useCapacityGrantV1(()=>({handle:granted.handle,limit:granted.limit}));return profilePhaseV1("door.admitted",()=>withImplementationPinV1(()=>runAdmittedBuildCliV1(root,[...args.slice(0,prefix),...granted.args],environment,granted.signal)));},{plannedByService,repositoryRoot:root,...options})),writeResultLineV1);
+    await withIdleCollectorAdmissionV1(diagnostic,options=>profilePhaseV1("door.capacity",()=>withBuildCapacityV1(args.slice(prefix),environment,async granted=>{(await import("./🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🟨️.mjs")).useCapacityGrantV1(()=>({handle:granted.handle,limit:granted.limit}));return profilePhaseV1("door.admitted",()=>withImplementationPinV1(()=>runAdmittedBuildCliV1(root,[...args.slice(0,prefix),...granted.args],environment,granted.signal)));},{plannedByService,repositoryRoot:root,...options,...graphAdmission===undefined?{}:{background:true}})),writeResultLineV1);
   }finally{graphAdmission?.release();}
 }
 

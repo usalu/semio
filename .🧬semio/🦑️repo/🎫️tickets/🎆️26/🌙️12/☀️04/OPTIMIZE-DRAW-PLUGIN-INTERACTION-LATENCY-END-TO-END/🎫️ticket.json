@@ -1,0 +1,23 @@
+{
+  "title": "Optimize Draw Plugin Interaction Latency End to End",
+  "emoji": "⚡",
+  "status": "open",
+  "description": "The draw plugin is extremely slow (e.g. a draw or change color take incredibly long). Optimize the framework/kernel, plugin, etc as much as possible with clean long-term solutions, even if it affects other plugins; ideally other plugins profit too.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-DRAW/RUNNING-DRAWING",
+  "sessions": [
+    "ff20853d-57d0-4535-b840-667906c38304"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-04 21:20:24",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "The draw plugin is extremely slow (e.g. a draw or change color take incredibly long). Optimize the framework/kernel, plugin, etc as much as possible with clean long-term solutions, even if it affects other plugins; ideally other plugins profit too.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

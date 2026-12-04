@@ -1,5 +1,17 @@
 {
  "description": "Language-agnostic table of the memory cap of a command process: `capped` is true when the process runs under the collector cap and the allocator purge (commands that read the graph, and the cargo and cache kernels that keep a long run alive).",
+ "pinnedEntry": "🔎️graph-query/🧷️pinned/🟦️.ts",
+ "pinnedQueries": [
+   {"args":["graph"],"environment":{"SEMIO_BUILD_REUSE_GRAPH":"true","SEMIO_BUILD_GRAPH_PATH":"/physical/graph.json","SEMIO_BUILD_GRAPH_DIGEST":"digest"},"expected":"graph-pinned"},
+   {"args":["show","projects","--graph-policy=fresh"],"environment":{"SEMIO_BUILD_REUSE_GRAPH":"true","SEMIO_BUILD_GRAPH_PATH":"/physical/graph.json","SEMIO_BUILD_GRAPH_DIGEST":"digest"},"expected":"graph-pinned"},
+   {"args":["show","targets","--file=targets.json"],"environment":{"SEMIO_BUILD_REUSE_GRAPH":"true","SEMIO_BUILD_GRAPH_PATH":"/physical/graph.json","SEMIO_BUILD_GRAPH_DIGEST":"digest"},"expected":"graph-pinned"},
+   {"args":["show","project","example"],"environment":{"SEMIO_BUILD_REUSE_GRAPH":"true","SEMIO_BUILD_GRAPH_PATH":"/physical/graph.json","SEMIO_BUILD_GRAPH_DIGEST":"digest"},"expected":"graph-pinned"},
+   {"args":["show","project"],"environment":{"SEMIO_BUILD_REUSE_GRAPH":"true","SEMIO_BUILD_GRAPH_PATH":"/physical/graph.json","SEMIO_BUILD_GRAPH_DIGEST":"digest"},"expected":"runtime"},
+   {"args":["show","project","example"],"environment":{"SEMIO_BUILD_REUSE_GRAPH":"true","SEMIO_BUILD_GRAPH_PATH":"/physical/graph.json"},"expected":"graph-pinned"},
+   {"args":["graph"],"environment":{"SEMIO_BUILD_REUSE_GRAPH":"true","SEMIO_BUILD_GRAPH_PATH":"/physical/graph.json","SEMIO_BUILD_GRAPH_DIGEST":"digest","SEMIO_BUILD_GRAPH_VERIFY":"1"},"expected":"graph-pinned"},
+   {"args":["graph","--graph-policy=fresh"],"environment":{"SEMIO_BUILD_GRAPH_PATH":"/physical/graph.json","SEMIO_BUILD_GRAPH_DIGEST":"digest"},"expected":"runtime"},
+   {"args":["inputs","example:build"],"environment":{"SEMIO_BUILD_REUSE_GRAPH":"true","SEMIO_BUILD_GRAPH_PATH":"/physical/graph.json","SEMIO_BUILD_GRAPH_DIGEST":"digest"},"expected":"runtime"}
+ ],
  "cases": [
   {
    "args": [

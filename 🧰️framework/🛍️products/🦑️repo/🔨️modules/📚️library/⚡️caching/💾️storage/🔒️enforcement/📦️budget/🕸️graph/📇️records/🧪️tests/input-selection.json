@@ -1,0 +1,9 @@
+[
+  {"identity":"@repo/core:build","task":{"project":"@repo/core","target":"build"}},
+  {"identity":"core:build:dev","task":{"project":"core","target":"build","configuration":"dev"}},
+  {"identity":"core"},
+  {"identity":":build"},
+  {"identity":"core:"},
+  {"identity":"core:build:"},
+  {"identity":"core:build:dev:extra"}
+]

@@ -4,5 +4,84 @@
   "stepMilliseconds": 1,
   "publications": 17,
   "selectedOperation": "list",
-  "refusalOperation": 16384
+  "refusalOperation": 16384,
+  "wardenCases": [
+    {
+      "pid": 42,
+      "recordPid": 42,
+      "started": 100,
+      "at": 101,
+      "now": 102,
+      "sameFailure": true,
+      "retry": true
+    },
+    {
+      "pid": 42,
+      "recordPid": 43,
+      "started": 100,
+      "at": 101,
+      "now": 102,
+      "sameFailure": true,
+      "retry": false
+    },
+    {
+      "pid": 42,
+      "recordPid": 42,
+      "started": 100,
+      "at": 99,
+      "now": 102,
+      "sameFailure": true,
+      "retry": false
+    },
+    {
+      "pid": 42,
+      "recordPid": 42,
+      "started": 100,
+      "at": 103,
+      "now": 102,
+      "sameFailure": true,
+      "retry": false
+    },
+    {
+      "pid": 42,
+      "recordPid": 42,
+      "started": 100,
+      "at": 101,
+      "now": 102,
+      "sameFailure": false,
+      "retry": false
+    }
+  ],
+  "replayCases": [
+    {
+      "mode": "warden",
+      "attempts": 2,
+      "reads": 1
+    },
+    {
+      "mode": "generic",
+      "attempts": 1,
+      "reads": 1
+    },
+    {
+      "mode": "drift",
+      "attempts": 1,
+      "reads": 0
+    },
+    {
+      "mode": "cancel",
+      "attempts": 1,
+      "reads": 0
+    },
+    {
+      "mode": "cap",
+      "attempts": 1,
+      "reads": 1
+    },
+    {
+      "mode": "exit",
+      "attempts": 1,
+      "reads": 0
+    }
+  ]
 }

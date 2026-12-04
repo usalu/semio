@@ -1,3 +1,4 @@
+import{storeGateV1,type StoreGateV1}from"../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{readFile}from"node:fs/promises";
 import{setTimeout as sleepV1}from"node:timers/promises";
 import{join}from"node:path";
@@ -19,6 +20,11 @@ export type EditDiagnosticV1=Readonly<{file:string;line:number;code:string;messa
 export type EditOutcomeV1=Readonly<{status:EditStatusV1;files:readonly string[];diagnostics?:readonly EditDiagnosticV1[];reason?:string}>;
 export type EditLaneHealthV1=Readonly<{lane:EditLaneV1;status:EditStatusV1;atMs:number;sinceMs:number;agent:string;files:readonly string[];diagnostics:readonly EditDiagnosticV1[];reason:string}>;
 export type EditHealthRecordV1=Readonly<{version:1;origin:string;atMs:number;status:EditStatusV1;lanes:readonly EditLaneHealthV1[]}>;
+/** 🎯️ The files and folders (checkout-relative, `/` separated) of one lane that a command is proven to read. */
+export type EditHealthReachV1=Readonly<{files:readonly string[];directories:readonly string[]}>;
+/** 🎯️ The proof an exact command hands to the wait: which lanes it covers and what it reads in them; a lane without a row, or no scope at all, always waits.
+ * @see ./🧬️schema/🔣️.json */
+export type EditHealthScopeV1=Readonly<{version:1;proof:"named-tests"|"cargo-packages";lanes:Readonly<Partial<Record<EditLaneV1,EditHealthReachV1>>>}>;
 export type EditDeferralRowV1=Readonly<{origin:string;agent:string;lane:EditLaneV1;files:readonly string[];sinceMs:number;ageMs:number}>;
 export type EditHealthEventV1=Readonly<{event:"edit-health";reason:"broken"|"recovered";stage:EditLaneV1;path:string;winner:string;origin:string;count:number;message:string}>;
 export type EditHealthPortsV1=Readonly<{
@@ -112,7 +118,8 @@ export async function writeEditHealthV1(storeRoot:string,record:EditHealthRecord
 }
 
 /** 🔎️ Reads the records of every origin of the store, sixteen at a time; a record that names another origin than its folder, a torn one and a missing one are skipped. */
-export async function readEditHealthV1(storeRoot:string,limits:EditHealthPolicyV1=policy):Promise<readonly EditHealthRecordV1[]>{
+export async function readEditHealthV1(storeRoot:string,limits:EditHealthPolicyV1=policy,gate:Pick<StoreGateV1,"settle">=storeGateV1):Promise<readonly EditHealthRecordV1[]>{
+ if(await gate.settle(storeRoot)!=="ok")return [];
  const origins=await listOriginsV1(storeRoot),directory=storePathsV1(storeRoot).origins,found:EditHealthRecordV1[]=[];
  for(let index=0;index<origins.length;index+=16)await Promise.all(origins.slice(index,index+16).map(async origin=>{
   try{const record=parseEditHealthRecordV1(await readFile(join(directory,origin,limits.recordName),"utf8"));if(record!==undefined&&record.origin===origin)found.push(record);}catch{}

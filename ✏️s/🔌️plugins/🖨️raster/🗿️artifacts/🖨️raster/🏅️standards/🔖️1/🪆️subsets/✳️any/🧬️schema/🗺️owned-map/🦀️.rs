@@ -391,6 +391,23 @@ impl<V: semio_framework_dsl_record::DslField> semio_framework_dsl_record::DslFie
 /// assets. The map is FIXED-capacity (64 entries over 8 pages of 16 KiB), so a whole-map projection
 /// is bounded by construction and no paging authority is owed.
 impl<V: semio_framework_value::ToValue> semio_framework_value::ToValue for RasterOwnedMap<V> {
+    fn to_value_controlled(&self, control: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<semio_framework_value::DslValue, ValueError> {
+        use semio_framework_value::{DecodedValue, DslValue, FromValue};
+        control.scoped_depth(64, |control| control.scoped_stage(|control| {
+            control.begin_stage(self.len())?;
+            let mut rows = DecodedValue::new(control.allocate_vec(self.len())?, |rows: Vec<(String, DslValue)>| {
+                for (_, value) in rows {
+                    DslValue::retire_decoded(value);
+                }
+            });
+            for (key, value) in self {
+                rows.get_mut().push((control.copy_text(key)?, value.to_value_controlled(control)?));
+                control.step()?;
+            }
+            Ok(DslValue::Object(rows.take()))
+        }))
+    }
+
     fn to_value(&self) -> semio_framework_value::DslValue {
         semio_framework_value::DslValue::Object(self.iter().map(|(key, value)| (key.clone(), value.to_value())).collect())
     }

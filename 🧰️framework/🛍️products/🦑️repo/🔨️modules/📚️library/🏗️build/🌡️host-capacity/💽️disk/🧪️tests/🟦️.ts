@@ -15,6 +15,8 @@ import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import recheck from "./🧫️recovery-recheck.json" with {type:"json"};
 import recheckSchema from "./🧬️recovery-recheck.json" with {type:"json"};
+import settlementCases from "./🧫️settled-read.json" with {type:"json"};
+import settlementSchema from "./🧬️settled-read.json" with {type:"json"};
 import {CAS_BUDGET_V1,CAS_RESERVE_FACTOR_V1} from "../../../🗄️cas/🧬️schema/🟦️.ts";
 import {DISK_WRITERS_V1} from "../../🧹️disk-recovery/🟦️.ts";
 import {casPartitionBudgetV1} from "../../../🗄️cas/🌡️partition/🟦️.ts";
@@ -235,4 +237,25 @@ test("disk recovery propagates cancellation during consumer inventory",async()=>
  const GIB=1024**3,total=256*GIB,environment=real("en"),controller=new AbortController(),workspace=join(environment.HOME,"ws");
  const writer={row:DISK_WRITERS_V1.find(candidate=>candidate.floor===true&&candidate.relief==="host")!,root:workspace,collect:async()=>0,measure:async()=>{controller.abort();return 100;}};
  await expect(admitBuildDiskV1(environment,{guard:{admit:async()=>({action:"allow"})} as never,partition:()=>({partition:"/cache",totalBytes:total,freeBytes:0}),mount:()=>"/cache",workspace,expectedBytes:4*GIB,write:()=>{},writers:[writer],signal:controller.signal})).rejects.toBeDefined();
+});
+
+test("only a settled read leaves reserve maintenance to the disk owner",async()=>{
+ const validate=new Ajv({strict:true}).compile(settlementSchema);expect(validate(settlementCases),JSON.stringify(validate.errors)).toBe(true);
+ using db=new Database(":memory:");
+ const oracle=db.query(`SELECT CASE WHEN ?1 = 'critical' THEN '["collector","guard","body"]'
+  WHEN ?2 = 'read' AND ?3 AND ?4 = 0 THEN '["guard","body"]' ELSE '["guard","body","collector"]' END AS events`);
+ const total=256*1024**3,budget=casPartitionBudgetV1(total),collector=DISK_WRITERS_V1.find(row=>row.floor===true&&row.relief==="host")!;
+ for(const row of settlementCases){
+  const environment={...real("en"),SEMIO_HOST_CAPACITY:"off"},events:string[]=[],failure=new Error(row.id);
+  let free=row.pressure==="critical"?budget.cushionBytes-1:Math.ceil((budget.cushionBytes+budget.reserveBytes)/2);
+  const disk={workspace:environment.HOME,expectedBytes:(row.growth??0)*MIB,guard:{admit:async()=>{events.push("guard");}} as never,
+   partition:()=>({partition:"/fixture",totalBytes:total,freeBytes:free}),mount:()=>"/fixture",
+   writers:[{row:collector,root:environment.HOME,measure:()=>0,collect:async()=>{events.push("collector");free=total/2;return 0;}}]};
+  const result=await withBuildCapacityV1(["graph","--graph-policy=current"],environment,async()=>{
+   events.push("body");if(!row.success)throw failure;return "settled";
+  },{admitDeferred:true,disk,write:()=>{},...row.effect==="undeclared"?{}:{settledRead:()=>row.effect==="read"}}).catch(reason=>reason);
+  expect(result,row.id).toBe(row.success?"settled":failure);
+  expect(JSON.parse((oracle.get(row.pressure,row.effect,Number(row.success),row.growth??0) as {events:string}).events),row.id).toEqual(row.order);
+  expect(events,row.id).toEqual(row.order);
+ }
 });

@@ -130,3 +130,37 @@ test("the six logged re-admissions preserve the measured minimum after a smaller
   expect(again.floorMegabytes!,"attempt "+(index+1)+" floor").toBeGreaterThanOrEqual(expected[index]!);
  }
 },60000);
+
+fixture.admissionExpiry.forEach((row,index)=>test(row.name,async()=>{
+ const asks:Ask[]=[],workers:Fake[]=[];let limit=Infinity;
+ const source=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️oracle.py",import.meta.url))],{input:JSON.stringify(fixture),encoding:"utf8"});
+ expect(source.status,source.stderr).toBe(0);
+ const expected=JSON.parse(source.stdout).admissionExpiry[index];
+ const pool=createSlicePoolV1({reaper,workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:row.hostMegabytes,elasticity,unlearnedMegabytes:2048,
+  planGuard:{...guard,settleWaitMilliseconds:20},growth:{...growth,maximum:0,admissionWaitMilliseconds:row.waitMilliseconds},wardenHold:()=>undefined,hostPressure:()=>"normal",report:()=>undefined,claims:{claim:()=>undefined,release:()=>undefined},
+  headroom:()=>({limitBytes:limit*MiB,currentBytes:0,availableBytes:8000*MiB}),
+  reserve:async(ask:Ask)=>{
+   asks.push(ask);
+   if((ask.minimumMegabytes??0)>=expected.measuredMinimum)await new Promise<void>((_done,abort)=>ask.signal!.addEventListener("abort",()=>{
+    if(row.changedLimitMegabytes!==null)limit=row.changedLimitMegabytes;
+    abort(ask.signal!.reason);
+   },{once:true}));
+   return {megabytes:asks.length===1?row.reservedMegabytes:row.aloneMegabytes,attach:()=>undefined,grow:async()=>0,release:()=>undefined};
+  },
+  observe:async()=>row.usedMegabytes,
+  createWorker:(_url:unknown,_data:unknown,env:Record<string,string|undefined>)=>{
+   const listeners:Record<string,(...values:unknown[])=>void>={},fake:Fake={emit:(event,...values)=>listeners[event]?.(...values),env,calls:[]};
+   workers.push(fake);
+   return{pid:4242,on:(event:string,listener:(...values:unknown[])=>void)=>{listeners[event]=listener;},send:()=>true,suspend:()=>undefined,resume:()=>undefined,terminate:async()=>0};
+  }});
+ const run=pool.run({root:"/tmp/grant-floor-expiry",grant:row.parent},{}).then(value=>value,error=>error);
+ try{
+  for(let tries=0;workers.length<2&&tries<300;tries++)await wait(10);
+  expect(workers).toHaveLength(2);
+  workers[1]!.emit("message",{type:"done",graph:{ok:true}});
+  expect(await run).toEqual({graph:{ok:true}});
+  const elapsedAsks=asks.filter(ask=>(ask.minimumMegabytes??0)>=expected.measuredMinimum);
+  expect(elapsedAsks.map(ask=>[ask.parentGrant,ask.nestedWaitMilliseconds,ask.megabytes])).toEqual(expected.expiredBookings);
+  expect(asks.at(-1)!.minimumMegabytes!).toBeLessThan(expected.measuredMinimum);
+ }finally{await pool.close();}
+},10000));

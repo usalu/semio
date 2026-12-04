@@ -31,7 +31,6 @@ semio-plugin = { workspace = true }
 # impl HERE, so the domain-neutral tool-run types have to resolve in this crate too.
 semio-framework-tool-run = { workspace = true }
 semio-framework = { path = "../../../../../🧰️framework/📦️packages/🦀️rust" }
-semio-framework-value = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

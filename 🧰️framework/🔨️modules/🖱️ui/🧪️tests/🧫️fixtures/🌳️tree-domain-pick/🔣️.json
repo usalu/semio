@@ -1,0 +1,109 @@
+{
+  "document": {
+    "surface": "raster-artifact",
+    "root": 1,
+    "revision": 1,
+    "layoutEpoch": 1,
+    "nodes": [
+      {
+        "id": 1,
+        "key": "raster-play-layers",
+        "component": {
+          "type": "tree",
+          "presentation": "compact",
+          "interactionDomain": "layers"
+        },
+        "layout": {
+          "kind": "stack",
+          "axis": "vertical",
+          "gap": "none",
+          "padding": {
+            "all": "none"
+          },
+          "align": "stretch",
+          "justify": "start",
+          "grow": false,
+          "wrap": false
+        },
+        "style": {},
+        "activity": "idle",
+        "accessibility": {},
+        "children": [
+          2
+        ],
+        "bindings": [
+          {
+            "trigger": "activate",
+            "action": {
+              "scope": "s.raster.raster@1/*#editor",
+              "name": "interactionSelect",
+              "version": 1
+            },
+            "args": {
+              "domainId": "layers"
+            }
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "key": "section",
+        "component": {
+          "type": "treeSection",
+          "defaultOpen": true
+        },
+        "layout": {
+          "kind": "stack",
+          "axis": "vertical",
+          "gap": "none",
+          "padding": {
+            "all": "none"
+          },
+          "align": "stretch",
+          "justify": "start",
+          "grow": false,
+          "wrap": false
+        },
+        "style": {},
+        "activity": "idle",
+        "accessibility": {},
+        "children": [
+          3
+        ]
+      },
+      {
+        "id": 3,
+        "key": "backdrop",
+        "component": {
+          "type": "treeItem",
+          "label": "Backdrop",
+          "granularity": "layer"
+        },
+        "layout": {
+          "kind": "stack",
+          "axis": "vertical",
+          "gap": "none",
+          "padding": {
+            "all": "none"
+          },
+          "align": "stretch",
+          "justify": "start",
+          "grow": false,
+          "wrap": false
+        },
+        "style": {},
+        "activity": "idle",
+        "accessibility": {},
+        "children": []
+      }
+    ]
+  },
+  "expected": {
+    "controller": "s.raster.raster@1/*#editor",
+    "action": "interactionSelect",
+    "domainId": "layers",
+    "id": "backdrop",
+    "granularity": "layer",
+    "merge": "replace"
+  }
+}

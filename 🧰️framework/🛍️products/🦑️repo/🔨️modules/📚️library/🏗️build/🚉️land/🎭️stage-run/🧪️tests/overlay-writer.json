@@ -1,0 +1,11 @@
+[
+  ["take","first",true],
+  ["take","second",false],
+  ["release","first",true],
+  ["take","second",true],
+  ["release","first",true],
+  ["take","third",false],
+  ["release","second",true],
+  ["take","third",true],
+  ["release","third",true]
+]

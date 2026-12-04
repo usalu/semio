@@ -8,6 +8,8 @@ import { runOwnedCommand } from "@semio-tech/process/execution";
 import { projectOwnedBuildChildEnvironmentV1, runOwnedBuildChildInvocationV1 } from "../../../../../📥️caller/📤️child/🟦️.ts";
 import { readOwnedBuildInvocationV1 } from "../../../../../📥️caller/🟦️.ts";
 import { watchBuildInvocationV1 } from "../../../../🟦️.ts";
+import {openNativeBuildWatchV1} from "../../../🛰️native/🟦️.ts";
+import {openWatchSetV1} from "../../../../../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🌳️roots/🟦️.ts";
 import corpus from "../../🔣️.json";
 import { resolve as scriptModuleResolve } from "node:path";
 
@@ -19,7 +21,7 @@ const scriptModulePath = scriptModuleResolve(import.meta.dir, "../../📜️scri
 export async function runScriptProgram(): Promise<void> {
   
   const root=process.env.SEMIO_WORKSPACE_ROOT!,directory=resolve(process.argv[3]??""),artifacts=resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??""),mode=process.argv[2];
-  if(!root||!['authority','receive','fault-error','fault-undefined','fault-overflow'].includes(mode??'')||!relative(artifacts,directory)||relative(artifacts,directory).startsWith('..')||process.argv.length!==4)throw new Error("Owned watch fixture arguments required");
+  if(!root||!['authority','authority-native','receive','fault-error','fault-undefined','fault-overflow'].includes(mode??'')||!relative(artifacts,directory)||relative(artifacts,directory).startsWith('..')||process.argv.length!==4)throw new Error("Owned watch fixture arguments required");
   await receiveScriptProcessInvocation(process.env,async original=>{
    const envelope=readIssuedScriptProcessEnvelopeV1(original),child=corpus.cases[0]!.child;
    if(mode==='receive'){
@@ -35,15 +37,19 @@ export async function runScriptProgram(): Promise<void> {
    await runOwnedCommand(process.execPath,[scriptModulePath,'receive',directory],root,'watch:strict-receiver',scriptInvocationBudget(original,10000),{env:environment,signal:original.control.signal,onProgress:()=>advanceScriptInvocation(original,'watch:strict-receiver','running')});
    const received=JSON.parse(await readFile(join(directory,'receiver.json'),'utf8'));assert.deepEqual(received.envelope.policy,{...envelope.policy});assert.equal(received.envelope.deadlineEpochMilliseconds,envelope.deadlineEpochMilliseconds);assert.deepEqual(received.envelope.capabilities.native,JSON.parse(JSON.stringify((envelope.capabilities as any).native)));assert.deepEqual(received.envelope.capabilities.selection,['repo',...child]);assert.deepEqual(received.files,['app/source.ts']);assert.deepEqual(received.projects,['app']);
    }
-   const watchRoot=join(directory,'sources');await mkdir(join(watchRoot,'app'),{recursive:true});await mkdir(join(watchRoot,'.🧬semio'));
+   const watchRoot=join(directory,'sources');await mkdir(join(watchRoot,'app'),{recursive:true});await mkdir(join(watchRoot,'.🧬semio'));const sibling=mode==='authority-native'?'app-other':'other';await mkdir(join(watchRoot,sibling));
    if(!faultMode){
    const receipt=join(watchRoot,'.🧬semio','runs.jsonl'),release=join(watchRoot,'.🧬semio','release'),exited=join(watchRoot,'.🧬semio','stopped');
    const code=String.raw`const fs=require('node:fs'),[receipt,release,exited]=process.argv.slice(1);const previous=fs.existsSync(receipt)?fs.readFileSync(receipt,'utf8').trim().split('\n').length:0;fs.appendFileSync(receipt,JSON.stringify({pid:process.pid,files:JSON.parse(process.env.SEMIO_BUILD_CHANGED_FILES),wire:JSON.parse(process.env.SEMIO_SCRIPT_PROCESS_INVOCATION)})+'\n');process.on('SIGTERM',()=>{fs.writeFileSync(exited,String(process.pid));process.exit(0)});setInterval(()=>{if(previous===0&&fs.existsSync(release))process.exit(0)},20)`;
    const controller=new AbortController(),reason=Error('watch fixture complete'),rows=async()=>{try{return(await readFile(receipt,'utf8')).trim().split('\n').map(line=>JSON.parse(line));}catch{return[];}};
    let cancelledChild:{error:unknown}|undefined;try{await withScriptInvocationSignalV1(original,controller.signal,async invocation=>{
-    const watching=watchBuildInvocationV1(watchRoot,{projects:{app:{root:'app',targets:{}}}} as any,['watch','--projects=app','--',process.execPath,'-e',code,receipt,release,exited],invocation,createIssuedResourceControlV1(invocation,"watch:fixture",0),{initial:true,child:{readOwnedBuildInvocationV1,runOwnedBuildChildInvocationV1}});void watching.catch(()=>{});
+    const watching=watchBuildInvocationV1(watchRoot,{projects:{app:{root:'app',targets:{}}}} as any,['watch','--projects=app','--',process.execPath,'-e',code,receipt,release,exited],invocation,createIssuedResourceControlV1(invocation,"watch:fixture",0),{initial:true,child:{readOwnedBuildInvocationV1,runOwnedBuildChildInvocationV1},openWatch:mode==='authority-native'?async options=>{
+     const native=await openNativeBuildWatchV1(options,invocation.control.signal,10000,root);
+     assert(native,"Registered native observer must be installed for this fixture");
+     return native;
+    }:openWatchSetV1});void watching.catch(()=>{});
     let failure:{error:unknown}|undefined;try{
-     await wait(async()=> (await rows()).length===1);await Bun.sleep(500);await writeFile(join(watchRoot,'app','first.ts'),'one');await Bun.sleep(250);await writeFile(join(watchRoot,'app','second.ts'),'two');await Bun.sleep(250);assert.equal((await rows()).length,1);await writeFile(release,'release');await wait(async()=> (await rows()).length===2);const observed=await rows();assert.deepEqual(new Set(observed[1].files),new Set(['app/first.ts','app/second.ts']));assert.deepEqual(observed[1].wire.policy,{...envelope.policy});assert.equal(observed[1].wire.deadlineEpochMilliseconds,envelope.deadlineEpochMilliseconds);
+     await wait(async()=> (await rows()).length===1);await Bun.sleep(500);await writeFile(join(watchRoot,sibling,'unselected.ts'),'ignore');await writeFile(join(watchRoot,'app','first.ts'),'one');await Bun.sleep(250);await writeFile(join(watchRoot,'app','second.ts'),'two');await Bun.sleep(250);assert.equal((await rows()).length,1);await writeFile(release,'release');await wait(async()=> (await rows()).length===2);const observed=await rows();assert.deepEqual(new Set(observed[1].files),new Set(['app/first.ts','app/second.ts']));assert.deepEqual(observed[1].wire.policy,{...envelope.policy});assert.equal(observed[1].wire.deadlineEpochMilliseconds,envelope.deadlineEpochMilliseconds);
     }catch(error){failure={error};}finally{controller.abort(reason);try{await watching;}catch(error){if(!failure)cancelledChild={error};}acknowledgeScriptInvocationSignalStopV1(invocation);}
     if(failure)throw failure.error;assert.equal((await rows()).length,2);const last=(await rows())[1];assert.throws(()=>process.kill(last.pid,0));if(cancelledChild)throw cancelledChild.error;
    });}catch(error){if(!cancelledChild||!Object.is(error,cancelledChild.error))throw error;}assert(cancelledChild);
@@ -67,6 +73,6 @@ export async function runScriptProgram(): Promise<void> {
     }finally{if(!caught&&emit){actual.emit('error',Error('watch fixture cleanup'));await watching.catch(()=>{});}}
    }
    }
-   await writeFile(join(directory,faultMode?'law-'+faultMode+'.json':'law-authority.json'),JSON.stringify(faultMode?{version:1,[{error:'errorDrain',undefined:'undefinedPrimary',overflow:'overflowRefused'}[faultMode]!]:true}:{version:1,strictReceiver:true,policy:envelope.policy,deadline:envelope.deadlineEpochMilliseconds,native:(envelope.capabilities as any).native,coalesced:true,childrenDrained:true,parentActive:true,cancelledChildRejected:true}));
+   await writeFile(join(directory,faultMode?'law-'+faultMode+'.json':'law-'+mode+'.json'),JSON.stringify(faultMode?{version:1,[{error:'errorDrain',undefined:'undefinedPrimary',overflow:'overflowRefused'}[faultMode]!]:true}:{version:1,strictReceiver:true,policy:envelope.policy,deadline:envelope.deadlineEpochMilliseconds,native:(envelope.capabilities as any).native,coalesced:true,childrenDrained:true,parentActive:true,cancelledChildRejected:true,...(mode==='authority-native'?{nativeObserved:true}:{})}));
   });
 }

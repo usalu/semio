@@ -1,5 +1,5 @@
 import {existsSync,mkdirSync,readFileSync,readdirSync,statSync} from "node:fs";
-import {dirname,join,relative,resolve,sep} from "node:path";
+import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {fileURLToPath} from "node:url";
 import {SqliteDatabaseV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import type {TypecheckDiagnosticV1,TypecheckPolicyV1} from "../🟦️.ts";
@@ -210,8 +210,17 @@ export function writeAskedOwnersV1(directory:string,rows:readonly Readonly<{targ
  }catch{return;}finally{db?.close();}
 }
 
-/** 📚️ The generator contracts whose output roots hold a file the program reads, from the compiler's list of its files: only these can make the check wrong, so only these are asked about staleness. */
+/** 📚️ Maps the compiler's listed files to their generated owners and limits the freshness check to those files. */
 export function typecheckProgramOutputsV1(root:string,listing:string,contracts:readonly GeneratorContractRowV1[]):readonly GeneratorContractRowV1[]{
- const base=resolve(root),read=listing.split(/\r?\n/u).filter(line=>line!==""&&resolve(line).startsWith(base)).map(line=>posixPath(relative(base,resolve(line))));
- return Object.freeze(contracts.filter(row=>row.roots.some(output=>read.some(path=>path===output||path.startsWith(output+"/")))));
+ const base=resolve(root),read=new Set<string>();
+ for(const line of listing.split(/\r?\n/u)){
+  if(!isAbsolute(line))continue;
+  const path=posixPath(relative(base,line));
+  if(path&&path!==".."&&!path.startsWith("../")&&!isAbsolute(path))read.add(path);
+ }
+ const files=[...read].sort();
+ return Object.freeze(contracts.flatMap(row=>{
+  const roots=files.filter(path=>row.roots.some(output=>path===output||path.startsWith(output+"/")));
+  return roots.length?[{...row,roots}]:[];
+ }));
 }

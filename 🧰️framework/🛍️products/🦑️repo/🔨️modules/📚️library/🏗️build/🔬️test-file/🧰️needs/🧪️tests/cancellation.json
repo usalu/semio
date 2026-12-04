@@ -1,0 +1,46 @@
+[
+  {
+    "cancelAfter": "before",
+    "visited": []
+  },
+  {
+    "cancelAfter": "system",
+    "visited": [
+      "system"
+    ]
+  },
+  {
+    "cancelAfter": "condition",
+    "visited": [
+      "system",
+      "condition"
+    ]
+  },
+  {
+    "cancelAfter": "present",
+    "visited": [
+      "system",
+      "condition",
+      "present"
+    ]
+  },
+  {
+    "cancelAfter": "provision",
+    "visited": [
+      "system",
+      "condition",
+      "present",
+      "provision"
+    ]
+  },
+  {
+    "cancelAfter": "recheck",
+    "visited": [
+      "system",
+      "condition",
+      "present",
+      "provision",
+      "recheck"
+    ]
+  }
+]

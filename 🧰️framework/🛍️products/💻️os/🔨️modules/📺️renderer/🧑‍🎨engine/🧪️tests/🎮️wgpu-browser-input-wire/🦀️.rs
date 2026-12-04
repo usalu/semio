@@ -7,7 +7,7 @@
 //! expectation is read out of the fixture file, so a change on either side of the wire that the other
 //! side does not follow fails here rather than silently dropping input in a browser.
 
-use super::{accessibility_address_within_credits, stateless_dispatch, BrowserBatch, BrowserWireEvent};
+use semio_renderer_wgpu_host_plumbing::input_wire::{accessibility_address_within_credits, stateless_dispatch, BrowserBatch, BrowserWireEvent};
 use serde_json::Value;
 use ui_render::{AccessibilityEvent, DispatchEvent, ImeEvent, PointerButton, PointerKind};
 

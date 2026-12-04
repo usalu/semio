@@ -1,6 +1,7 @@
 """Verify the frozen public binary after releasing the compiler reservation."""
 from concurrent.futures import ThreadPoolExecutor
 from release_subject import identify
+from planner_workspace import CUT, SCRATCH, SUBJECT
 import json
 from hashlib import file_digest
 import shutil
@@ -11,12 +12,19 @@ import subprocess
 import sys
 
 ticket = Path(__file__).resolve().parent
-root = next(parent for parent in ticket.parents if (parent / "MODULE.bazel").is_file())
+root = Path(sys.argv[3]).resolve() if len(sys.argv)>3 else next(parent for parent in ticket.parents if (parent / "Cargo.toml").is_file())
 generated = ticket / "🗑️generated"
 binary = Path(sys.argv[1]).absolute()
 binary = binary.resolve()
 subject = identify(binary)
 digest = subject["binaryDigest"]
+environment = dict(os.environ)
+if len(sys.argv)>2:
+    cut=Path(sys.argv[2]).resolve()
+    provenance=json.loads((cut / ".snapshot.json").read_bytes())
+    if provenance["digest"]!=subject["sourceDigest"] or Path(provenance["origin"])!=root:
+        raise ValueError("The candidate source cut must match its release receipt and original checkout")
+    environment.update({CUT:str(cut),SUBJECT:str(binary),SCRATCH:str(Path(os.environ.get(SCRATCH) or os.environ.get("SEMIO_TEST_ARTIFACT_DIR") or tempfile.gettempdir()).resolve(strict=True))})
 versions = generated / "control-case-release"
 if binary.is_relative_to(versions):
     assert binary.parent.name == digest
@@ -72,7 +80,7 @@ def verify(row):
     if previous:
         args.append(oracles[previous])
     with (logs / (label + ".log")).open("wb") as stream:
-        code = subprocess.run(args, cwd=root, stdout=stream, stderr=subprocess.STDOUT).returncode
+        code = subprocess.run(args, cwd=root, env=environment, stdout=stream, stderr=subprocess.STDOUT).returncode
     print(label, code, flush=True)
     return code
 

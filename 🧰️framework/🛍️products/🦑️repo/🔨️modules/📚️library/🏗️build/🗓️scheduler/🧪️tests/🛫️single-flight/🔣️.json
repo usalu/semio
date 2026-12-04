@@ -231,6 +231,12 @@
    "expected": "fail"
   }
  ],
+ "retryPlanReads": {
+  "unchanged": 1,
+  "exhausted": 2,
+  "cancelled": 0,
+  "aborted": 0
+ },
  "cargo": {
   "crates": {
    "a": {

@@ -1,0 +1,5 @@
+# JSON companion test admission
+
+Updated the companion laws to use current public admission APIs: source capture through the effect bank, source-turn witness for native receiving, reply-driven controlled retirement, existing pack-json alias reexport and current close body arguments. The companion now includes the existing receiving authority helper and RetainedCloneStep import. No product behavior is changed.
+
+The first managed test of the nested framework workspace used pinned source 6597d870b503. It compiled the companion after dependency preparation and reported only two errors in the new owned-bytes helper: formatting NativeReceivingFailure with a removed message method and retaining a temporary borrowing the bank. Both were corrected in the shared source after that pin. The managed run reclaimed idle compiler units under its own disk policy, with the active release units held, and its post-failure cleanup was cancelled. A fresh-snapshot test is in progress; the result is not yet available.

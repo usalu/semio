@@ -1,24 +1,41 @@
 [
   {
-    "name": "parent budget exhausted",
-    "grant": 512,
+    "name": "grant below the need",
+    "grant": 128,
+    "overhead": 0,
+    "available": 14000,
+    "reason": "parent-memory"
+  },
+  {
+    "name": "grant below the need, foreign work beside it",
+    "grant": 128,
     "overhead": 500,
     "available": 14000,
     "reason": "parent-memory"
   },
   {
-    "name": "physical room exhausted",
+    "name": "physical room exhausted, nothing foreign: runs alone at once",
     "grant": 1024,
     "overhead": 0,
     "available": 0,
-    "reason": "alone"
+    "reason": "alone",
+    "wait": "at-once"
   },
   {
-    "name": "physical room exhausted after supplementary grant",
+    "name": "over the per-unit budget by foreign work but within the grant: runs alone after the stall bound",
+    "grant": 512,
+    "overhead": 500,
+    "available": 0,
+    "reason": "alone",
+    "wait": "stall"
+  },
+  {
+    "name": "physical room exhausted after supplementary grant: runs alone at once",
     "grant": 512,
     "overhead": 500,
     "available": 0,
     "growthMegabytes": 244,
-    "reason": "alone"
+    "reason": "alone",
+    "wait": "at-once"
   }
 ]

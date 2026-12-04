@@ -1519,3 +1519,411 @@ The repository's actual Sourcing boot closure from the generated catalog is `sou
 ### 10:29 CET on December 4
 
 The active Sourcing Cargo log reached 601 of 955 compiler artifacts and all 15 build-script results. Both actual Cargo processes use one compiler job. The host volume still had about 28 GiB free, with about 24 GiB in the active Hub lane, so there was no disk-driven reason to disturb either build. The warm-lane audit identified the ownership fix for future runs. One component driver holds a physical lane for its entire driver callback. Ordinary dev serial component preparation makes multiple driver calls, and an authenticated restart starts a new invocation. Retain the lane through the component session with a typed claim bound to the original invocation and existing compiler-store reservation. An authenticated, expiring handoff can cover restarts. A timed path hold alone does not establish writer authority or override emergency reclamation. A regression should use the real lane allocator with an independent image-state oracle, proving that handoff preserves exact artifact bytes and that cancellation releases backing budget.
+
+
+### 10:33 CET on December 4
+
+The active Sourcing Cargo retry has 677 of 955 compiler artifacts and all 15 build-script results. It cleared actor input decoder and is compiling actor input wire. The driver's unit-cache report records 36 local and 16 fleet-cache reuses. The Hub has 803 artifacts on its required release cut. Its next queued target is TXT tests, which currently provides production dependencies despite its name. Both compilers, the dev owner and the readiness observers remained live. No new host publication, complete extension installation, HTTP receipt or browser receipt was present.
+
+
+### 10:36 CET on December 4
+
+The active Sourcing Cargo retry has 713 of 955 compiler artifacts and all 15 build-script results. It cleared actor input wire and is compiling stdio binary mutations. The current component target has not linked. The native Hub is still compiling the TXT dependency used by its production stdio aggregate. Both dev readiness observers are live.
+
+The ticket-local sealed-completion fixture now loads against current production entrypoint admission. It uses the supported `s react prototype --source-cut` route to obtain a genuine issued sealed proof and passed one test and five assertions for real proof acceptance and forged or expired authority refusal. It simulates Cargo work in a small fixture and does not issue browser completion, enable the Sourcing prepared route, or verify activation. [Producer capture boundary](sourcing-producer-capture-boundary.md)
+
+
+### 10:41 CET on December 4
+
+The active Sourcing Cargo retry has 760 of 955 compiler artifacts. The reconciled graph has 195 pending units, 31 with no unreported build dependencies. Stdio document snapshot is active and has 34 remaining downstream units. Native Hub Cargo has 824 artifacts and is compiling PDF model graphics. Both are still live. The latest exact comparison of the older browser receipts against the worktree found 11 changed recorded source inputs. Five of those also differ from the current Hub cut. That identifies continued live-source movement while the builds run.
+
+The native held-source audit confirmed that replacing the catalog materializer's workspace root with a snapshot root would break issued workspace authority. The materializer uses the workspace for storage and tooling as well as file reads, and the fresh component producer currently requires the original workspace for all of those operations. A real held route needs authenticated source and workspace kept distinct through descriptor, component and closure production, with the live current-pointer compare-and-set still tied to the active Host. No native held-source option was exposed. [Held source production boundary](held-source-production-boundary-2026-12-04.md)
+
+
+### 10:42 CET on December 4
+
+The active Hub build reached 828 artifacts on cut `491de649b53c`. Its live-origin watcher then refused an observed change in the owned try-map Rust source, one of the files the preceding digest comparison had identified. The same Hub owner began its existing fourth and final automatic recapture attempt after the 30-second retry delay. The current Sourcing Wasm build stayed live independently and continued compiling. The previous Hub cut has no final executable or readiness result.
+
+
+### 10:43 CET on December 4
+
+The same Hub owner captured authenticated cut `41269d49705f` in 48 seconds, containing 173,215 files and about 1,712 MiB. All 11 changed inputs identified by the older host and Beams receipts match the live worktree in the new native cut at this check. Slabs and Windows remain unstaged. The Sourcing host has 789 of 955 compiler artifacts and all 15 build-script results. No fresh host component or runtime readiness receipt was present.
+
+
+### 10:45 CET on December 4
+
+The same supervised Hub owner started actual release Cargo against cut `41269d49705f` at 10:44:31 on the same local `q369692` lane. At the early checkpoint, Cargo had announced 70 compiler artifacts including 17 marked fresh. The wrapper lane independently recorded 33 broker replays and 34 misses since this Cargo started. The Sourcing host has now emitted 806 of 955 compiler artifacts. Both actual compilers and the readiness observers remained active.
+
+
+### 10:52 CET on December 4
+
+The active Sourcing Cargo retry has 839 of 955 compiler artifacts. The Hub has 248 compiler artifacts on cut `41269d49705f`. Both Cargo processes remain live and are waiting in their broker queues. The bilingual admission logs identify the actual reason as host warden guard or danger, with about 3.2 GiB available and OS pressure warn. The queued units are Sourcing graph mutation family and native pack I/O. There is no terminal failure, so neither build was restarted.
+
+A ticket-only Sourcing admission candidate was rebased to the current parser and passed 18 assertions for nine cases. Existing renderer, profile, emitter and GIS restrictions remain in the candidate. The earlier full stack has nine incompatible sections in the current worktree. Partial syntax and relative-import checks do not verify a usable held Sourcing route, and the admission candidate was not applied. [Prepared route rebase audit](sourcing-rebased-stack-audit.md)
+
+
+### 10:55 CET on December 4
+
+The next unit in each build has waited about five minutes. Both Cargo processes and schedulers are live. The actual warden state reports `hold: true`, with operating-system memory pressure as the active trigger. Swap was steady and the nominal headroom sample did not explain the hold by itself. A process ownership audit did not identify obsolete task-owned descendants safe to stop. The active desktop and fleet services were left running. No compiler or readiness observer was restarted.
+
+
+### 11:00 CET on December 4
+
+Both actual Cargo processes advanced without a restart after the admission hold relaxed. Sourcing moved from 839 to 841 of 955 compiler artifacts, and the Hub moved from 248 to 256 on the current cut. A fresh fleet status sample reported zero ready workers, with 15 working, one silent, one offline and one without a record. The local builds and readiness observers remain live. Host memory pressure briefly returned to normal, then reported warn again. No fresh host receipt or verified dev endpoint is present.
+
+
+### 11:02 CET on December 4
+
+The active Sourcing Cargo retry has 844 of 955 compiler artifacts. Its animation schema rustc and the Hub job context step rustc were both running at the sample. Hub Cargo had 284 artifacts on the current release cut. Host pressure continues to fluctuate. No new host publication, complete extension installation, or runtime readiness receipt was observed.
+
+
+### 11:04 CET on December 4
+
+The active Sourcing Cargo retry has 857 of 955 compiler artifacts. A graph reconciliation found 98 pending units, 31 with no unreported compiler dependencies. Presentation I/O was actively compiling. The Hub advanced to 333 compiler artifacts on the current cut, and its actor job publication unit had just entered the wrapper. Both supervisors and the readiness observers remained live.
+
+The held-activation audit confirmed shared reader leases block cooperating writers of those exact artifact paths until the final recheck. The current reader callback precedes that recheck, so publishing a receipt inside it could leave that receipt visible if the recheck fails. The graph store has a private expected-generation pointer swap as a design precedent. There is no directly reusable authenticated activation transaction. The proposed boundary stages an immutable generation, rechecks the entire issued roster under custody, and commits one current pointer. No transaction changes were applied. [Held activation transaction port](held-activation-transaction-port.md)
+
+
+### 11:08 CET on December 4
+
+The active Sourcing build passed 883 of 955 compiler artifacts. The Hub passed 423 compiler artifacts and is still compiling. The currently published descriptor's input check found two changed files: the receiving failure Rust unit and the schema document index. Comparing the archived index blob with the live index showed exactly one added schema ID under the repo build library root, `https://semio.tech/framework/build/land/image/v1`. No existing entries in that root were updated or removed. The index grew from 2,243,012 to 2,243,213 bytes. The emitter recorded a read of the entire index, so the existing freshness gate correctly recognizes the change. The long-term improvement is to have the producer's actual source reads use a root-scoped index, preserving every observed input and the meaning of the freshness check.
+
+
+### 11:10 CET on December 4
+
+The active Sourcing Cargo retry has 892 of 955 compiler artifacts. Its 63 remaining build units include the TXT tests-labelled production dependency, which is actively compiling and has 15 remaining transitive dependents. Native Hub Cargo passed 462 compiler artifacts on its new cut and is compiling the OS store replay units. Neither build has emitted its final deliverable.
+
+The scheduler schema audit confirmed the existing mismatch does not authenticate a valid replacement generation. JSON parse success also accepts inputs that are not valid scheduler schemas, and the selected path can name a retained or bundled source. Mapping that error unconditionally to root reexecution would change failure handling for malformed, untrusted or pinned inputs. A safe typed restart requires the scheduler's admitted schema and a fresh authenticated live generation identity. No promotion or guard change was applied. [Scheduler schema freshness audit](scheduler-schema-freshness-audit.md)
+
+
+### 11:15 CET on December 4
+
+The active Sourcing build has passed 900 compiler artifacts and is still compiling format members ahead of the Sourcing apps and final Wasm. Native Hub Cargo reached 553 compiler artifacts on cut `41269d49705f`. I rechecked the live versus retained SHA-256 digests for the selected Hub lock, the descriptor's two changed inputs, and the previously divergent value, JSON and schema validation files. Every selected comparison still matches. This is an input checkpoint within the active release build. It does not prove publication or readiness.
+
+
+### 11:19 CET on December 4
+
+The canonical Sourcing dev command is running with its HTTP and browser observers. Its host build has completed 913 of 955 Cargo compiler artifacts and all 15 custom build steps. The document format member was using 94% of one core at the sample. The 42 pending compiler units include the editor, viewer, curation, and final host component. The required extensions follow the host. A browser host publication alone will leave the dev startup incomplete.
+
+The separate Hub release build has emitted 629 compiler artifacts on cut `41269d49705f`, including 81 Cargo-fresh artifacts. Both commands have their current compiler admitted. Serial Cargo within each native command keeps the two workflows moving within the available memory after the earlier parallel Hub build exceeded the warden grants. Both dev readiness receipts and the Hub executable are still pending. The 11:00 fleet snapshot had zero available workers, so the active builds are local. A parallel read-only audit is following the stale descriptor into the extension phase to identify the exact refresh or failure signal without starting a competing producer.
+
+A finish-time estimate remains conditional on the final Wasm link, the extension builds and any fresh source edits. The previous host and Beams builds took roughly 44 and 32 minutes respectively under different input and memory conditions. The current host is further along and has 42 compiler units remaining. Those earlier wall times do not time the current extension sequence or the separate Hub release and browser qualification.
+
+
+### Descriptor refresh before extension build
+
+The component driver checks broker schema compatibility before the descriptor prerequisite. It checks compatibility again when constructing the native driver. Between those checks, the ordinary prototype path can refresh a stale descriptor against its selected inputs, publish it under the descriptor publisher lease, and verify the newly selected executable's capabilities. The stale-emitter log marks entry into that refresh. Extension compiler admission establishes that the prerequisite completed. An incompatible loaded broker can fail before the refresh or after it, depending on when the input changes. A separate descriptor producer would compete for this machine and could duplicate work because the existing lease serializes publication after compilation. The active invocation remains in place. [Descriptor refresh audit](descriptor-refresh-after-host-audit.md)
+
+
+### 11:26 CET on December 4
+
+The active Sourcing host has completed 940 of 955 Cargo compiler artifacts plus all 15 custom build steps. The remaining units are format members, curation, the editor and viewer apps, and the final host crate. There is no final Wasm or dev URL yet. Native Hub Cargo has emitted 716 compiler artifacts, including 81 Cargo-fresh artifacts, and is awaiting or compiling the actor input decoder.
+
+A replay of the actual broker schema comparison returned unequal for the current live source and both retained Hub cuts. The newer cut differs in the `Messages` definition. The Sourcing invocation already passed both guards earlier in its run. Its exact loaded startup schema is unverified, so the next real extension guard decides whether it requires a restart. Its host build and publishers are still running. [Descriptor refresh audit](descriptor-refresh-after-host-audit.md)
+
+
+### 11:37 CET on December 4
+
+The Sourcing host has emitted 954 of 955 Cargo compiler artifacts. The editor, viewer and host library have completed. The final host component is the one outstanding unit. Its wrapper is alive and waiting for memory-broker admission. The wait record at this checkpoint predicted 4,253 MiB against a 765 MiB unit budget and no current grant. Host pressure was normal and the warden was calm. The distinction between warden activity and the per-command runtime budget is visible in the structured status. The native Hub is compiling stdio binary units and has emitted 740 artifacts on cut `41269d49705f`.
+
+A fresh fleet query timed out while reading workers. The last complete sample reported zero ready workers. Local compilers continue. The run has no final Wasm or dev URL yet.
+
+
+### 11:41 CET on December 4
+
+The Sourcing host compiler completed all 955 Cargo compiler artifacts and reported success. The driver reports one linked component and exit status 0 after 5,894 seconds. The actual compiler-declared Wasm is 295,151,675 bytes, starts with `0061736d0d000100`, and has SHA-256 `08740d34a3eaead09a0b97be247e9a1743a1aef4c5149738268e3b5775058ec6`. At 11:43 native transpilation is running and the new artifact's canonical publication is still pending. The prior canonical receipt remains visible at this checkpoint, and all three required extensions still need current activation. The authenticated Hub release is a separate build and remains active.
+
+
+### 11:46 CET on December 4
+
+The Sourcing host sealed compiler provenance, completed 11 staging operations with zero failures, and published a canonical artifact marker and receipt. The canonical receipt matches the physical compiler Wasm digest `08740d34a3eaead09a0b97be247e9a1743a1aef4c5149738268e3b5775058ec6` and byte count 295,151,675. The real live boot check declares the host `prepared`, Beams `stale`, and Slabs and Windows `unstaged`. Activation remains refused until the required members are ready.
+
+The next component invocation hit the exact broker schema mismatch. Its supervisor returned status 1 after the host publication. Both observers shut down with no HTTP or browser receipt. After verifying the old processes were gone, I restarted the canonical dev command in a fresh process, with local native fallback and replacement HTTP and browser observers. Their PIDs are 45289, 45290 and 45291. The ecosystem edit triggered a real freshness failure at extension entry. The published host now has a valid live provenance receipt that the restarted command can use.
+
+The native Hub warden canceled two processes at the end of its first build attempt on cut `41269d49705f`. The real diagnostic identifies one local compiler unit and Cargo. The automatic second attempt admitted a single compiler core on the same cut and lane. Actual Cargo 45817 is running and the release supervisor remains 80149. Its new cohort will be reported independently from the 740 artifacts on the previous same-cut attempt.
+
+
+### 11:51 CET on December 4
+
+The restarted Sourcing command reached the stale descriptor refresh and started actual descriptor Cargo 61604. The first broker schema guard passed in the new invocation. The host receipt still passes the live readiness check, and no new host build was observed. The required extensions and browser startup remain pending.
+
+The Hub retry reused all 740 compiler artifacts from its first attempt in under 47 seconds, then reached the canceled binary-mutations unit. The pressure receipt recorded that compiler at 4,631 MB against the recorded 768 MB grant at cancellation, with compressed-memory danger active. An earlier receipt recorded 1,566 MB against the 1,536 MB unlisted-library ceiling. These are sample observations. The active retry predicts 5,834 MB for the unit and is awaiting headroom. It has not yet been granted that amount.
+
+The binary mutation library currently bundles the mutation schema and codecs with an editor, viewer and generated app dispatch. The schema and codec Rust files contain no direct editor or viewer references. The evidence supports testing an independent mutation and codec crate with a separate editor and app-dispatch crate. Use a held cut and compare unit peak memory, total compile time, and the same binary and text codec and editor conformance outputs before landing a split. [Native retry and crate audit](cargo-warden-retry.md)
+
+
+### 11:57 CET on December 4
+
+Hub Cargo attempt 2 emitted the binary-mutations artifact that the warden had canceled. At 11:56:37 the local lane recorded a successful unit-cache publication after a local miss on the same key. The next registry crate is now selected, with the run at 741 compiler artifacts including 740 Cargo-fresh artifacts. The Sourcing descriptor build continues.
+
+The partial fleet table now reports 13 ready machines, and the worker reader still times out. The declared remote command catalog lacks a request for the exact frozen Cargo unit, its target key, and authenticated publication to the active build. The automatic component path can place matching compilation on the fleet and publish locally when the invocation uses the default `SEMIO_OFFLOAD=distribute`, compatible slots fit, and the component admission policy allows it. That routing decision is taken inside the invocation. The current running local commands use the authorized native fallback. The ready count alone does not establish eligible slots for these units or a verified artifact transfer.
+
+
+### 12:13 CET on December 4
+
+The Sourcing descriptor refresh has produced 321 compiler artifacts and nine custom build events. The path is still active, and the extension build follows a fresh descriptor selection and the second broker schema check. The native Hub release retry has produced 757 compiler artifacts, including the 740 reused at restart. Neither runtime has reached readiness.
+
+A live shared edit broke new repo CLI loading through missing Cargo lock classifiers. I completed the classifiers in the existing Cargo grant schema and module, then verified managed tool dispatch and 21 conformance and tool-run tests with 225 assertions. Read-only native monitoring covered the CLI outage while both build owners stayed live. [Cargo lock admission recovery](cargo-lock-admission-recovery.md)
+
+A remote-only required-boot policy test dispatched to a fleet worker but returned no test verdict and status 1 after the shared edit-health wait. No local rerun was triggered. That result confirms remote routing was available for the test but provides no remote pass or transferable Sourcing artifact. The active builds continue with native fallback. [Fleet feasibility audit](fleet-extension-feasibility.md)
+
+
+### 12:20 CET on December 4
+
+The Sourcing descriptor refresh has emitted 353 Cargo compiler artifacts and nine custom build events. The last successful descriptor build emitted 592 artifacts, which gives scale for the remaining work but does not establish a completion time. The existing published host still passes the live check. The native Hub is at 771 artifacts on its second attempt, including 743 Cargo-fresh artifacts. The macOS pressure sample returned to warning and the warden recorded a hold. Both Cargo and wrapper trees are alive. No task-owned zombie process was found, and the active task-owned processes required for continuation were preserved.
+
+Development-time estimates remain sensitive to holds and input changes. The next measurable side milestones are descriptor publication, actual Beams compiler admission, completion of all three extensions, and the independent bilingual browser receipt. The Hub needs a complete release executable before its publication and two-user browser qualification. There is no verified runtime endpoint yet.
+
+
+### Descriptor dependency boundary
+
+The descriptor's exact Cargo manifest chain reaches `semio-os-kernel` directly and through both interpreter runtime and interpreter imports. The kernel brings the store engine, replication, viewport and locale into the descriptor rebuild. Existing pack and VCS façades independently bring replication, and the general framework crate independently retains some UI. A narrower descriptor runtime should extract only the identity, channel and pack contracts required for existing descriptor capabilities and output. Validate it by comparing the before and after Cargo graph and the exact capabilities and semantic descriptor outputs. Schema-index scoping addresses which edits trigger a rebuild, while this dependency boundary addresses how much code compiles after one is triggered. [Descriptor host graph audit](descriptor-host-graph-boundary.md)
+
+
+### 12:35 CET on December 4
+
+The descriptor refresh has emitted 397 compiler artifacts and nine custom build events. Its logs show a real bounded grant increase for `semio_ui_contract`: the unit waited with an 888 MB grant, requested 98 MB to reach 986 MB, received the growth immediately after the request, and emitted the artifact. The Hub retry has emitted 798 artifacts including 758 Cargo-fresh artifacts. Both commands progressed through the earlier holder. The descriptor, extensions, release executable and runtime readiness receipts remain pending.
+
+The grant trace suggests a separate speed improvement from simply raising concurrency. Preserve observed per-unit memory classes across legitimate retries, use them to size the owner grant before the unit reaches the queue, and expose actual grant growth and pressure holds as separate timing events. Keep the hardware pressure floor in the admission decision.
+
+
+### 12:43 CET on December 4
+
+The Sourcing descriptor refresh has emitted 423 compiler artifacts and nine custom build events. The Hub is still at 798 compiler artifacts with its JSON tests-labelled production crate waiting for compiler headroom. It requested about 2,002 MB, with a reported unit budget of 1,229 MB and no unit grant at this sample. The warden reported a hold triggered by the grant ledger, then by compressed memory on a later sample. An independent run-many grant was visible at 8,190 MB reserved and 5,093 MB observed. That command is outside these two build owners. No external process, memory policy or pressure floor was changed.
+
+
+### 12:52 CET on December 4
+
+The Hub retry passed its queued JSON unit and resumed beyond the format registry on the same cut. It has emitted 803 compiler artifacts, including 759 Cargo-fresh artifacts. The Sourcing descriptor refresh has emitted 480 compiler artifacts and is still running. Neither dev HTTP readiness nor the browser receipt exists. The published Sourcing host remains eligible for reuse and the independently verified boot check still requires fresh or newly staged extensions.
+
+
+### 13:02 CET on December 4
+
+The active descriptor Cargo invocation has emitted 500 compiler artifacts and 11 custom build events. Its executable and publication are pending. The separate Hub retry has emitted 824 artifacts, 775 Cargo-fresh, and has entered the PDF source graph. The original supervisors and the Sourcing readiness observers remain live. Completion requires the remaining compilation, staging and browser checks.
+
+
+### 13:16 CET on December 4
+
+The descriptor library finished, bringing the active build to 591 compiler artifacts and 15 custom build events. Cargo advanced to the final executable wrapper. The previous published descriptor is still visible. The scheduler admission schema's live hash remains `50a7099141a2d603775576b4612a070f4d1b8269ba19fadf92c645056b23e8d1` from before the restarted Sourcing command. This is a stable live input checkpoint. The next component driver still performs the real second compatibility check.
+
+The native Hub passed 860 compiler artifacts on the retry and continues through its source graph. The latest host sample again measured compressed-memory danger. Both command supervisors remain in place.
+
+
+### 13:19 CET on December 4
+
+The active descriptor Cargo invocation finished with 592 compiler artifacts and 15 custom build events. Its compiler-declared Mach-O executable is 15,238,792 bytes and has SHA-256 `f5063d191403e3c4f9378488912bf2426c4788606fa4c0352b4934489b6e3de3`. The current published pointer matches that digest and byte count. The publication receipt records status 0 and no cancellation, and the fresh readback matched all 2,107 source inputs and the Cargo inputs. The Sourcing host remains prepared, Beams is stale, and both Slabs and Windows are unstaged at this checkpoint.
+
+The descriptor driver recorded 230 fleet cache restores, 31 local restores, 316 fleet lookup misses, and 331 unit publish events. It reported roughly 1,942 aggregate unit-wait seconds across 116 events. The timing counters can overlap, so they are not added into a wall time. This invocation used local execution with fleet cache reads. The Hub retry is at 888 compiler artifacts, including 776 Cargo-fresh artifacts.
+
+
+### 13:22 CET on December 4
+
+The restarted Sourcing command moved through descriptor selection and the second broker guard into the actual Beams build. Cargo PID 2682 is building `semio-s-plugin-sourcing-beams-component` for `wasm32-wasip2` under generation `wwVmywv`, pass `prototype-26-lean`. Its standard Cargo graph has 927 compiler units. The first checkpoint found nine compiler artifacts and two custom build events. No Sourcing host rebuild was observed in this invocation. Slabs and Windows follow, then the readiness observers verify the complete activation and bilingual browser behavior.
+
+
+### Late current-artifact check before component dispatch
+
+The ordinary browser boot now checks exact staged provenance immediately before dispatching each planned unpinned pass. This lets it reuse a component already published by a cooperating producer during an earlier pass. The original boot roster, activation decision, pinned and fresh pass selections, and required-stale refresh path keep their existing behavior. The recheck proves receipt freshness at dispatch time. Coordinating simultaneous live producers still needs a single shared producer claim.
+
+I reran the new scenario and the existing pass and activation suites together. All eight tests and 35 assertions passed. The current dev process loaded the earlier loop and still owns the three planned extension passes. No separate extension producer was started. [Prestage audit](parallel-component-prestage-audit.md) [Implementation and conformance](late-boot-pass-recheck.md)
+
+
+### 13:43 CET on December 4
+
+Beams has emitted 319 of 927 compiler artifacts and ten custom build events in generation `wwVmywv`. No new Beams artifact or Sourcing readiness receipt has been published. The Hub retry has emitted 1,008 artifacts including 776 Cargo-fresh artifacts. Both commands remain live.
+
+
+### 14:23 CET on December 4
+
+Beams has emitted 473 of 927 compiler artifacts and ten custom build events. The native Hub retry has emitted 1,074 artifacts, including 776 Cargo-fresh artifacts, and compiled IFC4 entity crates 01 through 08. Entity crate 00 is waiting for its own grant. Both supervisors are live. Sourcing's HTTP observer and browser verifier are awaiting full extension staging and runtime startup.
+
+
+### 14:41 CET on December 4
+
+Beams has emitted 503 of 927 compiler artifacts and ten custom build events. It continues in the original generation from 13:21. The Hub retry passed its earlier artifact-count high water mark and has emitted 1,273 artifacts, including 776 Cargo-fresh artifacts. The physical IFC2x3 entity outputs 03, 04, 05 and 06 exist for this cohort. The previous five-job build was canceled during the IFC2x3 group. This cohort still needs later IFC2x3 units, including the ones that were canceled then. The published Hub executable and the dev readiness receipts are pending.
+
+
+### 14:49 CET on December 4
+
+The serial native Hub retry has emitted both IFC2x3 entity artifacts `00` and `02`. Those units were the pair the warden canceled under the earlier multi-job run. The current snapshot is still `41269d49705f` and the current cohort has 1,276 compiler artifacts, including 776 Cargo-fresh artifacts. The Sourcing Beams build has 518 of 927 compiler artifacts and is still in the active `wwVmywv` generation. No new runtime readiness receipt was observed.
+
+
+### 15:00 CET on December 4
+
+Beams has emitted 573 of 927 compiler artifacts and all 15 custom build events. Of the 354 pending build units, 47 have no remaining compile-unit dependency in the active Cargo graph. The ready schema composition unit groups 296 remaining transitive dependents. Several ready plugin and framework units reach more than 270 pending units before the final component. These are graph counts, not time estimates. Native Hub Cargo has emitted 1,463 artifacts, with 776 Cargo-fresh artifacts, and is now reaching GIS inventory dependencies. Neither command has reached readiness.
+
+
+### Native Hub live-origin checkpoint
+
+The active Hub build has compiled a unit whose physical dep-info records the retained global DSL schema index. The current live index differs from the selected cut. If its tracked input enters the exact completed provenance roster and the live digest persists, the final checked publication must refuse. The current cut is the fourth source attempt. The ordinary bounded retry may therefore finish terminally even though the recorded Cargo warden retry is only attempt two. The existing supervisor has a fresh-capture recovery path after the confirmed terminal exit. No provenance shortcut or early cancellation was applied. [Hub schema index live-origin audit](hub-index-live-origin-audit.md)
+
+
+### 15:40 CET on December 4
+
+Beams has emitted 706 of 927 compiler artifacts and all 15 custom build events. It has reached the remaining BRep and format dependency graph. Cargo has not yet emitted the Beams Wasm. The native Hub retry has emitted 1,654 compiler artifacts, including 776 Cargo-fresh artifacts. The two build owners and both Sourcing observers remain live. Browser readiness remains pending.
+
+
+### 15:51 CET on December 4
+
+Beams reached 728 of 927 compiler artifacts and the Hub retry reached 1,707 artifacts. A new exact check of the published Sourcing host receipt found five consumed Rust inputs that changed after publication. The 13:19 descriptor's receipt now differs in actor return, job context and native-turn birth inputs. The previous Beams receipt differs in 16 inputs. These are current findings about published receipts. The active Beams compile has its own eventual provenance and publication check. The canonical dev's strict required roster still prevents activation of stale or missing members. The running process started after the required-boot recovery implementation and can use it once the full planned roster is present. Both active owners continue.
+
+
+### 16:09 CET on December 4
+
+The active Hub reached 1,770 compiler artifacts on cut `41269d49705f`. The real diagnostic then reported changed input anchored at the stdio binary artifact root Rust file and asked the root CLI to restart with a fresh snapshot, attempt one of six with a 250 ms wait. That is a different retry boundary from the Cargo warden attempt and the inner source-capture loop. The supervisor stayed live and the restart completed repository and Cargo preparation. Cargo locked one package addition for `semio-s-artifact-stdio-binary-editor`, the live workspace's split editor crate. The new authenticated cut `6c67634f2887` contains 173,288 files and 1,712 MiB, copied and sealed in 54 seconds. It is now preparing the native release build. Beams continues in `wwVmywv` with more than 740 compiler artifacts.
+
+
+### 16:13 CET on December 4
+
+Native Cargo 49854 is building cut `6c67634f2887` in the same physical lane `q369692`. Its first exact count is 13 compiler artifacts. The current lane recorded five broker replays and five local hits, with eight local misses and publications. The new cut includes the global schema index with the current digest, the five previously changed shared Rust paths, and the declared binary editor/mutation split. The old native cut's counts are kept as history only.
+
+The published Sourcing host now differs from live in 16 consumed Rust inputs. The prior Beams receipt differs in 27, of which all changed paths matched the new native cut at the checkpoint. One file among the host's changed inputs had already moved again since that cut, the job-context façade. The published descriptor has eight source mismatches. The active Beams compile has emitted 752 of 927 compiler artifacts and is still in generation `wwVmywv`. Its actual eventual sealed source receipt will be checked against live inputs independently.
+
+Current source inspection confirmed that the prepared cut proof exists but the Sourcing held producer and activation chain still lacks an issued browser completion for the whole roster and an atomic activation-generation commit. The live canonical work continues under its existing checks. [Held route decision](held-sourcing-decision-current.md)
+
+### Actual Sourcing application catalog roster
+
+The real application catalog selected by canonical dev has equal boot and full Sourcing closures. Both contain the host and Beams, Slabs and Windows. The production snapshot planning path selected the host package in the Hub workspace and each extension's component package in its own workspace. The lightweight fixture passed 13 assertions. It independently uses SQLite to check closure and package rows, and parses the declared Cargo manifests. The result uses the current live application catalog. A genuine held source cut must independently prove its own roster and package selection. [Live roster result](sourcing-live-roster-result.md)
+
+## 16:33 CET on December 4
+
+- The current Hub cut `6c67634f2887` emitted 222 Cargo artifacts. The old cut remains superseded. The new lane recorded 75 local hits, 147 local publications, 11 authentic remote misses and 11 granted claims. The remote status probe separately found a responding server. [Native cache skip audit](native-cache-skip-audit.md)
+- Sourcing Beams emitted 771 of 927 compiler artifacts and 15 custom events. The physical output and component receipt remain pending. Slabs and Windows are still unstaged. The current published Sourcing host has 18 stale source rows, its descriptor 10 and the older Beams receipt 29. One framework source changed after the current Hub cut among those compared.
+- The two serial owners and HTTP and Chromium observers remain active. The capacity audit captured both negative headroom under warning pressure and later calm with headroom. It separates build-subtree activity and the Bun grant-owner counters. The fleet board showed 15 ready workers and zero active offloads. [Warden capacity audit](warden-capacity-audit.md)
+
+## 16:50 CET on December 4
+
+- Before linking, the Hub on `6c67634f2887` emitted 345 Cargo artifacts. At line 119785 of the Hub log, the authenticated input observation reported that the framework actor retained-turn context root changed. The same Hub supervisor captured `d3c0e653f862` on inner attempt 2 of 4. The new snapshot contains 173,301 files and 1,712 MiB and took 44 seconds. Native Cargo preparation is active.
+- The independent Sourcing Beams Cargo run has emitted 785 of 927 compiler artifacts and 15 custom events. The HTTP and Chromium observers remain active.
+
+## 17:05 CET on December 4
+
+- New Hub Cargo PID 15077 started at 16:52:18 CET on snapshot `d3c0e653f862` in retained lane `q369692`. It emitted 157 artifacts including 26 Cargo-fresh. At 17:03 the separate wrapper cache had 33 local hits, ten remote claims and misses, and 80 remote skips. Those counts and Cargo-fresh events are different observation layers. [Actor recapture audit](actor-recapture-roster-audit-2026-12-04.md)
+- Beams reached 801 of 927 compiler artifacts and 15 custom events. No new Wasm or extension publication has been recorded. Published host and previous Beams provenance remain stale, the other extensions remain unstaged and both observers are active.
+
+## 17:20 CET on December 4
+
+- Hub Cargo PID 15077 emitted 342 artifacts on `d3c0e653f862`, 30 Cargo-fresh. Its exact Cargo output records the non-fresh `semio_framework_actor_retained_context` artifact from the retained path matching the input that triggered the superseded attempt. No Hub executable has appeared.
+- Sourcing Beams Cargo PID 2682 emitted 824 of 927 artifacts and 15 custom events. The physical component Wasm and new stage receipt are pending. Slabs and Windows remain unstaged. The HTTP and browser observers remain live.
+
+## 17:26 CET on December 4
+
+- Cargo PID 15077 ended via SIGTERM on `d3c0e653f862` after 345 artifacts, including 30 Cargo-fresh. Its child failure was generic, and its supervisor PID 80149 recorded exit 1. No readiness line appeared. Recovery verified the five related old process IDs were gone, archived the attempt privately and launched canonical Hub supervisor PID 68393 with its existing cache. The signal sender remains unverified.
+- Side Beams Cargo PID 2682, its supervisor and both end-to-end observers remained live independently.
+
+## 17:36 CET on December 4
+
+- New Hub supervisor PID 68393, Bun PID 68413 and Cargo PID 78250. Authenticated cut `0700aaa6ef3d` holds 173,302 files and 1,712 MiB, copied and captured in 118 seconds. Cargo started 17:32:40 CET in lane `q369692` and matched the previous attempt’s 345 artifacts, including 30 fresh, by 17:36:10. Its wrapper logged 261 local hits/replays, 54 local publications, 12 remote misses with granted claims and 43 remote skips. The exact presentation unit that had been waiting during the previous failure is waiting for admission again. [SIGTERM audit](hub-sigterm-2026-12-04-audit.md)
+- Beams emitted 830 of 927 compiler artifacts and 15 custom events. The source observations sample reported 24 stale rows for the published Sourcing host and 35 for the older Beams receipt. Those changed source paths all matched `0700aaa6ef3d` in the comparison. The new Beams component and both browser and HTTP receipts are pending.
+
+## 17:40 CET on December 4
+
+- At line 22106 of the new Hub log, input observation authenticated a live edit to the framework value-decoder construction frame while the release was at 345 artifacts. Inner attempt 2 captured `d476c8a27d6b` in 52 seconds. The path’s superseded roster and physical bytes hash to `26aef5ba58012c99c74cbb215ceb6c1271af553f3a32e49aa06c752d414718c3` (167,604 bytes). The new roster, physical cut and live file hash to `475b30df82e356dfb0de34a8fda6f242d7eb245b323acb2fd3bb602bfe3de62b` (170,459 bytes).
+- Beams reached 831 of 927 compiler artifacts. Its published old receipt has 37 changed source rows, and the published Sourcing host has 26. The changed rows matched the newly captured Hub snapshot in the comparison. Neither comparison is a final compiler receipt.
+
+## 18:04 CET on December 4
+
+- Hub Cargo PID 95416 started at 17:41:12 CET on `d476c8a27d6b`, retained lane `q369692`, and emitted 349 artifacts including four Cargo-fresh. It emitted `semio_ui_contract_presentation` and three following units, advancing past the 345-artifact point where the prior invocations ended. At the point of 345 artifacts, separate wrapper events recorded 109 local hits and 232 local publications, with 32 remote claims and misses and 205 remote skips.
+- Beams emitted its 841st compiler artifact. Deflate mutations waited through an initial 901-second growth request, then the second 123 MB request succeeded after 328 seconds. The broker still capped its runnable budget below the grant, and a 237 MB lift was admitted once the host had about 6.7 GB available. Slabs and Windows are still unstaged. Both dev observers remain live.
+
+## 18:15 CET on December 4
+
+- Hub reached 376 artifacts on active `d476c8a27d6b`, including four Cargo-fresh. The current live value control contract construction source hashes to `8656d1118a952488c066626aa1a65eb68d6c96816ce4c5df3e1b916611258ae7` (71,713 bytes), while the active cut contains `3b3737bdcddc0515911cc5cbe4c0a03b650d3b4b1bcbcd04c3b80130ed5cdbb9` (69,195 bytes). No matching direct Cargo target artifact or recapture had been observed at the checkpoint. The build remains under its existing owner.
+- Beams has 846/927 compiler artifacts and 15 custom events. Existing host and old Beams receipts report 30 and 40 changed rows, respectively. Their source comparison showed the construction source as the sole changed row still differing from the active Hub snapshot among those examined.
+
+## 18:25 CET on December 4
+
+- Cargo PID 95416 produced 403 artifacts on `d476c8a27d6b`, including four Cargo-fresh. At line 44288 its authenticated input watcher reported a live edit to `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs`. The same Hub owner entered inner snapshot attempt 3 of 4 and began recapturing.
+- Independent Beams Cargo PID 2682 advanced to 856/927 compiler artifacts and 15 custom events. It has not linked the new component, and both dev observers are still active.
+
+## 18:27 CET on December 4
+
+- Inner Hub attempt 3 captured `740bc16f808d`: 173,322 files and 1,712 MiB, 73 seconds and two observations. One capture read retried after the actor retained-turn context file identity changed. The history anchor had the same verified 56,116 bytes, SHA-256 `1e6212a76c4f29a113f78c592f098b0d7ef39926a1f07a0baecd00cea85dcdf5`, in both cuts and a fresh live read. The live watcher reported a mismatch at the earlier observation and its printed observed digest was clipped, so the later equality does not identify the transient bytes. The new cut did contain the changed actor context (`6cea25c286f0`) and value control construction (`8656d1118a95`), each verified against roster and live bytes.
+- Beams emitted its 857th compiler artifact. In the latest sample the old host and old Beams receipts reported 31 and 41 changed rows. All compared changed rows matched the newly captured Hub snapshot. No new Beams Wasm, HTTP readiness or browser proof appeared.
+
+## 18:30 CET on December 4
+
+- The full structured `cargo:running-source-digest-mismatch` progress record establishes the SPR history observation. Expected `1e6212a76c4f29a113f78c592f098b0d7ef39926a1f07a0baecd00cea85dcdf5`; observed `cfad93a1c35bc342fa312828b4ee55d07ff9d299de0ec2792f41891033ef5c45`. The later identical byte sample establishes a return to the expected digest. The user-facing text had clipped the observed digest.
+- New Hub Cargo PID 74140 started at 18:29:23 CET on `740bc16f808d` in retained lane `q369692`. Its initial sample had 17 artifact events including 12 Cargo-fresh and five wrapper-cache restores.
+
+## 19:16 CET on December 4
+
+- At 386 artifacts on `740bc16f808d`, the Hub observed the SPR history digest change again and entered inner attempt 4 of 4. Both structured observations reported expected `1e6212a76c4f29a113f78c592f098b0d7ef39926a1f07a0baecd00cea85dcdf5` and observed `cfad93a1c35bc342fa312828b4ee55d07ff9d299de0ec2792f41891033ef5c45`. A live read during the second retry matched `cfad93a1c35b`. This image has not yet been authenticated as the next completed capture.
+- Beams emitted its 897th of 927 compiler artifacts and is still in the same canonical extension process. Both HTTP and browser observers remain live.
+
+## 19:19 CET on December 4
+
+- Snapshot `65e6366ac9f3` failed in Cargo dependency preparation on the missing source manifest for `semio-framework-value-derive-root`. Cargo named the exact missing captured path. The current live dependency appears in several Hub composition manifests, including Sourcing. The old supervisor 68393 wrote terminal status 1 and its observed related PIDs were gone. Recovery waits on a coherent dependency graph, with repairs being investigated independently.
+- Beams Cargo PID 2682 emitted 898 of 927 compiler artifacts and is still compiling. Both readiness observers remain live.
+
+## 19:22 CET on December 4
+
+- The independent live scan found 26 affected members among 292 Hub Cargo manifests, all pointing to the same absent derive-root target and no other missing target. The missing canonical package and its framework workspace declaration are now present and its four leaf paths and 26 Hub references resolve. The managed metadata check waited on unrelated shared edit-health.
+- Recovered the genuine prior terminal owner and started canonical supervisor PID 61295 at 19:21 CET after a fresh path check. It is preparing a new source capture. Beams emitted its 899th compiler artifact, and both readiness observers remain live.
+
+## 19:28 CET on December 4
+
+- The normal Hub dependency preparation log records adding the new canonical `semio-framework-value-derive-root` package. The new Hub run captured `1bde4317950b`, 173,336 files and 1,712 MiB, in 173 seconds. The crate manifest SHA-256 `408e0d299beedb00d28cc3993746c3eb41d34e9cdf69d825e20dca5581036526` matches the snapshot roster and live bytes, with all four leaf manifests present. Full Rust compilation remains pending.
+- Beams reached 902 of 927 compiler artifacts and 15 custom events. The latest live freshness comparison recorded 37 changed host rows and 47 for the old Beams product. All compared changed paths matched the new Hub snapshot.
+
+## 20:40 CET on December 4
+
+- The Beams compiler pass reported exit 143 after 926 compiler units and before linking or publication. The dev supervisor recorded exit 1. Its supervisors, Cargo and HTTP and browser observers were confirmed gone. Started the canonical dev command again with its retained cache and new observers. The restarted owners are 89076, 89077 and 89078.
+- Hub release on snapshot `1bde4317950b` had 587 compiler artifacts, including 30 Cargo-fresh, before a recorded memory-warden cancellation. The existing supervisor 61295 automatically entered memory retry 2 of 3. No new Hub supervisor was started.
+
+The machine-wide warden journal authenticated cancellation of Hub Cargo PID 74221 and Beams Cargo PID 2682 at 20:37:42 CET, 11 ms apart. Hub retried under the existing owner and was readmitted. Beams had no successful stage, and the canonical dev supervisor exited before an automatic recovery was observed.
+
+- The second native memory attempt reached 591 artifacts, 587 marked Cargo-fresh, before another recorded warden cancellation. The same Hub supervisor was readmitted for attempt 3 of 3.
+
+## 20:50 CET on December 4
+
+- Hub retry 3 exhausted the native memory policy. The final direct Cargo cancellation was PID 1621 at 20:45:34 with 1,070 MB observed against a 256 MB attributed grant. Supervisor 61295 recorded exit 1 and its observed PIDs were gone. Each of the three exact Cargo cancellations carried the same 256 MB attributed grant. The capacity observer PID 11185 now owns the bounded restart check. It requires the live warden to remain calm for 30 seconds with normal host pressure and 768 MB of managed headroom before invoking the existing guarded restart helper.
+- Sourcing dev detected a changed owned-execution implementation and automatically reloaded it. Afterward the command waited at capacity while swap was crowded. The dev and its observers are still live. The browser compiler retry audit found an unresolved detached-writer custody boundary and no production retry was added. [Containment findings](browser-warden-recovery-containment-2026-12-04.md)
+
+- Grant attribution can use the live ledger or an explicit claim. The historical records do not distinguish a 256 MB nominal grant from a charged amount. The new read-only observer PID 14784 will capture bounded numeric evidence for the next Hub Cargo ancestry, live grants, and warden subjects. It omits command lines and environment data. [Grant audit](hub-cargo-256-grant-audit-2026-12-04.md)
+
+## 20:58 CET on December 4
+
+- Sourcing dev owner 89076 and both observers were confirmed gone after exit 1 during native preparation. The actual error is access to `schema.definitions.ReusePolicy.const` at checkout-snapshot module initialization. The live schema has no `ReusePolicy` and its verification policy lacks `maximumPendingBatches`. The current authenticated native snapshot roster is 42 MiB. A schema-first repair is underway.
+- Hub restart observer 11185 and grant observer 14784 remain live. Several calm windows ended before the existing restart observer met its 30-second gate. The only active Hub terminal marker still belongs to the confirmed old owner 61295.
+- The final Beams unit waited 674 seconds. Its 3,799 MB estimated linker demand plus a 2,458 MB physical host margin exceeded measured available memory during the hold. The parent grant and physical host threshold serve different purposes. No unsafe limit change was made. [Link grant audit](beams-link-grant-coherence-2026-12-04.md)
+
+## 21:00 CET on December 4
+
+- Restored the checkout schema contract. An independent managed Bun import reproduced the real `ReusePolicy` TypeError before the repair and passed afterward. The focused schema and genuine warm reuse cases passed with an independent validator.
+- The calm-gate Hot Hub restart created supervisor 26965, which hit the same schema failure and exited before readiness. After verifying the fix and terminal marker, restarted the Hub under supervisor 28001 and restarted the numeric grant observer under PID 28029.
+- Started Sourcing dev under supervisor 27510 with the retained cache, one compiler job and fresh HTTP and browser observers (27511 and 27512). No readiness receipt was present at launch.
+
+- Root reran the complete checkout snapshot test directory after the policy reconciliation and byte-observer fixture repair. Seven cases and 49 assertions passed. The focused run before the fixture update had correctly exposed the outdated SHA-only observer response. [Checkout schema proof](checkout-snapshot-schema-proof.md)
+
+## 21:03 CET on December 4
+
+- The first live grant observer crashed because it treated the summarized `warden.subjects` object as a list of individual processes. The corrected observer PID 34348 reads the typed process tree and recent alarms alongside the ledger and fresh per-PID claims. It remains scoped to the current Hub Cargo ancestry and omits command lines, environment and claim owner text.
+- Hub 28001 is waiting for its shared workspace Cargo preparation lease. The exclusive holder PID 31458 belongs to the current Sourcing dev owner 27510. Both processes are live. The warden log shows suspend and resume activity on the dev command. There is no evidence of a lease cycle or terminal command.
+
+## 21:05 CET on December 4
+
+- The lease handoff completed. Hub supervisor 28001 captured `7e7d84f2034e` with 173,677 files, 331 links and 1,714 MiB in 56 seconds. The captured checkout schema digest prefix `04894b53c0f62d90` matched both the retained roster and live bytes. The actual Hub receipt includes the full selection object and passed Ajv against the checkout receipt schema.
+- Sourcing dev advanced through component preparation to the descriptor emitter artifact. Its release bundle and runtime verification remain pending.
+
+## 21:07 CET on December 4
+
+- Hub release Cargo PID 40483 is compiling on the verified cut `7e7d84f2034e` in retained lane `q369692`. Its first observed batch contained ten compiler artifacts and zero Cargo-fresh events. The corrected grant observer sampled that exact Cargo lineage and saw a 768 MB command reservation on ancestor PID 28033, observed zero at that early checkpoint and no explicit current claim on the sampled lineage. This does not yet explain the prior 256 MB charge.
+- Sourcing dev completed 522 descriptor source-admission checks, built a 609-unit artifact plan and reserved a single compiler slot. Both readiness observers remain live.
+
+## 21:09 CET on December 4
+
+- On Hub cut `7e7d84f2034e`, Cargo PID 40483 reached 136 artifacts, zero Cargo-fresh. The separate wrapper log recorded 51 local hits, 19 fleet hits, and 73 local publications. The 70 broker replays are the sum of the two hit counts rather than additional hits. The grant observer collected 27 samples for the Hub Cargo lineage showing the same 768 MB command reservation and zero observed MB, with no explicit claim at those sampled times.
+- Descriptor Cargo PID 41843 is live under Sourcing dev 27510 and has emitted 60 artifacts, zero Cargo-fresh. No readiness receipt was present for either runtime.
+
+## 21:15 CET on December 4
+
+- At 21:10:02 the host warden canceled Hub Cargo 40483 after 175 artifacts and descriptor Cargo 41843 after 89. The alarm recorded 1,758 MB and 359 MB respectively, both against 256 MB. Both existing supervisors entered native retry attempt 2.
+- Confirmed the source of the zero observations in the root build capacity port. It installs an observer returning zero instead of using the production process-tree sampler. A direct managed sampler on the same living Hub command owner returned 904 MB of footprint. Running the live grant rows through the production policy independently reproduced a 256 MB charge from each 768 MB retained reservation, with 45 zero observations and a 256 MB elastic margin. The scoped root observer repair is in progress. Graph and auxiliary growth paths are being left to their own accounting.
+
+- Both automatic retries started Cargo. Hub PID 57456 restored 72 Cargo-fresh artifacts on its second attempt. Descriptor PID 57379 restored 89 Cargo-fresh artifacts. A `--locked` diagnostic appeared during descriptor preparation, followed by confirmed compiler artifact events and a still-running Cargo process, so it was not treated as a terminal failure.
+
+## 21:18 CET on December 4
+
+- Removed the synthetic zero observer from the production root command capacity reservation. The gate now takes its default real process-tree footprint observation, and explicit test/injected ports retain precedence. No capacity thresholds, broker margins, graph farm observations or auxiliary growth reservations were changed.
+- Independently ran the focused managed Bun root-command capacity suite. All 16 tests and 77 assertions passed, including positive real-tree observation, explicit override, and parsed source checks. The already-running Hub and dev owners were left under their own retry policies and have not yet exercised the repaired root observer. [Root capacity proof](root-capacity-observation.md)

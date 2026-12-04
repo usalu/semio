@@ -1,6 +1,7 @@
 import {registeredToolExecutableV1} from "../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
+import {createServer as createHttp2Server} from "node:http2";
 import {createHash} from "node:crypto";
 import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {join} from "node:path";
@@ -134,3 +135,37 @@ test("workers refuses to start without a scheduler and serve refuses to listen b
 });
 
 void policy;
+
+test("status starts its independent worker and capabilities probes together",async()=>{
+ const root=mkdtempSync(join(testScratchRootV1("rexec-inhouse"),"probe-"));
+ const grpc=createHttp2Server();
+ const seen=new Set<string>();
+ const finish: (()=>void)[]=[];
+ const arrived=(name:string,respond:()=>void)=>{
+  seen.add(name);
+  finish.push(respond);
+  if(seen.size===2)for(const done of finish.splice(0))done();
+ };
+ grpc.on("stream",stream=>arrived("grpc",()=>{
+  if(!stream.destroyed){stream.respond({":status":503});stream.end();}
+ }));
+ const server=Bun.serve({hostname:"127.0.0.1",port:0,fetch:()=>new Promise<Response>(resolve=>{
+  arrived("scheduler",()=>resolve(new Response(null,{status:503})));
+ })});
+ try{
+  await new Promise<void>((ready,reject)=>{grpc.once("error",reject);grpc.listen(0,"127.0.0.1",ready);});
+  const address=grpc.address();
+  if(!address||typeof address==="string")throw Error("missing probe listener");
+  const environment={SEMIO_REMOTE_EXECUTION_ENDPOINT:`grpc://127.0.0.1:${address.port}`,SEMIO_REMOTE_EXECUTION_SCHEDULER:server.url.origin};
+  const signal=AbortSignal.timeout(3000);
+  const status=await remoteExecutionStatusV1([],context(root,{environment,signal}));
+  expect([...seen].sort()).toEqual(["grpc","scheduler"]);
+  expect(independent("Status",status)).toBe(true);
+  expect(status).toMatchObject({configured:true,grpc:{capabilities:false},server:null});
+ }finally{
+  for(const done of finish.splice(0))done();
+  await server.stop(true);
+  await new Promise<void>(resolve=>grpc.close(()=>resolve()));
+  rmSync(root,{recursive:true,force:true});
+ }
+});

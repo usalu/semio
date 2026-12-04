@@ -1,6 +1,8 @@
 #!/usr/bin/env repo
 import {resolve,join} from "node:path";
 import {once} from "node:events";
+import {existsSync,writeFileSync} from "node:fs";
+import {setTimeout as wait} from "node:timers/promises";
 import {createServer} from "vite";
 const root = resolve(import.meta.dirname, "../../../../../../..");
 const play = join(root, "🏢️semio-tech/🎡️play");
@@ -23,6 +25,12 @@ const {signal} = controller;
 let server: Awaited<ReturnType<typeof createServer>> | undefined;
 let restore: Awaited<ReturnType<typeof import("./stage-norm-play-replay.ts").stageNormPlayReplay>> | undefined;
 try {
+  const ready = process.env.NORM_PLAY_HANDOFF_READY, release = process.env.NORM_PLAY_HANDOFF_RELEASE;
+  if (ready !== undefined || release !== undefined) {
+    if (!ready || !release) throw Error("The preview handoff needs both marker paths");
+    writeFileSync(ready, String(process.pid), {flag:"wx"});
+    while (!existsSync(release)) await wait(250, undefined, {signal});
+  }
   if (sourceRoot) restore = await (await import("./stage-norm-play-replay.ts")).stageNormPlayReplay(sourceRoot, port, signal);
   signal.throwIfAborted();
   const configFile = join(play, "🏗️builder/🌐️vite/🟦️.ts");

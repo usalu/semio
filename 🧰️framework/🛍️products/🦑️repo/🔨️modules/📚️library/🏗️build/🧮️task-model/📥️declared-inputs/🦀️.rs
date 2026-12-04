@@ -1,5 +1,6 @@
 //! 📥️ Expands task input declarations from an already admitted portable build graph.
 
+use super::dry_run::{self, IndexedGraph};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -11,9 +12,15 @@ static POLICY: LazyLock<(usize, usize)> = LazyLock::new(|| {
     (policy["maximumDepth"].as_u64().unwrap() as usize, policy["maximumEntries"].as_u64().unwrap() as usize)
 });
 static DEFAULT: LazyLock<Value> = LazyLock::new(|| json!(["{projectRoot}/**/*"]));
-const CANCELLED: &str = "Build input expansion cancelled";
 const BOUND: &str = "Build input expansion bound exceeded";
-const GRAPH: &str = "Invalid declared input graph";
+pub(super) const GRAPH: &str = "Invalid declared input graph";
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum ExpansionError {
+    Cancelled,
+    InvalidGraph,
+    Refused(String),
+}
 
 #[derive(Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
@@ -29,7 +36,7 @@ pub(super) enum Input {
 struct Expansion<'a> {
     graph: &'a Value,
     projects: &'a Map<String, Value>,
-    adjacency: HashMap<&'a str, Vec<&'a str>>,
+    adjacency: &'a HashMap<&'a str, Vec<&'a str>>,
     active: HashSet<(&'a str, &'a str)>,
     closures: HashMap<&'a str, Arc<[&'a str]>>,
     expanded: Vec<Input>,
@@ -38,39 +45,35 @@ struct Expansion<'a> {
 }
 
 /// 🔭️ Projects the declared inputs of an effective task. The graph reader must establish its publication authority separately.
-pub(super) fn project(graph: &Value, project: &str, inputs: Option<&Value>, cancelled: &dyn Fn() -> bool) -> Result<Vec<Input>, String> {
-    if cancelled() { return Err(CANCELLED.into()); }
-    let projects = graph["projects"].as_object().ok_or(GRAPH)?;
-    if graph["version"].as_u64() != Some(1) || graph["lean"] == true { return Err(GRAPH.into()); }
-    let mut adjacency: HashMap<&str, Vec<&str>> = HashMap::new();
-    let mut edges = HashSet::new();
-    for edge in graph["dependencies"].as_array().ok_or(GRAPH)? {
-        if cancelled() { return Err(CANCELLED.into()); }
-        let source = edge["source"].as_str().ok_or(GRAPH)?;
-        let target = edge["target"].as_str().ok_or(GRAPH)?;
-        if projects.contains_key(target) && edges.insert((source, target)) {
-            adjacency.entry(source).or_default().push(target);
-        }
-    }
-    let mut expansion = Expansion { graph, projects, adjacency, active: HashSet::new(), closures: HashMap::new(), expanded: Vec::new(), remaining: POLICY.1, cancelled };
+pub(super) fn project(graph: &Value, project: &str, inputs: Option<&Value>, cancelled: &dyn Fn() -> bool) -> Result<Vec<Input>, ExpansionError> {
+    let index = IndexedGraph::read(graph, cancelled).map_err(|error| match error {
+        dry_run::Error::Cancelled => ExpansionError::Cancelled,
+        _ => ExpansionError::InvalidGraph,
+    })?;
+    expand_inputs(&index, project, inputs, cancelled)
+}
+
+fn expand_inputs(index: &IndexedGraph<'_>, project: &str, inputs: Option<&Value>, cancelled: &dyn Fn() -> bool) -> Result<Vec<Input>, ExpansionError> {
+    let mut expansion = Expansion { graph: index.graph, projects: index.projects, adjacency: &index.edges, active: HashSet::new(), closures: HashMap::new(), expanded: Vec::new(), remaining: POLICY.1, cancelled };
     expansion.list(inputs.unwrap_or(&DEFAULT), project, 0)?;
     Ok(expansion.expanded)
 }
 
 /// 📄️ Selects, validates and renders one admitted task's declared input document.
 pub(super) fn task_document(graph: &Value, request: &Value, unavailable: i32, cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>, i32> {
-    use super::dry_run::{self, Error};
+    use super::dry_run::Error;
     if cancelled() { return Err(130); }
     let result = if request["target"] == "" {
         let texts = &SCHEMA["definitions"]["MissingTask"]["const"];
         json!({"version":1,"reason":format!("{}\n{}", texts["en"].as_str().unwrap(),texts["de"].as_str().unwrap())})
     } else {
-        match dry_run::inputs_for_task(graph, request, cancelled) {
-            Ok((owner, declarations)) => match project(graph, &owner, declarations, cancelled) {
+        let index = IndexedGraph::read(graph, cancelled).map_err(|error| if error == Error::Cancelled { 130 } else { unavailable })?;
+        match dry_run::inputs_for_task(&index, request, cancelled) {
+            Ok((owner, declarations)) => match expand_inputs(&index, &owner, declarations, cancelled) {
                 Ok(rows) => json!({"version":1,"document":serde_json::to_string_pretty(&rows).expect("serializable input rows")}),
-                Err(reason) if reason == CANCELLED => return Err(130),
-                Err(reason) if reason == GRAPH => return Err(unavailable),
-                Err(reason) => json!({"version":1,"reason":reason}),
+                Err(ExpansionError::Cancelled) => return Err(130),
+                Err(ExpansionError::InvalidGraph) => return Err(unavailable),
+                Err(ExpansionError::Refused(reason)) => json!({"version":1,"reason":reason}),
             },
             Err(Error::Cancelled) => return Err(130),
             Err(Error::Unsupported) => return Err(unavailable),
@@ -83,8 +86,8 @@ pub(super) fn task_document(graph: &Value, request: &Value, unavailable: i32, ca
 }
 
 impl<'a> Expansion<'a> {
-    fn owner(&self, name: &str) -> Result<(&'a str, &'a Value), String> {
-        self.projects.get_key_value(name).map(|(key, value)| (key.as_str(), value)).ok_or_else(|| format!("Unknown build input project: {name}"))
+    fn owner(&self, name: &str) -> Result<(&'a str, &'a Value), ExpansionError> {
+        self.projects.get_key_value(name).map(|(key, value)| (key.as_str(), value)).ok_or_else(|| ExpansionError::Refused(format!("Unknown build input project: {name}")))
     }
 
     fn group(&self, owner: &'a Value, name: &str) -> Option<(&'a str, &'a Value)> {
@@ -94,23 +97,23 @@ impl<'a> Expansion<'a> {
             .or_else(|| (name == "default").then_some(("default", &*DEFAULT)))
     }
 
-    fn named(&mut self, group: &str, project: &str, depth: usize) -> Result<(), String> {
+    fn named(&mut self, group: &str, project: &str, depth: usize) -> Result<(), ExpansionError> {
         let (project, owner) = self.owner(project)?;
         let (key, values) = self.group(owner, group)
-            .filter(|(_, values)| values.is_array()).ok_or_else(|| format!("Unknown build input group: {project}:{group}"))?;
-        if !self.active.insert((project, key)) { return Err(format!("Build input group cycle: {project}:{group}")); }
+            .filter(|(_, values)| values.is_array()).ok_or_else(|| ExpansionError::Refused(format!("Unknown build input group: {project}:{group}")))?;
+        if !self.active.insert((project, key)) { return Err(ExpansionError::Refused(format!("Build input group cycle: {project}:{group}"))); }
         let outcome = self.list(values, project, depth + 1);
         self.active.remove(&(project, key));
         outcome
     }
 
-    fn dependencies(&mut self, project: &'a str) -> Result<Arc<[&'a str]>, String> {
+    fn dependencies(&mut self, project: &'a str) -> Result<Arc<[&'a str]>, ExpansionError> {
         if let Some(known) = self.closures.get(project) { return Ok(Arc::clone(known)); }
         let mut known = Vec::new();
         let mut seen = HashSet::from([project]);
         let mut pending = VecDeque::from([project]);
         while let Some(source) = pending.pop_front() {
-            if (self.cancelled)() { return Err(CANCELLED.into()); }
+            if (self.cancelled)() { return Err(ExpansionError::Cancelled); }
             for &target in self.adjacency.get(source).into_iter().flatten() {
                 if seen.insert(target) {
                     known.push(target);
@@ -123,17 +126,17 @@ impl<'a> Expansion<'a> {
         Ok(known)
     }
 
-    fn list(&mut self, values: &Value, project: &str, depth: usize) -> Result<(), String> {
-        if depth > POLICY.0 { return Err(BOUND.into()); }
+    fn list(&mut self, values: &Value, project: &str, depth: usize) -> Result<(), ExpansionError> {
+        if depth > POLICY.0 { return Err(ExpansionError::Refused(BOUND.into())); }
         let (project, owner) = self.owner(project)?;
-        for value in values.as_array().ok_or(GRAPH)? { self.expand(value, project, owner, depth)?; }
+        for value in values.as_array().ok_or(ExpansionError::InvalidGraph)? { self.expand(value, project, owner, depth)?; }
         Ok(())
     }
 
-    fn expand(&mut self, input: &Value, project: &'a str, owner: &'a Value, depth: usize) -> Result<(), String> {
-        if depth > POLICY.0 || self.remaining == 0 { return Err(BOUND.into()); }
+    fn expand(&mut self, input: &Value, project: &'a str, owner: &'a Value, depth: usize) -> Result<(), ExpansionError> {
+        if depth > POLICY.0 || self.remaining == 0 { return Err(ExpansionError::Refused(BOUND.into())); }
         self.remaining -= 1;
-        if (self.cancelled)() { return Err(CANCELLED.into()); }
+        if (self.cancelled)() { return Err(ExpansionError::Cancelled); }
         let row = match input {
             Value::String(value) => {
                 if let Some(name) = value.strip_prefix('^') {
@@ -162,8 +165,8 @@ impl<'a> Expansion<'a> {
                         _ if input["dependencies"] == true => for &target in self.dependencies(project)?.iter() { self.named(group, target, depth)?; },
                         None => self.named(group, project, depth)?,
                         Some(Value::String(target)) => self.named(group, target, depth)?,
-                        Some(Value::Array(targets)) => for target in targets { self.named(group, target.as_str().ok_or(GRAPH)?, depth)?; },
-                        _ => return Err(GRAPH.into()),
+                        Some(Value::Array(targets)) => for target in targets { self.named(group, target.as_str().ok_or(ExpansionError::InvalidGraph)?, depth)?; },
+                        _ => return Err(ExpansionError::InvalidGraph),
                     }
                     return Ok(());
                 } else {
@@ -186,10 +189,15 @@ impl<'a> Expansion<'a> {
     }
 }
 
-fn file(pattern: &str, owner: &Value) -> Result<Input, String> {
-    let root = owner["root"].as_str().ok_or(GRAPH)?;
+fn file(pattern: &str, owner: &Value) -> Result<Input, ExpansionError> {
+    let root = owner["root"].as_str().ok_or(ExpansionError::InvalidGraph)?;
     let (text, exclude) = pattern.strip_prefix('!').map_or((pattern, false), |text| (text, true));
-    let text = text.replace("{projectRoot}", if root == "." { "" } else { root }).replace("{workspaceRoot}/", "").replace("{workspaceRoot}", "");
+    let mut parts = text.split("{workspaceRoot}");
+    let root = if root == "." { "" } else { root };
+    let mut text = parts.next().unwrap_or_default().replace("{projectRoot}", root);
+    for part in parts {
+        text.push_str(&part.strip_prefix('/').unwrap_or(part).replace("{projectRoot}", root));
+    }
     let text = text.strip_prefix("./").unwrap_or(&text).trim_start_matches('/');
     Ok(Input::File { exclude, pattern: text.into() })
 }
@@ -206,6 +214,10 @@ fn unsupported(description: impl Into<String>) -> Input {
 #[test]
 fn expands_the_portable_corpus() {
     let fixture: Value = serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
+    let literal = &fixture["literalPath"];
+    let local = json!({"version":1,"projects":{"local":{"root":literal["root"]}},"dependencies":[]});
+    let inputs = project(&local, "local", literal.get("inputs"), &|| false).unwrap();
+    assert_eq!(serde_json::to_value(inputs).unwrap(), literal["expected"]);
     let graph = &fixture["graph"];
     let task = |target: &str| {
         let (project_id, selection) = target.split_once(':').unwrap();
@@ -224,10 +236,14 @@ fn expands_the_portable_corpus() {
         assert_eq!(serde_json::from_slice::<Value>(&response).unwrap(), json!({"version":1,"inputs":expected}));
     }
     for (target, expected) in fixture["refusals"].as_object().unwrap() {
-        assert_eq!(task(target).unwrap_err(), expected.as_str().unwrap(), "{target}");
+        assert_eq!(task(target).unwrap_err(), ExpansionError::Refused(expected.as_str().unwrap().into()), "{target}");
     }
-    assert!(project(graph, "app", None, &|| true).unwrap_err().contains("cancelled"));
-    assert_eq!(project(&json!({"version":1,"lean":true}), "app", None, &|| false).unwrap_err(), GRAPH);
+    let request = json!({"operation":"declared-inputs","graph":graph,"project":"app"}).to_string();
+    let checks = std::cell::Cell::new(0);
+    let cancel = || { checks.set(checks.get() + 1); checks.get() >= 2 };
+    assert_eq!(super::project(&request, 75, &cancel), Err(130));
+    assert_eq!(project(graph, "app", None, &|| true).unwrap_err(), ExpansionError::Cancelled);
+    assert_eq!(project(&json!({"version":1,"lean":true}), "app", None, &|| false).unwrap_err(), ExpansionError::InvalidGraph);
 }
 
 #[cfg(test)]
@@ -253,4 +269,23 @@ fn task_selection_and_declared_output_match_the_portable_corpus() {
         assert_eq!(serde_json::from_slice::<Value>(&response).unwrap(),json!({"version":1,"reason":expected}),"{target}");
     }
     assert_eq!(super::project(&request("app:build"),75,&||true), Err(130));
+}
+
+#[cfg(test)]
+#[test]
+fn task_input_selection_and_expansion_visit_each_graph_edge_once() {
+    let corpus: Value = serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
+    let case = &corpus["edgeVisits"];
+    let mut graph = case["graph"].clone();
+    let checkpoints = |graph: &Value| {
+        let count = std::cell::Cell::new(0);
+        let document = task_document(graph, &case["request"], 75, &|| { count.set(count.get() + 1); false }).unwrap();
+        (count.get(), document)
+    };
+    let (base, document) = checkpoints(&graph);
+    let edges = case["count"].as_u64().unwrap() as usize;
+    graph["dependencies"] = Value::Array(vec![case["edge"].clone(); edges]);
+    let (total, result) = checkpoints(&graph);
+    assert_eq!(document, result);
+    assert_eq!(total - base, edges);
 }

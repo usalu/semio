@@ -20,3 +20,10 @@ The loader refused its private snapshot file (spooled in `$TMPDIR/semio-source-*
 
 ## Rerun
 See the end of this file (appended after run 16).
+
+## Run 16 and 17
+- Run 16: its log was deleted with the ticket's generated folder by another agent; the cause is unknown.
+- Run 17: the loader fix held and the new bilingual failure line printed ("Failed: repo run ... in the execution phase (2 stale of 2 planned tasks ...): exit status 1"). The real failure was a task failure: a peer's new crate `remote-cache/status` inherited `semio-framework-schema-validator` from the workspace dependencies before the root Cargo.toml declared it (Cargo.toml:991 now does).
+
+## Proposal (not implemented): manifest gate before the graph read
+The run spent about 35 min in the graph read before a plain manifest error surfaced. A fast gate, `cargo metadata --no-deps --offline --format-version 1` (a few seconds) over the workspace, run before the graph read, would fail at once with the manifest error, named in en/de with the offending path. Only Cargo manifests that changed since the last passing gate need re-checking.

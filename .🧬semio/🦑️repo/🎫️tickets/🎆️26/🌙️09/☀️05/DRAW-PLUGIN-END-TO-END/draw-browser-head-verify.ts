@@ -13,5 +13,5 @@ export async function verifyDrawHead(expected: string) {
   const model = join(layout.directory, head.generation), receipt = JSON.parse(await readFile(join(model, "🧾️receipt.json"), "utf8"));
   const hash = createHash("sha256"); for await (const chunk of createReadStream(join(model, "📦️component.wasm"))) hash.update(chunk);
   const sha = hash.digest("hex"); if (sha !== expected || receipt.wasmSha256 !== sha) throw Error(`Draw active head differs from expected ${expected}`);
-  return { generation: head.generation, model, sha, semantic: receipt.semanticDescriptorSha256 };
+  return { generation: head.generation, model, sha, semantic: receipt.semanticDescriptorSha256, sourceTreeDigest: receipt.sourceTreeDigest };
 }

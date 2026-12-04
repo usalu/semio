@@ -30,7 +30,7 @@ def write(source, output, replacements):
 def verify(profile, source, after):
     """🔎 Validate both packages and check the independent formula comparison."""
     validator = ROOT / "audit-xlsx-ecma-schema.py"
-    subprocess.run([sys.executable, str(validator), "--profile", profile, str(source), str(after)], check=True)
+    subprocess.run(["repo", "tools", "exec", "--light", "python", "--", "-B", str(validator), "--profile", profile, str(source), str(after)], check=True)
     subprocess.run([sys.executable, str(ROOT / "xlsx-strict-oracle.py"), "--profile", profile, "--clear-shared-formula-master", str(source), str(after)], check=True)
 
 
@@ -55,7 +55,7 @@ def main():
         explicit = subprocess.run([*undo, str(source)], capture_output=True, text=True)
         assert explicit.returncode != 0 and "undo changed the exact shared formula cell at B1" in explicit.stderr, explicit.stderr
         write(source, orphaned, [(MASTER, b"")])
-        subprocess.run([sys.executable, str(ROOT / "audit-xlsx-ecma-schema.py"), "--profile", profile, str(orphaned)], check=True)
+        subprocess.run(["repo", "tools", "exec", "--light", "python", "--", "-B", str(ROOT / "audit-xlsx-ecma-schema.py"), "--profile", profile, str(orphaned)], check=True)
         invalid = subprocess.run(
             [sys.executable, str(ROOT / "xlsx-strict-oracle.py"), "--profile", profile, "--clear-shared-formula-master", str(source), str(orphaned)],
             capture_output=True, text=True, encoding="utf-8", check=False,
@@ -65,4 +65,5 @@ def main():
 
 
 if __name__ == "__main__":
+    subprocess.run(["repo", "tools", "exec", "--light", "python", "--", "-B", str(Path(__file__).with_name("xlsx_schema_runtime.py")), "--setup"], check=True)
     main()

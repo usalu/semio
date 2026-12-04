@@ -1,4 +1,5 @@
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import dependencyInstall from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🧬️schema/📥️install.json" with {type:"json"};
 import sdkSource from "../../../⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🔗️derivative/🧬️schema/🔣️.json" with {type:"json"};
 import {withIssuedResourceActivityV1,withRequestedIssuedResourceControlV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -8,6 +9,8 @@ import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️asyn
 export const TOOL_STEP_POLICY_V1=schema.definitions.Policy.const;
 const texts=schema.definitions.Texts.const;
 const sdkSourcePolicy=sdkSource.definitions.Policy.const;
+const retirementActivity=dependencyInstall.$defs.SelectedRetirementProgress.const;
+const retirementActivityPattern=new RegExp(retirementActivity.pattern,"u");
 const dependencyActivity=[...TOOL_STEP_POLICY_V1.dependencyActivity,
  ...[sdkSourcePolicy.captureProgressPrefix,sdkSourcePolicy.verifyProgressPrefix].map(prefix=>({prefix,mode:"shared" as const,maximum:sdkSourcePolicy.maximumEntries}))];
 const fill=(text:string,values:Readonly<Record<string,string|number>>):string=>text.replace(/\{(\w+)\}/gu,(_,name:string)=>String(values[name]??""));
@@ -123,6 +126,13 @@ export function watchDependencyPreparationV1(control:ResourceLeaseControl,ports:
      if(total>binding.maximum||value>total||canonical+changed!==value||canonical<bindingCanonical||changed<bindingChanged||value<=previous||bindingTotal!==undefined&&bindingTotal!==total)return;
      bindingTotal=total;bindingCanonical=canonical;bindingChanged=changed;counters.set(binding.prefix,value);report.advance({units:value,unitsTotal:total});return;
     }
+     if(activity.resource.startsWith(retirementActivity.prefix)){
+      if(activity.mode!==retirementActivity.mode)return;
+      const match=retirementActivityPattern.exec(activity.resource.slice(retirementActivity.prefix.length));if(!match)return;
+      const key=retirementActivity.prefix+match[1],value=Number(match[2]);
+      if(!Number.isSafeInteger(value)||value>dependencyInstall.$defs.InstalledPathProtocol.const.maximumWork||value<=(counters.get(key)??0))return;
+      counters.set(key,value);report.advance({units:value});return;
+     }
     const rule=dependencyActivity.find(row=>activity.mode===row.mode&&activity.resource.startsWith(row.prefix));
     if(!rule)return;
     const raw=activity.resource.slice(rule.prefix.length);

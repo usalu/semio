@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "purpose": "Adapter-neutral acceptance observations; never a fleet protocol or a substitute for real worker evidence.",
+  "cases": [
+    {
+      "id": "named-worker-completes",
+      "worker": "worker-a",
+      "file": "--on=worker-b test/ß feature.rs",
+      "outcome": "completed",
+      "exitCode": 0,
+      "accepted": true
+    },
+    {
+      "id": "named-worker-refused",
+      "worker": "worker-a",
+      "file": "tests/refusal case.rs",
+      "outcome": "refused",
+      "exitCode": null,
+      "accepted": false
+    },
+    {
+      "id": "named-worker-cancelled",
+      "worker": "worker-a",
+      "file": "tests/cancel case.rs",
+      "outcome": "cancelled",
+      "exitCode": null,
+      "accepted": true
+    }
+  ]
+}

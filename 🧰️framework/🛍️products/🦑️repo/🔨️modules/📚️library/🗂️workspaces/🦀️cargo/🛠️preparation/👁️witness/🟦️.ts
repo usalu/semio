@@ -3,6 +3,7 @@ import {lstatSync,readdirSync,readFileSync,renameSync,writeFileSync,type BigIntS
 import {homedir} from "node:os";
 import {dirname,isAbsolute,join,relative,sep} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {concurrentEditV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {cargoPreparationInputV1,type CargoPreparationInputV1} from "../🧾️custody/🟦️.ts";
 import {parseCargoPreparationStorageV1,type CargoPreparationStorageV1} from "../📦️storage/🟦️.ts";
 import synchronizationSchema from "../🧾️synchronization/🧬️schema/🔣️.json" with {type:"json"};
@@ -41,7 +42,8 @@ function manifestFreeV1(path:string,name:string):boolean{
 /** 📼️ Answers one physical question through `answer` and records the answer's stamp; a listing or text answer also keeps the stat taken before it when that stat is older than the racy window, so a replay may trust an unchanged stat without reading again. A second, different answer to the same question poisons the set. */
 export function observeCargoPhysicalV1<T>(observations:CargoPhysicalObservationsV1,operation:CargoPhysicalOperationKindV1,path:string,answer:()=>T):T{
  let stat:string|undefined;if(operation==="list"||operation==="text")try{const info=lstatSync(path,{bigint:true}),settled=BigInt(Date.now()-protocol.racyMilliseconds)*1000000n;if(info.mtimeNs<settled&&info.ctimeNs<settled)stat=statText(info);}catch{}
- const value=answer(),entries=operation==="list"?cargoListedEntriesV1(value as unknown as readonly Dirent[]):undefined,stamp=entries?sha256(JSON.stringify(entries)):cargoPhysicalStampV1(operation,value),key=operation+"\0"+path,previous=observations.get(key),agreed=!previous||previous.stamp===stamp;
+ let value:T;try{value=answer();}catch(error){const failure=error as NodeJS.ErrnoException,missing=failure?.path;if(failure?.code==="ENOENT"&&typeof missing==="string"&&[...observations.values()].some(row=>row.stamp&&(row.path===missing&&(row.operation==="state"||row.operation==="list"||row.operation==="presence"&&row.stamp==="true")||row.operation==="list"&&row.entries?.some(name=>join(row.path,name)===missing))))throw concurrentEditV1("vanished",missing,"Observed Cargo path disappeared during preparation","build");throw error;}
+ const entries=operation==="list"?cargoListedEntriesV1(value as unknown as readonly Dirent[]):undefined,stamp=entries?sha256(JSON.stringify(entries)):cargoPhysicalStampV1(operation,value),key=operation+"\0"+path,previous=observations.get(key),agreed=!previous||previous.stamp===stamp;
  observations.set(key,{operation,path,stamp:agreed?stamp:"",...(agreed&&stat&&(!previous||previous.stat===stat)?{stat}:{}),...(agreed&&entries?{entries}:{})});return value;
 }
 /** 🔁️ Asks every recorded physical question again under the plan's own directory and symlink guards and holds only when every answer is unchanged or cannot change what a plan derives: an unchanged settled stat answers a listing or text question without reading it; a listing may differ only by appeared directories no plan can find a manifest in and by vanished directories below which no manifest, file kind or present path was read (their recorded questions are then not asked).

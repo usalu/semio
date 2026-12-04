@@ -10,16 +10,16 @@ export type SourceInventoryV1 = Omit<BuildSourceClosureV1,"files"> & Readonly<{f
 
 type SourceCaptureV1 = Readonly<{inventory: SourceInventoryV1;captured:Awaited<ReturnType<typeof captureNxAuthorizerSourcesV1>>}>;
 
-async function capture(workspace:string,entry:string,original:ScriptInvocation,control:ResourceLeaseControl,environment?:Readonly<Record<string,string|undefined>>):Promise<SourceCaptureV1>{
+async function capture(workspace:string,entry:string,original:ScriptInvocation,control:ResourceLeaseControl,environment?:Readonly<Record<string,string|undefined>>,catalogueData=false):Promise<SourceCaptureV1>{
  requireIssuedScriptInvocationV1(original);
  requireIssuedResourceControlInvocationV1(control,original);
  checkResourceLeaseControl(control);
  await advanceScriptInvocation(original,"build:source-admission","running");
  const root=resolve(workspace),memoModule=environment===undefined?undefined:await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧊️memo/🟦️.ts");
- const memo=memoModule?.readNxAuthorizerMemoSwitchV1(environment)?{file:memoModule.nxAuthorizerMemoFileV1(memoModule.nxAuthorizerMemoBaseV1(environment),root,entry,true),served:(served:"memo"|"capture")=>profileMarkV1("source.served",served)}:undefined;
+ const memo=memoModule?.readNxAuthorizerMemoSwitchV1(environment)?{file:memoModule.nxAuthorizerMemoFileV1(memoModule.nxAuthorizerMemoBaseV1(environment),root,entry,true,catalogueData),served:(served:"memo"|"capture")=>profileMarkV1("source.served",served)}:undefined;
  requireIssuedResourceControlInvocationV1(control,original);
  const captured=await profilePhaseV1("source.capture",()=>retryOnConcurrentEditV1("build",async()=>{
-  try { return await captureNxAuthorizerSourcesV1(root,entry,control.signal,{installed:true,report:profileProgressV1,...(memo?{memo}:{})}); }
+  try { return await captureNxAuthorizerSourcesV1(root,entry,control.signal,{installed:true,catalogueData,report:profileProgressV1,...(memo?{memo}:{})}); }
   catch(error){control.signal.throwIfAborted();if(!membershipChangeV1(error))throw error;throw concurrentEditV1("vanished",(error as {path?:string}).path??entry,String((error as Error)?.message??error));}
  },{signal:control.signal,...(environment?{environment}:{})}));
  requireIssuedResourceControlInvocationV1(control,original);
@@ -40,13 +40,13 @@ async function capture(workspace:string,entry:string,original:ScriptInvocation,c
 }
 
 /** 🗂️ Retains the exact admitted inventory and import facts without attaching encoded source bodies. */
-export async function captureCompilerBuildSourceInventoryV1(workspace:string,entry:string,original:ScriptInvocation,control:ResourceLeaseControl,environment?:Readonly<Record<string,string|undefined>>):Promise<SourceInventoryV1>{
- return (await capture(workspace,entry,original,control,environment)).inventory;
+export async function captureCompilerBuildSourceInventoryV1(workspace:string,entry:string,original:ScriptInvocation,control:ResourceLeaseControl,environment?:Readonly<Record<string,string|undefined>>,catalogueData=false):Promise<SourceInventoryV1>{
+ return (await capture(workspace,entry,original,control,environment,catalogueData)).inventory;
 }
 
 /** 🏗️ Admits actual compiler imports and schema-owned resources without interpreting dormant command DATA as code. */
-export async function captureCompilerBuildSourceClosureV1(workspace:string,entry:string,original:ScriptInvocation,control:ResourceLeaseControl,environment?:Readonly<Record<string,string|undefined>>):Promise<BuildSourceClosureV1>{
- const {inventory,captured}=await capture(workspace,entry,original,control,environment),bytes=nxAuthorizerCapturedBytesV1(captured);
+export async function captureCompilerBuildSourceClosureV1(workspace:string,entry:string,original:ScriptInvocation,control:ResourceLeaseControl,environment?:Readonly<Record<string,string|undefined>>,catalogueData=false):Promise<BuildSourceClosureV1>{
+ const {inventory,captured}=await capture(workspace,entry,original,control,environment,catalogueData),bytes=nxAuthorizerCapturedBytesV1(captured);
  const files=inventory.files.map(({path,sha256,imports})=>{
   requireIssuedResourceControlInvocationV1(control,original);
   checkResourceLeaseControl(control);

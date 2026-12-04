@@ -18,6 +18,32 @@ class Laws(unittest.TestCase):
  def test_interleaved_heartbeat_and_conflicts(self):
   line=f"test {history.LAW} ... [repo] still working after 60 s; last phase started: source.inventory.imports\nok\ntest result: ok. 1 passed; 0 failed; 0 ignored;\n"
   self.assertTrue(history.named_verdict(line,0));self.assertFalse(history.named_verdict(line+"test unrelated ... FAILED\n",0));self.assertFalse(history.named_verdict(line+"test result: ok. 1 passed; 0 failed; 0 ignored;\n",0))
+ def test_capacity_grants_require_a_fresh_complete_census(self):
+  identities=("W1Rn_5WZzBM35neuaMI1Hg","04nQAvamOBdHuTPuClsU-w")
+  now=100000
+  cases=[(now,[{"id":identities[0]}],{identities[0]}),(now,[{"id":"other"}],set()),(now-30000,[],None),(now+1,[],None),(now,[{}],None)]
+  with sqlite3.connect(":memory:") as db:
+   for at,grants,expected in cases:
+    sample={"host":{"atMs":at},"grants":grants}
+    oracle=None
+    if 0<=now-at<30000 and all("id" in g for g in grants):
+     oracle={row[0] for row in db.execute("select json_extract(value,'$.id') from json_each(?) where json_extract(value,'$.id') in (?,?)",(json.dumps(grants),*identities))}
+    self.assertEqual(oracle,expected)
+    self.assertEqual(history.active_capacity_grants(sample,identities,now),expected)
+  self.assertIsNone(history.active_capacity_grants({"host":{"atMs":now}},identities,now))
+  args=history.parse_arguments(["--label","test","--wait-pid","42","--wait-grant",identities[0],"--wait-grant",identities[1]])
+  self.assertEqual(args.wait_grant,list(identities))
+ def test_graph_owner_selection_follows_replacement_grants(self):
+  before={"id":"before","pid":3384,"operation":"graph-plan"}
+  after={"id":"after","pid":3384,"operation":"graph-plan"}
+  unrelated=[{"id":"other","pid":774,"operation":"graph-plan"},{"id":"same-pid","pid":3384,"operation":"command"}]
+  with sqlite3.connect(":memory:") as db:
+   for rows,expected in (([before,*unrelated],{"before"}),([after,*unrelated],{"after"}),(unrelated,set())):
+    oracle={key for key, in db.execute("select json_extract(value,'$.id') from json_each(?) where json_extract(value,'$.pid')=? and json_extract(value,'$.operation')=?",(json.dumps(rows),3384,"graph-plan"))}
+    self.assertEqual(oracle,expected)
+    self.assertEqual(history.active_capacity_grants({"host":{"atMs":100000},"grants":rows},(),100000,graph_owner=3384),expected)
+  args=history.parse_arguments(["--label","test","--wait-pid","42","--wait-graph-owner","3384"])
+  self.assertEqual(args.wait_graph_owner,3384)
  def test_snapshot_binding(self):
   snapshot="sha256:0123456789ab";line=f"Result is bound to source snapshot {snapshot} (root).\n"
   self.assertTrue(history.source_binding(line,snapshot));self.assertFalse(history.source_binding(line+line,snapshot));self.assertFalse(history.source_binding(line,"sha256:abcdef012345"));self.assertFalse(history.source_binding("",snapshot))
@@ -154,7 +180,16 @@ class Laws(unittest.TestCase):
     row={"file":obj_watch.target_for_scope(scope),"mode":"cargo","suite":"cargo-test","status":"passed","pass":vector["count"],"fail":0}
     if vector["remote"]:row["ranOn"]="g1-m04"
     terminal="Result is bound to source snapshot sha256:aaaaaaaaaaaa (root)." if vector["bound"] else ""
-    oracle=bool(db.execute("select ? and not ? and ? >= case when ? = 'obj' then 3 else 1 end",(vector["bound"],vector["remote"],vector["count"],scope)).fetchone()[0])
+    oracle=bool(db.execute("select ? and not ? and ? >= case ? when 'paid' then 15 when 'obj' then 3 when 'import-progress' then 22 when 'history' then 16 else 1 end",(vector["bound"],vector["remote"],vector["count"],scope)).fetchone()[0])
+    if scope in ("paid","history","import-media","import-progress","engagement"):
+     required=tuple(next(case["names"] for case in vectors if case["scope"]==scope and case["pass"]))
+     observed=vector["names"]
+     placeholders=",".join("?" for _ in required)
+     matches=db.execute(f"select count(*)=? and count(distinct value)=? from json_each(?) where value in ({placeholders})",(len(required),len(required),json.dumps(observed),*required)).fetchone()[0]
+     oracle=oracle and bool(matches) and vector["count"]>=len(required)
+     diagnostics=vector.get("diagnostics", [])
+     rendered=[f"test {name} ... [fixture-history] progress\n[fixture-history] continued\nok" if name in diagnostics else f"test {name} ... ok" for name in observed]
+     terminal="\n".join([*rendered,terminal])
     self.assertEqual(obj_watch.exact_result(scope,{"status":"passed","files":[row]},terminal),oracle,vector)
     self.assertEqual(oracle,vector["pass"],vector)
 
@@ -209,6 +244,50 @@ class Laws(unittest.TestCase):
     cargo=[*captured,*kill,f"Result is bound to source snapshot sha256:{row['terminal']} (root)."]
     oracle=bool(db.execute("select json_array_length(?)=1 and json_extract(?, '$[0]')=? and ?",(json.dumps(row["captures"]),json.dumps(row["captures"]),row["terminal"],row["killed"])).fetchone()[0])
     self.assertEqual(oracle,row["accepted"])
+    self.assertEqual(history.stdio_retry_owner(receipt,log,cargo),42 if oracle else None,row)
+
+ def test_stdio_retry_requires_a_source_bound_success_and_explicit_drift(self):
+  config=history.scope_config("stdio-registration")
+  laws=list(config["laws"])
+  snapshot="sha256:59085c63d2a5"
+  log=["Owner PID 42; awaiting [41]", "Exact stdio-registration-source-bound UNVERIFIED OR FAILED"]
+  captured=f"Source snapshot {snapshot}: 3 files (1 copied, 0 removed, 1 rounds, 1.00 s). This run reads only the snapshot; edits do not affect it."
+  with sqlite3.connect(":memory:") as db:
+   for row in json.loads((HERE/"stdio-scoped-drift-retry-vectors.json").read_text()):
+    oracle,=db.execute("select ?=0 and coalesce(?=0,0) and ?=1 and ?=1 and ?=? and ?",
+                       (row["exit"],row["liveCurrent"],row["bindings"],row["captures"],row["passCount"],len(laws),row["sameSnapshot"])).fetchone()
+    self.assertEqual(bool(oracle),row["accepted"])
+    receipt={"version":1,"scope":"stdio-registration","laws":laws,"passed":False,"exitCode":row["exit"],
+             "sourceWitness":None,"scopedLiveSourcesUnchanged":row["liveCurrent"],"command":history.cargo_command(config)}
+    terminal=snapshot if row["sameSnapshot"] else "sha256:abcdef123456"
+    tests=[f"test {law} ... ok" for law in laws[:row["passCount"]]]
+    tests.append(f"test result: ok. {row['passCount']} passed; 0 failed; 0 ignored")
+    cargo=[*[captured]*row["captures"],*tests,*[f"Result is bound to source snapshot {terminal} (root)."]*row["bindings"]]
+    self.assertEqual(history.stdio_retry_owner(receipt,log,cargo),42 if oracle else None,row)
+    if oracle:
+     mismatch={**receipt,"sourceWitness":{"snapshot":"sha256:0123456789ab"}}
+     self.assertIsNone(history.stdio_retry_owner(mismatch,log,cargo))
+
+ def test_stdio_retry_recognizes_managed_warden_exhaustion(self):
+  config=history.scope_config("stdio-registration")
+  laws=list(config["laws"])
+  snapshot="sha256:59085c63d2a5"
+  log=["Owner PID 42; awaiting [41]", "Exact stdio-registration-source-bound UNVERIFIED OR FAILED"]
+  captured=f"Source snapshot {snapshot}: 3 files (1 copied, 0 removed, 1 rounds, 1.00 s). This run reads only the snapshot; edits do not affect it."
+  failed="Internal error: [warden] the build cannot finish: the host warden cancelled 1 of its processes to keep this machine from running out of memory"
+  exhausted="It was queued again 2 time(s) and the host memory did not stay calm. Wait until the host memory is calm, then run the command again."
+  with sqlite3.connect(":memory:") as db:
+   for row in json.loads((HERE/"stdio-exhausted-warden-retry-vectors.json").read_text()):
+    oracle,=db.execute("select ?=1 and (select count(*) from json_each(?) where value=?)=1 and ? and ?=1 and ?=1 and not ?",
+                    (row["exit"],json.dumps(row["alarms"]),row["owner"],row["exhausted"],row["bindings"],row["captures"],row["assertion"])).fetchone()
+    self.assertEqual(bool(oracle),row["accepted"])
+    receipt={"version":1,"scope":"stdio-registration","laws":laws,"passed":False,"exitCode":row["exit"],
+             "sourceWitness":None,"command":history.cargo_command(config)}
+    alarms=[f"cargo:test: process {pid} was ended with SIGTERM (status none) by the host memory warden (cancel, alarm {pid}.a1b2c3d4@1796383472914, reason danger, trigger compressed): [warden] cancelled cargo pid {pid} (bun, 1531 MB): host danger" for pid in row["alarms"]]
+    summary=f"  - cargo pid {row['owner']} (bun, 1531 MB): the host was critically short of memory; it held 1531 MB, within its grant of 1536 MB, and was taken only because the host was in danger"
+    tests=[f"test {laws[0]} ... FAILED"] if row["assertion"] else []
+    cargo=[*[captured]*row["captures"],*alarms,*tests,failed,summary,*([exhausted] if row["exhausted"] else []),
+           "repository:command failed with exit code 1",*[f"Result is bound to source snapshot {snapshot} (root)."]*row["bindings"]]
     self.assertEqual(history.stdio_retry_owner(receipt,log,cargo),42 if oracle else None,row)
 
  def test_stdio_retry_proves_exact_precompile_storage_refusal(self):

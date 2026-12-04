@@ -126,6 +126,12 @@
    "closure": "2222222222222222222222222222222222222222222222222222222222222222"
   }
  },
+ "utf8": [
+  {"name":"astral project name","hex":"f09f9a80","valid":true},
+  {"name":"literal replacement character","hex":"efbfbd","valid":true},
+  {"name":"truncated project name","hex":"e282","valid":false},
+  {"name":"isolated continuation byte","hex":"80","valid":false}
+ ],
  "expected": {
   "projectRecords": 5,
   "dependencyRecords": 3,

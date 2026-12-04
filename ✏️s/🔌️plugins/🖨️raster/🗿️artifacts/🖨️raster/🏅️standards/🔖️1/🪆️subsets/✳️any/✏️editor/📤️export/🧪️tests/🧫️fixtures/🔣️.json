@@ -5,6 +5,15 @@
   "pngBytesPerGrant": 4096,
   "base64InputBytesPerGrant": 3072,
   "outputChunkBytes": 4096,
+  "workerMaxWorkUnitsPerStep": 1024,
+  "compositePreparationMaxWorkUnits": 3,
+  "sourceAuthorityCases": [
+    { "matches": true, "publication": "none", "expected": "continue" },
+    { "matches": false, "publication": "none", "expected": "stage-fault" },
+    { "matches": false, "publication": "fault", "expected": "continue" },
+    { "matches": false, "publication": "checkpoint", "expected": "refuse" }
+  ],
+  "multiPageImage": { "width": 32, "height": 32, "multiplier": 73, "divisor": 31 },
   "stages": [
     "prepare",
     "composite",

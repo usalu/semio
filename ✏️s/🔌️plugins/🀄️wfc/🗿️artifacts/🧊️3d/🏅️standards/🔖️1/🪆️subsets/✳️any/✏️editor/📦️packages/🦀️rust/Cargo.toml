@@ -47,6 +47,7 @@ semio-framework-value = { path = "../../../../../../../../../../../../🧰️fra
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-stdio-semio-mesh = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
+semio-s-artifact-wfc-3d-fill = { path = "../../🎭️modes/✏️edit/🛠️tools/📑️fill/📦️packages/🦀️rust" }
 semio-s-artifact-wfc-3d-config = { path = "../../🎚️config/📦️packages/🦀️rust" }
 semio-s-artifact-wfc-3d-mut-family = { path = "../../../🧬️schema/🧬️mutations/🧩️create-slot/📦️packages/🦀️rust" }
 semio-s-artifact-wfc-3d-inferences = { path = "../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }

@@ -7,7 +7,7 @@ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 
 use semio_hub_space_operations::parameter_entity_id;
 
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value_derive_root::RetireOwned)]
 #[dsl(keyword = "patch-parameter")]
 pub struct PatchParameter {
     pub parameter_id: String,

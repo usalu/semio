@@ -2,6 +2,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import runpy
 import sqlite3
 import sys
 import tempfile
@@ -38,6 +39,50 @@ class Gates(unittest.TestCase):
    args=["watch","--origins",str(base),"--wait","1","--resume-unsubmitted"]
    with patch.object(watch,"GENERATED",base),patch.object(watch,"gate",return_value="run"),patch.object(watch.subprocess,"Popen",side_effect=spawn),patch.object(watch.time,"sleep"),patch.object(sys,"argv",args):self.assertEqual(watch.main(),0)
    self.assertEqual(len(commands),1);self.assertEqual(commands[0][commands[0].index("--on")+1],"g1-m05");self.assertEqual(done.read_text(),original)
+ def test_native_preflight_requires_both_declared_tests_to_have_run(self):
+  preflight=runpy.run_path(str(ROOT/"run-cad-platform-when-ready.py"))
+  with tempfile.TemporaryDirectory(dir=ROOT/"🗑️generated") as folder:
+   base=Path(folder); args=["watch","--origins",str(base),"--wait","1","--worker","g1-m05"]
+   class Child:
+    def poll(self):return 0
+   response={"version":1,"status":"passed","files":[
+    {"file":name,"status":"passed","pass":count,"fail":0}
+    for name,count in zip(preflight["TESTS"],[1,0])
+   ]}
+   def spawn(_command,**kwargs):
+    print(json.dumps(response),file=kwargs["stdout"],flush=True)
+    return Child()
+   run=preflight["main"]
+   with patch.dict(run.__globals__,{"GENERATED":base,"readiness":lambda *_:{"ready":True}}),patch.object(watch.subprocess,"Popen",side_effect=spawn),patch.object(watch.time,"sleep"),patch.object(sys,"argv",args):
+    self.assertEqual(run(),1)
+   self.assertTrue((base/"cad-platform-win32-x64-fleet-preflight.log").read_text().endswith("Fleet preflight exited 1\n"))
+ def test_independent_windows_resume_ignores_linux_evidence(self):
+  preflight=runpy.run_path(str(ROOT/"run-cad-platform-when-ready.py"))
+  with tempfile.TemporaryDirectory(dir=ROOT/"🗑️generated") as folder:
+   base=Path(folder); commands=[]
+   linux_pre=base/"cad-platform-linux-x64-fleet-preflight.log"; linux_pre.write_text("Fleet preflight exited 2\n")
+   linux_browser=base/"cad-platform-linux-x64-fleet-browser.log"; linux_browser.write_text("Existing preflight failed; no browser submitted\n")
+   (base/"cad-platform-win32-x64-fleet-preflight.log").write_text(preflight["WAIT_EXPIRED"]+"\n")
+   (base/"cad-platform-win32-x64-fleet-browser.log").write_text("Readiness/preflight wait ended; no browser submitted\n")
+   class Child:
+    def poll(self):return 0
+   def spawn(command,**kwargs):
+    commands.append(command)
+    if all(name in command for name in preflight["TESTS"]):
+     receipt={"version":1,"status":"passed","files":[
+      {"file":name,"status":"passed","pass":1,"fail":0} for name in preflight["TESTS"]
+     ]}
+     print(json.dumps(receipt),file=kwargs["stdout"],flush=True)
+    return Child()
+   args=["watch","--origins",str(base),"--wait","1","--resume-unsubmitted","--worker","g1-m05"]
+   run=preflight["main"]
+   with patch.dict(run.__globals__,{"GENERATED":base,"readiness":lambda *_:{"ready":True}}),patch.object(watch.subprocess,"Popen",side_effect=spawn),patch.object(watch.time,"sleep"),patch.object(sys,"argv",args):
+    self.assertEqual(run(),0)
+   with patch.object(watch,"GENERATED",base),patch.object(watch,"gate",return_value="run"),patch.object(watch.subprocess,"Popen",side_effect=spawn),patch.object(watch.time,"sleep"),patch.object(sys,"argv",args):
+    self.assertEqual(watch.main(),0)
+   self.assertEqual([cmd[cmd.index("--on")+1] for cmd in commands],["g1-m05","g1-m05"])
+   self.assertEqual(linux_pre.read_text(),"Fleet preflight exited 2\n")
+   self.assertEqual(linux_browser.read_text(),"Existing preflight failed; no browser submitted\n")
  def test_ambiguous_submission_never_dispatches(self):
   with tempfile.TemporaryDirectory(dir=ROOT/"🗑️generated") as folder:
    base=Path(folder);(base/"cad-platform-linux-x64-fleet-browser.log").write_text("Submitting signed browser test: []\n");(base/"cad-platform-win32-x64-fleet-browser.log").write_text("Readiness/preflight wait ended; no browser submitted\n")
@@ -77,9 +122,10 @@ class Gates(unittest.TestCase):
     self.assertEqual(first,1)
     self.assertEqual(db.execute("insert or ignore into claims values (?)",(generation,)).rowcount,0)
     with self.assertRaises(FileExistsError):watch.claim_expired_wait(paths,histories)
+    with self.assertRaises(FileExistsError):watch.claim_expired_wait({"g1-m05":paths["g1-m05"]},{"g1-m05":histories["g1-m05"]})
     key=next(iter(paths));paths[key].write_text(watch.waiting_line(key)+"\n")
     with self.assertRaises(ValueError):watch.claim_expired_wait(paths,{**histories,key:terminal+terminal})
-    self.assertEqual(len(list(base.glob("*.owner"))),1)
+    self.assertEqual(len(list(base.glob("*.owner"))),len(paths))
  def test_budget(self):
   suite={"preparationMs":14400000,"budgetMs":1800000};policy={"capacityWaitMs":900000,"elapsedSlackMs":120000};self.assertEqual(watch.fleet_seconds(suite,policy,{"maximumSeconds":86400}),17220)
   with self.assertRaises(ValueError):watch.fleet_seconds(suite,policy,{"maximumSeconds":17219})

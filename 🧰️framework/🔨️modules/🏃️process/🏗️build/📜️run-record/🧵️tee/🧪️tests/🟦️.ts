@@ -5,7 +5,9 @@ import{mkdtempSync,readFileSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{RUN_RECORD_POLICY_V1,finishRunDirectoryV1,startRunV1}from"../../🟦️.ts";
-import{teeRunOutputV1,type RunTeeStreamV1}from"../🟦️.ts";
+import{teeRunOutputV1,copyOwnedRunOutputV1,type RunTeeStreamV1}from"../🟦️.ts";
+import{Database}from"bun:sqlite";
+import fixture from"./copy.json";
 
 const roots:string[]=[];
 afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});});
@@ -34,4 +36,9 @@ test("the log stops at its bound with one bilingual marker line while the stream
  streams.stdout.write("12345");streams.stdout.write("678901");streams.stdout.write("x");
  const text=readFileSync(run.outputPath,"utf8");
  expect(text.startsWith("12345"+RUN_RECORD_POLICY_V1.truncatedLine)).toBe(true);expect(text).toContain("Ausgabeprotokoll voll");expect(text.endsWith("x")).toBe(false);expect(out).toEqual(["12345","678901","x"]);
+});
+
+ test("direct owned output shares the run log limit without writing the stream",()=>{
+ const{run,environment}=opened(4242),out:unknown[]=[],streams={stdout:stream(out),stderr:stream([])},unowned=stream([]),db=new Database(":memory:");
+ try{const oracle=db.query("SELECT ?1 || ?2 AS text, length(?1 || ?2) AS bytes").get(fixture.first,fixture.direct) as {text:string;bytes:number};expect(oracle.text).toBe(fixture.expected);expect(oracle.bytes).toBe(fixture.limit);copyOwnedRunOutputV1(unowned,"unowned");expect(teeRunOutputV1(environment,streams,{pid:4242,maximumBytes:fixture.limit})).toBe(true);streams.stdout.write(fixture.first);copyOwnedRunOutputV1(streams.stdout,fixture.direct);expect(readFileSync(run.outputPath,"utf8")).toBe(oracle.text);expect(out).toEqual([fixture.first]);copyOwnedRunOutputV1(streams.stdout,fixture.overflow);copyOwnedRunOutputV1(streams.stdout,fixture.overflow);expect(readFileSync(run.outputPath,"utf8")).toBe(oracle.text+RUN_RECORD_POLICY_V1.truncatedLine);}finally{db.close();}
 });

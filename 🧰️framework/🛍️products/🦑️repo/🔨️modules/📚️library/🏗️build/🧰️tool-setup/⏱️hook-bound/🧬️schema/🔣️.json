@@ -13,7 +13,7 @@
       ]
     },
     "Policy": {
-      "description": "The step rule of a tool hook (a script a tool row runs to verify its pin): a declared step with a name in both languages, a heartbeat line every `heartbeatMilliseconds` that names the tool, the step and the seconds run of the bound, and a derived `boundMilliseconds` after which the hook is stopped with the typed refusal `ToolHookTimeout`. The bound of `verify` is 1800 s, half of the 3600 s the ready stage may run (attempt A of g1-m05 ended at 3649 s by that timeout): the tectonic verification of g1-m05 on 2026-11-18 ran silently for more than 1200 s and then passed (the whole tools attempt took 1880 s while another build script held the machine), so the bound must not cut a wait that ends, and still names a wait that does not end long before the stage timeout does. The heartbeat is a step line of the ready supervisor (`stepLinePatterns` of the process tree policy): `<tool>: <English> / <German> (<script>): <seconds> of <bound> s;`, so every beat is progress for its stall rule and the step is overdue only after its bound plus the silent window, always after this refusal.",
+      "description": "The step rule of a tool hook (a script a tool row runs to verify its pin): a declared step with a name in both languages, a heartbeat line every `heartbeatMilliseconds` that names the tool, the step and the seconds run of the bound, and a derived `boundMilliseconds` after which the hook is stopped with the typed refusal `ToolHookTimeout`. The bound of `verify` is 1800 s, half of the 3600 s the ready stage may run (attempt A of g1-m05 ended at 3649 s by that timeout): the tectonic verification of g1-m05 on 2026-11-18 ran silently for more than 1200 s and then passed (the whole tools attempt took 1880 s while another build script held the machine), so the bound must not cut a wait that ends, and still names a wait that does not end long before the stage timeout does. The heartbeat is a step line of the ready supervisor (`stepLinePatterns` of the process tree policy): `<tool>: <English> / <German> (<script>): <seconds> of <bound> s;`, so every beat is progress for its stall rule and the step is overdue only after its bound plus the silent window, always after this refusal. The bound of `verify` counts from the moment the hook is admitted to run, never while it waits in the queue for host capacity (a hook that declares `queued` is in the step `queue`, with its own bound `queue.boundMilliseconds`, counted from the first time the machine queued it, also across attempts of the stage): a wait that the memory guard holds (a foreign workload owns the memory) is reported as `held by memory guard: <consumer>` with the typed refusal `ToolHookHeld`, which is not a failure of the tool, and a restart of the stage resumes at the waiting tool because every verified tool keeps its receipt (`🧾️receipts`).",
       "const": {
         "version": 1,
         "heartbeatMilliseconds": 30000,
@@ -22,6 +22,11 @@
             "boundMilliseconds": 1800000,
             "en": "verifying the pinned tool",
             "de": "Prüfung des gepinnten Werkzeugs"
+          },
+          "queue": {
+            "boundMilliseconds": 21600000,
+            "en": "waiting in the queue for host capacity",
+            "de": "Warten in der Schlange auf Host-Kapazität"
           }
         }
       }
@@ -31,6 +36,18 @@
         "waiting": {
           "en": "[tools] {tool}: {step} ({script}): {seconds} of {bound} s; only recognized safe phases are shown here; its other output remains private",
           "de": "[tools] {tool}: {step} ({script}): {seconds} von {bound} s; hier werden nur erkannte sichere Phasen gezeigt; die übrige Ausgabe bleibt privat"
+        },
+        "queued": {
+          "en": "[tools] {tool}: {step} ({script}): {seconds} of {bound} s; the hook waits for host capacity before it starts; nothing has failed, tools already verified stay verified",
+          "de": "[tools] {tool}: {step} ({script}): {seconds} von {bound} s; der Hook wartet auf Host-Kapazität, bevor er startet; nichts ist fehlgeschlagen, bereits geprüfte Werkzeuge bleiben geprüft"
+        },
+        "held": {
+          "en": "[tools] {tool}: {step} ({script}): {seconds} of {bound} s; held by memory guard: {consumer}; nothing has failed, tools already verified stay verified",
+          "de": "[tools] {tool}: {step} ({script}): {seconds} von {bound} s; vom Speicherwächter gehalten: {consumer}; nichts ist fehlgeschlagen, bereits geprüfte Werkzeuge bleiben geprüft"
+        },
+        "heldRefusal": {
+          "en": "The tool {tool} is held by memory guard: {consumer}. Its hook {script} waited {seconds} s in the queue for host capacity. Nothing failed: tools already verified stay verified by their receipts and the next run continues at {tool}. Free the memory named, or wait until the guard admits work again.",
+          "de": "Das Werkzeug {tool} wird vom Speicherwächter gehalten: {consumer}. Sein Hook {script} wartete {seconds} s in der Schlange auf Host-Kapazität. Nichts ist fehlgeschlagen: bereits geprüfte Werkzeuge bleiben durch ihre Belege geprüft, und der nächste Lauf setzt bei {tool} fort. Den genannten Speicher freigeben oder warten, bis der Wächter wieder Arbeit zulässt."
         },
         "timeout": {
           "en": "The tool {tool} could not be verified: its hook {script} ({step}) did not finish within {bound} s. It is stopped. Check what holds it (repo leases status, the fleet cache answer, an antivirus scan of the new executable) and run repo tools setup again.",

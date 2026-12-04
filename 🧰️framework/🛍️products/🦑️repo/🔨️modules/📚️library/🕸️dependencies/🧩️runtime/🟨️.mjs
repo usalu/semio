@@ -23,17 +23,24 @@ export function runtimeComponentClosure(components, roots) {
       contributors.set(topic, ids);
     }
   }
-  const selected = new Set(), pending = roots.map(root => (typeof root === "string" ? { id: root, shallow: false, appScoped: false } : { id: root.id, shallow: false, appScoped: root.appScoped === true }));
+  const selected = new Set(), expanded = new Set();
+  const pending = roots.map(root => (typeof root === "string" ? { id: root, shallow: false, appScoped: false } : { id: root.id, shallow: false, appScoped: root.appScoped === true }));
+  let wholeCatalogSelected = false;
   while (pending.length) {
     const { id, shallow, appScoped } = pending.pop();
-    if (selected.has(id)) continue;
     const component = byId.get(id);
     if (!component) { const error=new Error(`Unknown runtime component ${id}`);error.code="RUNTIME_INPUT_ADMISSION";error.componentId=id;throw error; }
     selected.add(id);
     if (shallow) continue;
-    for (const dep of component.dependsOn ?? []) pending.push({ id: dep, shallow: component.extends === dep, appScoped: false });
-    for (const topic of component.consumes ?? []) for (const contributor of contributors.get(topic) ?? []) pending.push({ id: contributor, shallow: false, appScoped: false });
-    if (component.host && !appScoped) for (const hostId of byId.keys()) pending.push({ id: hostId, shallow: false, appScoped: false });
+    if (!expanded.has(id)) {
+      expanded.add(id);
+      for (const dep of component.dependsOn ?? []) pending.push({ id: dep, shallow: component.extends === dep, appScoped: false });
+      for (const topic of component.consumes ?? []) for (const contributor of contributors.get(topic) ?? []) pending.push({ id: contributor, shallow: false, appScoped: false });
+    }
+    if (component.host && !appScoped && !wholeCatalogSelected) {
+      wholeCatalogSelected = true;
+      for (const hostId of byId.keys()) pending.push({ id: hostId, shallow: false, appScoped: false });
+    }
   }
   return [...selected].sort();
 }

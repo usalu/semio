@@ -11,8 +11,36 @@
       "de": "Erfasse eine konsistente Quelltext-Momentaufnahme für repo {command} ..."
     },
     "capture.clone": {
-      "en": "Cloning {files} source snapshot entries into lane {lane}.",
-      "de": "Klone {files} Einträge der Quelltext-Momentaufnahme in Lane {lane}."
+      "en": "Cloning {files} source snapshot entries into lane {lane}: {reason}.",
+      "de": "Klone {files} Einträge der Quelltext-Momentaufnahme in Lane {lane}: {reason}."
+    },
+    "capture.clone.reason.donor": {
+      "en": "seeding from sealed lane {donor}",
+      "de": "Initialisierung aus versiegelter Lane {donor}"
+    },
+    "capture.clone.reason.pin-invalid": {
+      "en": "lane pin missing or invalid",
+      "de": "Lane-Markierung fehlt oder ist ungültig"
+    },
+    "capture.clone.reason.directory-missing": {
+      "en": "lane directory missing",
+      "de": "Lane-Verzeichnis fehlt"
+    },
+    "capture.clone.reason.history-expired": {
+      "en": "lane generation predates retained history",
+      "de": "Lane-Generation liegt vor dem aufbewahrten Verlauf"
+    },
+    "capture.clone.reason.history-unusable": {
+      "en": "change history is incomplete, invalid or includes a full verification",
+      "de": "Änderungsverlauf ist unvollständig, ungültig oder enthält eine vollständige Prüfung"
+    },
+    "capture.clone.reason.overlapping-paths": {
+      "en": "changed paths overlap",
+      "de": "geänderte Pfade überschneiden sich"
+    },
+    "capture.clone.wait": {
+      "en": "Still cloning into lane {lane} after {seconds} s; {files} source snapshot entries planned.",
+      "de": "Klone nach {seconds} s weiterhin in Lane {lane}; {files} Einträge der Quelltext-Momentaufnahme geplant."
     },
     "capture.done": {
       "en": "Source snapshot {digest}: {files} files ({copied} copied, {removed} removed, {rounds} rounds, {seconds} s). This run reads only the snapshot; edits by others from now on do not touch it.",
@@ -77,6 +105,38 @@
     "tool.pinned": {
       "en": "Tool code pinned for this run: {entry} {sha} ({runtime}). Edits to the tool by others do not reach it.",
       "de": "Werkzeugcode für diesen Lauf festgehalten: {entry} {sha} ({runtime}). Änderungen anderer am Werkzeug erreichen ihn nicht."
+    },
+    "source.chosen": {
+      "en": "Task {task} runs entirely on the source snapshot (chosen by {from}): graph and execution read the immutable snapshot, machine state and caches stay the live machine's, {outputs} declared outputs are published back to the live tree when it succeeds.",
+      "de": "Die Task {task} läuft vollständig auf der Quelltext-Momentaufnahme (gewählt durch {from}): Graph und Ausführung lesen die unveränderliche Momentaufnahme, Maschinenzustand und Caches bleiben die der lebenden Maschine, {outputs} deklarierte Ausgaben werden bei Erfolg in den lebenden Baum zurückveröffentlicht."
+    },
+    "source.invalid": {
+      "en": "--source takes snapshot or live (got {value}), and only once or with the same value.",
+      "de": "--source nimmt snapshot oder live (erhalten: {value}) und nur einmal oder mit demselben Wert."
+    },
+    "source.disabled": {
+      "en": "--source=snapshot needs the source snapshot, which SEMIO_SOURCE_SNAPSHOT_MODE=off disables; the command did not start.",
+      "de": "--source=snapshot braucht die Quelltext-Momentaufnahme, die SEMIO_SOURCE_SNAPSHOT_MODE=off abschaltet; der Befehl wurde nicht gestartet."
+    },
+    "source.unknown": {
+      "en": "Task {task} is not declared by an owner of this checkout; the command did not start.",
+      "de": "Die Task {task} wird von keinem Eigentümer dieses Checkouts deklariert; der Befehl wurde nicht gestartet."
+    },
+    "source.declaration": {
+      "en": "The executionSource declared by {task} is invalid ({reason}); the command did not start.",
+      "de": "Die von {task} deklarierte executionSource ist ungültig ({reason}); der Befehl wurde nicht gestartet."
+    },
+    "source.pattern": {
+      "en": "Output {output} of {task} is a pattern; a task that runs on the snapshot declares literal files or folders as outputs; the command did not start.",
+      "de": "Die Ausgabe {output} von {task} ist ein Muster; eine Task auf der Momentaufnahme deklariert wörtliche Dateien oder Ordner als Ausgaben; der Befehl wurde nicht gestartet."
+    },
+    "output.published": {
+      "en": "Published {files} files of the declared outputs from the snapshot to the live tree ({removed} stale files removed).",
+      "de": "{files} Dateien der deklarierten Ausgaben aus der Momentaufnahme in den lebenden Baum veröffentlicht ({removed} veraltete Dateien entfernt)."
+    },
+    "output.failed": {
+      "en": "The declared outputs could not be published to the live tree ({reason}); they stay in the snapshot lane {lane} until its next capture.",
+      "de": "Die deklarierten Ausgaben konnten nicht in den lebenden Baum veröffentlicht werden ({reason}); sie bleiben in der Lane {lane} der Momentaufnahme bis zu deren nächster Erfassung."
     },
     "own.adopted": {
       "en": "The command rewrote {files}; it is written back to the live tree (which still held the snapshot's version) and never counts as an outside edit.",

@@ -1,9 +1,10 @@
+import {wardenLocaleV1 as wardenLocale,wardenProcessStartV1,wardenProcessStoppedV1,hostWardenDirectoryV1} from "../📖️process/🟦️.ts";
+export {wardenProcessStartV1,wardenProcessStoppedV1,hostWardenDirectoryV1} from "../📖️process/🟦️.ts";
 import { publishWardenPauseV1,publishWardenPauseWithRetryV1,retireWardenPauseV1,WARDEN_PAUSE_DIRECTORY_V1 } from "../⏸️pause/🟦️.ts";
 import {execFile,spawn,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {processPidExistsV1,readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
 import {appendFileSync,closeSync,mkdirSync,openSync,readdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
-import {createRequire} from "node:module";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,readHostTextV1,readLinuxChargesV1,type HostSampleRecordV1,type HostTextReaderV1} from "../../📡️sampling/🟦️.ts";
@@ -12,7 +13,7 @@ import {chargedHostMegabytesV1,isHostCapacityV1,type HostCapacityPolicyV1,type H
 import {readHostProcessRowsV1} from "../../🧺️unmanaged/🟦️.ts";
 import type {HostCapacityPortsV1} from "../../🎫️gate/📋️contract/🟦️.ts";
 import {buildScriptOutputDirectoryV1,type CompileBudgetPolicyV1} from "../../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
-import {ownedCompressedWardenV1,paceHostWardenV1,formatHostWardenHoldV1,HOST_WARDEN_PLATFORMS_V1,HOST_WARDEN_ENTRY_V1,HOST_WARDEN_SOURCES_V1,HOST_WARDEN_POLICY_V1,swapGrowthWardenV1,unadmittedWardenRootsV1,hostWardenHoldsV1,HOST_WARDEN_SWAP_V1,HOST_WARDEN_TABLES_V1,HOST_WARDEN_TABLE_V1,buildHostWardenAlarmV1,classifyWardenSubjectsV1,decideHostWardenV1,discoverWardenWorkspacesV1,wardenTreeV1,parseWardenSwapV1,formatHostWardenCancelFailureV1,formatHostWardenNoticeV1,applyWardenClaimsV1,formatHostWardenRequeueV1,hostWardenCancelRetryableV1,formatHostWardenStopReasonV1,isHostWardenV1,parseWardenProcessTableV1,planWardenSignalsV1,requireHostWardenV1,topWardenOthersV1,grantedWardenSubjectsV1,foreignWardenHoldersV1,type HostWardenGrantV1,type HostWardenAlarmV1,type HostWardenCancelV1,type HostWardenClaimV1,type HostWardenHostV1,type HostWardenMirrorV1,type HostWardenOtherV1,type HostWardenPolicyV1,type HostWardenPreviousV1,type HostWardenStateV1,type HostWardenRowV1,type HostWardenSubjectV1,type HostWardenTablesV1} from "../🟦️.ts";
+import {ownedCompressedWardenV1,paceHostWardenV1,formatHostWardenHoldV1,HOST_WARDEN_PLATFORMS_V1,HOST_WARDEN_ENTRY_V1,HOST_WARDEN_SOURCES_V1,HOST_WARDEN_POLICY_V1,swapGrowthWardenV1,unadmittedWardenRootsV1,hostWardenHoldsV1,HOST_WARDEN_SWAP_V1,HOST_WARDEN_TABLES_V1,HOST_WARDEN_TABLE_V1,buildHostWardenAlarmV1,classifyWardenSubjectsV1,decideHostWardenV1,discoverWardenWorkspacesV1,wardenTreeV1,parseWardenSwapV1,formatHostWardenCancelFailureV1,formatHostWardenNoticeV1,applyWardenClaimsV1,formatHostWardenRequeueV1,hostWardenCancelRetryableV1,formatHostWardenStopReasonV1,isHostWardenV1,parseWardenProcessTableV1,planWardenSignalsV1,requireHostWardenV1,topWardenOthersV1,grantedWardenSubjectsV1,protectInteractiveWardenSubjectsV1,foreignWardenHoldersV1,type HostWardenGrantV1,type HostWardenAlarmV1,type HostWardenCancelV1,type HostWardenClaimV1,type HostWardenHostV1,type HostWardenMirrorV1,type HostWardenOtherV1,type HostWardenPolicyV1,type HostWardenPreviousV1,type HostWardenStateV1,type HostWardenRowV1,type HostWardenSubjectV1,type HostWardenTablesV1} from "../🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 const MEGABYTE=1048576;
@@ -30,33 +31,11 @@ export type HostWardenLoopResultV1=Readonly<{reason:"idle"|"code"|"signal"|"lock
 
 const POLICY=HOST_WARDEN_POLICY_V1;
 const OWN_WORKSPACE=fileURLToPath(import.meta.url).split("/🧰️framework/")[0]!;
-const wardenLocale=(platform:NodeJS.Platform):Record<string,string>=>{const locale=(HOST_WARDEN_TABLE_V1.locale as Record<string,string>)[platform];return locale===undefined?{}:{LC_ALL:locale};};
-
-/** ⏱️ Reads the start text of one process (`ps -o lstart= -p`); the empty text where the platform has no such command or the process is gone. */
-export function wardenProcessStartV1(pid:number,platform:NodeJS.Platform=process.platform):string{
- if(platform==="win32"){const read=readProcessStartV1(pid,platform);return typeof read==="number"?String(read):"";}
- const table=HOST_WARDEN_TABLE_V1.start,done=spawnSync(table.command,[...table.arguments,String(pid)],{windowsHide:true,encoding:"utf8",env:{...process.env,...wardenLocale(platform)},timeout:POLICY.commandMilliseconds});
- return done.status===0?done.stdout.trim():"";
-}
-
-/** ⏸️ Checks the current POSIX stop state before honoring an open pause receipt. */
-export function wardenProcessStoppedV1(pid:number):boolean{
- if(process.platform==="win32")return false;
- const read=spawnSync(HOST_WARDEN_TABLE_V1.start.command,["-o","state=","-p",String(pid)],{encoding:"utf8",env:{...process.env,...wardenLocale(process.platform)},timeout:POLICY.commandMilliseconds});
- return read.status===0&&read.stdout.trimStart().startsWith("T");
-}
-
 /** 🧬️ The digest of the sources of the warden (its pure module, its loop, its entry, its schema, the compile-memory policy and law of the admission it enforces as runtime ceilings, and the disk watermark it drives; the list is the schema `Sources`): a running warden whose digest differs from the code on disk ends itself, the next caller starts the new code. */
 export function hostWardenCodeDigestV1():string{
  const hash=createHash("sha256");
  for(const path of HOST_WARDEN_SOURCES_V1)hash.update(readFileSync(fileURLToPath(new URL(path,import.meta.url))));
  return hash.digest("hex").slice(0,16);
-}
-
-/** 🗂️ The directory of the warden below the machine-wide host capacity directory. */
-export function hostWardenDirectoryV1(hostCapacityDirectory?:string):string{
- const base=hostCapacityDirectory??(createRequire(import.meta.url)("../../🎫️gate/📖️status/🟦️.ts") as typeof import("../../🎫️gate/📖️status/🟦️.ts")).hostCapacityDirectoryV1();
- return join(base,POLICY.directory);
 }
 
 const readJson=(path:string):unknown=>{try{return JSON.parse(readFileSync(path,"utf8"));}catch{return undefined;}};
@@ -77,10 +56,10 @@ export function readHostWardenGrantsV1(wardenDirectory:string,charge?:Readonly<{
  const folder=join(dirname(wardenDirectory),"grants"),found:HostWardenGrantV1[]=[];
  try{for(const name of readdirSync(folder)){
   if(!name.endsWith(".json"))continue;
-  const value=readJson(join(folder,name)) as {id?:unknown;pid?:unknown;reservedMegabytes?:unknown;startMs?:unknown;retainReservation?:unknown;operation?:unknown;label?:unknown}|undefined;
+  const value=readJson(join(folder,name)) as {id?:unknown;pid?:unknown;reservedMegabytes?:unknown;startMs?:unknown;retainReservation?:unknown;operation?:unknown;label?:unknown;priority?:unknown}|undefined;
   if(value!==undefined&&value!==null&&typeof value.id==="string"&&Number.isInteger(value.pid)&&(value.pid as number)>1&&typeof value.reservedMegabytes==="number"&&value.reservedMegabytes>=0){
    const stats=readJson(join(folder,`${value.id}.stats`)),row=value as unknown as HostGrantV1,charged=charge!==undefined&&value.retainReservation===true&&isHostCapacityV1("Grant",row)?chargedHostMegabytesV1(charge.policy,isHostCapacityV1("GrantStats",stats)?{...row,...stats as object}:row,charge.nowMs):value.reservedMegabytes;
-   found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...typeof value.startMs==="number"?{startMs:value.startMs}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
+   found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...typeof value.startMs==="number"?{startMs:value.startMs}:{},...value.operation==="interactive-service"&&value.priority==="interactive"&&value.retainReservation===true&&isHostCapacityV1("Grant",row)?{interactiveService:true,serviceMegabytes:value.reservedMegabytes}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
   }
  }}catch{}
  return found;
@@ -538,7 +517,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
     lastTree=wardenTreeV1(rows,discoverWardenWorkspacesV1(rows,workspaces),12,found.map(subject=>subject.pid));
     const stopped=new Map(rows.filter(row=>row.stopped).map(row=>[row.pid,row]));
     const excluded=stopped.size>0?exclusion(rows):undefined;
-    const claimTable=readClaimsOfV1(directory,now),live=new Set(rows.map(row=>row.pid)),listed=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:now})))().filter(grant=>live.has(grant.pid)),claimed=grantedWardenSubjectsV1(rows,applyWardenClaimsV1(found,claimTable,now,policy),listed,now,undefined,since),subjects=withHistory(await measure(flagUnadmitted(rows,claimed,listed,(options.waiters??(()=>readHostWardenWaitersV1(directory)))().filter(entry=>live.has(entry.pid)),now),now),now).map(subject=>{
+    const claimTable=readClaimsOfV1(directory,now),live=new Set(rows.map(row=>row.pid)),listed=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:now})))().filter(grant=>live.has(grant.pid)),claimed=grantedWardenSubjectsV1(rows,applyWardenClaimsV1(found,claimTable,now,policy),listed,now,undefined,since),subjects=withHistory(await measure(flagUnadmitted(rows,claimed,listed,[...(options.waiters??(()=>readHostWardenWaitersV1(directory)))(),...[...claimTable.keys()].map(pid=>({pid}))].filter(entry=>live.has(entry.pid)),now),now),now).map(subject=>{
      if(!subject.suspended||excluded===undefined)return subject;
      const members=planWardenSignalsV1(rows,{pid:subject.pid,scope:subject.scope??"tree"},tables,excluded).flatMap(pid=>stopped.get(pid)??[]);
      if(members.some(row=>row.nonresidentKilobytes===undefined)){
@@ -562,7 +541,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
     booked={count:listed.length,megabytes:listed.reduce((sum,grant)=>sum+grant.reservedMegabytes,0)};foreign=foreignWardenHoldersV1(rows,subjects,policy.foreignHeavyMegabytes,exclusion(rows));
     if(subjects.length>0||listed.length>0||foreign.heavy>0)lastSubjectAt=now;
     const host:HostWardenHostV1={...sampled,compressedOwnedMegabytes:ownedCompressedWardenV1(rows,subjects,tables,exclusion(rows))};
-    const decision=decideHostWardenV1(policy,host,subjects,lastResumeMs===undefined?previous:{...previous,resumedSeconds:Math.max(0,Math.floor((now-lastResumeMs)/1000))}),effective=mode(),byId=new Map(subjects.map(subject=>[subject.id,subject] as const)),keys=new Set(decision.actions.map(action=>`${action.action}.${action.id}`));
+    const protectedSubjects=protectInteractiveWardenSubjectsV1(rows,subjects,listed,now,tables),decision=decideHostWardenV1(policy,host,protectedSubjects,lastResumeMs===undefined?previous:{...previous,resumedSeconds:Math.max(0,Math.floor((now-lastResumeMs)/1000))}),effective=mode(),byId=new Map(subjects.map(subject=>[subject.id,subject] as const)),keys=new Set(decision.actions.map(action=>`${action.action}.${action.id}`));
     level=decision.level;others=topWardenOthersV1(rows,subjects,policy.othersMaximum,options.prefixes??[]);previous={level:decision.level,calmTicks:decision.calmTicks,swapMilliseconds:decision.swapMilliseconds};last={host,decision,subjects:subjects};
     if(dirty)writeState(host,decision,subjects);
     for(const action of decision.actions){

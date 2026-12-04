@@ -19,7 +19,10 @@ export type BuildPreflightPlatformV1 = Readonly<{architectures:readonly("x64"|"a
 /** 🔬️ Captures read-only facts from the actual invoking process and the filesystem that will hold the stores. */
 export type BuildPreflightFactsV1 = Readonly<{platform:string;architecture:string;availableBytes:number;tools:readonly string[];exchange:"supported"|"unsupported"|"unprobed";caseSensitive:"yes"|"no"|"unprobed"|"fold-safe"}>;
 
-const languageOfPreflight=() => process.env.SEMIO_LANGUAGE==="en"||process.env.SEMIO_LANGUAGE==="de"?process.env.SEMIO_LANGUAGE:undefined;
+const languageOfPreflight=():"en"|"de"|undefined=>{
+ const language=process.env.SEMIO_LANGUAGE;
+ return language==="en"||language==="de"?language:undefined;
+};
 const render=(text:Readonly<{en:string;de:string}>,language=languageOfPreflight()):string=>language?text[language]:text.en+" / "+text.de;
 
 /** 🔠️ Observes the exact journaled Windows fallback already supported by directory storage; other failures retain their identity. */

@@ -1,9 +1,10 @@
+import {HostWardenCancelledErrorV1,readHostWardenCancelV1,retryAfterHostWardenCancelV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import { withCompilerWorkspaceSharedWriteV1 } from "../../../../../../💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts";
 import { randomBytes } from "node:crypto";
 import { cargoPreparationStorageFromEnvironmentV1 } from "../../../../../../../🗂️workspaces/🦀️cargo/🛠️preparation/📦️storage/🟦️.ts";
 import { cargoPreparationControlV1, withRepositoryCargoPreparationV1 } from "../../🟦️.ts";
 import { withPreparedCargoDependencyPairV1 } from "../../../../../../../🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
-import { runOwnedCommand, type OwnedCommandOptions } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import { runOwnedCommand, OwnedCommandFailure, type OwnedCommandOptions } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { acquireQueuedResourceLease } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { createIssuedResourceControlV1 } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { nativeCallerPhaseV1, readNativeCallerAuthorityV1 } from "../../../🟦️.ts";
@@ -24,6 +25,20 @@ export class PreparationScript extends Script {
  }
 }
 
+/** 🔐️ Binds a warden record to the same failed child and current synchronization attempt. */
+export function matchesCargoPreparationWardenCancelV1(error:unknown,failure:unknown,pid:number|undefined,started:number,now:number,record:Readonly<{pid:number;atMs:number}>|null):boolean{return error===failure&&pid!==undefined&&record!==null&&record.pid===pid&&record.atMs>=started&&record.atMs<=now;}
+
+/** 🔁️ Replays a fully unwound pair only for its authenticated selected Cargo cancellation. */
+export async function recoverCargoPreparationPairV1(run:(capture:(failure?:OwnedCommandFailure,pid?:number)=>void)=>Promise<void>,options:Readonly<{signal:AbortSignal;report:(line:string)=>void;read?:(pid:number,now:number)=>ReturnType<typeof readHostWardenCancelV1>;directory?:string}>):Promise<void>{
+ let original:OwnedCommandFailure|undefined;
+ try{await retryAfterHostWardenCancelV1(async(_attempt,started)=>{
+  let failure:OwnedCommandFailure|undefined,pid:number|undefined;
+  try{await run((error,child)=>{failure=error;pid=child;});}
+  catch(error){options.signal.throwIfAborted();if(!failure||error!==failure||pid===undefined||failure.label!=="cargo:selected-dependencies"||(failure.outcome.signal!=="SIGTERM"&&failure.outcome.signal!=="SIGKILL"))throw error;const now=Date.now(),record=options.read?options.read(pid,now):readHostWardenCancelV1(pid,options.directory,now);if(matchesCargoPreparationWardenCancelV1(error,failure,pid,started,now,record)){original=failure;throw new HostWardenCancelledErrorV1([record!]);}throw error;}
+ },{signal:options.signal,report:options.report,directory:options.directory});}
+ catch(error){if(error instanceof HostWardenCancelledErrorV1&&original){error.message+="\nOriginal Cargo failure: "+original.message;Object.defineProperty(error,"cause",{value:original});}options.signal.throwIfAborted();throw error;}
+}
+
 /** 🔗️ Synchronizes one unchanged owner pair and bounded identity through the original operation. */
 export class SynchronizeScript extends Script {
  protected readonly environment:Readonly<Record<string,string|undefined>>=process.env;
@@ -36,8 +51,8 @@ export class SynchronizeScript extends Script {
   if(args.length<2||args[0]!=="--manifest"||(args.length-2)%2||args.slice(2).some((value,index)=>index%2===0?value!=="--package":!value))throw new Error("synchronize --manifest <selected-owner> [--package <name>...]");
   const packages=args.filter((_,index)=>index>=3&&index%2===1);if(new Set(packages).size!==packages.length)throw new Error("Duplicate selected Cargo package");
   const phase=this.phase();await phase.advance("cargo:synchronization");const owner=cargoWorkspaceForManifest(this.root,args[1]!);
-  try{await withPreparedCargoDependencyPairV1(cargoPreparationStorageFromEnvironmentV1(this.environment),this.root,owner.manifest,phase.leaseControl,async(argv,cwd,signal)=>{if(signal!==phase.leaseControl.signal)throw new Error("Original Cargo dependency signal required");await phase.advance("cargo:"+argv[0]);await this.execute("cargo",argv,cwd,"cargo:selected-dependencies",phase.budget(),phase.options(this.environment));phase.budget();},async(cwd,signal)=>{if(signal!==phase.leaseControl.signal)throw new Error("Original Cargo identity signal required");await phase.advance("cargo:identity");const identity=await this.capture("cargo",["--version"],cwd,"cargo:selected-identity",phase.budget(),phase.options(this.environment));phase.budget();return identity;},cargoPreparationControlV1(phase),[],packages,this.toolInputs());}
-  catch(error){this.invocation.control.signal.throwIfAborted();throw error;}
+  await recoverCargoPreparationPairV1(async capture=>{await withPreparedCargoDependencyPairV1(cargoPreparationStorageFromEnvironmentV1(this.environment),this.root,owner.manifest,phase.leaseControl,async(argv,cwd,signal)=>{if(signal!==phase.leaseControl.signal)throw new Error("Original Cargo dependency signal required");await phase.advance("cargo:"+argv[0]);const options=phase.options(this.environment);let pid:number|undefined;capture();try{await this.execute("cargo",argv,cwd,"cargo:selected-dependencies",phase.budget(),{...options,onSpawn:child=>{pid=child;options.onSpawn?.(child);}});}catch(error){if(error instanceof OwnedCommandFailure)capture(error,pid);throw error;}phase.budget();},async(cwd,signal)=>{if(signal!==phase.leaseControl.signal)throw new Error("Original Cargo identity signal required");await phase.advance("cargo:identity");const identity=await this.capture("cargo",["--version"],cwd,"cargo:selected-identity",phase.budget(),phase.options(this.environment));phase.budget();return identity;},cargoPreparationControlV1(phase),[],packages,this.toolInputs());},{signal:phase.leaseControl.signal,report:line=>process.stderr.write(line+"\n")});
+
  }
 }
 

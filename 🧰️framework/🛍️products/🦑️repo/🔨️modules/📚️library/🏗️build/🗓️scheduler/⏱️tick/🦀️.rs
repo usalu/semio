@@ -16,7 +16,25 @@ fn jobs(state: &Value) -> Option<Vec<&Value>> {
     Some(jobs)
 }
 
-pub(super) fn apply(state: &mut Value, written: &mut Vec<Value>, at: u64, budget: u64, available: u64, pause: &impl Fn(&Value) -> Option<warden_pause::Pause>) -> Option<()> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Owner { Gone, Queued, Alive, Unknown }
+
+fn due(age: u64, owner: Owner, load: Option<f64>, timeout: u64, cap: u64, grace: u64) -> bool {
+    match owner {
+        Owner::Gone => age >= grace,
+        Owner::Queued => false,
+        Owner::Unknown => age >= timeout,
+        Owner::Alive => {
+            let cap = cap.max(timeout);
+            let bound = load.filter(|value| value.is_finite()).map_or(cap, |value| {
+                ((timeout as f64) * (1.0 + 2.0 * value.max(0.0).ceil())).min(cap as f64) as u64
+            });
+            age >= bound
+        }
+    }
+}
+
+pub(super) fn apply(state: &mut Value, written: &mut Vec<Value>, at: u64, budget: u64, available: u64, pause: &impl Fn(&Value) -> Option<warden_pause::Pause>, owner: &impl Fn(&Value) -> Owner, load: Option<f64>) -> Option<()> {
     let policy = policy();
     let active: Vec<Value> = jobs(state)?.into_iter().cloned().collect();
     for job in &active {
@@ -24,13 +42,18 @@ pub(super) fn apply(state: &mut Value, written: &mut Vec<Value>, at: u64, budget
             let row = &job["tickets"][&ticket];
             let seen = row["lastSeen"].as_u64()?;
             let timeout = number(&policy["heartbeatTimeoutMs"]);
-            if at.saturating_sub(seen) < timeout { continue; }
+            let age = at.saturating_sub(seen);
             if row["state"] == "live" {
-                let proof = row.get("process").and_then(pause);
+                static LIVENESS: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🫀️liveness/🧬️schema/🔣️.json")).expect("host liveness schema"));
+                let grace = number(&LIVENESS["definitions"]["Policy"]["const"]["deadOwnerGraceMilliseconds"]);
+                if age < grace.min(timeout) { continue; }
+                let owner_state = row.get("process").map_or(Owner::Unknown, owner);
+                if !due(age, owner_state, load, timeout, number(&policy["liveSilenceMs"]), grace) { continue; }
+                let proof = if owner_state == Owner::Gone { None } else { row.get("process").and_then(pause) };
                 let evidence = if proof.is_some() { "accepted" } else { "unavailable" };
-                if warden_pause::elapsed(seen, at, timeout, proof) < timeout { continue; }
+                if owner_state != Owner::Gone && warden_pause::elapsed(seen, at, timeout, proof) < timeout { continue; }
                 record(state, written, json!({"type":"lost","at":at,"ticket":ticket,"pauseEvidence":evidence}))?;
-            } else if row["state"] == "cancelled" && job["runner"] == ticket && job["stopping"] == true {
+            } else if age >= timeout && row["state"] == "cancelled" && job["runner"] == ticket && job["stopping"] == true {
                 record(state, written, json!({"type":"completed","at":at,"jobId":job["id"],"exit":"runner-lost"}))?;
             }
         }
@@ -90,6 +113,24 @@ pub(super) fn apply(state: &mut Value, written: &mut Vec<Value>, at: u64, budget
 mod pause_tests {
     use super::*;
     #[test]
+    fn owner_liveness_matches_shared_scenarios() {
+        let suite: Value = serde_json::from_str(include_str!("../🧪️tests/🫀️silent-alive/🔣️.json")).unwrap();
+        for row in suite["cases"].as_array().unwrap() {
+            let owner = match row["owner"].as_str() { Some("gone") => Owner::Gone, Some("queued") => Owner::Queued, Some("alive") => Owner::Alive, _ => Owner::Unknown };
+            assert_eq!(number(&policy()["heartbeatTimeoutMs"]), number(&row["timeout"]));
+            assert_eq!(number(&policy()["liveSilenceMs"]), number(&row["live"]));
+            assert_eq!(due(number(&row["age"]), owner, row["load"].as_f64(), number(&row["timeout"]), number(&row["live"]), number(&row["grace"])), row["lost"].as_bool().unwrap(), "{row}");
+            let mut state = json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"agents":{},"finished":[]});
+            let request = json!({"id":"t","agent":"a","workspace":"w","class":"plan","priority":"interactive","depth":0,"key":"k","estimate":{"class":"plan","floorMegabytes":1,"limitMegabytes":1},"process":{"pid":123,"start":"fixture"}});
+            store::apply(&mut state, &json!({"type":"submitted","at":0,"jobId":"job","request":request})).unwrap();
+            store::apply(&mut state, &json!({"type":"started","at":0,"jobId":"job","runner":"t","reserveMegabytes":1})).unwrap();
+            let mut events = Vec::new();
+            apply(&mut state, &mut events, number(&row["age"]), 4096, 4096, &|_| None, &|_| owner, row["load"].as_f64()).unwrap();
+            assert_eq!(events.iter().any(|event| event["type"] == "lost"), row["lost"].as_bool().unwrap(), "{row}");
+        }
+    }
+
+    #[test]
     fn extra_planning_admission_matches_scenarios() {
         let suite: Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
         for row in suite["scenarios"].as_array().unwrap().iter().filter(|row| matches!(text(&row["id"]), "one-plan-beyond-compile-slots" | "additional-plan-still-needs-host-memory")) {
@@ -113,7 +154,7 @@ mod pause_tests {
                     store::apply(&mut state, &json!({"type":"submitted","at":at,"jobId":id,"request":request})).unwrap();
                 }
                 let mut events = Vec::new();
-                apply(&mut state, &mut events, at, budget, 16_384, &|_| None).unwrap();
+                apply(&mut state, &mut events, at, budget, 16_384, &|_| None, &|_| Owner::Unknown, None).unwrap();
                 for event in events.iter().filter(|event| event["type"] == "started") {
                     let job = jobs.iter().find(|job| job["ticket"] == event["runner"]).unwrap();
                     let id = text(&job["ticket"]);
@@ -140,7 +181,7 @@ mod pause_tests {
             store::apply(&mut state, &json!({"type":"submitted","at":seen,"jobId":"job","request":request})).unwrap();
             assert_eq!(state["jobs"]["job"]["tickets"]["ticket"]["process"], subject);
             let mut events = Vec::new();
-            apply(&mut state, &mut events, seen, 4096, 4096, &|_| None).unwrap();
+            apply(&mut state, &mut events, seen, 4096, 4096, &|_| None, &|_| Owner::Unknown, None).unwrap();
             if row["cancelled"] == true {
                 store::apply(&mut state, &json!({"type":"cancelled","at":seen+1,"ticket":"ticket"})).unwrap();
             }
@@ -148,7 +189,7 @@ mod pause_tests {
             apply(&mut state, &mut events, at, 4096, 4096, &|identity| {
                 assert_eq!(identity, &subject);
                 warden_pause::timing(&row["pause"])
-            }).unwrap();
+            }, &|_| Owner::Unknown, None).unwrap();
             assert_eq!(events.iter().any(|event| matches!(event["type"].as_str(),Some("lost"|"completed"))),
                 row["lost"].as_bool().unwrap(), "{}", row["name"]);
         }

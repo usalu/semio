@@ -2,8 +2,8 @@
   "$schema":"http://json-schema.org/draft-07/schema#",
   "title":"Sealed source snapshot digest",
   "definitions":{
-    "Protocol":{"const":{"argument":"--inventory-snapshot-digest-v1","order":"utf8","framing":"path-nul-content-hash-lf","maximumRequestBytes":131072,"maximumReplyBytes":65536,"maximumMilliseconds":120000}},
-    "Request":{"type":"object","additionalProperties":false,"required":["version","cut"],"properties":{"version":{"const":1},"cut":{"type":"string","minLength":1,"maxLength":32767}}},
+    "Protocol":{"const":{"argument":"--inventory-snapshot-digest-v1","order":"utf8","framing":"path-nul-content-hash-optional-executable-mark-lf","executableMark":"\u0000x","maximumRequestBytes":131072,"maximumReplyBytes":65536,"maximumMilliseconds":120000}},
+    "Request":{"type":"object","additionalProperties":false,"required":["version","cut"],"properties":{"version":{"const":2},"cut":{"type":"string","minLength":1,"maxLength":32767}}},
     "Result":{"type":"object","additionalProperties":false,"required":["version","digest","files"],"properties":{"version":{"const":1},"digest":{"type":"string","pattern":"^sha256:[a-f0-9]{64}$"},"files":{"type":"integer","minimum":0}}}
   }
 }

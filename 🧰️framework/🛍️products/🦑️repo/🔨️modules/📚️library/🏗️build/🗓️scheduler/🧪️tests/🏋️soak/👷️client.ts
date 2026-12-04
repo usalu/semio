@@ -13,11 +13,11 @@ const request=(ticket:string,key:string,depth:number):JobRequestV1=>({id:ticket,
 const sleep=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
 let seed=[...agent].reduce((sum,char)=>sum*31+char.charCodeAt(0),7);const random=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
 async function one(ticket:string,key:string,depth:number,cancelAfter?:number):Promise<void>{
- journal("submitted",{ticket,key});
+ journal("submitted",{ticket,key,at:Date.now()});
  const controller=new AbortController();if(cancelAfter!==undefined)setTimeout(()=>controller.abort(),cancelAfter);
  try{
   const outcome=await runScheduledV1(store,request(ticket,key,depth),async context=>{
-   journal("executed",{ticket,key});
+   journal("executed",{ticket,key,at:Date.now()});
    await new Promise<void>(resolve=>{const timer=setTimeout(resolve,40+Math.floor(random()*30));context.signal.addEventListener("abort",()=>{clearTimeout(timer);resolve();},{once:true});});
    return{exit:context.signal.aborted?"cancelled":"ok",observedPeakMegabytes:300};
   },{signal:controller.signal,sleep});

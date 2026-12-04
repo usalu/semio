@@ -9,6 +9,8 @@ struct RasterSessionInner {
     gpu: gpu_session::CanvasGpuSession,
     isolated_view: Option<String>,
     view_mode: String,
+    gate: frame_gate::FrameGate,
+    scenes: frame_gate::RevisionCache<Scene>,
 }
 
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
@@ -16,21 +18,26 @@ impl RasterSessionInner {
     fn set_logical_size(&mut self, lw: u32, lh: u32, dpr: f64, pw: u32, ph: u32) {
         self.host.set_size(lw, lh, dpr);
         self.gpu.resize_surface(pw, ph);
+        self.gate.invalidate();
     }
 
-    fn render_frame_gpu(&mut self) -> Result<(), JsValue> {
-        let scene = match self.view_mode.as_str() {
-            "layer" => {
-                let id = self.isolated_view.clone().unwrap_or_default();
-                render::scale_scene_for_device_pixel_ratio(self.host.build_layer_scene(&id), self.host.viewport.dpr)
-            }
-            "mask" => {
-                let id = self.isolated_view.clone().unwrap_or_default();
-                render::scale_scene_for_device_pixel_ratio(self.host.build_mask_scene(&id), self.host.viewport.dpr)
-            }
-            _ => self.host.build_render_scene(),
-        };
-        self.gpu.render_frame(&scene, canvas_content::CanvasContent::clear_color(&self.host))
+    fn render_frame_gpu(&mut self) -> Result<bool, JsValue> {
+        let Self { host, gpu, isolated_view, view_mode, gate, scenes } = self;
+        let pending = host.composite_pending();
+        gate.frame(pending, |revision| {
+            let scene = scenes.get_or_build(revision, || match view_mode.as_str() {
+                "layer" => {
+                    let id = isolated_view.clone().unwrap_or_default();
+                    render::scale_scene_for_device_pixel_ratio(host.build_layer_scene(&id), host.viewport.dpr)
+                }
+                "mask" => {
+                    let id = isolated_view.clone().unwrap_or_default();
+                    render::scale_scene_for_device_pixel_ratio(host.build_mask_scene(&id), host.viewport.dpr)
+                }
+                _ => host.build_render_scene(),
+            });
+            gpu.render_frame(revision, scene, canvas_content::CanvasContent::clear_color(&*host))
+        })
     }
 }
 
@@ -41,11 +48,21 @@ pub struct RasterSession {
 }
 
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+impl RasterSession {
+    /// 🔔️ The one write path of the session: every call that can change the picture invalidates the frame gate, read-only calls borrow `state` directly.
+    fn mutate(&self) -> std::cell::RefMut<'_, RasterSessionInner> {
+        let mut state = self.state.borrow_mut();
+        state.gate.invalidate();
+        state
+    }
+}
+
+#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
 #[wasm_bindgen]
 impl RasterSession {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Self {
-        Self { state: Rc::new(RefCell::new(RasterSessionInner { host: RasterHost::new(), gpu: gpu_session::CanvasGpuSession::default(), isolated_view: None, view_mode: "composite".into() })) }
+        Self { state: Rc::new(RefCell::new(RasterSessionInner { host: RasterHost::new(), gpu: gpu_session::CanvasGpuSession::default(), isolated_view: None, view_mode: "composite".into(), gate: frame_gate::FrameGate::default(), scenes: frame_gate::RevisionCache::default() })) }
     }
 
     #[wasm_bindgen(js_name = gpuReady)]
@@ -86,7 +103,7 @@ impl RasterSession {
         let dpr = dpr.max(1.0);
         let pw = ((lw as f64 * dpr).round() as u32).max(1);
         let ph = ((lh as f64 * dpr).round() as u32).max(1);
-        self.state.borrow_mut().set_logical_size(lw, lh, dpr, pw, ph);
+        self.mutate().set_logical_size(lw, lh, dpr, pw, ph);
     }
 
     #[wasm_bindgen(js_name = renderFrame)]
@@ -98,66 +115,71 @@ impl RasterSession {
     pub fn render_progress_json(&self)->String{self.state.borrow().host.composite_progress_json()}
 
     #[wasm_bindgen(js_name = cancelRender)]
-    pub fn cancel_render(&mut self){self.state.borrow_mut().host.cancel_composite();}
+    pub fn cancel_render(&mut self){self.mutate().host.cancel_composite();}
 
     #[wasm_bindgen(js_name = setCamera)]
     pub fn set_camera(&mut self, x: f64, y: f64, zoom: f64) {
-        self.state.borrow_mut().host.set_camera(x, y, zoom);
+        let mut state = self.state.borrow_mut();
+        let before = (state.host.camera.x, state.host.camera.y, state.host.camera.zoom);
+        state.host.set_camera(x, y, zoom);
+        if before != (state.host.camera.x, state.host.camera.y, state.host.camera.zoom) {
+            state.gate.invalidate();
+        }
     }
 
     #[wasm_bindgen(js_name = wheelScreen)]
     pub fn wheel_screen(&mut self, sx: f64, sy: f64, delta_y: f64) {
-        self.state.borrow_mut().host.wheel_screen(sx, sy, delta_y);
+        self.mutate().host.wheel_screen(sx, sy, delta_y);
     }
 
     #[wasm_bindgen(js_name = pointerDownScreen)]
     pub fn pointer_down_screen(&mut self, sx: f64, sy: f64, button: u8) {
-        self.state.borrow_mut().host.pointer_down_screen(sx, sy, button);
+        self.mutate().host.pointer_down_screen(sx, sy, button);
     }
 
     #[wasm_bindgen(js_name = pointerMoveScreen)]
     pub fn pointer_move_screen(&mut self, sx: f64, sy: f64) {
-        self.state.borrow_mut().host.pointer_move_screen(sx, sy);
+        self.mutate().host.pointer_move_screen(sx, sy);
     }
 
     #[wasm_bindgen(js_name = pointerUpScreen)]
     pub fn pointer_up_screen(&mut self, sx: f64, sy: f64) {
-        self.state.borrow_mut().host.pointer_up_screen(sx, sy);
+        self.mutate().host.pointer_up_screen(sx, sy);
     }
 
     #[wasm_bindgen(js_name = pointerCancelScreen)]
     pub fn pointer_cancel_screen(&mut self) {
-        self.state.borrow_mut().host.pointer_cancel_screen();
+        self.mutate().host.pointer_cancel_screen();
     }
 
     #[wasm_bindgen(js_name = syncDocumentJson)]
     pub fn sync_document_json(&mut self, json: &str) -> Result<(), JsValue> {
-        self.state.borrow_mut().host.sync_document_json(json).map_err(|e| JsValue::from_str(&e.to_string()))
+        self.mutate().host.sync_document_json(json).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
     #[wasm_bindgen(js_name = uploadLayerImage)]
     pub fn upload_layer_image(&mut self, layer_id: &str, bytes: &[u8]) -> Result<(), JsValue> {
-        self.state.borrow_mut().host.upload_layer_image(layer_id, bytes).map_err(|e| JsValue::from_str(&e.to_string()))
+        self.mutate().host.upload_layer_image(layer_id, bytes).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
     #[wasm_bindgen(js_name = uploadRasterImageKey)]
     pub fn upload_raster_image_key(&mut self, key: &str, bytes: &[u8]) -> Result<(), JsValue> {
-        self.state.borrow_mut().host.upload_raster_image_key(key, bytes).map_err(|e| JsValue::from_str(&e.to_string()))
+        self.mutate().host.upload_raster_image_key(key, bytes).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
     #[wasm_bindgen(js_name = setActiveUtility)]
     pub fn set_active_utility(&mut self, utility: &str) {
-        self.state.borrow_mut().host.set_active_utility(utility);
+        self.mutate().host.set_active_utility(utility);
     }
 
     #[wasm_bindgen(js_name = setBrushSize)]
     pub fn set_brush_size(&mut self, size: f32) {
-        self.state.borrow_mut().host.set_brush_size(size);
+        self.mutate().host.set_brush_size(size);
     }
 
     #[wasm_bindgen(js_name = setBrushOpacity)]
     pub fn set_brush_opacity(&mut self, opacity: f32) {
-        self.state.borrow_mut().host.set_brush_opacity(opacity);
+        self.mutate().host.set_brush_opacity(opacity);
     }
 
     /// 🕹️ Replaces the deleted `setHoveredIdSilent`/`setSelectionIdsJson` — `selectedIdsJson`/
@@ -166,13 +188,17 @@ impl RasterSession {
     #[wasm_bindgen(js_name = syncInteraction)]
     pub fn sync_interaction(&mut self, selected_ids_json: &str, hovered_id: Option<String>) -> Result<(), JsValue> {
         let ids: Vec<String> = if selected_ids_json.trim().is_empty() { Vec::new() } else { serde_json::from_str(selected_ids_json).map_err(|e| JsValue::from_str(&e.to_string()))? };
-        self.state.borrow_mut().host.sync_interaction(&ids, hovered_id.as_deref());
+        let mut state = self.state.borrow_mut();
+        if !state.host.interaction_matches(&ids, hovered_id.as_deref()) {
+            state.gate.invalidate();
+        }
+        state.host.sync_interaction(&ids, hovered_id.as_deref());
         Ok(())
     }
 
     #[wasm_bindgen(js_name = setCanvasThemeJson)]
     pub fn set_canvas_theme_json(&mut self, json: &str) {
-        let _ = self.state.borrow_mut().host.set_canvas_theme_from_json(json);
+        let _ = self.mutate().host.set_canvas_theme_from_json(json);
     }
 
     #[wasm_bindgen(js_name = cameraJson)]
@@ -182,7 +208,7 @@ impl RasterSession {
 
     #[wasm_bindgen(js_name = setViewMode)]
     pub fn set_view_mode(&mut self, mode: &str, layer_id: Option<String>) {
-        let mut g = self.state.borrow_mut();
+        let mut g = self.mutate();
         g.view_mode = mode.to_string();
         g.isolated_view = layer_id;
         g.host.set_show_selection_chrome(mode != "navigator");

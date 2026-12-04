@@ -6,8 +6,8 @@ import Ajv from "ajv";
 import {Client} from "@modelcontextprotocol/sdk/client/index.js";
 import {StdioClientTransport} from "@modelcontextprotocol/sdk/client/stdio.js";
 
-const [binary, root] = process.argv.slice(2);
-const build=join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build");
+const [binary, root, cut = root] = process.argv.slice(2);
+const build=join(cut,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build");
 const read=path=>JSON.parse(readFileSync(join(build,path),"utf8"));
 const contract=read("⌨️command/🧭️selection/🧬️schema/routes.json"), catalog=read("⚙️operations/🔣️catalog.json");
 const cli=execFileSync(binary,["doctor","--build-routes"],{cwd:root,encoding:"utf8"});
@@ -17,6 +17,9 @@ assert.deepEqual(report.examples,read("⌨️command/🧭️selection/🔣️.js
 assert.deepEqual(report.globalFlags,catalog.flags.filter(row=>!row.operations).map(row=>row.name));
 assert.deepEqual(report.operations.map(({flags,subcommands,dryRun,progress,cancellable})=>({flags,subcommands,dryRun,progress,cancellable})),catalog.operations.map(row=>({flags:row.flags,subcommands:(row.subcommands??[]).map(sub=>({name:sub.name,flags:sub.flags??row.flags})),dryRun:row.dryRun,progress:row.progress,cancellable:row.cancellable})));
 assert.deepEqual(report.operations.map(r=>r.nativeHandlers),catalog.operations.map(r=>r.nativeHandlers??[]));
+if (contract.properties.operations.items.required.includes('nativeGraphRequests')) {
+ assert.deepEqual(report.operations.map(r=>r.nativeGraphRequests),catalog.operations.map(r=>r.nativeGraphRequests??[]));
+}
 assert.deepEqual(report.operations.map(r=>[r.operation,r.kernel]),catalog.operations.map(r=>[r.name,r.kernel]));
 assert.equal(execFileSync(binary,["--lang=de","doctor","--json","--build-routes"],{cwd:root,encoding:"utf8"}),cli);
 let session;

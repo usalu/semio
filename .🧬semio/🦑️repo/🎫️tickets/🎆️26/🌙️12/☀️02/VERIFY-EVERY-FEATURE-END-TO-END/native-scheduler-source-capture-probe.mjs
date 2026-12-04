@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Database } from "bun:sqlite";
+import { SCHEDULER_POLICY_V1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🟦️.ts";
+import { createFileSchedulerStoreV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/💾️store/🟦️.ts";
+import { runScheduledV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/🟦️.ts";
+import { captureNxAuthorizerSourcesV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
+const base=fileURLToPath(new URL("./🗑️generated/",import.meta.url));
+await mkdir(base,{recursive:true});
+const root=await mkdtemp(join(base,"source-probe-")),directory=await mkdtemp(join(base,"scheduler-probe-"));
+const count=256;
+for(let i=0;i<count;i++)await writeFile(join(root,"f"+i+".ts"),i+1<count?'import "./f'+(i+1)+'.ts";\n':'export const end = true;\n');
+const policy={...SCHEDULER_POLICY_V1,pollMs:10,heartbeatTimeoutMs:400},events=[],store=createFileSchedulerStoreV1(directory,policy,{host:()=>({budgetMegabytes:100000}),onEvents:rows=>events.push(...rows)});
+const request={id:"source",agent:"source",workspace:root,class:"compile",priority:"agent",depth:0,key:"source",estimate:{class:"phase:compile",floorMegabytes:0,limitMegabytes:1}};
+let files=0,detail;
+try {detail=await runScheduledV1(store,request,async({signal})=>{const captured=await captureNxAuthorizerSourcesV1(root,"f0.ts",signal);files=captured.manifest.sources.length;return {exit:"ok"};});}catch(error){detail={error:String(error)};}
+const db=new Database(":memory:");
+db.exec("CREATE TABLE events(type TEXT, clock INTEGER)");
+for(const e of events)db.run("INSERT INTO events VALUES(?,?)",[e.type,e.at]);
+const summary=db.query("SELECT sum(type='heartbeat') AS beats,sum(type='lost') AS lost,sum(type='completed') AS completed FROM events").get();
+console.log(JSON.stringify({detail,files,summary,events:events.map(({type,at})=>({type,at}))}));
+assert.equal(files,count);
+assert.equal(detail.exit,"ok");
+assert.equal(summary.lost,0);
+db.close();

@@ -4,12 +4,13 @@ import {existsSync,readFileSync,readdirSync} from "node:fs";
 import {dirname,join,relative} from "node:path";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {testFileImportedRunnerV1} from "../../../🧭️runner/🟦️.ts";
-import policy from "../../../🔣️.json" with {type:"json"};
+import authoredPolicy from "../../../🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 
 const here=import.meta.dir,python=testPythonV1();
 let root=here;while(!existsSync(join(root,"MODULE.bazel"))&&dirname(root)!==root)root=dirname(root);
-const schema=join(root,"🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json"),policyFile=join(root,policy.home);
+const schema=join(root,"🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json"),policyFile=process.env.SEMIO_TEST_CHECKOUT_LAWS_POLICY??join(root,authoredPolicy.home);
+const policy:typeof authoredPolicy=policyFile===join(root,authoredPolicy.home)?authoredPolicy:JSON.parse(readFileSync(policyFile,"utf8"));
 const reads=(text:string):boolean=>new RegExp(fixture.rule.git,"u").test(text)&&new RegExp("[\"'](?:"+fixture.rule.verbs.map(verb=>verb.replace(/[.*+?^${}()|[\]\\]/gu,"\\$&")).join("|")+")[\"']","u").test(text)&&!new RegExp(fixture.rule.creates,"u").test(text);
 const oracle=(extra:Record<string,unknown>={}):{cases:boolean[];files?:string[]}=>{
  if(python===null)throw Error("A Python 3 interpreter is required for the independent implementation");

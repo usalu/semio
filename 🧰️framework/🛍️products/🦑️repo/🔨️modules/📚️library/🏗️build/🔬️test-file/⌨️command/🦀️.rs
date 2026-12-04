@@ -1,10 +1,15 @@
 //! 📋️ Produces read-only test-file plans for admitted native-language paths.
 
+#[path = "../🧪️vitest/🦀️.rs"]
+mod vitest;
+
 #[path = "../🎯️affected/🦀️.rs"]
 mod affected;
 
 #[path = "../🧭️runner/🦀️.rs"]
 mod runner;
+#[path = "../🏃️run/🐹️go/🦀️.rs"]
+pub mod go_execution;
 #[path = "🥒️case/🦀️.rs"]
 mod cases;
 
@@ -23,6 +28,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::Path;
 use std::sync::LazyLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const DOMAIN: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file";
 const BUILD_CATALOGUE: &str = semio_framework_repo_build_catalogue::JSON;
@@ -121,6 +127,42 @@ fn metadata(workspace: &Workspace, path: &str, cancelled: &dyn Fn() -> bool) -> 
     }
 }
 
+fn cargo_directory(workspace: &Workspace, path: &str, cancelled: &dyn Fn() -> bool) -> Option<Vec<(String, bool)>> {
+    if cancelled() { return None; }
+    if matches!(workspace.observe_optional_bytes(path, 0, cancelled, &mut |_| {}), Ok(false)) { return Some(Vec::new()); }
+    let cancel = AtomicBool::new(false);
+    let entries = workspace.list(path, &cancel, &mut |_| cancel.store(cancelled(), Ordering::Release)).ok()?;
+    Some(entries.into_iter().map(|entry| (entry.name, entry.directory)).collect())
+}
+
+fn checkout_tables(source: &str, allow_file_need_changes: bool, cancelled: &dyn Fn() -> bool) -> Option<std::borrow::Cow<'static, [Value]>> {
+    use std::borrow::Cow;
+    if cancelled() { return None; }
+    if source == POLICY_SOURCE {
+        return Some(Cow::Borrowed(POLICY["tables"].as_array()?));
+    }
+    static POLICY_SCHEMA: LazyLock<Option<OwnedJsonSchemaValidator>> = LazyLock::new(|| {
+        let mut schema: Value = serde_json::from_str(DOCUMENT_SCHEMA).ok()?;
+        schema["$ref"] = "#/definitions/Policy".into();
+        OwnedJsonSchemaValidator::compile(&schema.to_string()).ok()
+    });
+    let checked = parse_bounded_buffer(source, JsonBufferBounds::for_bytes(MAXIMUM_METADATA as usize), cancelled).ok()?;
+    POLICY_SCHEMA.as_ref()?.validate_value_observing(&checked, &Default::default(), cancelled).ok()?;
+    let mut live: serde_json::Map<String, Value> = serde_json::from_str(source).ok()?;
+    let Value::Array(tables) = live.remove("tables")? else { return None; };
+    let expected = POLICY.as_object()?;
+    for (key, value) in &live {
+        let pinned = expected.get(key)?;
+        if allow_file_need_changes && key == "needs" {
+            if value["system"] != pinned["system"] || value["conditions"] != pinned["conditions"] { return None; }
+        } else if value != pinned { return None; }
+    }
+    if live.len() + 1 != expected.len() { return None; }
+    let mut ids = HashSet::new();
+    if !tables.iter().all(|row| row["id"].as_str().is_some_and(|id| ids.insert(id))) { return None; }
+    Some(Cow::Owned(tables))
+}
+
 fn read_table(workspace: &Workspace, path: &str, cancelled: &dyn Fn() -> bool) -> Option<JsonValue> {
     let text=metadata(workspace,path,cancelled)??;
     let table = parse_bounded_buffer(&text, JsonBufferBounds::for_bytes(MAXIMUM_METADATA as usize), cancelled).ok()?;
@@ -170,8 +212,8 @@ fn plain_path_rule(file: &str) -> Option<&'static Value> {
         && ["imports", "owners", "sources"].iter().all(|field| rule[*field].is_null())).then_some(rule)
 }
 
-fn plain_import_rule(file: &str, source: &str, cancelled: &dyn Fn() -> bool) -> Option<&'static Value> {
-    if imports::imported(source, cancelled)? != "bun-test" { return None; }
+fn plain_import_rule(file: &str, imported: Option<&str>) -> Option<&'static Value> {
+    if imported? != "bun-test" { return None; }
     let rules = POLICY["rules"].as_array()?;
     let select = |owner: &str| {
         let mut matched = rules.iter().filter(|rule| path_matches(rule, file)
@@ -228,10 +270,11 @@ fn paths<'a>(root:&Path,cwd:&Path,operands:&[&'a str],affected:bool,cancelled:&d
         let local=resolved_argument(cwd,name)?;
         let candidate=if local.try_exists().ok()? { local } else { resolved_argument(root,name)? };
         let refuse=|key|Some(Err(PathRefusal{key,file}));
-        let physical=match fs::canonicalize(&candidate) {
-            Ok(path)=>path,
-            Err(error) if error.kind()==std::io::ErrorKind::NotFound=>return refuse("file.missing"),
-            Err(_)=>return None,
+        let (physical, exists) = match fs::canonicalize(&candidate) {
+            Ok(path) => (path, true),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound && affected => (candidate.clone(), false),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return refuse("file.missing"),
+            Err(_) => return None,
         };
         if affected && physical != candidate {
             #[cfg(windows)]
@@ -243,13 +286,13 @@ fn paths<'a>(root:&Path,cwd:&Path,operands:&[&'a str],affected:bool,cancelled:&d
         let Ok(inside)=physical.strip_prefix(root) else { return refuse("file.outside"); };
         let relative=repository_path(inside)?;
         if relative.is_empty() { return refuse("file.outside"); }
-        let kind = fs::metadata(&physical).ok()?;
-        if affected && kind.is_dir() {
+        let kind = if exists { Some(fs::metadata(&physical).ok()?) } else { None };
+        if affected && kind.as_ref().is_none_or(|kind| kind.is_dir()) {
             if seen.insert(relative.clone()) { files.push(relative); }
             continue;
         }
-        if !kind.is_file() { return refuse("file.not-file"); }
-        if !(affected && cases::candidate(&relative, POLICY["affected"]["testDirectory"].as_str()?)) && !EXTENSIONS.iter().any(|suffix| relative.ends_with(*suffix)) {
+        if !kind?.is_file() { return refuse("file.not-file"); }
+        if !affected && !EXTENSIONS.iter().any(|suffix| relative.ends_with(*suffix)) {
             if cases::candidate(&relative,POLICY["affected"]["testDirectory"].as_str()?) { return None; }
             return refuse("file.not-test");
         }
@@ -278,6 +321,8 @@ struct RunnerRoute {
     python:bool,
     #[serde(skip_serializing_if="Option::is_none")]
     selection:Option<runner::Selection>,
+    #[serde(flatten,skip_serializing_if="Option::is_none")]
+    vitest:Option<vitest::Owner>,
 }
 
 #[derive(Serialize)]
@@ -320,6 +365,8 @@ impl PlannedRoute {
             Self::Runner(row) => {
                 let extras = if let Some(selected) = &row.selection {
                     text(language, "plan.extra-selection", &[("command", &selected.command())])
+                } else if let Some(owner) = &row.vitest {
+                    text(language, "plan.extra-vitest", &[("config", &format!("{}/{}", owner.project, owner.config))])
                 } else if row.python { text(language, "plan.extra-python", &[]) } else { String::new() };
                 (&row.file, row.mode, row.suite, row.typecheck, row.budget + row.preparation.unwrap_or(0), extras)
             }
@@ -382,20 +429,21 @@ fn empty_run(bail: bool, json: bool, language: &str) -> Option<String> {
 fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->bool,notices:&mut Vec<String>) -> Option<Outcome> {
     let options=arguments(args)?;
     let workspace=Workspace::new(root).ok()?;
-    for (file,wanted) in [("🔣️.json",POLICY_SOURCE),("🧬️schema/🔣️.json",DOCUMENT_SCHEMA),("📖️texts/🔣️.json",TEXT_SOURCE)] {
+    for (file,wanted) in [("🧬️schema/🔣️.json",DOCUMENT_SCHEMA),("📖️texts/🔣️.json",TEXT_SOURCE)] {
         if metadata(&workspace,&format!("{DOMAIN}/{file}"),cancelled)??!=wanted { return None; }
     }
+    let policy = metadata(&workspace, &format!("{DOMAIN}/🔣️.json"), cancelled)??;
+    let table_policies = checkout_tables(&policy, options.is_ok(), cancelled)?;
     let options = match options {
         Ok(options) => options,
         Err(ArgumentRefusal::UnknownOption(_)) if metadata(&workspace, BUILD_CATALOGUE_PATH, cancelled)?? != BUILD_CATALOGUE => return None,
         Err(refusal) => return Some(Outcome::Refused(refusal.render(language))),
     };
     let resolved = paths(root, cwd, &options.files, options.affected, cancelled)?;
-    if !options.dry_run && !resolved.as_ref().is_ok_and(|files| files.iter().all(|file| root.join(file).is_dir())) { return None; }
+    if !options.dry_run && resolved.as_ref().is_ok_and(|files| files.iter().any(|file| direct_change(file) && root.join(file).is_file())) { return None; }
     let oracle = &POLICY["oracle"];
     let oracle_extensions = oracle["extensions"].as_array()?;
     let is_oracle = |file: &str| oracle_extensions.iter().any(|ext| ext.as_str().is_some_and(|suffix| file.ends_with(suffix)));
-    let table_policies = POLICY["tables"].as_array()?;
     let table_path = |file: &str| table_policies.iter().filter_map(|row| row["root"].as_str())
         .any(|root| file.strip_prefix(root).is_some_and(|tail| tail.starts_with('/')));
     let bun = POLICY["runners"].as_array()?.iter().find(|row| row["id"] == "bun-test")?;
@@ -406,7 +454,7 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
     })) { return None; }
     if metadata(&workspace,"🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json",cancelled)?? != SUITE_SCHEMA { return None; }
     let mut tables = Vec::new();
-    for row in table_policies {
+    for row in table_policies.iter() {
         let table = read_table(&workspace, row["table"].as_str()?, cancelled)?;
         tables.push((row["root"].as_str()?, row, table));
     }
@@ -416,12 +464,16 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
         Err(refusal) => return Some(Outcome::Refused(refusal.render(language))),
     };
     let budget = POLICY["native"]["budgetMs"].as_u64()?;
+    let mut projects = vitest::Projects::default();
     let (files, mut cases) = if options.affected {
         let declared = |file: &str| tables.iter().any(|(root, _, table)| {
             file.strip_prefix(*root).and_then(|tail| tail.strip_prefix('/'))
                 .is_some_and(|module| matches!(table_ownership(table, module), TableOwnership::Suite(_)))
         });
-        affected::select(root, &workspace, files, tests, budget, language, &declared, cancelled, notices)?
+        match affected::select(root, &workspace, files, tests, &mut projects, &tables, budget, language, &declared, cancelled, notices)? {
+            Ok(selection) => selection,
+            Err(limit) => return Some(Outcome::Refused(limit.message(language))),
+        }
     } else {
         let cases = cases::plan(root, &workspace, &files, tests, budget, cancelled)?;
         (files, cases)
@@ -432,6 +484,7 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
     }
     let mut declared_files = HashSet::new();
     let mut suite_planner = suites::Planner::new(root, &workspace, cancelled);
+    let mut cargo_evidence = runner::workspace::Evidence::default();
     let mut output = Plan { version: 1, files: Vec::new() };
     for file in files {
         if cancelled() { return Some(Outcome::Cancelled); }
@@ -477,7 +530,25 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
         if has_extension(bun, &file) {
             let plain = &POLICY["plain"];
             let source = metadata(&workspace, &file, cancelled)??;
-            let rule = plain_path_rule(&file).or_else(|| plain_import_rule(&file, &source, cancelled))?;
+            let path_rule = plain_path_rule(&file);
+            let imported = if path_rule.is_none() { imports::imported(&source, cancelled) } else { None };
+            if imported == Some("vitest") {
+                let vitest::Resolution::Owned(config) = projects.owner(&file, &workspace, cancelled)? else { return None; };
+                let mut choices = POLICY["rules"].as_array()?.iter().filter(|rule| path_matches(rule, &file)
+                    && accepts(rule, "owners", "config") && accepts(rule, "imports", "vitest") && accepts(rule, "sources", "plain"));
+                let rule = choices.next()?;
+                if choices.next().is_some() || rule["environment"] != "config" || rule["runner"] != "vitest" { return None; }
+                let vitest = &POLICY["vitest"];
+                let environment = POLICY["exceptions"].as_array()?.iter().find(|row| row["file"] == file)
+                    .and_then(|row| row["environment"].as_str()).unwrap_or(config.environment);
+                output.files.push(PlannedRoute::Runner(RunnerRoute {
+                    file, runner: "vitest", environment, table: None, owner: vitest["owner"].as_str()?.to_owned(),
+                    typecheck: "none", launcher: None, runs_on_host: true, mode: "vitest", suite: vitest["id"].as_str()?,
+                    budget: vitest["budgetMs"].as_u64()?, preparation: None, python: false, selection: None, vitest: Some(config),
+                }));
+                continue;
+            }
+            let rule = path_rule.or_else(|| plain_import_rule(&file, imported))?;
             let environment = POLICY["exceptions"].as_array()?.iter().find(|row| row["file"] == file)
                 .unwrap_or(rule)["environment"].as_str()?;
             let python = POLICY["pythonHints"].as_array()?.iter().filter_map(Value::as_str)
@@ -486,7 +557,7 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
                 file, mode: "plain", runner: rule["runner"].as_str()?, environment,
                 table: None, suite: plain["id"].as_str()?, owner: plain["owner"].as_str()?.into(),
                 typecheck: plain["typecheck"].as_str()?, budget: plain["budgetMs"].as_u64()?,
-                python, launcher: None, runs_on_host: true, preparation: None, selection: None,
+                python, launcher: None, runs_on_host: true, preparation: None, selection: None, vitest: None,
             }));
             continue;
         }
@@ -498,14 +569,21 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
         }else if file.ends_with(".rs"){
             let rules=&POLICY["native"]["cargo"];
             if rules["uncompiled"].as_array()?.iter().any(|path|path==&file) {return unresolved("runner.cargo-uncompiled");}
-            let Some(selection)=runner::cargo(&file,rules,&mut read,cancelled)? else {return unresolved("runner.cargo-manifest");};
+            let selection = match runner::cargo(&file,rules,&mut read,&|path| fs::symlink_metadata(root.join(path)).is_err_and(|e| e.kind()==std::io::ErrorKind::NotFound),cancelled) {
+                Some(Some(selection)) => selection,
+                Some(None) => return unresolved("runner.cargo-manifest"),
+                None => match cargo_evidence.select(&file,rules,&mut read,&mut |path| cargo_directory(&workspace,path,cancelled),cancelled)? {
+                    runner::workspace::Ownership::Selected(selection) => selection,
+                    runner::workspace::Ownership::Refused { code, targets } => return Some(Outcome::Refused(text(language,code,&[("file",&file),("targets",&targets)]))),
+                },
+            };
             ("cargo","cargo-test",rules["maximumFundedMs"].as_u64(),selection)
         }else{return None;};
         let environment=POLICY["exceptions"].as_array()?.iter().find(|row|row["file"]==file).map(|row|&row["environment"]);
         if environment.is_some_and(|row|row!="native") {return None;}
         output.files.push(PlannedRoute::Runner(RunnerRoute{file,mode,runner,environment:"native",table:None,suite:runner,
             owner:POLICY["plain"]["owner"].as_str()?.to_owned(),typecheck:"none",budget,preparation,python:false,
-            launcher:None,runs_on_host:true,selection:Some(selection)}));
+            launcher:None,runs_on_host:true,selection:Some(selection),vitest:None}));
     }
     let rendered=if options.json {serde_json::to_string_pretty(&output).ok()?}
         else {output.files.iter().map(|row| row.render(language)).collect::<Vec<_>>().join("\n")};

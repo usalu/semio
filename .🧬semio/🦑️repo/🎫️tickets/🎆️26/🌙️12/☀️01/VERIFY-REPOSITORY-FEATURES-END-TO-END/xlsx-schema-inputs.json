@@ -1,0 +1,47 @@
+[
+  {
+    "path": "ECMA-376-1_5th_edition_december_2016.zip",
+    "url": "https://ecma-international.org/wp-content/uploads/ECMA-376-1_5th_edition_december_2016.zip",
+    "sha256": "9d0bcad9cf06054785b03762fcfadbf6bab7e54a5f9d69434e34b7fd464d4129",
+    "profile": "strict",
+    "member": "OfficeOpenXML-XMLSchema-Strict.zip"
+  },
+  {
+    "path": "part4.zip",
+    "url": "https://ecma-international.org/wp-content/uploads/ECMA-376-4_5th_edition_december_2016.zip",
+    "sha256": "bd25da1109f73762356596918bf5ff8b74a1331642dba5f1c1d1dfc6bed34ecd",
+    "profile": "transitional",
+    "member": "OfficeOpenXML-XMLSchema-Transitional.zip"
+  },
+  {
+    "path": "ECMA-376-2_5th_edition_december_2021.zip",
+    "url": "https://ecma-international.org/wp-content/uploads/ECMA-376-2_5th_edition_december_2021.zip",
+    "sha256": "1d489dc491168ea1f9e9a59063acc8dd5f02b4ad1d21aa7ec19ba9a58d020c70",
+    "profile": "opc",
+    "member": "OpenPackagingConventions-XMLSchema.zip"
+  },
+  {
+    "path": "metadata/dc.xsd",
+    "url": "https://dublincore.org/schemas/xmls/qdc/2003/04/02/dc.xsd",
+    "sha256": "bc1d454db1bb20dfb1867a3fe0cf007775fc4afa33a5df425c12d854f049f1f6",
+    "system": "http://dublincore.org/schemas/xmls/qdc/2003/04/02/dc.xsd"
+  },
+  {
+    "path": "metadata/dcterms.xsd",
+    "url": "https://dublincore.org/schemas/xmls/qdc/2003/04/02/dcterms.xsd",
+    "sha256": "6328c8b574c166f8ebc28d07231e6ee47121e9791689b70c3afa665f22099fed",
+    "system": "http://dublincore.org/schemas/xmls/qdc/2003/04/02/dcterms.xsd"
+  },
+  {
+    "path": "metadata/dcmitype.xsd",
+    "url": "https://dublincore.org/schemas/xmls/qdc/2003/04/02/dcmitype.xsd",
+    "sha256": "4980845d0bedcf45e707fa64eb47492ae4f95ac4ae42f5c3c68b58c0bc9e8e49",
+    "system": "http://dublincore.org/schemas/xmls/qdc/2003/04/02/dcmitype.xsd"
+  },
+  {
+    "path": "metadata/xml-2001-03.xsd",
+    "url": "https://www.w3.org/2001/03/xml.xsd",
+    "sha256": "0ed94db44402526e7a683424d0bd4b65e5bc50e65d9b9a762b11b30bae06d0c8",
+    "system": "http://www.w3.org/2001/03/xml.xsd"
+  }
+]

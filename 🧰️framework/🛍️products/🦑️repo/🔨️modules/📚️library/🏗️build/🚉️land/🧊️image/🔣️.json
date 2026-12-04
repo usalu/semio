@@ -42,6 +42,15 @@
     "maximumFiles": 20000,
     "maximumBytes": 268435456
   },
+  "transpileSalt": {
+    "prefix": "//# semio-root=",
+    "digestLength": 16,
+    "loaders": [
+      "ts",
+      "tsx",
+      "js"
+    ]
+  },
   "short": [
     "checkout",
     "delete",

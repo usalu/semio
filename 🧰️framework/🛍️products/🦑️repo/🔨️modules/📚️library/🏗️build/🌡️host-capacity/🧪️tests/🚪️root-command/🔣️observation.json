@@ -1,0 +1,10 @@
+[
+  {
+    "mode": "default",
+    "minimumMegabytes": 1
+  },
+  {
+    "mode": "injected",
+    "megabytes": 17
+  }
+]

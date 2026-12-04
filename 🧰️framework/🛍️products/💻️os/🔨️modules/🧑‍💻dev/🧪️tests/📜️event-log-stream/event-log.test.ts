@@ -44,3 +44,29 @@ test("the streamed folder event log hashes, appends and reads a large archive ex
     rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test("the folder event log index follows appends, in-place rewrites and replacement without rescanning unchanged records", () => {
+  const folder = mkdtempSync(join(tmpdir(), "semio-event-log-index-"));
+  try {
+    const path = eventLogPath(folder);
+    const pack = (value: number) => encodeDocumentArchiveBytes({ parent_pack: [value], parent_spr: [], members: [] });
+    appendArchive(path, "a", "s.test", pack(1));
+    expect(readLatestArchive(path, "a")).toEqual(pack(1));
+    appendArchive(path, "a", "s.test", pack(2));
+    appendArchive(path, "b", "s.test", pack(3));
+    expect(readLatestArchive(path, "a")).toEqual(pack(2));
+    const grown = statSync(path).size;
+    truncateSync(path, 0);
+    appendArchive(path, "c", "s.test", pack(4));
+    expect(statSync(path).size).toBeLessThan(grown);
+    expect(readLatestArchive(path, "a")).toBeNull();
+    expect(readLatestArchive(path, "c")).toEqual(pack(4));
+    rmSync(path);
+    expect(readLatestArchive(path, "c")).toBeNull();
+    appendArchive(path, "d", "s.test", pack(5));
+    expect(readLatestArchive(path, "c")).toBeNull();
+    expect(readLatestArchive(path, "d")).toEqual(pack(5));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});

@@ -61,6 +61,7 @@ struct BuildRoute<'a> {
     kernel: &'a str,
     module: &'a str,
     native_handlers: Vec<&'a str>,
+    native_graph_requests: Vec<&'a str>,
     flags: &'a Value,
     subcommands: Vec<Subcommand<'a>>,
     dry_run: bool,
@@ -108,6 +109,11 @@ fn write_native_dispatch(out: &Path, routes: &[BuildRoute<'_>], catalogue: &Valu
         writeln!(source, "{name:?} => Some(&{choices:?}),").unwrap();
     }
     source.push_str("_ => None, } }\n");
+    source.push_str("pub(super) fn native_graph_requests(operation: &str) -> &'static [&'static str] { match operation {\n");
+    for route in routes.iter().filter(|row| !row.native_graph_requests.is_empty()) {
+        writeln!(source, "{:?} => &{:?},", route.operation, route.native_graph_requests).unwrap();
+    }
+    source.push_str("_ => &[],\n} }\n");
     source.push_str("fn native_handlers(operation: &str) -> &'static [NativeHandler] { match operation {\n");
     for route in routes.iter().filter(|row| !row.native_handlers.is_empty()) {
         write!(source, "{:?} => &[", route.operation).unwrap();
@@ -139,13 +145,14 @@ fn write_build_routes(out: &Path) {
         let memory_capped = reads_graph || contains(&policy["capped"]["const"]["kinds"], kernel);
         let native_handlers = row["nativeHandlers"].as_array().into_iter().flatten()
             .map(|handler| handler.as_str().expect("native handler name")).collect();
+        let native_graph_requests = row["nativeGraphRequests"].as_array().into_iter().flatten().map(|request| request.as_str().expect("native graph request")).collect();
         let flags = &row["flags"];
         let subcommands = row["subcommands"].as_array().into_iter().flatten().map(|sub| Subcommand {
             name: sub["name"].as_str().expect("subcommand name"),
             flags: sub.get("flags").unwrap_or(flags),
         }).collect();
         let capability = |name: &str| row[name].as_bool().expect("declared operation capability");
-        BuildRoute { operation, kernel, module, native_handlers, reads_graph, memory_capped, flags, subcommands,
+        BuildRoute { operation, kernel, module, native_handlers, native_graph_requests, reads_graph, memory_capped, flags, subcommands,
             dry_run: capability("dryRun"), progress: capability("progress"), cancellable: capability("cancellable") }
     }).collect();
     write_native_dispatch(out, &operations, &catalogue);

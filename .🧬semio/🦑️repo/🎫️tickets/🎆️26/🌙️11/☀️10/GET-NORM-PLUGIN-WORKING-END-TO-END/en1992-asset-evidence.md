@@ -1,0 +1,22 @@
+# EN1992 Asset Evidence
+
+The native snapshot `555f502925ea` compiled at `/Users/ueli/.l/3f08/s/repo-3`; the test output reported failures for canonical asset regeneration, palette DSL round-trip, flat-slab oracle/model equality, and bundled projection laws. Failure payloads remain pending in the running suite. The pack/JSON twin test passed on that snapshot.
+
+All six shipped member-table headers placed `bearing-width` after `buckling-length`. The `RcMember` schema places `bearing_width` after `relative_humidity`; DslRecord iterates named fields in declaration order and the canonical table printer iterates the resulting fields in that order. The table parser looks up each header name in the current schema.
+
+The following assets have had that column and its corresponding cell moved together. A deterministic independent comparison read the unchanged pinned snapshot and the live file, tokenized each top-level member cell while respecting nested brackets, braces, parentheses, quoted strings, and escapes, associated every cell with its header key, and compared the resulting maps for every row. It also checked the new immediate ordering and compared all text outside the member table byte for byte. All checks passed:
+
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/❌️failing-under-reinforced/❌️failing-under-reinforced/🗣️.dsl.semio`: 3 rows, 117 named cells unchanged; header order correct; other text unchanged.
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏢compliant-office-frame/🏢compliant-office-frame/🗣️.dsl.semio`: 3 rows, 117 named cells unchanged; header order correct; other text unchanged.
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏢️rc-building-showcase/🏢️rc-building-showcase/🗣️.dsl.semio`: 12 rows, 468 named cells unchanged; header order correct; other text unchanged.
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/💥failing-prestressed-beam/💥failing-prestressed-beam/🗣️.dsl.semio`: 1 rows, 39 named cells unchanged; header order correct; other text unchanged.
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🛢️liquid-retaining-fem-anchor/🛢️liquid-retaining-fem-anchor/🗣️.dsl.semio`: 1 rows, 39 named cells unchanged; header order correct; other text unchanged.
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🧵compliant-prestressed-beam/🧵compliant-prestressed-beam/🗣️.dsl.semio`: 1 rows, 39 named cells unchanged; header order correct; other text unchanged.
+
+Comparison confirmed all six other table headers (`concrete-grades`, `reinforcement-grades`, `prestress-steels`, `members`, `anchors`, and `placements`) follow their current schema field order. No pack bytes or oracle outputs were changed. Full codec and projection validation remains pending.
+
+The later targeted native binary exposed the complete canonical office-frame output: besides the member-column move, `reliability-class=rc2` must move from the trailing line into the first body line. The unchanged value has been moved in all six assets. The corrected office-frame file matches the emitted canonical left-hand text byte for byte (4,539 bytes). The other five rely on the same schema and print-order rule and still require native codec verification. The earlier old/new map comparison and outside-table check preceded this second deliberate move. The temporary `repo-3` source alias later changed, so its current files must not be used as evidence for the original snapshot.
+
+The line 200 failure compares the checked-in flat-slab JSON oracle to `En1992Snapshot::flat_slab_punching()`. Token-by-token comparison of both complete Debug values showed identical structures and only four differences: corner rows r1–r4 had radial spacing 0.24 m in the oracle and 0.14 m in the model; r5 already matched at 0.24 m. The constructor now uses the oracle’s 0.24 m for all five corner rays, producing the documented outer-ring layout without changing the oracle. The flat-slab palette DSL is generated from this constructor; it has no separate shipped DSL or pack twin. The projection failure has no buffered payload yet and remains unresolved.
+
+An independent post-fix calculation compared the three model row-layout tuples against all 25 oracle stud rays, including all six fields of each row (150 field comparisons): every value matched.

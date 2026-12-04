@@ -302,6 +302,12 @@
       }
     }
   ],
+  "relief": [
+    {"id":"stale-clean-no-retirement","old":1073741698,"actual":375569000,"retired":false,"recount":true,"progress":true},
+    {"id":"unchanged-no-retirement","old":600000000,"actual":600000000,"retired":false,"recount":true,"progress":false},
+    {"id":"retired-without-lower-count","old":600000000,"actual":600000000,"retired":true,"recount":true,"progress":true},
+    {"id":"busy-gate","old":1073741698,"actual":375569000,"retired":false,"recount":false,"progress":false}
+  ],
   "adoption": {
     "maximumBytes": 1073741824,
     "oldUsedBytes": 1073741716,

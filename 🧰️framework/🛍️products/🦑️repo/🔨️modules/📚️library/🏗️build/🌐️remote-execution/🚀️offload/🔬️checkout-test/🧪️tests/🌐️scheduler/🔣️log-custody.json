@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "stream": "stderr",
+      "status": 413,
+      "verdict": "done",
+      "streamLive": false
+    },
+    {
+      "stream": "stderr",
+      "status": 507,
+      "verdict": "done",
+      "streamLive": true
+    },
+    {
+      "stream": "stderr",
+      "status": 403,
+      "verdict": "local",
+      "streamLive": false
+    },
+    {
+      "stream": "stdout",
+      "status": 413,
+      "verdict": "local",
+      "streamLive": false
+    }
+  ]
+}

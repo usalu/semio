@@ -1,0 +1,10 @@
+{
+  "stall":100,
+  "samples":[
+    {"at":110,"children":[42],"stalls":0},
+    {"at":190,"children":[42],"stalls":0},
+    {"at":210,"children":[],"stalls":0},
+    {"at":309,"children":[],"stalls":0},
+    {"at":311,"children":[],"stalls":1}
+  ]
+}

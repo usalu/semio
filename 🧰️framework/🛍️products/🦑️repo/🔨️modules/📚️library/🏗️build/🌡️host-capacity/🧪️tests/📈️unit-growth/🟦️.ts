@@ -128,9 +128,22 @@ test("compiler growth books its live parent while child phase marks remain off",
   try{expect(row().rebuildBookedAtMs).toBeNumber();expect(grants(directory)).toHaveLength(2);}finally{if(answer.granted)answer.release();}
   expect(await eventually(()=>grants(directory).length===1&&row().rebuildBookedAtMs===undefined)).toBe(true);
   const forged=createGrantGrowthPortV1({environment:{...suppressed,SEMIO_HOST_CAPACITY_PLAN:JSON.stringify({...parent.plan,id:newHostCapacityIdV1()})},directory,policy:fast,sample});
-  expect((await forged.acquire(ask({extraMegabytes:1000,waitMilliseconds:500}))).granted).toBe(false);expect(grants(directory)).toHaveLength(1);
+  expect(await forged.acquire(ask({extraMegabytes:1000,waitMilliseconds:500}))).toEqual({granted:false,reason:"authentication"});expect(grants(directory)).toHaveLength(1);
   const missing=createGrantGrowthPortV1({environment:{...suppressed,SEMIO_HOST_CAPACITY_PLAN:undefined},directory,policy:fast,sample});
-  expect((await missing.acquire(ask({extraMegabytes:1000,waitMilliseconds:500}))).granted).toBe(false);expect(grants(directory)).toHaveLength(1);
+  expect(await missing.acquire(ask({extraMegabytes:1000,waitMilliseconds:500}))).toEqual({granted:false,reason:"authentication"});expect(grants(directory)).toHaveLength(1);
+ });
+},20000);
+
+test("a resident server whose root command grant books no rebuild grows through the supplementary reservation alone",async()=>{
+ const directory=fresh(),sample=async()=>({host:host(),swappedOutMegabytes:0}),environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
+ const request={id:newHostCapacityIdV1(),operation:"command",priority:"interactive" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:768,perJobMegabytes:0,cpuPerJob:1,label:"root:dev mcp stdio"};
+ await withHostCapacityV1({directory,policy:fast,request,environment,control,sample,observe:async()=>100,write:()=>undefined},async parent=>{
+  const row=()=>JSON.parse(readFileSync(join(directory,"grants",`${parent.id}.json`),"utf8"));
+  expect(row().rebuildScope).toBeUndefined();
+  const port=createGrantGrowthPortV1({environment:{...environment,...parent.environment},directory,policy:fast,sample}),answer=await port.acquire(ask({extraMegabytes:159,waitMilliseconds:10000}));
+  expect(answer.granted).toBe(true);
+  try{expect(grants(directory)).toHaveLength(2);}finally{if(answer.granted)answer.release();}
+  expect(await eventually(()=>grants(directory).length===1)).toBe(true);
  });
 },20000);
 

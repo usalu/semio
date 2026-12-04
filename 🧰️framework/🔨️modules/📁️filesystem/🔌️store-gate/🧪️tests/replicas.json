@@ -1,0 +1,27 @@
+[
+  {
+    "primary": "ready",
+    "secondary": "ready",
+    "selected": "primary"
+  },
+  {
+    "primary": "missing",
+    "secondary": "ready",
+    "selected": "secondary"
+  },
+  {
+    "primary": "stalled",
+    "secondary": "ready",
+    "selected": "secondary"
+  },
+  {
+    "primary": "ready",
+    "secondary": "missing",
+    "selected": "primary"
+  },
+  {
+    "primary": "missing",
+    "secondary": "missing",
+    "selected": null
+  }
+]

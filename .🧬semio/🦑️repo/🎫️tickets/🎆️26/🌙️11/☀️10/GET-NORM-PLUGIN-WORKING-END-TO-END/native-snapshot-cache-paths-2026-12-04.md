@@ -1,0 +1,7 @@
+# Native cache normalization in captured workspaces
+
+The focused native window-authority run captured 178,470 files in a managed lane in 95.35 seconds. At the six-minute compiler check, the log contained 105 lookup misses and no hit lines. In 103 of those rows the nearest candidate differed on both source and remap arguments. Rows also named different normalized environment inputs and upstream extern identities. The sample identifies a recurrent key difference and retains the other differences needed for diagnosis.
+
+The completed first native compilation reported 567 units, 25 local hits, 43 fleet cache fetches and 499 compiled locally, with no workload offloaded to a worker. The subsequent Results snapshot reused the same managed lane, copied 30 of 178,472 entries and still took 48.77 seconds. These timings separate snapshot traversal cost from copy volume.
+
+Build a neutral source identity from the admitted owner and file paths relative to its snapshot. Preserve the physical path where compiler behavior can depend on it. Use an identical source build in two retained lanes to compare reproducible output hashes, depinfo paths, macro expansion, native symbols and target metadata. Include negative controls for changed source content, flags, generated inputs and extern artifacts. Measure exact-key hit rate before and after the change, then record how many misses remain due to legitimate compiler inputs. A trusted cache hit should preserve the compiler output and its source receipts.

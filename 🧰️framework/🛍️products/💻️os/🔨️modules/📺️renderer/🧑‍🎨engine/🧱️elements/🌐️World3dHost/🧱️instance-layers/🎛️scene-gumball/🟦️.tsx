@@ -1,6 +1,6 @@
 /** 🎛️ World3d instance layers, scene gumball: the transform gumball a selection carries in the three.js scene. */
 import { useEffect, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
-import { UnifiedGumball, useUiDriver, type GumballConfig, type GumballHandleKind, type GumballPose, Object3D } from "@semio-tech/ui-react";
+import { UnifiedGumball, useUiDriver, type GumballConfig, type GumballHandleKind, type GumballPose, type UnifiedGumballProps, Object3D } from "@semio-tech/ui-react";
 import { useUiCanvasHovered } from "../../🧮️gumball-math/🟦️.ts";
 
 //#region 🔖️World3dHost
@@ -14,6 +14,7 @@ export function SceneGumball({
   onDragStart,
   onDrag,
   onDragEnd,
+  onDragCancel,
 }: {
   readonly target?: readonly [number, number, number];
   readonly config: GumballConfig;
@@ -23,6 +24,7 @@ export function SceneGumball({
   readonly onDragStart?: (kind: GumballHandleKind, before: GumballPose) => void;
   readonly onDrag?: (kind: GumballHandleKind, pose: GumballPose) => void;
   readonly onDragEnd: (kind: GumballHandleKind, before: GumballPose, after: GumballPose) => void;
+  readonly onDragCancel: UnifiedGumballProps["onDragCancel"];
 }) {
   const pivotRef = useRef<Object3D>(new Object3D());
   const draggingRef = useRef(false);
@@ -37,7 +39,7 @@ export function SceneGumball({
     pivotRef.current.updateMatrixWorld(true);
     setReady(true);
   }, [target]);
-  if (!active || !target || !ready || !hovered) return null;
+  if (!active || !target || !ready || (!hovered && !draggingRef.current)) return null;
   return (
     <>
       <primitive object={pivotRef.current} />
@@ -51,6 +53,7 @@ export function SceneGumball({
         }}
         onDragStart={onDragStart}
         onDrag={onDrag}
+        onDragCancel={onDragCancel}
         onDragEnd={(kind, before, after) => {
           onDragEnd(kind, before, after);
           pivotRef.current.position.set(after.position[0], after.position[1], after.position[2]);

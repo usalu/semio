@@ -132,9 +132,12 @@ async function pythonClient(url:string,scenario:Scenario):Promise<Answer[]>{
  expect(result.status,result.stderr).toBe(0);return JSON.parse(result.stdout);
 }
 
-test("the wire fixture holds against the TypeScript client and against Python's http.client, both bit for bit",async()=>{
+test("the wire fixture has the expected content digests",()=>{
  expect(wire.digests.hello).toBe(digest("hello"));expect(wire.digests.world).toBe(digest("world"));expect(wire.digests.empty).toBe(digest(""));
- for(const scenario of wire.scenarios as unknown as Scenario[])for(const who of python?["typescript","python"]:["typescript"]){
+});
+
+for(const scenario of wire.scenarios as unknown as Scenario[])test("wire: "+scenario.name,async()=>{
+ for(const who of python?["typescript","python"]:["typescript"]){
   const server=await serve({tokens:scenario.server.tokens,...(scenario.server.maximumBytes?{maximumBytes:scenario.server.maximumBytes}:{}),...(scenario.server.maximumEntryBytes?{maximumEntryBytes:scenario.server.maximumEntryBytes}:{}),...(scenario.server.readOnly?{readOnly:true}:{}),...(scenario.server.validation?{validation:scenario.server.validation}:{})});
   try{
    const rows=who==="typescript"?await typescriptClient(server.url,scenario):await pythonClient(server.url,scenario);

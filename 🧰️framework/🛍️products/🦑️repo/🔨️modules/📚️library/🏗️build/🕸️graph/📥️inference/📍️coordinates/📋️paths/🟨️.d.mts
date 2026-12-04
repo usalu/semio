@@ -1,0 +1,23 @@
+/** 📍️ File coordinates shared by inference and captured implementation observations. */
+export const TARGET_EXECUTION_SCHEMA:string;
+export const TARGET_CACHE_SCHEMA:string;
+export const LIBRARY_ROOT:string;
+export const LIBRARY_URL:string;
+export const RUNTIME_COMPONENT_MODULE:string;
+export const NATIVE_HOST_MODULE:string;
+export const COMPONENT_DEPLOYMENT_MODULE:string;
+export const INSTALLATION_IDENTITY_MODULE:string;
+export const INSTALLATION_IDENTITY_SCHEMA:string;
+export const BROWSER_SESSION_MODULE:string;
+export const PLAYGROUND_COMPOSITION_MODULE:string;
+export const SOURCE_INPUT_MODULE:string;
+export const COMMAND_INPUT_MODULE:string;
+export const OWNER_ARGUMENTS_MODULE:string;
+export const PROJECT_INPUT_MODULE:string;
+export const BUILD_MODE_MODULE:string;
+export const BUILD_MODE_API:string;
+export const OBSERVATION_MODULE:string;
+export const CARGO_EXECUTION_MODULE:string;
+export const CARGO_EXECUTION_SCHEMA:string;
+export const SCRIPT_PROVIDER_DESIGNATION:string;
+export const SCRIPT_PROVIDER_DESIGNATION_SCHEMA:string;

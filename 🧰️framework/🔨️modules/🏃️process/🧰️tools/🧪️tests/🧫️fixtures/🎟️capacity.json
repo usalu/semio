@@ -2,6 +2,60 @@
   "version": 1,
   "cases": [
     {
+      "command": "cargo",
+      "arguments": [
+        "-C",
+        "/w",
+        "-Z",
+        "unstable-options",
+        "update",
+        "--workspace",
+        "--locked",
+        "--offline"
+      ],
+      "operation": "tool-query",
+      "kind": "script"
+    },
+    {
+      "command": "cargo",
+      "arguments": [
+        "generate-lockfile",
+        "--frozen"
+      ],
+      "operation": "tool-query",
+      "kind": "script"
+    },
+    {
+      "command": "cargo",
+      "arguments": [
+        "update",
+        "--offline"
+      ],
+      "operation": "cargo",
+      "kind": "build"
+    },
+    {
+      "command": "cargo",
+      "arguments": [
+        "update",
+        "--",
+        "--locked",
+        "--offline"
+      ],
+      "operation": "cargo",
+      "kind": "build"
+    },
+    {
+      "command": "cargo",
+      "arguments": [
+        "build",
+        "--locked",
+        "--offline"
+      ],
+      "operation": "cargo",
+      "kind": "build"
+    },
+    {
       "command": "gofmt",
       "arguments": [
         "file.go"

@@ -11,7 +11,9 @@ test("image recovery launches declared build targets with a clean workspace envi
   expect(command).toBe("repo");expect(args).toEqual(["run",`repo-cache-reset:${target}`]);
   expect(env.SEMIO_WORKSPACE_ROOT).toBe("/live");expect(env.REPO_ROOT).toBe("/live");
   expect(env.SEMIO_SOURCE_SNAPSHOT_ROOT).toBeUndefined();expect(env[DISK_RECOVERY_POLICY_V1.environmentChild]).toBe("1");
-  expect(env[DISK_RECOVERY_POLICY_V1.environmentDeferred]).toBe(deferred?"1":undefined);
+  const deferredFlag=env[DISK_RECOVERY_POLICY_V1.environmentDeferred];
+  if(deferred)expect(deferredFlag).toBe("1");
+  else expect(deferredFlag).toBeUndefined();
  }
 });
 

@@ -132,11 +132,28 @@ export function leaseTimeoutRefusalOfV1(error,depth=4){
  return leaseTimeoutRefusalOfV1(error.cause,depth-1);
 }
 
+/** 🧭️ The words of a read whose admitted owner registry changed before the source boundary (`BUILD_OWNER_REGISTRY_CHANGED`, in the error or its causes): a peer edited the registry meanwhile, which is an event of the shared tree and never a defect of the service, so the read is asked again; `undefined` for every other failure. */
+export function registryChangedOfV1(error,depth=4){
+ if(typeof error!=="object"||error===null||depth<0)return undefined;
+ if(error.code==="BUILD_OWNER_REGISTRY_CHANGED")return String(error.message??"").split(" | ")[0].replace(/\s+/gu," ").slice(0,300);
+ return registryChangedOfV1(error.cause,depth-1);
+}
+
 /** 🚧 The owner whose own source failed a read (`BUILD_SOURCE_UNPARSEABLE`, in the error or its causes): the source and the first line of the failure, and whether the replica has not settled (the source was written a moment ago); `undefined` for every other failure. A failure of one owner's source is a fact about that owner, never an unexpected failure of the service. @see ../../../🕸️graph/📥️inference/📦️project-nodes/🚧️source-failure/🟨️.mjs */
 export function ownerSourceOfV1(error,depth=4){
  if(typeof error!=="object"||error===null||depth<0)return undefined;
  if(error.code==="BUILD_SOURCE_UNPARSEABLE"&&typeof error.source==="string")return{unsettled:error.replicaUnsettled===true,fields:{source:error.source,...typeof error.vanishedPath==="string"?{dependency:error.vanishedPath}:{},message:String(error.message??"").split("\n")[0].replace(/\s+/gu," ").slice(0,300)}};
  return ownerSourceOfV1(error.cause,depth-1);
+}
+
+/** 💰️ The words of a closure the admission refused over its declared budget (`scope-budget-exceeded`): the verdict of the refusal, or, when it crossed a process boundary as text, the first line of its English message; `undefined` for every other failure. A budget is a fact about the target, never an unexpected failure of the service. @see ../../../🕸️graph/🚪️admission/💰️budget/🟦️.ts */
+export function budgetRefusalOfV1(error,depth=4){
+ if(typeof error!=="object"||error===null||depth<0)return undefined;
+ const verdict=error.verdict;
+ if(error.code==="scope-budget-exceeded"&&typeof verdict==="object"&&verdict!==null&&typeof verdict.target==="string")return{target:verdict.target,owners:String(verdict.owners),limit:String(verdict.limit),over:String(verdict.over),kinds:JSON.stringify(verdict.kinds??{}),heavy:(verdict.heavy??[]).map(row=>row.owner+" "+row.admitted).join("; ")};
+ const found=/^(.+) admits (\d+) owners, budget (\d+) \(over by (\d+)\); edges by kind (\{[^\n]*?\}); heaviest admitters ([^\n]*)$/mu.exec(String(error.message??""));
+ if(found)return{target:found[1],owners:found[2],limit:found[3],over:found[4],kinds:found[5],heavy:found[6]};
+ return budgetRefusalOfV1(error.cause,depth-1);
 }
 
 /** 🛟️ The owners whose own configuration failed a read (`BUILD_OWNER_FAILED`, in the error or its causes) and the first line of the failure of the first one; `undefined` for every other failure. The failure of one project's configuration that the requested tasks need is a fact about that project, never an unexpected failure of the service. @see ../../../🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts */
@@ -177,12 +194,16 @@ function failureRefusalCoreV1(error,{log,logPath,retry="later",root,platform,hom
  if(ended!==undefined){log("graph-terminated",ended);return{code:"handover",key:"host-graph-handover",fields:{message:ended},retry:"later"};}
   const owned=ownerSourceOfV1(error);
  if(owned!==undefined){log(owned.unsettled?"graph-replica-unsettled":"graph-owner-source",JSON.stringify(owned.fields));return{code:owned.unsettled?"stale":"unserved",key:owned.unsettled?"host-graph-replica-unsettled":owned.fields.dependency!==undefined?"host-graph-dependency-missing":"host-graph-owner-source",fields:owned.fields,retry:"later"};}
+  const changed=registryChangedOfV1(error);
+ if(changed!==undefined){log("graph-registry-changed",changed);return{code:"stale",key:"host-graph-registry-changed",fields:{message:changed},retry:"later"};}
   const failed=ownerFailureOfV1(error);
  if(failed!==undefined){log("graph-owner-failed",JSON.stringify(failed));return{code:"unserved",key:"host-graph-owner-failed",fields:failed,retry:"later"};}
   const plan=planRefusalOfV1(error);
  if(plan!==undefined){log("graph-plan-too-heavy",JSON.stringify(plan));return{code:"unserved",key:"host-graph-plan-too-heavy",fields:plan,retry:"later"};}
  const heavy=heavyRefusalOfV1(error);
  if(heavy!==undefined){log("graph-owner-too-heavy",JSON.stringify(heavy));return{code:"unserved",key:"host-graph-owner-too-heavy",fields:heavy,retry:"later"};}
+ const budget=budgetRefusalOfV1(error);
+ if(budget!==undefined){log("graph-scope-budget",JSON.stringify(budget));return{code:"unserved",key:"host-graph-scope-budget",fields:budget,retry:"never"};}
  const timeout=leaseTimeoutRefusalOfV1(error);
  if(timeout!==undefined){log("lease-timeout",JSON.stringify(timeout));return{code:"unserved",key:timeout.holderPid==="?"?"host-lease-timeout-unregistered":"host-lease-timeout",fields:timeout,retry:"later"};}
  const lease=leaseRefusalOfV1(error);

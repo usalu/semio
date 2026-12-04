@@ -56,10 +56,10 @@ def sources():
 def owned(command,log,timeout):
     return continuation.run_owned(command,log,timeout)
 
-def preflight_sources(log):
+def preflight_sources(log, timeout):
     """🔏️ Capture the dispatch source cut and confirm the authoritative preflight held it."""
     expected=sources()
-    if owned(["repo","preflight"],log,600)!=0:
+    if owned(["repo","preflight"],log,timeout)!=0:
         raise RuntimeError("Repo preflight refused")
     if sources()!=expected:
         raise ValueError("Tracked sources changed during Repo preflight")
@@ -73,7 +73,10 @@ def dispatch_sources(log, ready, deadline):
         if ready():
             if expected is None or sources() != expected:
                 print("Running authoritative Repo preflight", file=log, flush=True)
-                expected = preflight_sources(log)
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return None
+                expected = preflight_sources(log, remaining)
             if ready() and sources() == expected:
                 return expected
             print("Admission or source changed before launch; waiting to recheck", file=log, flush=True)

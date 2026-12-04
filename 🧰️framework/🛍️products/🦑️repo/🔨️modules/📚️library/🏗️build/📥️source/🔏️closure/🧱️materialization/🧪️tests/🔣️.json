@@ -1,4 +1,5 @@
 {
+  "spoolLifetime": {"creatorAlive":false,"creatorGone":true},
   "entry": "entry.ts",
   "files": [
     {"path":"a.json","source":"true\n","imports":{}},

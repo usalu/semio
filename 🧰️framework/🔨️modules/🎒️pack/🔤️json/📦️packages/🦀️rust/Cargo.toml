@@ -25,6 +25,7 @@ testkit = ["semio-framework-pack-json-canonical/testkit"]
 semio-framework-value-native-receiving-original = { path = "../../../../🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
 semio-framework-pack-json-canonical = { path = "../../🛫️encode/📦️packages/🦀️rust" }
 semio-framework-pack-json-float = { path = "../../🎯️float-writer/📦️packages/🦀️rust" }
+semio-framework-pack-json-member-index = { path = "../../🧮️parser-and-grammar-cursor/🗂️member-index/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-ordered = { path = "../../../../🌱️value/🗂️ordered/📦️packages/🦀️rust" }
 semio-framework-value-persistent = { path = "../../../../🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }

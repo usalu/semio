@@ -24,7 +24,7 @@ pub async fn duplicate_nodes(source_ids: Vec<String>, projection: &WorkflowSnaps
 
 //#endregion 🔖️DuplicateAndPaste
 
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value_derive_root::RetireOwned)]
 #[dsl(keyword = "duplicate-app-instance")]
 pub struct DuplicateAppInstance {}
 

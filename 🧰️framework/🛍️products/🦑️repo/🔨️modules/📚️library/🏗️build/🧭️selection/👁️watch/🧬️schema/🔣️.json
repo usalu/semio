@@ -9,6 +9,16 @@
         "maxLength": 65536
       }
     },
+    "Program": {
+      "type": "string",
+      "minLength": 1
+    },
+    "Usage": {
+      "const": {
+        "en": "Expected repo watch --projects=<projects> -- <command>",
+        "de": "Erwartet: repo watch --projects=<Projekte> -- <Befehl>"
+      }
+    },
     "Changes": {
       "type": "object",
       "required": [
@@ -37,9 +47,31 @@
         }
       }
     },
+    "NativeScope": {
+      "description": "First stdin frame of watch-scoped. A big-endian unsigned 32-bit payload size precedes one includeGlobal byte (0 or 1) and two ASCII root lists separated by LF, with NUL between roots. Only ASCII event paths are filtered; the caller checks normalized paths before launch.",
+      "type": "object",
+      "required": ["selected", "projectRoots", "includeGlobal"],
+      "additionalProperties": false,
+      "properties": {
+        "selected": { "$ref": "#/definitions/NativeScopeRoots" },
+        "projectRoots": { "$ref": "#/definitions/NativeScopeRoots" },
+        "includeGlobal": { "type": "boolean" }
+      }
+    },
+    "NativeScopeRoots": {
+      "type": "array",
+      "maxItems": 65536,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[ -~]+$" }
+    },
     "Policy": {
       "const": {
         "maximumDescendants": 64,
+        "nativeReadyMilliseconds": 10000,
+        "nativeStopMilliseconds": 1000,
+        "nativeFrameBytes": 67108864,
+        "nativeScopeBytes": 4194304,
+        "nativeLatencyMilliseconds": 25,
         "executable": "repo"
       }
     }

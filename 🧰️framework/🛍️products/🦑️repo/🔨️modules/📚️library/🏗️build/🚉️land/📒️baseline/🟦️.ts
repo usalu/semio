@@ -15,7 +15,9 @@ export type LandBaselineRequestV1=Readonly<{files:readonly string[];fresh?:reado
 export type LandBaselinePortV1=(request:LandBaselineRequestV1)=>Promise<readonly LandBaselineRowV1[]>;
 export type LandBaselineVerdictV1="stage-caused"|"unknown"|"live-red";
 export type LandBaselineClassV1=Readonly<{verdict:LandBaselineVerdictV1;stage:readonly string[];preexisting:readonly string[]}>;
-export type LandBaselineSplitV1=Readonly<{refused:readonly LandTestFailureV1[];suffix:ReadonlyMap<string,string>;warnings:readonly string[];preexisting:readonly string[];flaky:readonly string[]}>;
+export type LandBaselineSplitV1=Readonly<{refused:readonly LandTestFailureV1[];suffix:ReadonlyMap<string,string>;warnings:readonly string[];preexisting:readonly string[];flaky:readonly string[];loadTimeouts:readonly string[]}>;
+export type LandBaselineHostV1=Readonly<{load:number;cpus:number}>;
+export type LandBaselineTimeoutVerdictV1="failure"|"live-red"|"quiet"|"again"|"load-timeout";
 export type LandBaselineLedgerV1=LedgerV1;
 export type LandBaselineTypecheckRedV1=TypecheckRedV1;
 export type LandBaselineSetupV1=Readonly<{root:string;tests:(request:Readonly<{overlay:string;files:readonly string[];state?:string;signal?:AbortSignal}>)=>Promise<LandTestOutcomeV1>;remote?:LandRemotePortV1;now?:()=>number;policy?:LandBaselinePolicyV1}>;
@@ -50,13 +52,27 @@ export function landBaselineClassifyV1(input:Readonly<{names:readonly string[];l
  return {verdict:stage.length===0?"live-red":"stage-caused",stage,preexisting};
 }
 
+/** ⏱️ Whether every failing test of a file failed by its per-test timeout: at least one failing test, each of them a timeout. */
+export const landBaselineTimedOutOnlyV1=(names:readonly string[],timedOut:readonly string[]):boolean=>names.length>0&&names.every(name=>timedOut.includes(name));
+
+/** 🌡️ Whether the measured host is contended: the runnable load per CPU reaches the declared minimum. */
+export const landBaselineLoadedV1=(host:LandBaselineHostV1,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):boolean=>host.cpus>0&&host.load/host.cpus>=policy.loadTimeoutPerCpuMinimum;
+
+/** ⚖️ The verdict on a red whose tests may all have timed out: `failure` when some failing test did not time out, `live-red` when the live tree fails the same way, `quiet` when the host was not contended (a timeout nobody can blame on load), `again` when the second run against the same stage timed out or failed again, `load-timeout` when it passed (green, reported as a load timeout). */
+export function landBaselineTimeoutVerdictV1(input:Readonly<{names:readonly string[];timedOut:readonly string[];live:Readonly<{status:"passed"|"failed"|"unknown";names:readonly string[]}>;host:LandBaselineHostV1;rerunPassed:boolean}>,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):LandBaselineTimeoutVerdictV1{
+ if(!landBaselineTimedOutOnlyV1(input.names,input.timedOut))return "failure";
+ if(landBaselineClassifyV1({names:input.names,live:input.live}).verdict==="live-red")return "live-red";
+ if(!landBaselineLoadedV1(input.host,policy))return "quiet";
+ return input.rerunPassed?"load-timeout":"again";
+}
+
 /** ✂️ Splits the red test files of a run on the overlay into the reds the stage causes (refused, with the names the stage caused) and the reds that fail the same way on the live tree (warned, one bilingual line each, never refused). The live verdicts come from `port` once per file and live revision (a file named in `fresh` is measured on every run: its verdict depends on the whole tree). Every refused file carries a bilingual suffix naming why. */
-export async function landBaselineSplitV1(input:Readonly<{failures:readonly LandTestFailureV1[];fresh?:readonly string[];port:LandBaselinePortV1;language:LandBaselineLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal;retry?:(files:readonly string[])=>Promise<ReadonlySet<string>>}>):Promise<LandBaselineSplitV1>{
+export async function landBaselineSplitV1(input:Readonly<{failures:readonly LandTestFailureV1[];fresh?:readonly string[];port:LandBaselinePortV1;language:LandBaselineLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal;retry?:(files:readonly string[])=>Promise<ReadonlySet<string>>;host?:()=>LandBaselineHostV1}>):Promise<LandBaselineSplitV1>{
  const text=(key:string,values:Readonly<Record<string,string|number>>={})=>landBaselineTextV1(input.language,key,values),asked=input.failures;
  let rows:readonly LandBaselineRowV1[]=[];
  if(asked.length)try{rows=await input.port({files:asked.map(row=>row.file),...input.fresh?{fresh:input.fresh}:{},language:input.language,...input.notice?{notice:input.notice}:{},...input.signal?{signal:input.signal}:{}});}
  catch(error){if(input.signal?.aborted)throw error;rows=asked.map(row=>({file:row.file,status:"unknown" as const,names:[],reason:text("unknown.fault",{detail:String((error as Error)?.message??error).slice(0,200)}),cached:false}));}
- const refused:LandTestFailureV1[]=[],suffix=new Map<string,string>(),warnings:string[]=[],preexisting:string[]=[],flaky:string[]=[],ledger=landBaselineLedgerNameV1(),crashed:string[]=[];
+ const refused:LandTestFailureV1[]=[],suffix=new Map<string,string>(),warnings:string[]=[],preexisting:string[]=[],flaky:string[]=[],ledger=landBaselineLedgerNameV1(),crashed:string[]=[],timeouts:string[]=[],loadTimeouts:string[]=[],host=input.host?.()??{load:0,cpus:1},hostValues={load:Math.round(host.load*10)/10,cpus:host.cpus};
  for(const row of input.failures){
   const live=rows.find(found=>found.file===row.file)??{file:row.file,status:"unknown" as const,names:[],reason:text("unknown.no-verdict"),cached:false},verdict=landBaselineClassifyV1({names:row.names,live});
   if(verdict.verdict==="live-red"){
@@ -67,10 +83,16 @@ export async function landBaselineSplitV1(input:Readonly<{failures:readonly Land
   refused.push({...row,names:verdict.stage});
   if(verdict.verdict==="stage-caused"&&row.names.length===0&&live.status==="passed")crashed.push(row.file);
   suffix.set(row.file,verdict.verdict==="unknown"?text("refused.unknown",{reason:live.reason??""}):text("refused.stage"));
+  if(landBaselineTimedOutOnlyV1(row.names,row.timedOut??[]))timeouts.push(row.file);
  }
- const green=crashed.length&&input.retry!==undefined?await input.retry(crashed).catch((error:unknown)=>{if(input.signal?.aborted)throw error;return new Set<string>();}):new Set<string>();
+ const loaded=landBaselineLoadedV1(host),again=[...crashed,...loaded?timeouts:[]],green=again.length&&input.retry!==undefined?await input.retry(again).catch((error:unknown)=>{if(input.signal?.aborted)throw error;return new Set<string>();}):new Set<string>();
  for(const file of crashed)if(green.has(file)){flaky.push(file);warnings.push(text("flaky",{file}));suffix.delete(file);}
- return {refused:refused.filter(row=>!green.has(row.file)),suffix,warnings,preexisting,flaky};
+ for(const file of timeouts){
+  const row=input.failures.find(found=>found.file===file)!,live=rows.find(found=>found.file===file)??{status:"unknown" as const,names:[]},kind=landBaselineTimeoutVerdictV1({names:row.names,timedOut:row.timedOut??[],live,host,rerunPassed:green.has(file)});
+  if(kind==="load-timeout"){loadTimeouts.push(file);warnings.push(text("load-timeout",{file,count:row.names.length,names:row.names.join("; "),...hostValues}));suffix.delete(file);}
+  else suffix.set(file,suffix.get(file)!+text(kind==="quiet"?"refused.timeout-quiet":"refused.timeout-again",hostValues));
+ }
+ return {refused:refused.filter(row=>!green.has(row.file)),suffix,warnings,preexisting,flaky,loadTimeouts};
 }
 
 const keyOf=(root:string,file:string,toolchain:Readonly<Record<string,string>>):string|undefined=>{try{const found=verdictReuseKeyV1({file:join(root,file),root,toolchain});return found.kind==="key"?found.key:undefined;}catch{return undefined;}};

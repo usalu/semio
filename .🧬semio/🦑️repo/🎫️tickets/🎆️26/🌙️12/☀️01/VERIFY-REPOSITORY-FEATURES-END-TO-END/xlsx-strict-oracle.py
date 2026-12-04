@@ -112,10 +112,15 @@ if options.before_undo is not None:
 if options.restored_shared_text:
     assert before == after, "undo changed the workbook's cells"
     with zipfile.ZipFile(options.before) as source, zipfile.ZipFile(options.after) as saved:
-        original = dict(worksheet_cells(ET.fromstring(source.read(first))))["E1"]
-        restored = dict(worksheet_cells(ET.fromstring(saved.read(first))))["E1"]
-        assert original.get("t") == "s" and original.find("s:v", NS) is not None
-        assert ET.tostring(original) == ET.tostring(restored), "undo changed the physical shared-string cell"
+        for part in before:
+            original = dict(worksheet_cells(ET.fromstring(source.read(part))))
+            restored = dict(worksheet_cells(ET.fromstring(saved.read(part))))
+            for address, cell in original.items():
+                target = part == first and address == "E1"
+                if target:
+                    assert cell.get("t") == "s" and cell.find("s:v", NS) is not None
+                detail = "the physical shared-string cell" if target else "an unrelated physical worksheet cell"
+                assert ET.tostring(cell) == ET.tostring(restored[address]), f"undo changed {detail} at {part} {address}"
         assert source.read("xl/sharedStrings.xml") == saved.read("xl/sharedStrings.xml"), "undo changed the shared-string table"
     print("PASS", before_names, "undo restored the exact shared-string cell and left the string table unchanged")
     raise SystemExit(0)

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "totalMaximum": 2,
+  "cases": [
+    {
+      "name": "clean exit followed by a reply",
+      "exits": [
+        0,
+        "done"
+      ],
+      "failure": null
+    },
+    {
+      "name": "repeated exits without replies",
+      "exits": [
+        0,
+        0,
+        0,
+        "done"
+      ],
+      "failure": "slice-restarts"
+    },
+    {
+      "name": "reply delivered on the first attempt",
+      "exits": [
+        "done",
+        0
+      ],
+      "failure": null
+    }
+  ]
+}

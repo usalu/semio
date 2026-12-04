@@ -113,6 +113,23 @@ fn gpu_publish_freshness_uses_the_live_cpu_identity_metrics_document_and_scene()
     assert!(!engine_gpu_freshness_matches(identity, 7, 11, 13, EngineSurfaceLiveFreshness { scene_revision: 12, ..live }));
 }
 
+
+#[cfg(test)]
+#[test]
+fn superseded_engine_candidate_is_retired_without_publishing() {
+    let packet = raster_lifecycle_packet(11, 13);
+    let witness = ui_gpu::RasterTextureWitness { scene_revision: 5, preview_generation: 7, operation: 11 };
+    for row in include_str!("🔣️freshness.csv").lines().skip(1) {
+        let fields: Vec<_> = row.split(',').collect();
+        let live = EngineSurfaceLiveFreshness { identity: packet.surface, document_generation: fields[0].parse().unwrap(), scene_revision: fields[1].parse().unwrap(), metrics_generation: fields[2].parse().unwrap() };
+        let mut candidate = EngineGpuCandidate::new(&packet, witness, 1);
+        candidate.phase = EngineGpuBuildPhase::Publish;
+        let expected = if fields[3] == "publish" { EngineCanvasRealize::Published } else { EngineCanvasRealize::Superseded };
+        assert_eq!(candidate.check_live_publication(live), expected);
+        assert_eq!(candidate.phase, if expected == EngineCanvasRealize::Superseded { EngineGpuBuildPhase::ClosingAdmission } else { EngineGpuBuildPhase::Publish });
+    }
+}
+
 #[cfg(test)]
 fn raster_lifecycle_packet(scene_revision: u64, metrics_generation: u64) -> EngineCanvasPacket {
     let id = EngineSurfaceId::try_from_str("raster-lifecycle").expect("bounded raster lifecycle identity");

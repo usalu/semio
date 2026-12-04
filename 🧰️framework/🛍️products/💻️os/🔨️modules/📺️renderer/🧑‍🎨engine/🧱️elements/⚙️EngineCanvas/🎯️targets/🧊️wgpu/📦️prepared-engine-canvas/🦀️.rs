@@ -340,6 +340,9 @@ pub const _: fn() = || {
     assert_send::<EngineCanvasBuildContext>();
 };
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum EngineCanvasRealize { Pending, Published, Superseded }
+
 pub struct EngineGpuCandidate {
     pub surface: EngineSurfaceIdentity,
     pub document_generation: u64,
@@ -382,6 +385,11 @@ impl EngineGpuCandidate {
 
     fn matches_live(&self, live: EngineSurfaceLiveFreshness) -> bool {
         engine_gpu_freshness_matches(self.surface, self.document_generation, self.scene_revision, self.metrics_generation, live)
+    }
+
+    pub fn check_live_publication(&mut self, live: EngineSurfaceLiveFreshness) -> EngineCanvasRealize {
+        if !self.matches_live(live) { self.begin_close(); return EngineCanvasRealize::Superseded; }
+        EngineCanvasRealize::Published
     }
 
     fn content_identity(&self) -> Result<semio_ui_prepared::RasterContentIdentity, String> {
@@ -532,7 +540,7 @@ impl EngineCanvasPresenter {
     /// steps=128 scan=Some(212)` on every example boot, with the frame gate reading
     /// `blocked=true phase=Some(Engine)` across it
     /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, `📓️wgpu-regressions-sweep-2026-09-15.md`).
-    pub fn realize_step(&mut self, gpu: &mut GpuContext, packet: &EngineCanvasPacket, candidate_generation: ui_gpu::RasterTextureWitness, expected: ui_gpu::RasterTextureWitness) -> Result<bool, String> {
+    pub fn realize_step(&mut self, gpu: &mut GpuContext, packet: &EngineCanvasPacket, candidate_generation: ui_gpu::RasterTextureWitness, expected: ui_gpu::RasterTextureWitness) -> Result<EngineCanvasRealize, String> {
         if candidate_generation != expected {
             return Err("engine raster operation authority was stale before realization".to_string());
         }
@@ -543,7 +551,7 @@ impl EngineCanvasPresenter {
                 }
             }
             self.note_realize_stall("metrics-invalidation-scan");
-            return Ok(false);
+            return Ok(EngineCanvasRealize::Pending);
         }
         let primary_metrics_generation = self.primary_metrics_generation;
         let index = usize::from(packet.surface.token.slot);
@@ -566,7 +574,7 @@ impl EngineCanvasPresenter {
         }
         if slot.candidate.is_none() {
             slot.candidate = Some(EngineGpuCandidate::new(packet, candidate_generation, primary_metrics_generation));
-            return Ok(false);
+            return Ok(EngineCanvasRealize::Pending);
         }
         let build = slot.candidate.as_mut().ok_or_else(|| "engine GPU candidate disappeared".to_string())?;
         if !build.matches(packet, expected, primary_metrics_generation) {
@@ -600,23 +608,22 @@ impl EngineCanvasPresenter {
                         build.begin_close();
                         return Err("engine CPU surface disappeared before GPU publication".to_string());
                     }
-                    Err(()) => return Ok(false),
+                    Err(()) => return Ok(EngineCanvasRealize::Pending),
                 };
-                if !build.matches_live(live) {
-                    build.begin_close();
-                    return Err("engine CPU surface freshness changed before GPU publication".to_string());
+                if build.check_live_publication(live) == EngineCanvasRealize::Superseded {
+                    return Ok(EngineCanvasRealize::Superseded);
                 }
-                return slot.publish_candidate(packet, expected, primary_metrics_generation);
+                return slot.publish_candidate(packet, expected, primary_metrics_generation).map(|published| if published { EngineCanvasRealize::Published } else { EngineCanvasRealize::Pending });
             }
             EngineGpuBuildPhase::ClosingAdmission | EngineGpuBuildPhase::ClosingRenderer | EngineGpuBuildPhase::ClosingView | EngineGpuBuildPhase::ClosingTexture => {
                 return Err("engine GPU candidate requires retained close".to_string());
             }
             EngineGpuBuildPhase::Terminal => {
                 slot.candidate = None;
-                return Ok(true);
+                return Ok(EngineCanvasRealize::Published);
             }
         }
-        Ok(false)
+        Ok(EngineCanvasRealize::Pending)
     }
 
     pub fn close_active_candidate_step(&mut self, gpu: &mut GpuContext) -> Result<bool, String> {

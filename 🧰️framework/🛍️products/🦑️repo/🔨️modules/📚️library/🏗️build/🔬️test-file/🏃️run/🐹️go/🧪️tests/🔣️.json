@@ -1,0 +1,19 @@
+{
+ "files": {
+  "outer/go.mod": "module example.test/outer",
+  "outer/contained/go.mod": "module example.test/inner",
+  "outer/contained/pkg/probe_test.go": "package pkg",
+  "outer/unowned_test.go": "package outer",
+  "outer/🧪️tests/variant/🥒️.feature": "Feature: owned",
+  "outer/🧪️tests/variant/🐹️.go": "package variant"
+ },
+ "cases": [
+  {"file":"outer/contained/pkg/probe_test.go","directory":"outer/contained","manifest":"outer/contained/go.mod","argument":"./pkg","valid":true},
+  {"file":"outer/contained/pkg/probe_test.go","directory":"outer","manifest":"outer/go.mod","argument":"./contained/pkg","valid":false},
+  {"file":"outer/contained/pkg/probe_test.go","directory":"outer/contained","manifest":"outer/contained/go.mod","argument":"./...","valid":false},
+  {"file":"outer/unowned_test.go","directory":"outer","manifest":"outer/go.mod","argument":".","valid":true},
+  {"file":"outer/../outer/unowned_test.go","directory":"outer","manifest":"outer/go.mod","argument":".","valid":false},
+  {"file":"outer/missing_test.go","directory":"outer","manifest":"outer/go.mod","argument":".","valid":false},
+  {"file":"outer/🧪️tests/variant/🐹️.go","directory":"outer","manifest":"outer/go.mod","argument":"./🧪️tests/variant","valid":false}
+ ]
+}

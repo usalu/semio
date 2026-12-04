@@ -120,6 +120,47 @@ export function findOwnerFindings(registry: BuildOwnerRegistryV1, tree: OwnerTre
   return out;
 }
 
+/** 📍️ Inserts `row` at its byte-order position among `owners`. */
+function insertOwnerRow(owners: OwnerRow[], row: OwnerRow): void {
+  const index = owners.findIndex((other) => compareBytes(other.name, row.name) > 0);
+  owners.splice(index < 0 ? owners.length : index, 0, row);
+}
+
+/** 🧲️ The rows a tree derives on top of a registry without touching any other row: rows whose manifest vanished (and that git does not track) and rows for the crate or project manifests that have none. */
+export type OwnerSettle = Readonly<{ registry: BuildOwnerRegistryV1; added: readonly OwnerRow[]; removed: readonly OwnerRow[] }>;
+
+/** 🧲️ Derives the pure additions and removals of the owner rows from the manifests of `tree` (a removal first, so a moved crate is one removal and one addition; renames, relocations and package edits are left to the canonical sync); the result is validated by the registry reader, so conflicting identities throw instead of being settled. */
+export function settleOwnerRegistryRows(registry: BuildOwnerRegistryV1, tree: OwnerTree, policy: OwnerTreePolicy): OwnerSettle {
+  const vanished = new Set(findOwnerFindings(registry, tree, policy).filter((finding) => (finding.kind === "missing-root" || finding.kind === "missing-manifest") && !tree.tracked(finding.path!)).map((finding) => finding.owner));
+  const removed = registry.owners.filter((owner) => vanished.has(owner.name));
+  const kept = readBuildOwnerRegistryV1({ ...registry, owners: registry.owners.filter((owner) => !vanished.has(owner.name)) });
+  const grown = syncOwnerRegistry(kept, tree, policy, undefined, true);
+  const added = grown.registry.owners.filter((owner) => grown.added.includes(owner.name));
+  return { registry: grown.registry, added, removed };
+}
+
+/** 🚀️ What {@link publishSettledOwnerRows} did to the live registry. */
+export type OwnerSettlePublication = Readonly<{ added: readonly string[]; removed: readonly string[]; changed: boolean }>;
+
+/** 🚀️ Applies a derived settle to the live registry file under the registry lock and the compare-and-swap of the shared writer (the file is replaced only while it still holds the bytes that were read, otherwise the delta is applied again to the new bytes, so a peer's write is never clobbered): a row is added only while the live tree still holds its manifest with the same name and no live row takes its name or root, a row is removed only while it is byte for byte the row that was derived and its manifest is still gone and untracked, and nothing else changes. */
+export function publishSettledOwnerRows(repoRoot: string, settle: Pick<OwnerSettle, "added" | "removed">, policy: OwnerTreePolicy = OWNER_TREE_POLICY): OwnerSettlePublication {
+  const file = join(repoRoot, BUILD_OWNER_REGISTRY_FILE), scope = [...settle.added, ...settle.removed].map((row) => row.root);
+  if (scope.length === 0) return { added: [], removed: [], changed: false };
+  return updateBuildOwnerRegistryV1(file, (source) => {
+    const registry = readBuildOwnerRegistryV1(JSON.parse(source)), tree = readOwnerTree(repoRoot, policy, scope);
+    const removed = settle.removed.filter((row) => registry.owners.some((owner) => JSON.stringify(owner) === JSON.stringify(row)) && !(tree.exists(row.root) && tree.exists(row.manifest)) && !tree.tracked(row.root));
+    const owners = registry.owners.filter((owner) => !removed.some((row) => row.name === owner.name));
+    const added: string[] = [];
+    for (const row of settle.added) {
+      if (owners.some((owner) => owner.name === row.name || owner.root === row.root || owner.nativeRoots?.includes(row.root)) || excludedFromOwners(row.manifest, policy) || ownerManifestName(tree, row.manifest) !== row.name) continue;
+      insertOwnerRow(owners, { ...row, packages: row.packages.filter((name) => !owners.some((owner) => owner.packages.includes(name))) });
+      added.push(row.name);
+    }
+    const value = { added, removed: removed.map((row) => row.name), changed: added.length + removed.length > 0 };
+    return { value, text: value.changed ? `${JSON.stringify(readBuildOwnerRegistryV1({ ...registry, owners }), null, 2)}\n` : undefined };
+  });
+}
+
 /** 📚️ Brings the rows below `scope` in line with the tree (with `additionsOnly` it only adds the rows that are missing and touches no other row): rows of vanished modules are dropped only when no manifest exists and git tracks no file at the missing path (a tracked path that is merely absent is a concurrent move in progress), the Cargo packages under their native roots become rows of their own, rows whose module moved follow it, rows take the name and package list their manifest declares, Cargo rows beside a project manifest hand over to it, and every unregistered module gets a row at its byte-order position. */
 export function syncOwnerRegistry(registry: BuildOwnerRegistryV1, tree: OwnerTree, policy: OwnerTreePolicy, scope?: OwnerScope, additionsOnly = false): OwnerSync {
   const findings = findOwnerFindings(registry, tree, policy, scope).filter((finding) => !additionsOnly || finding.kind === "project-without-row" || finding.kind === "cargo-without-row");
@@ -131,10 +172,7 @@ export function syncOwnerRegistry(registry: BuildOwnerRegistryV1, tree: OwnerTre
   const found: { path: string; root: string; name: string }[] = findings.filter((finding) => finding.kind === "project-without-row" || finding.kind === "cargo-without-row").map((finding) => ({ path: finding.path!, root: dirname(finding.path!), name: ownerManifestName(tree, finding.path!) })).filter((entry): entry is { path: string; root: string; name: string } => entry.name !== undefined);
   const claimed = new Set<string>();
   const removed: OwnerSync["removed"] = [], relocated: OwnerSync["relocated"] = [], renamed: OwnerSync["renamed"] = [], repackaged: string[] = [], added: string[] = [];
-  const place = (row: OwnerRow): void => {
-    const index = owners.findIndex((other) => compareBytes(other.name, row.name) > 0);
-    owners.splice(index < 0 ? owners.length : index, 0, row);
-  };
+  const place = (row: OwnerRow): void => insertOwnerRow(owners, row);
   const taken = (name: string, except: OwnerRow): boolean => owners.some((other) => other !== except && other.name === name);
   for (const owner of [...owners]) {
     const runtimeState = runtimeOwners.has(owner.name);

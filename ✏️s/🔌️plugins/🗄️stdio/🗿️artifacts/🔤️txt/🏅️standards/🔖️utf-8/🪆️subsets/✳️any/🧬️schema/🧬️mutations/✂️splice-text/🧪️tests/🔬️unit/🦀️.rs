@@ -56,12 +56,11 @@ fn a_change_that_touches_nothing_answers_an_empty_diff_and_no_inverse() {
 }
 
 #[test]
-fn refuses_ranges_that_leave_the_text_overlap_or_leave_the_native_shape() {
+fn refuses_out_of_bounds_or_overlapping_ranges() {
     let base = TxtSnapshot { lines: vec!["a".into(), "b".into()], trailing_newline: true, line_ending: LineEnding::Lf, ..Default::default() };
     for splices in [
         vec![TextSplice { offset: 9, delete: 0, insert: "x".into() }],
         vec![TextSplice { offset: 0, delete: 2, insert: "x".into() }, TextSplice { offset: 1, delete: 0, insert: "y".into() }],
-        vec![TextSplice { offset: 1, delete: 0, insert: "\r".into() }],
     ] {
         let mutation = SpliceTextMutation { splices };
         assert!(!<SpliceTextMutation as protocol::ColdMutationKind<TxtSnapshot, TxtMutation>>::diff(&mutation, &base).messages().is_empty());

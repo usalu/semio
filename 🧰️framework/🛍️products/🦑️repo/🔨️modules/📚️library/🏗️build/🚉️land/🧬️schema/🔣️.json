@@ -47,7 +47,7 @@
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "areas", "fallbackArea", "cadence", "locks", "landings", "overlay", "gates", "limits", "refusedSegments"],
+      "required": ["version", "areas", "fallbackArea", "cadence", "locks", "landings", "rechecks", "overlay", "gates", "limits", "refusedSegments"],
       "properties": {
         "version": {"const": 1},
         "areas": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/AreaRule"}},
@@ -217,7 +217,7 @@
         "seconds": {"type": "number", "minimum": 0},
         "detail": {"type": "array", "items": {"type": "string"}},
         "notVerified": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-        "reason": {"description": "Why an unverified gate is unverified when it is not its host budget: its test files waited past the capacity bound and did not run (retry later).", "enum": ["capacity"]},
+        "reason": {"description": "Why an unverified gate is unverified when it is not its host budget: its test files waited past the capacity bound and did not run (retry later), or its Rust scope exceeds the crate cap (too-large: split the stage).", "enum": ["capacity", "too-large"]},
         "ran": {"description": "Where the gate ran: on a fleet worker (the detail names it) or on this machine (the detail names why no worker verified it, empty when no worker was asked); absent for a gate that is always local or skipped.", "type": "object", "additionalProperties": false, "required": ["kind", "detail"], "properties": {"kind": {"enum": ["fleet", "local"]}, "detail": {"type": "string"}}}
       }
     },

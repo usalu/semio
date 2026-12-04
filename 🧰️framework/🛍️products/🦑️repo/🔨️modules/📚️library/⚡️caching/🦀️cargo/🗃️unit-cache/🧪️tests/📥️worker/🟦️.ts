@@ -15,7 +15,8 @@ if(mode==="claim"){
  const acquired=Date.now();await sleepV1(Number(hold));claim.release();
  print({role:"slot",pid:process.pid,asked,acquired,released:Date.now()});
 }else if(mode==="slot-cpu"){
- const [root,count,window]=rest,base=process.cpuUsage(),asked=Date.now();
- const timer=setTimeout(()=>{const used=process.cpuUsage(base);print({role:"slot-cpu",pid:process.pid,cpuMicroseconds:used.user+used.system,windowMilliseconds:Date.now()-asked});},Number(window));
- const claim=await acquireSlotV1(root!,Number(count));clearTimeout(timer);claim.release();
+ const [root,count,window]=rest;let base=process.cpuUsage(),started=Date.now();
+ const settled=setTimeout(()=>{base=process.cpuUsage();started=Date.now();},Number(window)/2);
+ const timer=setTimeout(()=>{const used=process.cpuUsage(base);print({role:"slot-cpu",pid:process.pid,cpuMicroseconds:used.user+used.system,windowMilliseconds:Date.now()-started});},Number(window));
+ const claim=await acquireSlotV1(root!,Number(count));clearTimeout(settled);clearTimeout(timer);claim.release();
 }else throw Error("Unknown worker mode");

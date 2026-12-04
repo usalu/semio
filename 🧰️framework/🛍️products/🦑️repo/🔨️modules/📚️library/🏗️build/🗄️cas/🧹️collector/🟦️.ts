@@ -36,7 +36,7 @@ export type CasCollectedPartitionV1=Readonly<{partition:string;totalBytes:number
 /** 🫂️ What the registered reference holders (unit-cache roots) cost a collection: how many objects and bytes their live entries keep, and what the capacity stage took from them when the unreferenced objects did not cover the need (entries together with the objects only they referenced, `reason` is always `capacity`). */
 export type CasHolderEvictionV1=Readonly<{holders:number;entries:number;heldBlobs:number;heldBytes:number;evictedEntries:number;evictedBlobs:number;freedBytes:number;protectedEntries:number;reason:"capacity"}>;
 /** 🔒️ Who holds the collection lock of a store and how long ago it last made progress. */
-export type CasLockHolderV1=Readonly<{pid:number;beatMs:number}>;
+export type CasLockHolderV1=Readonly<{pid:number;beatMs:number;role?:string}>;
 /** 🧾️ What a collection did; `locked` is a collection that found another one running, `lockless` one that ran without the lock because the disk was too full to create it. */
 export type CasCollectionV1=Readonly<{status:"idle"|"collected"|"locked";partial:boolean;dryRun:boolean;scanned:number;evicted:number;freedBytes:number;busy:number;skipped:number;totals:CasPlanTotalsV1;byReason:Readonly<Record<CasReasonV1,number>>;graphClosureBytes?:number;holders?:CasHolderEvictionV1;unreferencedOnly?:true;lockless?:true;lockedBy?:CasLockHolderV1;partition?:CasCollectedPartitionV1}>;
 
@@ -55,17 +55,18 @@ const withoutLock=async():Promise<void>=>undefined;
 type LockV1={release:()=>Promise<void>;beat:(progress:number,atMs:number)=>Promise<void>;lockless:boolean};
 const noBeat=async():Promise<void>=>undefined;
 
-async function acquire(root:string,policy:CasPolicyV1,nowMs:number,pid:number,openLock:(path:string)=>Promise<FileHandle>):Promise<LockV1|undefined>{
+async function acquire(root:string,policy:CasPolicyV1,nowMs:number,pid:number,openLock:(path:string)=>Promise<FileHandle>,role?:string):Promise<LockV1|undefined>{
  const lock=join(root,"v1","gc.lock");await mkdir(join(root,"v1"),{recursive:true});
  for(let attempt=0;attempt<2;attempt++){
   try{
    const identity=processIdentityForPidV1(pid),nonce=randomBytes(16).toString("hex"),handle=await openLock(lock);
-   try{await handle.writeFile(JSON.stringify({...identity,nonce,atMs:nowMs}));}catch(error){let owned=false;try{const opened=await handle.stat(),named=await lstat(lock);owned=opened.dev===named.dev&&opened.ino===named.ino;if(owned)await unlink(lock);}catch{}await handle.close().catch(()=>undefined);if(fullDisk(error)){if(owned)return{release:withoutLock,beat:noBeat,lockless:true};throw Error("CAS collector lock custody lost / CAS-Sammler hat die Sperre verloren");}throw error;}
+   const record={...identity,nonce,...role===undefined?{}:{role}};
+   try{await handle.writeFile(JSON.stringify({...record,atMs:nowMs}));}catch(error){let owned=false;try{const opened=await handle.stat(),named=await lstat(lock);owned=opened.dev===named.dev&&opened.ino===named.ino;if(owned)await unlink(lock);}catch{}await handle.close().catch(()=>undefined);if(fullDisk(error)){if(owned)return{release:withoutLock,beat:noBeat,lockless:true};throw Error("CAS collector lock custody lost / CAS-Sammler hat die Sperre verloren");}throw error;}
    const current=async():Promise<boolean>=>{try{const[opened,named,text]=await Promise.all([handle.stat(),lstat(lock),readFile(lock,"utf8")]),row=JSON.parse(text) as {pid?:number;startMs?:number;nonce?:string};return opened.dev===named.dev&&opened.ino===named.ino&&row.pid===identity.pid&&row.startMs===identity.startMs&&row.nonce===nonce;}catch{return false;}};
    let last=-1;
    return{release:async()=>{try{if(await current())await unlink(lock).catch(()=>undefined);}finally{await handle.close().catch(()=>undefined);}},lockless:false,beat:async(progress,atMs)=>{
     if(progress===last)return;if(!await current())throw Error("CAS collector lock custody lost / CAS-Sammler hat die Sperre verloren");last=progress;
-    const bytes=Buffer.from(JSON.stringify({...identity,nonce,atMs}));await handle.write(bytes,0,bytes.length,0);await handle.truncate(bytes.length);
+    const bytes=Buffer.from(JSON.stringify({...record,atMs}));await handle.write(bytes,0,bytes.length,0);await handle.truncate(bytes.length);
    }};
   }catch(error){
    if(fullDisk(error))return{release:withoutLock,beat:noBeat,lockless:true};
@@ -82,7 +83,7 @@ async function acquire(root:string,policy:CasPolicyV1,nowMs:number,pid:number,op
 }
 
 async function readLockHolderV1(root:string,nowMs:number):Promise<CasLockHolderV1|undefined>{
- try{const row=JSON.parse(await readFile(join(root,"v1","gc.lock"),"utf8")) as {pid:number;atMs:number};return typeof row.pid==="number"&&typeof row.atMs==="number"?{pid:row.pid,beatMs:Math.max(0,nowMs-row.atMs)}:undefined;}catch{return undefined;}
+ try{const row=JSON.parse(await readFile(join(root,"v1","gc.lock"),"utf8")) as {pid:number;atMs:number;role?:unknown};return typeof row.pid==="number"&&typeof row.atMs==="number"?{pid:row.pid,beatMs:Math.max(0,nowMs-row.atMs),...typeof row.role==="string"?{role:row.role}:{}}:undefined;}catch{return undefined;}
 }
 
 async function* walk(directory:string,skip:RegExp,signal?:AbortSignal):AsyncGenerator<{path:string;size:number;mtimeMs:number;atimeMs:number;nlink:number}>{
@@ -168,10 +169,10 @@ async function sweepTemporary(root:string,policy:CasPolicyV1,nowMs:number):Promi
 }
 
 /** ⏳️ Takes the lock, waits cancellably for a live holder, and reclaims a dead holder without using heartbeat age as evidence of death. */
-async function acquireWithin(root:string,policy:CasPolicyV1,now:()=>number,pid:number,openLock:(path:string)=>Promise<FileHandle>,waitMs:number,signal?:AbortSignal):Promise<LockV1|undefined>{
+async function acquireWithin(root:string,policy:CasPolicyV1,now:()=>number,pid:number,openLock:(path:string)=>Promise<FileHandle>,waitMs:number,signal?:AbortSignal,role?:string):Promise<LockV1|undefined>{
  const deadline=Date.now()+waitMs;
  for(;;){
-  const lock=await acquire(root,policy,now(),pid,openLock);
+  const lock=await acquire(root,policy,now(),pid,openLock,role);
   if(lock||Date.now()>=deadline)return lock;
   try{await sleep(Math.min(LOCK_POLL_MS,Math.max(1,deadline-Date.now())),undefined,{signal});}catch{signal?.throwIfAborted();}
  }
@@ -181,7 +182,7 @@ async function acquireWithin(root:string,policy:CasPolicyV1,now:()=>number,pid:n
 export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasCollectionV1>{
  const policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,pid=options.pid??process.pid,signal=options.signal;
  if(!options.dryRun)await sweepTemporary(options.root,policy,now());
- const lock=await acquireWithin(options.root,policy,now,pid,options.openLock??(path=>open(path,"wx")),options.waitMs??0,signal)??(options.unreferencedOnly===true?{release:withoutLock,beat:noBeat,lockless:true}:undefined),release=lock?.release;
+ const lock=await acquireWithin(options.root,policy,now,pid,options.openLock??(path=>open(path,"wx")),options.waitMs??0,signal,options.role)??(options.unreferencedOnly===true?{release:withoutLock,beat:noBeat,lockless:true}:undefined),release=lock?.release;
  if(!lock||!release){const lockedBy=await readLockHolderV1(options.root,now());return{status:"locked",partial:false,dryRun:options.dryRun===true,scanned:0,evicted:0,freedBytes:0,busy:0,skipped:0,totals:zero,byReason:{age:0,area:0,host:0},...lockedBy?{lockedBy}:{}};}
  const views=new Map<string,CasShardViewV1>();let scanned=0,reviewed=0,evicted=0,freed=0,busy=0,skipped=0,used=0,graphClosureBytes=0,lastReport=-Infinity,partial=false;const byReason:Record<CasReasonV1,number>={age:0,area:0,host:0};
  const report=async(stage:CasProgressV1["stage"],force=false):Promise<void>=>{

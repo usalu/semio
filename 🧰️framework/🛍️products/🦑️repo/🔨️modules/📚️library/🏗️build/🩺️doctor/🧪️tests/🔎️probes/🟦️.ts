@@ -369,6 +369,22 @@ test("dependencies: pointers reach ready, unfinished or missing generations; sup
  expect(facts.unreadyOldestSeconds!).toBeGreaterThanOrEqual(7199);
 });
 
+test("dependency facts and the image lease use the same selected machine state",async()=>{
+ const root=fresh(),state=fresh(),checkoutMount=join(partitionDirectory(root,"dependencies"),"m"),stateMount=join(state,"b","d","m");
+ mkdirSync(checkoutMount,{recursive:true});
+ const prior=process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+ process.env.SEMIO_MACHINE_STATE_DIRECTORY=state;
+ try{
+  expect(await read(dependenciesProbeV1,ports(root))).toMatchObject({unavailable:expect.any(String)});
+  mkdirSync(stateMount,{recursive:true});
+  const result=await read(dependenciesProbeV1,ports(root));
+  expect(result).toMatchObject({dependencies:{pointers:"absent",scopes:[]}});
+ }finally{
+  if(prior===undefined)delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+  else process.env.SEMIO_MACHINE_STATE_DIRECTORY=prior;
+ }
+});
+
 test("capacity: grants, waiters and the host sample come from the machine-wide gate directory",async()=>{
  const gate=fresh(),now=Date.now(),environment={...process.env,SEMIO_HOST_CAPACITY_DIRECTORY:gate};
  mkdirSync(join(gate,"grants"),{recursive:true});mkdirSync(join(gate,"queue"),{recursive:true});

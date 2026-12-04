@@ -15,5 +15,10 @@ const timings=await Promise.all((await readdir(directory)).filter(x=>x.startsWit
  return {...row,started:finished-row.elapsedMs,finished};
 }));
 timings.sort((a,b)=>a.finished-b.finished);
-console.log(JSON.stringify({directory,exits,timings,ratio:Math.max(...timings.map(row=>row.elapsedMs))/Math.min(...timings.map(row=>row.elapsedMs))},null,2));
+const events=await Promise.all((await readdir(directory)).filter(file=>file.startsWith("submitted.")||file.startsWith("executed.")).map(async file=>({kind:file.split(".")[0],rows:(await readFile(join(directory,file),"utf8")).trim().split("\n").map(line=>JSON.parse(line))})));
+const submitted=new Map(events.filter(event=>event.kind==="submitted").flatMap(event=>event.rows.map(row=>[row.ticket,row])));
+const uniqueWaits=events.filter(event=>event.kind==="executed").flatMap(event=>event.rows.filter(row=>row.key.startsWith("unique:")).map(row=>row.at-submitted.get(row.ticket).at)).sort((a,b)=>a-b);
+const lastUniqueFinish=timings.at(-1)?.finished??0;
+const competingSubmissions=[...submitted.values()].filter(row=>!row.key.startsWith("unique:")&&row.at-startAt<=lastUniqueFinish).length;
+console.log(JSON.stringify({directory,exits,timings,ratio:Math.max(...timings.map(row=>row.elapsedMs))/Math.min(...timings.map(row=>row.elapsedMs)),competingSubmissions,uniqueWaits},null,2));
 if(exits.some(([code])=>code!==0))process.exitCode=1;

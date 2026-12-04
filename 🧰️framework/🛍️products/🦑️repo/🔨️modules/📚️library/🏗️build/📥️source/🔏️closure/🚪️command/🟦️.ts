@@ -1,5 +1,6 @@
+import {capturedCommandLineFitsV1,capturedLoaderArgumentsV1} from "../🍞️bun/🚚️launch/🟨️.mjs";
 import{prepareRepoCpuProfileArgumentsV1}from"../../../⏱️profile/📊️cpu/🟨️.mjs";
-import{isAbsolute,resolve}from"node:path";
+import{isAbsolute,relative,resolve}from"node:path";
 import{createHash}from"node:crypto";
 import{captureCompilerBuildSourceClosureV1,captureCompilerBuildSourceInventoryV1}from"../🏗️compiler/🟦️.ts";
 import{nativeSourceMaterializerV1,sourceSnapshotFileVariableV1,withNativeSourceSnapshotV1}from"../🧱️materialization/🟦️.ts";
@@ -12,7 +13,10 @@ import{staleImplementationV1}from"../../../../../../../../🔨️modules/📁️
 import{implementationPinnedV1}from"../../../📥️inputs/🔏️revision/🟨️.mjs";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import {refuseBuildV1} from "../../../📖️texts/🟦️.ts";
-import{repositoryCommandMemoryCappedV1}from"../../../⌨️command/🧭️selection/🟦️.ts";
+import{repositoryCommandKernelV1,repositoryCommandMemoryCappedV1}from"../../../⌨️command/🧭️selection/🟦️.ts";
+import{parseBuildInvocationV1}from"../../../🧭️invocation/🟦️.ts";
+import{buildOptionV1}from"../../../🧭️selection/🟦️.ts";
+import catalogueSchema from"../../../🕸️graph/🕰️generations/📖️documents/📡️worker/🔣️.json"with{type:"json"};
 import{graphChildEnvironmentV1}from"../../../🧠️memory/🐏️child-environment/🟨️.mjs";
 
 /** 🐏️ The environment of the process that runs one command of the build tool: a command that reads the project graph or keeps a Cargo run alive (`repositoryCommandMemoryCappedV1`) gets the collector target and the allocator purge of a graph child (`graphChildEnvironmentV1`), exactly as the trampoline gives them to its door; without them the runtime sizes its garbage by the memory of the host (32 GB: one synchronous stretch of the inference allocated 25 GB before its first full collection) and keeps freed pages in the footprint. */
@@ -31,8 +35,8 @@ export async function executeCapturedBuildSourceV1(workspace:string,entry:string
  requireIssuedResourceControlInvocationV1(control,original);
  await withIssuedResourceOperationV1(control,async()=>{
   const launch=async(sha256:string,size:number,source:{file:string}|{text:string})=>{
-   const argv=[...prepareRepoCpuProfileArgumentsV1(environment),"--eval",buildSourceClosureStreamLoaderV1,"--",sha256,...args],quote=(value:string)=>'"'+value.replace(/(\\*)"/gu,'$1$1\\"').replace(/(\\+)$/u,'$1$1')+'"';
-   if(size>schema.definitions.Policy.const.maximumSnapshotBytes||[process.execPath,...argv].map(quote).join(" ").length+1>32767)throw Error("Bounded captured command publication required");
+   const argv=[...prepareRepoCpuProfileArgumentsV1(environment),...capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[sha256,...args])];
+   if(size>schema.definitions.Policy.const.maximumSnapshotBytes||!capturedCommandLineFitsV1(process.execPath,argv))throw Error("Bounded captured command publication required");
    requireIssuedResourceControlInvocationV1(control,original);
    const env={...implementationProcessEnvironmentV1(args,scriptResourceProcessEnvironmentV1(control,environment),environment),[sourceSnapshotFileVariableV1]:"file" in source?source.file:undefined};
    await runOwnedCommand(process.execPath,argv,process.cwd(),"repository:command",scriptInvocationBudget(original,0),{
@@ -40,12 +44,26 @@ export async function executeCapturedBuildSourceV1(workspace:string,entry:string
    });
    requireIssuedResourceControlInvocationV1(control,original);
   };
+  const policy=catalogueSchema.definitions.Policy.const;
+  let catalogueData=false;
+  if(environment[policy.environment]===String(policy.version)){
+   const kernel=repositoryCommandKernelV1(args,environment);
+   const selected=parseBuildInvocationV1(args,environment).args;
+   const current=kernel.kind==="graph-current"&&relative(resolve(workspace),kernel.entry).replaceAll("\\","/")===entry;
+   const show=current&&selected[0]==="show",whole=current&&selected[0]==="graph"&&(selected.includes("--json")||buildOptionV1(selected,"file")!==undefined);
+   const catalogue=show&&(selected[1]==="projects"||selected[1]==="targets"),project=show&&selected[1]==="project";
+   catalogueData=catalogue&&!buildOptionV1(selected,"file");
+   if((catalogue||whole)&&environment[policy.workspaceEnvironment]==="1"||project&&environment[policy.projectEnvironment]===String(policy.projectProtocol)){
+    const {tryLiveCurrentGraphQueryV1}=await import("../../../⌨️command/🔎️graph-query/🚪️current/🌱️live/🟦️.ts");
+    if(await tryLiveCurrentGraphQueryV1(workspace,args,original,control))return;
+   }
+  }
   const executable=nativeSourceMaterializerV1(resolve(workspace),environment);
   if(executable){
-   const inventory=await captureCompilerBuildSourceInventoryV1(workspace,entry,original,control,environment);
+   const inventory=await captureCompilerBuildSourceInventoryV1(workspace,entry,original,control,environment,catalogueData);
    if(await withNativeSourceSnapshotV1(executable,inventory,original,control,({file,sha256,bytes})=>launch(sha256,bytes,{file})))return;
   }
-  const {text,sha256}=buildSourceClosureTextV1(await captureCompilerBuildSourceClosureV1(workspace,entry,original,control,environment));
+  const {text,sha256}=buildSourceClosureTextV1(await captureCompilerBuildSourceClosureV1(workspace,entry,original,control,environment,catalogueData));
   await launch(sha256,Buffer.byteLength(text),{text});
  });
 }
@@ -54,13 +72,13 @@ let adoptedCommandV1:CapturedBuildCommandProofV1|undefined;
 /** 📌️ Keeps the authenticated proof of the command this process runs from, so a descendant of the same implementation starts from the snapshot already held instead of capturing the sources again. */
 export function adoptCapturedBuildCommandV1(proof:CapturedBuildCommandProofV1):void{adoptedCommandV1=proof;}
 /** 🧬️ How this process starts one more process of the implementation it runs from: the stream loader with the digest of the adopted snapshot, the variables every captured process gets, and the snapshot text the new process reads as descriptor 3 (its loader refuses any other bytes); undefined when this process runs from no adopted snapshot. */
-export function adoptedCapturedBuildLaunchV1():Readonly<{command:string;arguments:readonly string[];environment:Readonly<Record<string,string>>;implementation:string;text:()=>string}>|undefined{const proof=adoptedCommandV1;return proof&&typeof proof.text==="function"?Object.freeze({command:process.execPath,arguments:Object.freeze(["--eval",buildSourceClosureStreamLoaderV1,"--",proof.sha256]),environment:Object.freeze({BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}),implementation:proof.sha256,text:proof.text}):undefined;}
+export function adoptedCapturedBuildLaunchV1():Readonly<{command:string;arguments:readonly string[];environment:Readonly<Record<string,string>>;implementation:string;text:()=>string}>|undefined{const proof=adoptedCommandV1;return proof&&typeof proof.text==="function"?Object.freeze({command:process.execPath,arguments:Object.freeze(capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[proof.sha256])),environment:Object.freeze({BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}),implementation:proof.sha256,text:proof.text}):undefined;}
 /** 🪆️ Starts one more command of the implementation this process runs from, in its own loader process and under the caller's Original: the adopted snapshot is handed over byte for byte (its digest is the loader's argument and the loader refuses any other bytes), nothing is captured, and neither a front door nor a `repo` runner stands between the two loaders. */
 export async function runAdoptedCapturedBuildSourceV1(args:readonly string[],original:ScriptInvocation,control:ResourceLeaseControl,options:Readonly<{label:string;cwd:string;budgetMilliseconds:number;environment:Readonly<Record<string,string|undefined>>;stdout?:"stderr";onProgress:(line:string)=>void|Promise<void>;launch?:typeof runOwnedCommand}>):Promise<void>{
  requireIssuedScriptInvocationV1(original);requireIssuedResourceControlInvocationV1(control,original);
  const adopted=adoptedCapturedBuildLaunchV1();if(!adopted)throw refuseBuildV1("invalid","closure.adopted-snapshot-required");
- const text=adopted.text(),argv=[...adopted.arguments,...args],quote=(value:string)=>'"'+value.replace(/(\\*)"/gu,'$1$1\\"').replace(/(\\+)$/u,'$1$1')+'"';
- if(Buffer.byteLength(text)>schema.definitions.Policy.const.maximumSnapshotBytes||createHash("sha256").update(text).digest("hex")!==adopted.implementation||[adopted.command,...argv].map(quote).join(" ").length+1>32767)throw refuseBuildV1("invalid","closure.adopted-publication-bounded");
+ const text=adopted.text(),argv=[...adopted.arguments,...args];
+ if(Buffer.byteLength(text)>schema.definitions.Policy.const.maximumSnapshotBytes||createHash("sha256").update(text).digest("hex")!==adopted.implementation||!capturedCommandLineFitsV1(adopted.command,argv))throw refuseBuildV1("invalid","closure.adopted-publication-bounded");
  await withIssuedResourceOperationV1(control,()=>(options.launch??runOwnedCommand)(adopted.command,argv,options.cwd,options.label,options.budgetMilliseconds,{control,signal:control.signal,env:{...scriptResourceProcessEnvironmentV1(control,options.environment),...adopted.environment},auxiliaryInput:{version:1,text},...(options.stdout?{stdout:options.stdout}:{}),onProgress:options.onProgress}));
  requireIssuedResourceControlInvocationV1(control,original);
 }

@@ -952,6 +952,13 @@ pub const REAL_WORLD_PACK_PER_DECODED_BYTE: usize = 192;
 pub const REAL_WORLD_BASE_COPY: usize = 4 << 20;
 /// 🌍️ Opens a real-world document through the registered browser route (paged natural source, browser fuel, interactive grants) within turns and copy proportional to its file and its decoded streams, checks every typed lane against the cold reader and lopdf, edits the title and inserts text on page 1, saves append-only, checks the saved file with lopdf page by page, and reopens it through the same route; returns the cost of the first open. Saved files land in `SEMIO_PDF_REAL_WORLD_DIR` for the pymupdf oracle.
 pub async fn real_world_round_trip(name: &str, input: &[u8], append_limit: usize) -> OpenCost {
+    real_world_round_trip_with_limit(name, input, append_limit, None).await
+}
+/// 🛡️ Uses the existing finite original caller progress monitor for a real document round trip.
+pub async fn real_world_round_trip_monitored(name: &str, input: &[u8], append_limit: usize) -> OpenCost {
+    real_world_round_trip_with_limit(name, input, append_limit, Some(semio_plugin::artifact_app_laws::OriginalFixtureCaller::maximum_turns())).await
+}
+async fn real_world_round_trip_with_limit(name: &str, input: &[u8], append_limit: usize, monitored_limit: Option<usize>) -> OpenCost {
     use crate::standards::v1_7::subsets::base::io::import::decode_pdf;
     use semio_plugin::artifact_app_laws as laws;
     use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::{reference_navigation, reference_page_count, reference_page_fonts};
@@ -967,7 +974,7 @@ pub async fn real_world_round_trip(name: &str, input: &[u8], append_limit: usize
     let cold = decode_pdf(input).unwrap();
     phase("reference decoded streams");
     let decoded: usize = semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_stream_bodies(input).unwrap().iter().map(Vec::len).sum();
-    let turn_limit = real_world_turn_limit(decoded);
+    let turn_limit = monitored_limit.unwrap_or_else(|| real_world_turn_limit(decoded));
     let copy_limit = REAL_WORLD_BASE_COPY + REAL_WORLD_COPY_PER_BYTE * input.len() + (REAL_WORLD_LIFT_PER_DECODED_BYTE + REAL_WORLD_PREPARE_PER_DECODED_BYTE + REAL_WORLD_PACK_PER_DECODED_BYTE) * decoded;
     phase("admit original scope");
     let mut scope = laws::OriginalFixtureScope::admit();

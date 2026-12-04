@@ -7,7 +7,8 @@ import {chmodSync,linkSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import Ajv from "ajv";
-import {buildSourceClosureIdentityV1,buildSourceClosureLoaderV1,type BuildSourceClosureV1} from "../../🟦️.ts";
+import {buildSourceClosureIdentityV1,type BuildSourceClosureV1} from "../../🟦️.ts";
+import {buildSourceClosureLoaderV1} from "../../🍞️bun/📜️file/🟦️.ts";
 import {buildSchedulingDomainOfV1,buildSchedulingKeyedPathsV1,buildSchedulingExclusionPatternsV1,buildSchedulingExclusionsInputV1,buildSchedulingNativePrefixesV1,buildSchedulingOverlayNameV1,buildSchedulingPortsV1,buildSchedulingPrefixesV1,buildSchedulingV1,splitBuildSourceClosureV1,type BuildSchedulingV1} from "../🟦️.ts";
 import declared from "../🔣️.json";
 import schema from "../🧬️schema/🔣️.json";

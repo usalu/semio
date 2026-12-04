@@ -122,3 +122,15 @@ fn long_quantified_atoms_backtrack_without_growing_the_stack() {
         }
     }
 }
+
+#[test]
+fn cancellation_during_input_decoding_precedes_a_later_syntax_error() {
+    let case: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/cancel-decoding.json")).unwrap();
+    let schema = OwnedJsonSchemaValidator::compile(&case["schema"].to_string()).unwrap();
+    let input = format!("{}{}{}", case["prefix"].as_str().unwrap(), case["item"].as_str().unwrap().repeat(case["count"].as_u64().unwrap() as usize), case["suffix"].as_str().unwrap());
+    assert!(serde_json::from_str::<serde_json::Value>(&input).is_err());
+    let calls = std::cell::Cell::new(0);
+    let cancel = || { calls.set(calls.get() + 1); calls.get() >= case["cancelAt"].as_u64().unwrap() };
+    let result = schema.validate_document_observing(&input, &ValidationControl::default(), &cancel);
+    assert!(matches!(result, Err(SchemaError::Cancelled)), "{result:?}");
+}

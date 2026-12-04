@@ -1,9 +1,16 @@
 //! 🧪️ Test and testkit hooks that reach private StepContext state; compiled only for tests and the `testkit` feature.
     use super::*;
-    thread_local!{static NEXT_LOAN_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};static NEXT_BIRTH_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};static NEXT_CANCEL_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
+    thread_local!{static NEXT_LOAN_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};static NEXT_BIRTH_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};static NEXT_PUBLISHER_BIRTH_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};static NEXT_CANCEL_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
     pub use semio_framework_job_receiving::testkit::{with_native_decode_progress,observe_native_decode_progress};
     pub fn set_loan_receipt_refusal(value:bool){NEXT_LOAN_REFUSAL.with(|flag|flag.set(value))}
     pub fn set_birth_receipt_refusal(value:bool){NEXT_BIRTH_REFUSAL.with(|flag|flag.set(value))}
+    /// 🧪️ Requests a one-shot receipt refusal at the publisher birth stage.
+    pub fn set_publisher_birth_receipt_refusal(value:bool){NEXT_PUBLISHER_BIRTH_REFUSAL.with(|flag|flag.set(value))}
+    /// 🧪️ Arms the requested refusal only when publisher birth is reached.
+    pub fn arm_publisher_birth_receipt_refusal(){if NEXT_PUBLISHER_BIRTH_REFUSAL.with(|flag|flag.replace(false)){set_birth_receipt_refusal(true)}}
+    #[cfg(test)]
+    #[path="🧪️tests/publisher.rs"]
+    mod publisher_tests;
     /// 🧪️ Narrows the capacity grant so the next capacity-paying receipt of a birth chain is refused after its allocation happened.
     pub fn narrow_birth_receipt(cx:&mut StepContext<'_>,progress:RetainedCloneProgress){if progress.retained_capacity_bytes>0&&NEXT_BIRTH_REFUSAL.with(|flag|flag.replace(false)){cx.retained.maximum_capacity_bytes=cx.retained_progress().retained_capacity_bytes}}
     pub fn set_cancel_receipt_refusal(value:bool){NEXT_CANCEL_REFUSAL.with(|flag|flag.set(value))}

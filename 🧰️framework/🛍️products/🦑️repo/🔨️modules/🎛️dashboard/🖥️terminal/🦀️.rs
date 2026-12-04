@@ -132,18 +132,20 @@ fn run_view<B:TerminalBackend>(term:&mut B,dash:&mut Dashboard,tui:&mut Tui)->Re
     let now = || clock.elapsed().as_millis() as u64;
     let mut events = Vec::new();
     loop {
+        let mut quit = false;
+        for event in &events { if dash.handle(tui, event) == Flow::Quit { quit = true; break; } }
+        if quit || dash.quit_requested { break; }
         let polled = dash.poll_daemon(tui);
+        if polled.quit { break; }
         let background = dash.poll_background(tui);
         let sources = dash.poll_source_suggestions();
         let documents = dash.poll_documents(tui);
-        let mut quit = polled.quit;
-        for event in &events { if dash.handle(tui, event) == Flow::Quit { quit = true; break; } }
-        if quit || dash.quit_requested { break; }
         let mut effect_changed=false;
         for effect in std::mem::take(&mut dash.effects) { match effect { Effect::Copy(text) => { if let Err(error)=term.copy(&text){dash.record_io(dashboard_feedback::Operation::Copy,error);effect_changed=true;} }, Effect::OpenReady(url) => dash.begin_open_ready(&url) } }
         let expired = dash.expire_prefix(std::time::Instant::now());
+        let agent_activity = dash.tick_agent_jobs();
         let ticked = tui.tick(now());
-        if effect_changed || polled.changed || background || sources || documents || !events.is_empty() || ticked || expired { dash.frame(tui); }
+        if effect_changed || polled.changed || background || sources || documents || !events.is_empty() || ticked || expired || agent_activity { dash.frame(tui); }
         if let Some(patch) = tui.render_due(now()) { present(term, tui, &patch)?; }
         let wait = tui.deadline_ms().map_or(IDLE_SLICE, |ms| IDLE_SLICE.min(std::time::Duration::from_millis(ms)));
         let wait = dash.prefix_wait(std::time::Instant::now()).map_or(wait, |left| wait.min(left));

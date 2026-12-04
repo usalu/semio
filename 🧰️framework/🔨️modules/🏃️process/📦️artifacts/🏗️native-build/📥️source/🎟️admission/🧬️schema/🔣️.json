@@ -59,7 +59,8 @@
           "kind": {
             "enum": [
               "library",
-              "binary"
+              "binary",
+              "test"
             ]
           },
           "maxSourceBytes": {

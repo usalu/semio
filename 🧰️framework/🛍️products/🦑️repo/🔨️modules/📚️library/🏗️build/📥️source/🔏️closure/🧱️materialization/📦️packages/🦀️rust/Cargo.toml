@@ -25,4 +25,5 @@ path = "../../🦀️.rs"
 semio-framework-hash = { workspace = true }
 semio-framework-io-base64 = { path = "../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-framework-schema-validator = { workspace = true }
+semio-framework-process-stdio = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust" }
 serde_json = { workspace = true }

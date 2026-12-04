@@ -660,6 +660,15 @@
       "maxActiveLines": 4000,
       "unitLimits": [
         {
+          "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-os-history",
+          "target": "semio_os_history",
+          "kind": "test",
+          "maxSourceBytes": 270336,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
           "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml",
           "packageName": "semio-s-artifact-stdio-xlsx-base-mutations",
           "target": "semio_s_artifact_stdio_xlsx_base_mutations",

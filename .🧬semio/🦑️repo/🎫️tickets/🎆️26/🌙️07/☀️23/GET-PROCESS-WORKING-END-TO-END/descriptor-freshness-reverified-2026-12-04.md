@@ -1,0 +1,7 @@
+# Descriptor freshness evidence re-verification
+
+The retained `process-descriptor-current-d1204-recapture` attempt has terminal exit code 0, exactly one named `descriptor_is_fresh` test and one passing test summary. Its test-name line was interrupted by the exact scheduler writer-queue progress diagnostic before the `ok` line. The original parser missed that result. The log binds the result to source snapshot prefix `a782b83a18f3` and reports that the live tree changed during execution, so this is evidence for that captured snapshot, not for the current live tree.
+
+Read-only `--verify-existing process-descriptor-current-d1204-recapture` now returns `{"exit":0,"namedTests":1,"sources":["a782b83a18f3"],"valid":true}`. The original `status.json` remains unchanged and is retained as the original parser outcome. The reusable normalizer recognizes only the exact scheduler diagnostic between a named test and `ok`. The descriptor parser rejects ambiguous runs, duplicate tests and summaries, unexpected interleaving, failures, duplicate source notices and live-tree fallback. Seven focused tests pass; no native test or build was rerun.
+
+The coordinator independently re-verified the retained attempt and integrated the same parser into the cold candidate and Viewer archive receipt readers. Each reader now accepts the observed scheduler interleaving and keeps its exact test-count and source checks. The cold, Viewer, and descriptor suites passed all 24 focused tests. The already-running native jobs were left in place.

@@ -11,6 +11,10 @@
     {"name":"empty-program","args":["watch","--projects=app","--",""],"valid":false},
     {"name":"neutral-help","args":["watch","--projects=app","--","repo","--help"],"valid":true},
     {"name":"literal-option","args":["watch","--","node","--forged"],"valid":true},
-    {"name":"empty-argument","args":["watch","--","node","-e",""],"valid":true}
+    {"name":"empty-argument","args":["watch","--","node","-e",""],"valid":true},
+    {"name":"embedded-boundary","args":["watch","--projects=--"],"valid":false},
+    {"name":"first-boundary","args":["watch","--","","--","repo"],"valid":false},
+    {"name":"unicode-program","args":["watch","--","工具 🌱","--lang=de"],"valid":true},
+    {"name":"option-like-program","args":["watch","--","--help"],"valid":true}
   ]
 }

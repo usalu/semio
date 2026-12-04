@@ -1,6 +1,8 @@
 import {expect,test} from "bun:test";
 import {PassThrough,Readable,Writable} from "node:stream";
 import {EventEmitter} from "node:events";
+import {spawn} from "node:child_process";
+import {resolve} from "node:path";
 import cases from "./👁️watch-frames.json";
 import {forwardStudioFramesV1,superviseStudioWatchV1} from "../👁️watch/🧵️supervision/🟦️.ts";
 
@@ -71,3 +73,9 @@ test("unexpected watcher and runner exits report failure and clean up their peer
   if(failing!=="watcher")expect(watcher.exitCode).toBe(0);else expect(started).toBe(false);
  }
 });
+
+test("real child runner exit zero stops the watch with an error",async()=>{
+ const watcher=resolve("watcher"),runner=resolve("runner"),children:ReturnType<typeof spawn>[]=[];
+ const start=(name:string)=>{const script=name===watcher?'process.stdout.write(JSON.stringify({v:1,t:"ready"})+String.fromCharCode(10));process.stdin.resume();process.stdin.on("end",()=>process.exit(0));':'process.exit(0)';const child=spawn(process.execPath,["-e",script],{stdio:["pipe","pipe","pipe"],windowsHide:true});children.push(child);return child;};
+ try{await expect(superviseStudioWatchV1({watcher,executable:runner,bundle:resolve("bundle.studio"),cwd:process.cwd(),args:["--watch"],env:process.env,signal:AbortSignal.timeout(30000),spawnProcess:start as never})).rejects.toThrow("OS runner exited: 0");expect(children).toHaveLength(2);expect(children.every(child=>child.exitCode!==null)).toBe(true);}finally{for(const child of children)if(child.exitCode===null)child.kill();}
+},40000);

@@ -1,0 +1,1 @@
+{"version":1,"package":"batch-owner","mutation":"\n# later selection\n","cases":["manifest","lock","callback"],"expectedCoherent":true}

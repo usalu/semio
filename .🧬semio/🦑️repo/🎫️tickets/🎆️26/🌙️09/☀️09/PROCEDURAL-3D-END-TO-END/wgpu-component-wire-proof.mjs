@@ -9,9 +9,9 @@ import { verifySemanticDescriptorPairBytesV1 } from "../../../../../../../🧰�
 import { builtPluginModulesRootIn, developmentRuntimeRoot, readActivationReceipt } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts";
 
 import { activationComponentDigestV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔖️identity/🟦️.ts";
-import { canonicalReactLease, canonicalReactOrigin, canonicalInstalledBytes } from "./🔍️canonical-react-lease.mjs";
+import { canonicalReactInput, canonicalReactLease, canonicalReactOrigin, canonicalInstalledBytes } from "./🔍️canonical-react-lease.mjs";
 import { validateReactInstall } from "./🔍️watch-evidence.mjs";
-import { verifyGeneration3dSourceCoverage } from "./generation3d-source-proof.mjs";
+import { verifyGeneration3dSourceCoverage, generation3dCatalogEvidence } from "./generation3d-source-proof.mjs";
 import { MODULE_EXTENSION_ROUTE, MODULE_PLUGIN_ROUTE } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
 
 
@@ -32,13 +32,15 @@ let packages = [
   { route: "/🧩️extension-modules/🧊️flow-extension-brep/", core: "semio_s_plugin_flow_brep_component.core.wasm", owner: "flow-extension-brep", root: process.env.SEMIO_PROBE_BREP_MODULE_DIR },
   { route: "/🧩️extension-modules/🧮️flow-extension-math/", core: "semio_s_plugin_flow_math_component.core.wasm", owner: "flow-extension-math", root: process.env.SEMIO_PROBE_MATH_MODULE_DIR },
 ];
-let reactSelected;
+let reactSelected, catalogEvidence;
 if (renderer) {
   const workspace = process.cwd();
   let reactMarker;
   if (renderer === "react") {
     reactMarker = JSON.parse(readFileSync(markerOptions[0].slice("--react-marker=".length), "utf8"));
-    if (!reactMarker.selected || !reactMarker.input || !Number.isFinite(reactMarker.deadline) || Date.now() > reactMarker.deadline) throw Error("Canonical React marker is incomplete or expired");
+    if (!reactMarker.selected || !reactMarker.input || reactMarker.firstComplete !== true || !Number.isFinite(reactMarker.deadline) || Date.now() > reactMarker.deadline) throw Error("Canonical React marker is incomplete or expired");
+    const input=reactMarker.input, admitted=canonicalReactInput({SEMIO_PROBE_OWNER:input.owner,SEMIO_PROBE_SERVE_LOG:input.logPath,SEMIO_PROBE_SERVE_AFTER:String(input.notBefore),SEMIO_PROBE_SOURCE_CUT:input.cut});
+    if(JSON.stringify(admitted)!==JSON.stringify(input))throw Error("Canonical React marker input differs");
     reactSelected = canonicalReactLease(workspace, reactMarker.input, reactMarker.selected);
     if (!reactSelected || origins.length !== 1 || origins[0] !== canonicalReactOrigin(reactSelected.lease)) throw Error("Canonical React origin differs from the leased instance");
   }
@@ -50,7 +52,8 @@ if (renderer) {
   const receipt = readActivationReceipt(instance?.activationRoot ?? join(runtime, "activation"));
   const sharedReceipt = renderer === "react" ? readActivationReceipt(join(runtime, "activation")) : receipt;
   if (receipt.variant !== "generation3d" || receipt.profile !== "prototype") throw Error("Unexpected canonical activation");
-  const deployment = verifyGeneration3dSourceCoverage(workspace, modules, receipt.plugins);
+  catalogEvidence=await generation3dCatalogEvidence(workspace,reactMarker?.input.cut ?? "live");
+  const deployment = verifyGeneration3dSourceCoverage(catalogEvidence.sourceRoot, modules, receipt.plugins, catalogEvidence.projection);
   const activatedById = new Map(receipt.plugins.map(row => [row.pluginId, row]));
   packages = [];
   for (const { pluginId: owner, directoryName, role } of deployment) {
@@ -140,4 +143,5 @@ for (const origin of origins) {
   }
 }
 if (reactSelected && !canonicalReactLease(process.cwd(), reactSelected.input, reactSelected)) throw Error("Canonical React lease vanished during wire proof");
+if(catalogEvidence){const after=await generation3dCatalogEvidence(process.cwd(),catalogEvidence.cut);if(JSON.stringify(after.hashes)!==JSON.stringify(catalogEvidence.hashes))throw Error("Canonical catalog changed during wire proof");results.unshift({kind:"catalog",cut:catalogEvidence.cut,sha256:catalogEvidence.hashes});}
 console.log(JSON.stringify(results, null, 2));

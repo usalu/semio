@@ -23,6 +23,7 @@ import {readNativeRepoRecoveryPlanV1,runNativeRepoRecoveryV1} from "../../../../
 import recoverySchema from "../../../../../📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json" with {type:"json"};
 import {nativeRepoRecoveryPortsV1} from "../../../../../📚️library/🏗️build/🚀️bootstrap/⌨️cli/🔌️ports/🟦️.ts";
 import {Database} from "bun:sqlite";
+import {selectNativeSourceFileReaderV1} from "../../../../../📚️library/🏗️build/📥️source/🔬️observation/🟦️.ts";
 
 const digest=(bytes:string|Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
 
@@ -61,8 +62,9 @@ test("freezes one actual source cut and publishes only matching binary and recei
    const prior=process.env.SEMIO_RELEASE_PROOF_INSTALLED==="1"?priorRepoReleaseForSourceVerificationV1():undefined;
    if(process.env.SEMIO_RELEASE_PROOF_INSTALLED==="1")expect(prior?.executable).toBeTruthy();
    if(prior){
+    const reader=await selectNativeSourceFileReaderV1(prior.executable,original,control,cut.root,control.signal);
     const inputs=await verifyFrozenRepoReleaseSourceV1(cut,source,destination,control,{invocation:original,prior});
-    expect(inputs).toBe(Object.keys(fixture.files).length);
+    expect(inputs).toBe(reader?Object.keys(fixture.files).length:0);
     expect(await verifyFrozenRepoReleaseSourceV1(cut,prior.executable,destination,control,{invocation:original,prior})).toBe(0);
     expect(await verifyFrozenRepoReleaseSourceV1(cut,source,destination,control,{invocation:original,prior:{...prior,digest:"0".repeat(64)}})).toBe(0);
    }
@@ -130,6 +132,12 @@ test("freezes one actual source cut and publishes only matching binary and recei
    await expect(stageFrozenRepoReleaseV1(stage)).rejects.toThrow("differ from verified compiler observation");
    await writeFile(source,bytes);
    const sealedLock=join(cut.root,"Cargo.lock");
+   if(process.platform!=="win32"){
+    await chmod(sealedLock,0o555);
+    await expect(stageFrozenRepoReleaseV1(stage)).rejects.toThrow("Frozen release source changed");
+    expect(digest(await readFile(releaseBinary))).toBe(facts.binary.sha256);
+    expect(await readFile(releaseReceipt,"utf8")).toBe(validReceipt);
+   }
    await chmod(sealedLock,0o644);
    await writeFile(sealedLock,fixture.mutation);
    await expect(stageFrozenRepoReleaseV1(stage)).rejects.toThrow("Frozen release source changed");

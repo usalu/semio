@@ -65,7 +65,7 @@ test("the installer retains Original authority through probes and publishes the 
     expect(options.control).toBe(control);expect(options.env.phase).toBe(control);
     expect(options.env.original).toBe(original);expect(cwd).toBe("/workspace");calls.push([program,...args]);
     if(program==="repo")expect(options.env.PATH).toBe(directory+":/bin");
-    expect(options.signal).toBe(control.signal);expect(options.output).toEqual({maximumBytes:4096,maximumLines:16});
+    expect(options.control.signal).toBe(control.signal);expect(options).not.toHaveProperty("signal");expect(options.output).toEqual({maximumBytes:4096,maximumLines:16});
     if(row.mode==="cancelled-probe")throw failure;
     return {status:row.mode==="tool-exit"?1:0,signal:row.mode==="tool-signal"?"SIGTERM":null,stdout:row.mode==="wrong-tool-output"?"":args.at(-1),stderr:row.mode==="wrong-tool-output"?args.at(-1):"progress"};
    },

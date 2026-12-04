@@ -8,7 +8,7 @@ import type {CasStoreV1} from "../🗃️store/🟦️.ts";
 export type CasReclaimV1=Readonly<{entries:number;bytes:number;pinned:number;held:number;recent:number;shared:number;leased:number;missing:number}>;
 
 /** 🪦️ Removes the named objects from the host store when nobody needs them any more: an owner that knows its entries no longer reference a blob offers the digest here, and the store applies its own protections (a live pin, an access within the minimum age, a hard link into a workspace) just before every removal, so the shared store stays correct for its other users; a reader that loses the race sees a miss, never a partial object. `dryRun` only counts. */
-export async function reclaimCasObjectsV1(store:Pick<CasStoreV1,"root"|"policy"|"objectPath">,hashes:Iterable<string>,options:Readonly<{now?():number;dryRun?:boolean;signal?:AbortSignal;held?:ReadonlyMap<string,string>}>={}):Promise<CasReclaimV1>{
+export async function reclaimCasObjectsV1(store:Pick<CasStoreV1,"root"|"policy"|"objectPath">,hashes:Iterable<string>,options:Readonly<{now?():number;dryRun?:boolean;signal?:AbortSignal;held?:ReadonlyMap<string,string>;onReclaimed?:(hash:string,bytes:number)=>void}>={}):Promise<CasReclaimV1>{
  const now=options.now??Date.now,fan=store.policy.fanOutHexLength,views=new Map<string,CasShardViewV1>(),seen=new Set<string>();
  let pins=await readCasPinsV1(store.root,now()),entries=0,bytes=0,pinned=0,kept=0,recent=0,shared=0,leased=0,missing=0,checked=0,stamp=await stampCasTransientsV1(store.root),leases=await readCasTransientsV1(store.root);
  const leasedNow=async(hash:string):Promise<boolean>=>{const next=await stampCasTransientsV1(store.root);if(next!==stamp){stamp=next;leases=await readCasTransientsV1(store.root);}return(leases.get(hash)??0)>now();};
@@ -31,6 +31,7 @@ export async function reclaimCasObjectsV1(store:Pick<CasStoreV1,"root"|"policy"|
    if(await leasedNow(hash)){leased++;continue;}
    dropCasKeepersSyncV1(store.root,store.policy,hash);
    try{await unlink(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"){missing++;continue;}throw error;}
+   options.onReclaimed?.(hash,info.size);
   }
   entries++;bytes+=info.size;
  }

@@ -149,7 +149,10 @@ export async function syncFleetIdentityV1(options:Readonly<{root:string;timeoutM
   if(machine.storeRoot===undefined)return {registration,published:false,error:"no store root in .cache/f/machine.json"};
   const path=fleetRegistrationPathV1(machine.storeRoot,machine.originId),wanted=JSON.stringify(registration)+"\n";
   try{
-   const current=await bounded(readFile(path,"utf8"),options.timeoutMilliseconds??1500).catch(()=>"");
+   const current=await bounded(readFile(path,"utf8"),options.timeoutMilliseconds??1500).catch(error=>{
+    if((error as NodeJS.ErrnoException).code==="ENOENT")return "";
+    throw error;
+   });
    if(current===wanted)return {registration,published:false};
    await bounded(write(path,wanted,0o644),options.timeoutMilliseconds??1500);return {registration,published:true};
   }catch(error){return {registration,published:false,error:String((error as Error)?.message??error).slice(0,200)};}

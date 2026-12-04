@@ -152,3 +152,38 @@ test("prototype handoff validates the actual selected source and retains its exa
   const run=new Function(...Object.keys(bindings),code+";return ensureFreshPinnedDescriptorEmitterV1;")(...Object.values(bindings)),outcome=await run("/workspace",invocation,control,()=>{},"/selected").then(()=>({accepted:true,edit:undefined}),(error:unknown)=>({accepted:false,edit:concurrentEditOfV1(error)})),result=outcome.accepted,oracle=db.query("select ? and ? and not ? and ? and not ? as accepted").get(Number(row.sourceFresh),Number(row.cargoFresh),Number(row.foreign),Number(row.index),Number(row.replace)) as {accepted:number};expect(result,row.id).toBe(Boolean(oracle.accepted));expect(result).toBe(row.accepted);expect(retained).toBe(result);expect(held).toBe(false);expect(outcome.edit?.reason,row.id).toBe(row.editPath?"input":undefined);expect(outcome.edit?.path,row.id).toBe(row.editPath?join("/selected",row.editPath):undefined);
  }}finally{db.close();}
 });
+
+test("completion evidence follows the settled operation and omits failed attempts",async()=>{
+ const {reportDescriptorEmitterAttemptV1}=await import("../🟦️.ts"), rows:string[]=[], order:string[]=[];
+ const run=(result:"built"|"fresh",fail=false)=>reportDescriptorEmitterAttemptV1({attempt:"attempt-1",mode:"prototype",platform:"win32"},line=>{rows.push(line);order.push(JSON.parse(line).stage);},async()=>{order.push("publisher");await Promise.resolve();order.push("settled");if(fail)throw Error("recheck failed");return result;});
+ expect(await run("built")).toBe("built");
+ expect(order).toEqual(["started","publisher","settled","complete"]);
+ expect(JSON.parse(rows[1]!)).toEqual({version:1,kind:"descriptor-emitter-prerequisite",attempt:"attempt-1",mode:"prototype",platform:"win32",stage:"complete",result:"built"});
+ rows.length=0;order.length=0;expect(await run("fresh")).toBe("fresh");expect(JSON.parse(rows[1]!).result).toBe("fresh");
+ rows.length=0;await expect(run("built",true)).rejects.toThrow("recheck failed");expect(rows.map(line=>JSON.parse(line).stage)).toEqual(["started"]);
+});
+
+test("language-neutral completion cases agree with an independent SQL oracle",async()=>{
+ const {reportDescriptorEmitterAttemptV1}=await import("../🟦️.ts"),cases=await Bun.file(new URL("./🔣️completion-cases.json",import.meta.url)).json(),db=new Database(":memory:");
+ try{for(const row of cases){
+  const events:string[]=[],states=row.states.map((kind:string)=>({kind} as DescriptorEmitterStateV1)),{ports}=scripted(states);
+  const result=await reportDescriptorEmitterAttemptV1({attempt:row.id,mode:"prototype",platform:"win32"},line=>events.push(line),async()=>{
+   const value=await ensureFreshDescriptorEmitterWithV1(ports);
+   if(row.failure)throw Error("final recheck");
+   return value;
+  }).catch(()=>null);
+  const oracle=db.query("select case when ? then null when ? = 'fresh' or ? = 'fresh' then 'fresh' else 'built' end as result").get(Number(row.failure),row.states[0],row.states[1]??"") as {result:string|null};
+  expect(result,row.id).toBe(oracle.result);expect(result,row.id).toBe(row.result);
+  const decoded=events.map(line=>JSON.parse(line));
+  expect(decoded.map(value=>value.stage),row.id).toEqual(result?["started","complete"]:["started"]);
+  if(result)expect(decoded[1].result,row.id).toBe(result);
+ }}finally{db.close();}
+});
+
+test("the managed entry point reports only after cache custody settles",async()=>{
+ const {reportDescriptorEmitterAttemptV1}=await import("../🟦️.ts"),source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("emitter.ts",source,ts.ScriptTarget.Latest,true),node=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="ensureFreshDescriptorEmitterV1")!,code=ts.transpileModule(node.getText(tree).replace("export function","function"),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,events:string[]=[];
+ const bindings={console,process,randomUUID:()=>"issued-attempt",requireIssuedResourceControlInvocationV1:()=>{},readNativeCallerAuthorityV1:()=>({original:{buildMode:"prototype"}}),sameCallerCheckoutV1:()=>true,readDescriptorEmitterIntentV1:()=>({mode:"prototype",platform:"win32"}),descriptorEmitterRequestV1:()=>({}),repositoryCachePartitionRootDataV1:()=>"",reportDescriptorEmitterAttemptV1,withRepositoryCacheStoreV1:async(_w:unknown,_p:unknown,_i:unknown,_c:unknown,body:Function)=>{const result=await body({storage:{},control:{}},{signal:new AbortController().signal});events.push("custody-settled");return result;},readNativeStorageReservationPolicyV1:()=>({leaseDirectory:""}),ensureFreshDescriptorEmitterWithV1:async()=>{events.push("publisher-settled");return "built";}};
+ const run=new Function(...Object.keys(bindings),code+";return ensureFreshDescriptorEmitterV1;")(...Object.values(bindings));
+ expect(await run("workspace",{}, {},(line:string)=>events.push(JSON.parse(line).stage))).toBe("built");
+ expect(events).toEqual(["started","publisher-settled","custody-settled","complete"]);
+});

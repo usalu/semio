@@ -10,7 +10,7 @@ const protocol=schema.definitions.StoreProtocol.const;
 
 /** 🪪️ The record the holder of the scheduler lock keeps in `holder.json`: process id, process start token (defeats pid reuse), what it does, since when, and its last sign of life (epoch milliseconds).
  * @see ../🧬️schema/🔣️.json StoreProtocol */
-export type LockHolderV1=Readonly<{pid:number;token:string;operation:string;since:number;heartbeat:number}>;
+export type LockHolderV1=Readonly<{pid:number;token:string;operation:string;command:string;since:number;heartbeat:number}>;
 export type LockEntryV1=Readonly<{name:string;alive:boolean}>;
 export type LockQueuePlanV1=Readonly<{drop:readonly string[];position:number}>;
 export type LockDecisionV1=Readonly<{action:"take"|"wait"|"silent";key:"lockWaiting"|"lockWaitingNoHolder"|"lockReclaimed"|"lockHolderSilent"|null;values:Readonly<Record<string,string|number>>}>;
@@ -39,7 +39,7 @@ export function planLockQueueV1(entries:readonly LockEntryV1[],self:string):Lock
 
 /** ⚖️ What a waiter does after it tried the lock (only the first in line tries): take it (reclaiming a record a dead holder left), wait with a progress line, or report a live holder that is silent. */
 export function decideLockV1(input:LockDecisionInputV1):LockDecisionV1{
- const holder=input.holder,values={pid:holder?.pid??"?",operation:holder?.operation??"?",seconds:holder===null?0:Math.floor(Math.max(0,input.now-holder.since)/1000),position:input.position};
+ const holder=input.holder,values={pid:holder?.pid??"?",operation:holder?.operation??"?",command:holder?.command??"?",seconds:holder===null?0:Math.floor(Math.max(0,input.now-holder.since)/1000),position:input.position};
  if(input.locked)return{action:"take",key:holder===null?null:"lockReclaimed",values};
  if(holder?.alive===true){
   const elapsed=elapsedOutsideWardenPauseV1(holder.heartbeat,input.now,input.silenceMs+1,input.pause);
@@ -81,6 +81,8 @@ export function probeProcessV1(pid:number,at:number=Date.now()):string|undefined
 export function lockHolderProcessMatchesV1(holder:LockHolderV1):boolean{
  return holder.token!=="unknown"&&startTokenV1(holder.pid)===holder.token;
 }
+/** 🗣️ The command line of this process (its arguments after the script, bounded), so a waiter can name what it waits for. */
+export const ownCommandV1=():string=>process.argv.slice(2,2+protocol.commandWords).join(" ").slice(0,protocol.commandLength);
 /** 🪪️ The start token of this process. */
 export const ownTokenV1=():string=>own??=startTokenV1(process.pid)??"unknown";
 
@@ -91,7 +93,7 @@ let counter=0;
 export function readLockHolderV1(directory:string):(LockHolderV1&{alive:boolean})|null{
  try{
   const row=JSON.parse(readFileSync(holderFile(directory),"utf8")) as LockHolderV1;
-  if(typeof row.pid!=="number"||typeof row.token!=="string"||typeof row.operation!=="string"||typeof row.since!=="number"||typeof row.heartbeat!=="number")return null;
+  if(typeof row.pid!=="number"||typeof row.token!=="string"||typeof row.operation!=="string"||typeof row.command!=="string"||typeof row.since!=="number"||typeof row.heartbeat!=="number")return null;
   return{...row,alive:row.pid===process.pid&&row.token===ownTokenV1()||lockOwnerAliveV1(row.token,probeProcessV1(row.pid))};
  }catch{return null;}
 }
@@ -130,7 +132,7 @@ export function writeLockHolderV1(directory:string,row:LockHolderV1):void{
 export const removeLockHolderV1=(directory:string):void=>removeQueueRecord(holderFile(directory));
 
 /** 🚪️ Joins the queue as the next waiter and returns its entry name. */
-export function joinLockQueueV1(directory:string,self:Readonly<{pid:number;token:string;operation:string}>):string{
+export function joinLockQueueV1(directory:string,self:Readonly<{pid:number;token:string;operation:string;command:string}>):string{
  mkdirSync(queueDirectory(directory),{recursive:true});
  const name=`${String(Date.now()).padStart(13,"0")}-${String(self.pid).padStart(10,"0")}-${String(counter++).padStart(6,"0")}.json`,path=join(queueDirectory(directory),name),temporary=`${path}.tmp`;
  publishQueueRecord(path,temporary,self);return name;
@@ -147,4 +149,11 @@ export function listLockQueueV1(directory:string):LockEntryV1[]{
   }catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")entries.push({name,alive:!(error instanceof SyntaxError)});}
  }
  return entries;
+}
+
+/** 🧭️ What the scheduler lock knows about a process: its pid waits in the lock queue with a live owner (`queued`: it cannot heartbeat while it waits, and the line has its own liveness), or it does not. */
+export function lockQueuedPidsV1(directory:string):ReadonlySet<number>{
+ const pids=new Set<number>();
+ try{for(const entry of listLockQueueV1(directory)){if(!entry.alive)continue;const pid=Number(entry.name.split("-")[1]);if(Number.isSafeInteger(pid))pids.add(pid);}}catch{}
+ return pids;
 }

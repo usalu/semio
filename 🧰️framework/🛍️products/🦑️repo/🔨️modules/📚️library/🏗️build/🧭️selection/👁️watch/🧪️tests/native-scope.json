@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "scope": { "selected": ["src/app", "nested/exact"], "projectRoots": [], "includeGlobal": false },
+      "paths": ["src/app/lib.ts", "src/application/lib.ts", "src/app", "nested/exact/a.c", "nested/other/a.c", "root.json", "src/app/ß.txt", "else/é.txt"],
+      "emitted": ["src/app/lib.ts", "nested/exact/a.c", "src/app/ß.txt", "else/é.txt"],
+      "selected": ["src/app/lib.ts", "nested/exact/a.c", "src/app/ß.txt"]
+    },
+    {
+      "scope": { "selected": ["src/app"], "projectRoots": ["src/app", "src/other", "src/deeper/x"], "includeGlobal": true },
+      "paths": ["src/app/a.ts", "src/other/a.ts", "src/deeper/x/a.ts", "src/deeper/y/a.ts", "top.cfg"],
+      "emitted": ["src/app/a.ts", "src/deeper/y/a.ts", "top.cfg"],
+      "selected": ["src/app/a.ts", "src/deeper/y/a.ts", "top.cfg"]
+    }
+  ]
+}

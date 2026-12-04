@@ -1,11 +1,12 @@
 import {browserExecutableProbeV1} from "../../../🧪️testing/🌐️browser/🟦️.ts";
-import {runToolHookBoundedV1,toolHookSafePhaseV1,toolHookParentPhaseV1,TOOL_HOOK_POLICY_V1} from "../⏱️hook-bound/🟦️.ts";
+import {runToolHookBoundedV1,toolHookSafePhaseV1,toolHookParentPhaseV1,TOOL_HOOK_POLICY_V1,type ToolHookPortsV1} from "../⏱️hook-bound/🟦️.ts";
+import {TOOL_RECEIPT_POLICY_V1,fileToolReceiptStoreV1,type ToolReceiptStoreV1} from "../🧾️receipts/🟦️.ts";
 import {linuxHostLibcV1} from "../../../🎛️commands/🔧️setup/🟦️.ts";
 import {createHash} from "node:crypto";
-import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync} from "node:fs";
+import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync} from "node:fs";
 import {rm} from "node:fs/promises";
 import {homedir} from "node:os";
-import {delimiter, dirname, join} from "node:path";
+import {delimiter, dirname, isAbsolute, join} from "node:path";
 import {captureOwnedCommandV1,withOwnedCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {createIssuedResourceControlV1, withContainedScriptInvocationV1, scriptResourceProcessEnvironmentV1, withRequestedIssuedResourceControlV1, type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -30,6 +31,7 @@ import {checkToolDiskV1, measureToolTemporaryV1, sweepToolTemporaryV1, systemToo
 import {toolIdsForRoleV1, toolIdsOutsideRoleV1, toolScopeSkippedLinesV1} from "../🎯️role-scope/🟦️.ts";
 import {nativeToolVerificationReportV1} from "../📋️report/🟦️.ts";
 import type {ToolStepReporterV1} from "../📈️step-progress/🟦️.ts";
+import type {HostWardenStateV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 
 const executableSuffix = (platform: NodeJS.Platform): string => platform === "win32" ? ".exe" : "";
 
@@ -78,6 +80,33 @@ function provisionedLocation(root: string, toolsRoot: string, platform: NodeJS.P
   }
 }
 
+/** 🛡️ The consumer the memory guard waits for, in words: the largest process group the warden does not own, else the foreign memory as a whole, else what decided its level. */
+export function toolHoldConsumerV1(state: Pick<HostWardenStateV1, "others" | "foreign" | "level" | "trigger">): string {
+  const top = state.others?.[0];
+  if (top !== undefined) return `${top.command} (${top.megabytes} MB, ${top.processes} processes)`;
+  if (state.foreign !== undefined && state.foreign.megabytes > 0) return `foreign processes (${state.foreign.megabytes} MB, ${state.foreign.processes} processes)`;
+  return `${state.level} ${state.trigger ?? ""}`.trim();
+}
+
+/** 🛡️ What the memory guard holds the machine for right now (`undefined` while it holds nothing): the consumer named in the state the warden keeps, read through the lazily loaded warden loop. */
+async function wardenHeldByV1(): Promise<string | undefined> {
+  const [{readHostWardenStateV1}, {HOST_WARDEN_POLICY_V1, hostWardenHoldsV1}] = await Promise.all([import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"), import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts")]);
+  const state = readHostWardenStateV1();
+  return state !== null && hostWardenHoldsV1(HOST_WARDEN_POLICY_V1, state, HOST_WARDEN_POLICY_V1.holdMinimumMegabytes, Date.now()) ? toolHoldConsumerV1(state) : undefined;
+}
+
+/** 🧾️ The receipts of the tools of one machine: where they are kept (below the tools partition), and the fingerprint of what a receipt vouches for (size and modification time of the located copy, for a hook the hook script). */
+export function systemToolReceiptsV1(root: string, toolsRoot: string): Readonly<{store: ToolReceiptStoreV1; fingerprint: (row: ToolRowV1, location: string | null) => string | undefined; now: () => number}> {
+  return Object.freeze({
+    store: fileToolReceiptStoreV1(join(toolsRoot, TOOL_RECEIPT_POLICY_V1.directory)),
+    fingerprint: (_row: ToolRowV1, location: string | null) => {
+      if (location === null) return undefined;
+      try {const found = statSync(isAbsolute(location) ? location : join(root, ...location.split("/"))); return `${found.size}:${Math.trunc(found.mtimeMs)}`;} catch {return undefined;}
+    },
+    now: Date.now,
+  });
+}
+
 /** 🔌️ The context of the running machine: real files, real child programs under the caller's control, and the layouts the repository provisions into. */
 export function systemToolContextV1(root: string, control: ResourceLeaseControl, environment: Readonly<Record<string, string | undefined>> = process.env): ToolContextV1 {
   const toolsRoot = repositoryCachePartitionRootV1(root, "tools"), host = toolchainHostV1();
@@ -87,13 +116,17 @@ export function systemToolContextV1(root: string, control: ResourceLeaseControl,
     });
     return signal===control.signal ? run(control) : withRequestedIssuedResourceControlV1(control,0,run,signal);
   };
+  const receipts = systemToolReceiptsV1(root, toolsRoot);
   const hooks: ToolContextV1["hook"] = async (row, pin, signal) => {
     if (row.setup.kind === "script" && row.setup.verify !== undefined) {
       const {script, verify} = row.setup;
-      return runToolHookBoundedV1({tool: row.id, step: "verify", script, signal}, bounded => {
+      const queue: ToolHookPortsV1["queuedSince"] = {read: () => receipts.store.queuedSince(row.id), write: sinceMs => {try {receipts.store.queue(row.id, sinceMs);} catch {}}, clear: () => {try {receipts.store.release(row.id);} catch {}}};
+      return runToolHookBoundedV1({tool: row.id, step: "verify", script, signal}, (bounded, waiting) => {
         const parentPhase=(index:0|1|2|3)=>{if(row.id==="tectonic")process.stderr.write(toolHookParentPhaseV1(index)+"\n");};
         parentPhase(0);
+        waiting.queued();
         return withRequestedIssuedResourceControlV1(control, row.id==="tectonic"?TOOL_HOOK_POLICY_V1.steps.verify.boundMilliseconds:0, async phase => {
+          waiting.admitted();
           parentPhase(1);
           try {
             const args=[join(root, ...script.split("/")), ...verify],env=scriptResourceProcessEnvironmentV1(phase, environment),output={maximumBytes:65536,maximumLines:256};
@@ -111,7 +144,7 @@ export function systemToolContextV1(root: string, control: ResourceLeaseControl,
             return {found: null, location: null, reason: (error instanceof Error ? error.message : String(error)).slice(0, 600)};
           }
         }, bounded);
-      });
+      }, {held: wardenHeldByV1, queuedSince: queue});
     }
     const browsers = environment.PLAYWRIGHT_BROWSERS_PATH ?? repoPlaywrightBrowsersPath(root), directory = join(browsers, "chromium-" + pin);
     try {
@@ -200,25 +233,25 @@ export async function runToolchainsSetupV1(root: string, invocation: ScriptInvoc
   const warmScope=toolWarmScopeV1(context.environment);
   console.log(toolSetupMessageV1("starting", {count: rows.length}, context.environment));
   if (role !== undefined) for (const line of toolScopeSkippedLinesV1(role, toolIdsOutsideRoleV1(role, process.platform, TOOL_SETUP_V1))) console.log(line);
-  const entry = (label: string): ResourceLeaseControl => createIssuedResourceControlV1(invocation, label, 0);
-  const inStore = <T>(body: (store: RepositoryToolingStoreV1, actual: ResourceLeaseControl) => Promise<T>): Promise<T> => withRepositoryToolingStoreV1(root, invocation, entry("cache:entry"), async (store, actual) => {
-    requireNativeStorageReservationV1(store.storage, store.control);
-    await store.recheck();
-    return body(store, actual);
-  });
+  const inStore = <T>(signal: AbortSignal, body: (store: RepositoryToolingStoreV1, actual: ResourceLeaseControl) => Promise<T>): Promise<T> =>
+    withRequestedIssuedResourceControlV1(control, 0, phase => withRepositoryToolingStoreV1(root, invocation, phase, async (store, actual) => {
+      requireNativeStorageReservationV1(store.storage, store.control);
+      await store.recheck();
+      return body(store, actual);
+    }), signal);
   const pinned = (extra: Record<string, string | undefined> = {}): NodeJS.ProcessEnv => withPinnedNativePathV1({...scriptResourceProcessEnvironmentV1(control, process.env), ...extra}, host, context.toolsRoot, ["go", "uv", "cmake", "ninja"]) as NodeJS.ProcessEnv;
   const execute = (command: string, args: string[], env: NodeJS.ProcessEnv, signal: AbortSignal): Promise<void> => runTool(command, args, root, signal, false, env, () => repositoryCargoPreparationStorageV1(root)).then(() => undefined);
   const provision: ToolProvisionerV1 = async (row, pin, signal, report) => {
     const setup = row.setup;
-    if (setup.kind === "native") await inStore((store, actual) => provisionNativeToolsV1([setup.tool], store.root, meteredNativeToolPortV1(ownedNativeToolPortV1(store.environment, actual), report), actual.signal));
+    if (setup.kind === "native") await inStore(signal, (store, actual) => provisionNativeToolsV1([setup.tool], store.root, meteredNativeToolPortV1(ownedNativeToolPortV1(store.environment, actual), report), actual.signal));
     else if (setup.kind === "bootstrap-node") {
       const node = bootstrapPins.definitions.WindowsNodeInstallation.const;
       const shell = pinNativeStorageProgramV1(nativeStorageWindowsProgramPathV1("powershell",context.environment));
       await execute(shell,["-NoProfile","-ExecutionPolicy","Bypass","-File",join(root,...node.script.split("/")),node.command],pinned(),signal);
-    } else if (setup.kind === "bun") await inStore((store, actual) => prepareBun(root, pin, store, actual, "published"));
-    else if (setup.kind === "binaryen") await inStore(store => prepareBinaryen(root, store));
+    } else if (setup.kind === "bun") await inStore(signal, (store, actual) => prepareBun(root, pin, store, actual, "published"));
+    else if (setup.kind === "binaryen") await inStore(signal, store => prepareBinaryen(root, store));
     else if (setup.kind === "script") await execute(process.execPath, [join(root, ...setup.script.split("/")), ...setup.prepare], pinned(), signal);
-    else if (setup.kind === "python") await inStore((store, actual) => provisionInterpretersV1([pin], store.root, meteredNativeToolPortV1(ownedNativeToolPortV1(store.environment, actual), report), actual.signal));
+    else if (setup.kind === "python") await inStore(signal, (store, actual) => provisionInterpretersV1([pin], store.root, meteredNativeToolPortV1(ownedNativeToolPortV1(store.environment, actual), report), actual.signal));
     else if (setup.kind === "dotnet") {
       const installer = dotnetInstallerRowV1(process.platform, process.arch);
       if (installer === undefined) throw new Error(toolSetupMessageV1("installer", {tool: "dotnet", host}, context.environment));
@@ -232,6 +265,7 @@ export async function runToolchainsSetupV1(root: string, invocation: ScriptInvoc
   };
   const temporary = systemToolTemporaryPortsV1(), say = (line: string): void => console.log(line);
   const reports = await setupToolsV1(rows, context, provision, control.signal, say, undefined, {
+    receipts: systemToolReceiptsV1(root, context.toolsRoot),
     steps: {measure: stop => measureToolTemporaryV1(context.toolsRoot, temporary, stop)},
     preflight: row => checkToolDiskV1(row.id, context.toolsRoot, say),
     cleanup: stop => sweepToolTemporaryV1(context.toolsRoot, temporary, stop, say),

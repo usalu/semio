@@ -1,0 +1,7 @@
+# Hub Fresh Recovery Audit
+
+The terminal supervisor log for cut `32546a530889` records release unit outputs beneath `.cache/b/r/m/u/l/q369692/release/build`. Its phase ledger records 43 local and 3 fleet restore events in the canceled attempt; these are not a prediction for another source cut. The subsequent planning capture was terminated by the Warden at 877 MB within a 1998 MB grant, with compressed-memory danger, critical pressure, and 582.21 MB/s swap. The source cut and lane path identify historical evidence, not an instruction to select artifacts. Exact envelope and recipe digest keys were not established by this inspection.
+
+The supported recovery is the normal trusted release Hub owner with its managed shared cache enabled, after real capacity permits admission. Do not select or copy old artifacts, force an old cut, use a fresh lane, or skip caches. Unit reuse is subject to matching inputs and verified admission; the actual producer and origin proofs remain required. See `hub-retry-cache-path-audit.md` and `hub-final-link-recovery-audit.md`.
+
+A live process snapshot showed macOS fseventsd PID 82714 holding approximately 4.16 GiB RSS. Three OS MCP Bun workers PIDs 60133, 60127, and 60062, children of Codex PID 54927, held approximately 257, 252, and 232 MiB RSS respectively. A separate repo run-many process PID 59844 was also present. These are momentary process ownership observations, not proof of responsibility for the earlier pressure or authorization to interrupt them. No build, service, or cache mutation was started.

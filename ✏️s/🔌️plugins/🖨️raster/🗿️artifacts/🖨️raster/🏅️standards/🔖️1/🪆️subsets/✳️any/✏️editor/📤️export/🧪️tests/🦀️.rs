@@ -12,7 +12,7 @@ use semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
 use semio_s_artifact_raster_raster_model::create_pixel_layer;
 use semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot;
 
-fn loan()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096}}
+fn loan()->RetainedCloneGrant{semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance}
 fn close_work(work: &mut ImageExportWork, caller: &mut semio_plugin::artifact_app_laws::OriginalWorkFixture) {
     work.cancel();
     for _ in 0..100_000 {
@@ -32,9 +32,12 @@ fn probe_work(work: &mut ImageExportWork, document: &RasterSnapshot, grant: Reta
 }
 
 fn advance_work(work: &mut ImageExportWork, document: &RasterSnapshot, caller: &mut semio_plugin::artifact_app_laws::OriginalWorkFixture) -> Result<Option<Vec<u8>>, semio_framework_job::OriginalTurnFailure> {
+    advance_work_with_fuel(work,document,caller,1<<20)
+}
+fn advance_work_with_fuel(work: &mut ImageExportWork, document: &RasterSnapshot, caller: &mut semio_plugin::artifact_app_laws::OriginalWorkFixture, fuel:u64) -> Result<Option<Vec<u8>>, semio_framework_job::OriginalTurnFailure> {
     use semio_framework_value::{RetainedCloneStep, RetainedWorkOutcome};
     let mut page = None;
-    let result = caller.turn(loan(), |cx| {
+    let result = caller.work_turn(loan(), fuel, |cx| {
         if work.page_ready() {
             let turn = work.take_page(cx.retained_grant());
             let result = turn.result.map(|output| if let Some((bytes, progress)) = output {
@@ -77,9 +80,38 @@ fn export_work_preserves_rgba_and_yields_each_stage() {
     let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();let mut work=ImageExportWork::default();let turn=probe_work(&mut work,&document,Default::default());assert_eq!(turn.work,0);assert_eq!(turn.result.unwrap().progress(),Default::default());assert_eq!(work.stage(),"prepare");
     let mut stages=std::collections::BTreeSet::new();let mut output=Vec::new();
     for _ in 0..1000 {stages.insert(work.stage());if let Some(chunk)=advance_work(&mut work,&document,&mut caller).unwrap(){assert!(chunk.len()<=ArtifactOutputChunks::CHUNK_BYTES);output.extend_from_slice(&chunk);caller.retire_owned(chunk,loan());}if work.done{break;}}
-    assert!(work.done);for stage in fixture["stages"].as_array().unwrap(){assert!(stages.contains(stage.as_str().unwrap()));}
+    assert!(work.done,"export did not complete: stage={} demand={:?} loan={:?} observed={:?} output={}",work.stage(),work.demands(),loan(),stages,output.len());for stage in fixture["stages"].as_array().unwrap(){assert!(stages.contains(stage.as_str().unwrap()));}
     let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&output).unwrap()).unwrap();let decoded=semio_framework_pixels::decode_png(&bytes).unwrap();assert_eq!((decoded.width,decoded.height),(2,2));assert_eq!(decoded.pixels,pixels);
     assert!(probe_work(&mut work,&document,loan()).result.is_err());close_work(&mut work,&mut caller);caller.retire_owned(output,loan());caller.finish();retire_raster_snapshot(document);
+}
+
+#[test]
+fn export_worker_contract_funds_every_stage_and_preserves_rgba() {
+    use semio_plugin::ToolJobFactory;
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    let budget=fixture["workerMaxWorkUnitsPerStep"].as_u64().unwrap();
+    assert!(budget>=fixture["compositePreparationMaxWorkUnits"].as_u64().unwrap());
+    assert_eq!(budget,fixture["base64InputBytesPerGrant"].as_u64().unwrap().div_ceil(3));
+    assert_eq!(RasterDownloadJobFactory::new("fixture").execution_contract().max_work_units_per_step,budget);
+    assert_eq!(RasterMediaExportJobFactory::new("fixture").execution_contract().max_work_units_per_step,budget);
+    let pixels:Vec<u8>=serde_json::from_value(fixture["image"]["pixels"].clone()).unwrap();let document=document(2,2,pixels.clone());
+    let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();let mut work=ImageExportWork::default();let mut output=Vec::new();let mut stages=std::collections::BTreeSet::new();
+    for _ in 0..1000 {stages.insert(work.stage());if let Some(page)=advance_work_with_fuel(&mut work,&document,&mut caller,budget).unwrap(){output.extend_from_slice(&page);caller.retire_owned(page,loan());}if work.done{break;}}
+    assert!(work.done,"budgeted export stopped at {} demand={:?}",work.stage(),work.demands());for stage in fixture["stages"].as_array().unwrap(){assert!(stages.contains(stage.as_str().unwrap()));}
+    let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&output).unwrap()).unwrap();if let Some(path)=std::env::var_os("RASTER_EXPORT_ORACLE_OUTPUT"){std::fs::write(path,&bytes).unwrap();}let image=semio_framework_pixels::decode_png(&bytes).unwrap();assert_eq!((image.width,image.height),(2,2));assert_eq!(image.pixels,pixels);
+    close_work(&mut work,&mut caller);caller.retire_owned(output,loan());caller.finish();retire_raster_snapshot(document);
+}
+
+#[test]
+fn export_worker_contract_funds_a_full_base64_page() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let image=&fixture["multiPageImage"];
+    let width=image["width"].as_u64().unwrap() as u32;let height=image["height"].as_u64().unwrap() as u32;let multiplier=image["multiplier"].as_u64().unwrap() as usize;let divisor=image["divisor"].as_u64().unwrap() as usize;
+    let pixels:Vec<u8>=(0..width as usize*height as usize*4).map(|i|if i%4==3{255}else{((i*multiplier+i/divisor)%256) as u8}).collect();let document=document(width,height,pixels.clone());
+    let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();let mut work=ImageExportWork::default();let mut output=Vec::new();let mut pages=0;
+    for _ in 0..1000 {if let Some(page)=advance_work_with_fuel(&mut work,&document,&mut caller,fixture["workerMaxWorkUnitsPerStep"].as_u64().unwrap()).unwrap(){pages+=1;output.extend_from_slice(&page);caller.retire_owned(page,loan());}if work.done{break;}}
+    assert!(work.done,"multi-page export stopped at {} demand={:?}",work.stage(),work.demands());assert!(pages>=2);
+    let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&output).unwrap()).unwrap();if let Some(path)=std::env::var_os("RASTER_EXPORT_MULTIPAGE_ORACLE_OUTPUT"){std::fs::write(path,&bytes).unwrap();}let decoded=semio_framework_pixels::decode_png(&bytes).unwrap();assert_eq!((decoded.width,decoded.height),(width,height));assert_eq!(decoded.pixels,pixels);
+    close_work(&mut work,&mut caller);caller.retire_owned(output,loan());caller.finish();retire_raster_snapshot(document);
 }
 
 #[test]
@@ -101,13 +133,17 @@ async fn retained_image_export_completes_or_cancels_without_mutating_history() {
     let before=app.snapshot().unwrap();
     let handle=semio_plugin::artifact_app_laws::submit_fixture_media_export(&mut app.0, "image:out", app.1.cx()).await.expect("registered retained export");let mut running=0;let mut progress=0;let mut result=None;
     for _ in 0..100000 {semio_framework_async::yield_once().await;match semio_plugin::artifact_app_laws::poll_fixture_media_export(&mut app.0, &handle, app.1.cx()).await.unwrap(){ArtifactMediaExportPoll::Running {applied_progress,..}=>{assert!(applied_progress>=progress);progress=applied_progress;running+=1;},ArtifactMediaExportPoll::Complete(media)=>{result=Some(media);break;},other=>panic!("export did not complete: {other:?}")}}
-    assert!(running>1);assert!(progress>0);let media=result.expect("complete export");assert_eq!(media.schema,"2d.image");let mut output=Vec::new();while let Some(chunk)=media.chunks.take_chunk().unwrap(){assert!(chunk.len()<=ArtifactOutputChunks::CHUNK_BYTES);output.extend(chunk);}
+    assert!(running>1);assert!(progress>0);let media=result.expect("complete export");assert_eq!(media.schema,"2d.image");
+    let status=semio_plugin::artifact_app_laws::retain_fixture_media_export_result(&mut app.0,&handle,media,app.1.cx()).await.expect("retain exact media output");let mut output=Vec::new();let mut terminal=false;
+    for _ in 0..=(ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES/ArtifactOutputChunks::CHUNK_BYTES){if let Some(chunk)=semio_plugin::artifact_app_laws::take_fixture_media_export_chunk(&mut app.0,&handle,&mut terminal,app.1.cx()).await.expect("take exact media output page"){assert!(!chunk.is_empty()&&chunk.len()<=ArtifactOutputChunks::CHUNK_BYTES);output.extend(chunk);}if terminal{break;}}
+    assert!(terminal);assert_eq!(output.len() as u64,status.total_bytes);
     let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&output).unwrap()).unwrap();let image=semio_framework_pixels::decode_png(&bytes).unwrap();assert_eq!((image.width,image.height),(512,512));assert!(image.pixels.iter().all(|value|*value==0));
+    semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0,semio_plugin::artifact_app_laws::meta("local").instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx(),100000).await.expect("completed media owner retires");
     let handle=semio_plugin::artifact_app_laws::submit_fixture_media_export(&mut app.0, "image:out", app.1.cx()).await.unwrap();app.cancel_media_export(&handle).await.unwrap();
     assert!(semio_plugin::artifact_app_laws::poll_fixture_media_export(&mut app.0, &handle, app.1.cx()).await.is_err(),"cancelled media handles transfer to the close lane immediately");
+    semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0,semio_plugin::artifact_app_laws::meta("local").instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx(),100000).await.expect("cancelled media owner retires");
     let after=app.snapshot().unwrap();assert_eq!(before,after);retire_raster_snapshot(before);retire_raster_snapshot(after);
     context::history(&mut app,"undo").await;let undone=app.snapshot().unwrap();assert!(undone.layers.is_empty());retire_raster_snapshot(undone);
-    drop(media);
     for _ in 0..100000 {if app.close_terminal_is_empty(){break;}app.0.close_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).unwrap();semio_framework_async::yield_once().await;}
     assert!(app.close_terminal_is_empty(),"completed and cancelled export owners must retire");
 }
@@ -126,38 +162,30 @@ async fn retained_export_refuses_a_superseded_document_and_retires_its_output() 
     let mut app=context::app().await;context::dispatch(&mut app,RasterCommand::AddLayer(add_layer::AddLayer {kind:"pixel".into()})).await;
     let document=app.snapshot().unwrap();let id=semio_s_artifact_raster_raster_model::layer_node_id(&document.layers[0]).to_owned();retire_raster_snapshot(document);
     let handle=semio_plugin::artifact_app_laws::submit_fixture_media_export(&mut app.0, "image:out", app.1.cx()).await.unwrap();
-    context::dispatch(&mut app,RasterCommand::PatchLayer(patch_layer::PatchLayer {layer_id:id,field:"name".into(),value:"Changed during export".into()})).await;
+    let command=RasterCommand::PatchLayer(patch_layer::PatchLayer {layer_id:id,field:"name".into(),value:"Changed during export".into()});let mut meta=semio_plugin::artifact_app_laws::meta("local");meta.view_state=Some(context::raster_view_state().into());
+    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0,&command,&meta,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx()).await.unwrap();
+    for _ in 0..100000 {if !app.has_pending_typed_operations(){break;}let _=semio_plugin::artifact_app_laws::advance_registered_typed_operation_within(&mut app.0,meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx(),1).await.expect("settle edit while media remains live");}
+    assert!(!app.has_pending_typed_operations(),"edit must settle while media remains live");
     let mut refused=false;for _ in 0..100000 {semio_framework_async::yield_once().await;match semio_plugin::artifact_app_laws::poll_fixture_media_export(&mut app.0, &handle, app.1.cx()).await.unwrap(){ArtifactMediaExportPoll::Running {..}=>{},ArtifactMediaExportPoll::Failed(detail)=>{assert!(detail.contains("stale revision or generation"),"{detail}");refused=true;break;},other=>panic!("superseded export escaped: {other:?}")}}
-    assert!(refused);let document=app.snapshot().unwrap();assert_eq!(semio_s_artifact_raster_raster_model::layer_name(&document.layers[0]),"Changed during export");retire_raster_snapshot(document);
+    assert!(refused);semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0,meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx(),100000).await.expect("superseded media owner retires");let document=app.snapshot().unwrap();assert_eq!(semio_s_artifact_raster_raster_model::layer_name(&document.layers[0]),"Changed during export");retire_raster_snapshot(document);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn png_command_download_survives_operation_retirement_and_preserves_history() {
-    use semio_plugin::{PluginApp,artifact_app_laws,app::TypedOperationResultLane};
+    use semio_plugin::{PluginApp,artifact_app_laws};
     use semio_s_artifact_raster_raster_editor::RasterCommand;
     use semio_s_artifact_raster_raster_editor::commands::{add_layer, export_png};
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let expected=&fixture["download"];
-    let command=<RasterPlayApp as semio_plugin::ArtifactEditor>::command_from_action(expected["action"].as_str().unwrap(), None, None).unwrap();assert!(matches!(command,RasterCommand::ExportPng(_)));
+    let command=<RasterPlayApp as semio_plugin::ArtifactEditor>::command_from_action(expected["action"].as_str().unwrap(), &mut None, &mut None).unwrap();assert!(matches!(command,RasterCommand::ExportPng(_)));
     semio_os_store_test_support::assert_op_text_binary_equivalence(&command);
     let mut app=context::app().await;context::dispatch(&mut app,RasterCommand::AddLayer(add_layer::AddLayer {kind:"pixel".into()})).await;
-    let before=app.snapshot().unwrap();let mut meta=artifact_app_laws::meta("local");meta.view_state=Some(context::raster_view_state());let instance=meta.instance_id;
+    let before=app.snapshot().unwrap();let mut meta=artifact_app_laws::meta("local");meta.view_state=Some(context::raster_view_state().into());let instance=meta.instance_id;
     let admission=semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &RasterCommand::ExportPng(export_png::ExportPng {}), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();assert!(admission.mutations.is_empty());
-    let mut download=None;let mut turns=0;
-    while app.has_pending_typed_operations() {
-        turns+=1;assert!(turns<100000);semio_framework_async::yield_once().await;
-        app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap();app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
-        if let Some(mut page)=artifact_app_laws::take_fixture_result_page(&mut app.0, instance, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap() {
-            assert_ne!(page.lane,TypedOperationResultLane::Fault,"{}",String::from_utf8_lossy(page.bytes()));
-            if page.lane==TypedOperationResultLane::Download {assert!(download.is_none());let row:serde_json::Value=serde_json::from_slice(page.bytes()).unwrap();download=Some((page.token.operation,row));}
-            let token=artifact_app_laws::close_fixture_result_page(&mut page, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close);
-            assert!(app.acknowledge_typed_operation_result(token).unwrap());
-        }
-        let _=app.take_typed_operation_effect();let _=app.take_typed_operation_event();let _=app.take_typed_operation_completion().await.unwrap();let _=app.take_typed_operation_ui_scope();
-    }
-    let (operation,row)=download.expect("PNG command publishes a download");assert_eq!(row[0],expected["filename"]);assert_eq!(row[1],expected["mime"]);assert_eq!(row[2],expected["encoding"]);
-    let mut bytes=Vec::new();while let Some(chunk)=app.take_segmented_download_chunk(operation).await.unwrap(){assert!(chunk.len()<=ArtifactOutputChunks::CHUNK_BYTES);bytes.extend(chunk);}
-    assert_eq!(bytes.len(),row[3].as_u64().unwrap() as usize);assert!(!bytes.is_empty());
-    let png=base64_codec::base64_standard_decode(std::str::from_utf8(&bytes).unwrap()).unwrap();let image=semio_framework_pixels::decode_png(&png).unwrap();assert_eq!((image.width,image.height),(512,512));assert!(image.pixels.iter().all(|value|*value==0));
+    let (receipt,_) = artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, instance, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx(), 100000).await.expect("PNG operation settles with original host turn and receipt authority");
+    assert_eq!(receipt.downloads.len(),1,"PNG command publishes one download");
+    let download=&receipt.downloads[0];assert_eq!(Some(download.filename.as_str()),expected["filename"].as_str());assert_eq!(Some(download.mime_type.as_str()),expected["mime"].as_str());assert_eq!(download.encoding.as_deref(),expected["encoding"].as_str());
+    assert!(!download.data.is_empty());
+    let png=base64_codec::base64_standard_decode(std::str::from_utf8(&download.data).unwrap()).unwrap();let image=semio_framework_pixels::decode_png(&png).unwrap();assert_eq!((image.width,image.height),(512,512));assert!(image.pixels.iter().all(|value|*value==0));
     let after=app.snapshot().unwrap();assert_eq!(before,after);retire_raster_snapshot(before);retire_raster_snapshot(after);
     context::history(&mut app,"undo").await;let undone=app.snapshot().unwrap();assert!(undone.layers.is_empty());retire_raster_snapshot(undone);
 }
@@ -169,20 +197,25 @@ async fn cancelled_png_command_never_publishes_a_download_or_changes_history() {
     use semio_s_artifact_raster_raster_editor::commands::{add_layer, export_png};
     for cancel_after in [0,8] {
         let mut app=context::app().await;context::dispatch(&mut app,RasterCommand::AddLayer(add_layer::AddLayer {kind:"pixel".into()})).await;
-        let before=app.snapshot().unwrap();let mut meta=artifact_app_laws::meta("local");meta.view_state=Some(context::raster_view_state());
-        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &RasterCommand::ExportPng(export_png::ExportPng {}), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();let cancellation=app.tool_cancellation_handle();let mut cancelled=false;let mut turns=0;
-        while app.has_pending_typed_operations() {
-            if turns==cancel_after {assert!(cancellation.cancel_document(ArtifactDocumentAuthority(meta.instance_id)).unwrap());cancelled=true;}
-            turns+=1;assert!(turns<100000);semio_framework_async::yield_once().await;
-            app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap();app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
-            if let Some(mut page)=artifact_app_laws::take_fixture_result_page(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap() {
-                assert_ne!(page.lane,TypedOperationResultLane::Download);
-                let token=artifact_app_laws::close_fixture_result_page(&mut page, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close);
-                assert!(app.acknowledge_typed_operation_result(token).unwrap());
-            }
-            let _=app.take_typed_operation_effect();let _=app.take_typed_operation_event();let _=app.take_typed_operation_completion().await.unwrap();let _=app.take_typed_operation_ui_scope();
+        let before=app.snapshot().unwrap();let mut meta=artifact_app_laws::meta("local");meta.view_state=Some(context::raster_view_state().into());
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &RasterCommand::ExportPng(export_png::ExportPng {}), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
+        for _ in 0..100000 {
+            if app.tool_cancellation_handle().active_operation_count()>0 {break;}
+            let (receipt,_,complete)=artifact_app_laws::advance_registered_typed_operation_within(&mut app.0,meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut artifact_app_laws::fixture_identity(),app.1.cx(),1).await.unwrap();
+            assert!(!complete,"export completed before its cancellation lease was admitted");assert!(!receipt.lanes.contains(&TypedOperationResultLane::Download));assert!(receipt.downloads.is_empty());
         }
-        assert!(cancelled);let after=app.snapshot().unwrap();assert_eq!(before,after);retire_raster_snapshot(before);retire_raster_snapshot(after);
+        assert_eq!(app.tool_cancellation_handle().active_operation_count(),1,"export cancellation lease must be admitted");
+        if cancel_after>0 {let (receipt,turns,complete)=artifact_app_laws::advance_registered_typed_operation_within(&mut app.0,meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut artifact_app_laws::fixture_identity(),app.1.cx(),cancel_after).await.unwrap();assert_eq!(turns,cancel_after);assert!(!complete);assert!(!receipt.lanes.contains(&TypedOperationResultLane::Download));assert!(receipt.downloads.is_empty());}
+        assert!(app.tool_cancellation_handle().cancel_document(ArtifactDocumentAuthority(meta.instance_id)).unwrap());
+        let mut cancelled=false;let mut settled=false;
+        for _ in 0..100000 {
+            match artifact_app_laws::advance_registered_typed_operation_within(&mut app.0,meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut artifact_app_laws::fixture_identity(),app.1.cx(),1).await {
+                Ok((receipt,_,complete))=>{assert!(!receipt.lanes.contains(&TypedOperationResultLane::Download));assert!(receipt.downloads.is_empty());cancelled|=receipt.lanes.contains(&TypedOperationResultLane::Terminal);if complete{settled=true;break;}},
+                Err(failure)=>{assert!(!cancelled,"cancellation must publish only one terminal result");assert!(failure.receipt_refusal.is_none()&&failure.context_refusal.is_none()&&failure.work_refusal.is_none(),"cancellation carried a separate refusal: {failure:?}");match &failure.primary{semio_plugin::PluginLifecyclePrimary::Fault(fault)=>assert_eq!(fault.code.0,"interactive-job.cancelled"),_=>panic!("unexpected cancellation failure: {failure:?}")};cancelled=true;}
+            }
+        }
+        assert!(settled,"cancelled export must retire");assert!(cancelled,"cancelled export must publish a terminal outcome");
+        let after=app.snapshot().unwrap();assert_eq!(before,after);retire_raster_snapshot(before);retire_raster_snapshot(after);
         context::history(&mut app,"undo").await;let undone=app.snapshot().unwrap();assert!(undone.layers.is_empty());retire_raster_snapshot(undone);
     }
 }
@@ -198,29 +231,23 @@ async fn png_progress_control_cancels_its_exact_visible_operation() {
     use semio_s_artifact_raster_raster_editor::panels::document::RASTER_PLAY_BODY_LAYERS;
     fn find_identity(value:&serde_json::Value)->Option<serde_json::Value> {match value{serde_json::Value::Object(map)=>{if map.get("operationId").is_some_and(serde_json::Value::is_string)&&map.get("generation").is_some_and(serde_json::Value::is_string){return Some(value.clone());}map.values().find_map(find_identity)},serde_json::Value::Array(items)=>items.iter().find_map(find_identity),_=>None}}
     let mut app=context::app().await;context::dispatch(&mut app,RasterCommand::AddLayer(add_layer::AddLayer {kind:"pixel".into()})).await;
-    let mut meta=artifact_app_laws::meta("local");meta.view_state=Some(context::raster_view_state());semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &RasterCommand::ExportPng(export_png::ExportPng {}), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
+    let mut meta=artifact_app_laws::meta("local");meta.view_state=Some(context::raster_view_state().into());semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &RasterCommand::ExportPng(export_png::ExportPng {}), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
     let mut identity=None;
-    for _ in 0..100000 {semio_framework_async::yield_once().await;app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap();app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();if app.take_typed_operation_ui_scope().is_some(){let view=context::raster_view_state();let json=context::render_with_view(&mut app,RASTER_PLAY_BODY_LAYERS,&view).await;if json.contains("cancelTypedOperation"){assert!(json.contains("Cancel"));identity=find_identity(&serde_json::from_str(&json).unwrap());let mut german=view;german.locale=Locale::De;let json=context::render_with_view(&mut app,RASTER_PLAY_BODY_LAYERS,&german).await;assert!(json.contains("Abbrechen"));assert!(json.contains("Abgeschlossene Schritte"));break;}}}
-    let identity=identity.expect("visible progress carries exact cancellation arguments");let mut wrong=identity.clone();wrong["generation"]=serde_json::Value::String("ffffffffffffffff".into());let wrong=semio_framework_pack_json::from_json_str(&wrong.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();assert!(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(wrong.clone()), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.is_err());
-    let args=semio_framework_pack_json::from_json_str(&identity.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for _ in 0..100000 {let (receipt,_,complete)=artifact_app_laws::advance_registered_typed_operation_within(&mut app.0,meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut artifact_app_laws::fixture_identity(),app.1.cx(),1).await.unwrap();if receipt.ui_scope.is_some(){let view=context::raster_view_state();let json=context::render_with_view(&mut app,RASTER_PLAY_BODY_LAYERS,&view).await;if json.contains("cancelTypedOperation"){assert!(json.contains("Cancel"));identity=find_identity(&serde_json::from_str(&json).unwrap());let mut german=view;german.locale=Locale::De;let json=context::render_with_view(&mut app,RASTER_PLAY_BODY_LAYERS,&german).await;assert!(json.contains("Abbrechen"));assert!(json.contains("Abgeschlossene Schritte"));break;}}if complete{break;}}
+    let identity=identity.expect("visible progress carries exact cancellation arguments");let mut wrong=identity.clone();wrong["generation"]=serde_json::Value::String("ffffffffffffffff".into());let wrong: semio_framework_value::DslValue=semio_framework_pack_json::from_json_str(&wrong.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();assert!(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(wrong), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.is_err());
+    let args: semio_framework_value::DslValue=semio_framework_pack_json::from_json_str(&identity.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let mut foreign=meta.clone();foreign.actor="foreign".into();assert!(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(args.clone()), &foreign, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.is_err());
     foreign=meta.clone();foreign.instance_id+=1;assert!(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(args.clone()), &foreign, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.is_err());
     semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(args.clone()), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(args.clone()), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
     let cancelling=context::render_with_view(&mut app,RASTER_PLAY_BODY_LAYERS,&context::raster_view_state()).await;assert!(cancelling.contains("Cancelling"));
     let mut terminal=false;let mut retired_refresh=false;let mut turns=0;
     while app.has_pending_typed_operations(){
-        turns+=1;assert!(turns<100000);semio_framework_async::yield_once().await;
-        app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap();
-        app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
-        if let Some(mut page)=artifact_app_laws::take_fixture_result_page(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap(){
-            assert_ne!(page.lane,TypedOperationResultLane::Download);
-            assert_ne!(page.lane,TypedOperationResultLane::Fault,"an explicit Cancel is a normal terminal outcome");
-            terminal|=page.lane==TypedOperationResultLane::Terminal;
-            let token=artifact_app_laws::close_fixture_result_page(&mut page, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close);
-            assert!(app.acknowledge_typed_operation_result(token).unwrap());
-        }
-        let _=app.take_typed_operation_effect();let _=app.take_typed_operation_event();let _=app.take_typed_operation_completion().await.unwrap();
-        if app.take_typed_operation_ui_scope().is_some()&&app.live_typed_operation_slots()==0{retired_refresh=true;}
+        turns+=1;assert!(turns<100000);
+        let (receipt,_,_)=artifact_app_laws::advance_registered_typed_operation_within(&mut app.0,meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut artifact_app_laws::fixture_identity(),app.1.cx(),1).await.unwrap();
+        assert!(!receipt.lanes.contains(&TypedOperationResultLane::Download));assert!(receipt.downloads.is_empty());
+        assert!(!receipt.lanes.contains(&TypedOperationResultLane::Fault),"an explicit Cancel is a normal terminal outcome");
+        terminal|=receipt.lanes.contains(&TypedOperationResultLane::Terminal);
+        if receipt.ui_scope.is_some()&&app.live_typed_operation_slots()==0{retired_refresh=true;}
     }
     assert!(terminal);assert!(retired_refresh,"retiring the final operation must still publish a UI refresh");
     let json=context::render_with_view(&mut app,RASTER_PLAY_BODY_LAYERS,&context::raster_view_state()).await;assert!(!json.contains("cancelTypedOperation"));context::history(&mut app,"undo").await;let document=app.snapshot().unwrap();assert!(document.layers.is_empty());retire_raster_snapshot(document);

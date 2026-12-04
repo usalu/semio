@@ -60,11 +60,18 @@ def inspect(path):
     return data, code_rva, number("Q", opt + 24), imports
 
 
-readobj, dashboard, frontend, driver = map(Path, sys.argv[1:5])
-static_runtime = sys.argv[5:] == ["--static-runtime"]
-assert static_runtime or len(sys.argv) == 5
+readobj = Path(sys.argv[1])
+if sys.argv[2] == "--repo-only":
+    roles = [("repo", Path(sys.argv[3]))]
+    flags = sys.argv[4:]
+else:
+    dashboard, frontend, driver = map(Path, sys.argv[2:5])
+    roles = [("dashboard", dashboard), ("repo", frontend), ("ptyDriver", driver)]
+    flags = sys.argv[5:]
+assert flags in ([], ["--static-runtime"])
+static_runtime = flags == ["--static-runtime"]
 system_libraries = {"advapi32.dll", "bcryptprimitives.dll", "kernel32.dll", "ntdll.dll", "user32.dll", "userenv.dll", "ws2_32.dll"}
-for role, path in [("dashboard", dashboard), ("repo", frontend), ("ptyDriver", driver)]:
+for role, path in roles:
     data, entry, image_base, imports = inspect(path)
     native = subprocess.check_output([readobj, "--file-headers", "--coff-imports", path], text=True, timeout=30)
     assert "Machine: IMAGE_FILE_MACHINE_AMD64" in native and "IMAGE_SUBSYSTEM_WINDOWS_CUI" in native

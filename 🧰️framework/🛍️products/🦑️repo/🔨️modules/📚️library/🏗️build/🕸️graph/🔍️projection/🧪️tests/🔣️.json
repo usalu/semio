@@ -97,6 +97,22 @@
    }
  },
  "assembly": {
+  "projectScopes": [
+    {"project":"😀","owners":["😀"],"members":[0],"valid":true},
+    {"project":"","owners":["😀",""],"members":[0,1],"valid":true},
+    {"project":"","owners":["😀",""],"members":[1],"valid":false},
+    {"project":"","owners":[""],"members":[0,1],"valid":false},
+    {"project":"","owners":["😀"],"members":[0],"valid":false},
+    {"project":"😀","owners":["😀","😀"],"members":[0],"valid":false},
+    {"project":"😀","owners":["😀","missing"],"members":[0],"valid":false}
+  ],
+  "projectSelections": [
+    {"name":"😀","index":0},
+    {"name":"","index":1},
+    {"name":"constructor"},
+    {"name":"__proto__"},
+    {"name":"missing"}
+  ],
   "positionalFrames": [
     {"index":0,"fields":["kind","generation","identity","sha256","registry","document"]},
     {"index":1,"fields":["kind","name","fragment","project"]}

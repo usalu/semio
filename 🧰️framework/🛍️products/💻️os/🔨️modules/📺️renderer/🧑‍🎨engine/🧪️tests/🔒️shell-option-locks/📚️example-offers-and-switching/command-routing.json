@@ -1,0 +1,5 @@
+[
+  { "command": "setActiveExample", "kind": "view", "funnel": true },
+  { "command": "addRegion", "kind": "mutation", "funnel": true },
+  { "command": "setStock", "kind": "view", "funnel": false }
+]

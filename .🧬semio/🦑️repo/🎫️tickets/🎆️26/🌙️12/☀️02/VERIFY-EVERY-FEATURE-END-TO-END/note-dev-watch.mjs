@@ -5,7 +5,9 @@ import { processPidLivenessV1 } from "../../../../../../../🧰️framework/🔨
 const owner = Number(process.argv[2]);
 assert.ok(Number.isSafeInteger(owner) && owner > 0, "Provide the canonical Note launch PID");
 const url = new URL(process.argv[3] ?? "http://127.0.0.1:6080/");
-const deadline = performance.now() + 60 * 60_000;
+const minutes = Number(process.argv[4] ?? 60);
+assert.ok(Number.isSafeInteger(minutes) && minutes > 0, "Provide a positive readiness window in minutes");
+const deadline = performance.now() + minutes * 60_000;
 
 while (performance.now() < deadline) {
   const response = await fetch(url, { signal: AbortSignal.timeout(6000) }).catch(() => undefined);
@@ -20,4 +22,4 @@ while (performance.now() < deadline) {
   assert.notEqual(processPidLivenessV1(owner), "absent", "Canonical Note launch ended before the HTTP entry opened");
   await Bun.sleep(4000);
 }
-throw Error("Canonical Note launch remained live without opening its HTTP entry for an hour");
+throw Error(`Canonical Note launch remained live without opening its HTTP entry for ${minutes} minutes`);

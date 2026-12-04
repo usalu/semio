@@ -1,5 +1,12 @@
 {
+  "edgeVisits": {
+    "graph": {"version":1,"projects":{"app":{"root":".","targets":{"build":{}}}},"dependencies":[]},
+    "request": {"target":"app:build","projectOrder":["app"],"targetOrder":["build"]},
+    "edge": {"source":"app","target":"external","type":"static"},
+    "count": 1024
+  },
   "version": 1,
+  "literalPath":{"root":"packages/$&/{workspaceRoot}/$$","inputs":["{projectRoot}/code","!{workspaceRoot}/{projectRoot}/secret"],"expected":[{"kind":"file","exclude":false,"pattern":"packages/$&/{workspaceRoot}/$$/code"},{"kind":"file","exclude":true,"pattern":"packages/$&/{workspaceRoot}/$$/secret"}]},
   "graph": {
     "version": 1,
     "namedInputs": {"shared":["{workspaceRoot}/manifest.json"]},

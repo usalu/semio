@@ -1,0 +1,1056 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "device-rebound",
+      "accept": true
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 11,
+        "backingDev": 11,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "same-device-number",
+      "accept": true
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "12",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "published-device-foreign",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 30,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "backing-namespace-foreign",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 23,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "inode-changed",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5001,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "backing-length-changed",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 8192,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "wrong-filesystem-policy",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8191
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "capacity-too-small",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 8193,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "physical-block-count-ignored",
+      "accept": true
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4097,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "mounted-size-exceeds-policy",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "9",
+          "101",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "ancestor-reordered",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "changed",
+        "cancelled": false
+      },
+      "id": "receipt-stale",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": false,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "receipt-hardlink",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 4097,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "receipt-oversized",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 2,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "backing-hardlink",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 31,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "not-mounted",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": false,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "backing-not-regular",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": false,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "root-not-directory",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": true
+      },
+      "id": "cancelled",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 5000,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ],
+        "extra": true
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 5000,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "closed-schema-extra",
+      "accept": false
+    },
+    {
+      "receipt": {
+        "version": 1,
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192,
+        "dev": 11,
+        "ino": 22,
+        "size": 8193,
+        "mountDirectory": {
+          "dev": "11",
+          "ino": "44",
+          "mode": 16877
+        },
+        "bootSession": "D9C67055-8054-4BC0-848C-3E7B4411DAB4",
+        "ancestry": [
+          "101",
+          "9",
+          "2"
+        ]
+      },
+      "request": {
+        "filesystemBytes": 4096,
+        "maximumPhysicalBytes": 8192
+      },
+      "physical": {
+        "folderDev": 31,
+        "backingDev": 31,
+        "backingIno": 22,
+        "backingSize": 8193,
+        "allocatedBytes": 4096,
+        "backingLinks": 1,
+        "backingRegular": true,
+        "folderDirectory": true,
+        "mountDirectory": true,
+        "mountDev": 32,
+        "filesystemBytes": 4096,
+        "ancestors": [
+          "101",
+          "9",
+          "2"
+        ],
+        "receiptSingleLink": true,
+        "receiptBytes": 200,
+        "receiptStampBefore": "stamp",
+        "receiptStampAfter": "stamp",
+        "cancelled": false
+      },
+      "id": "logical-extent-exceeds-capacity",
+      "accept": false
+    }
+  ]
+}

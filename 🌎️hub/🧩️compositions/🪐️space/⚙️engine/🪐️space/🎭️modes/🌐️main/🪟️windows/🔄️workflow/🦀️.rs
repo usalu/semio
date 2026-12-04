@@ -84,7 +84,7 @@ async fn json_array_to_node_graph_find_items(json: &str) -> Vec<NodeGraphFindIte
     semio_framework_pack_json::from_json_str(json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default()
 }
 
-async fn json_array_to_node_graph_operators<T: semio_framework_value::ToValue + Clone>(operators: &[T]) -> Vec<NodeGraphOperatorRecord> {
+async fn json_array_to_node_graph_operators<T: semio_framework_value_intrinsic::ToValue + Clone>(operators: &[T]) -> Vec<NodeGraphOperatorRecord> {
     Some(semio_framework_pack_json::to_json_string(&operators.to_vec())).and_then(|json| semio_framework_pack_json::from_json_str(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()).unwrap_or_default()
 }
 // TEMP(Wave 3) end

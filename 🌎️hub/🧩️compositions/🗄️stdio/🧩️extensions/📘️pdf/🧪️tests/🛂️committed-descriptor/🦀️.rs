@@ -15,7 +15,7 @@ fn described() -> PackageDescriptor {
     let runtime = PluginRuntime::<semio_hub_stdio_pdf::StdioPdfApps>::new(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT).expect("explicit component mounted owner policy");
     install_plugin_bundle_result(&runtime, semio_hub_stdio_pdf::plugin());
     let bytes = semio_framework_async::poll::resolve_ready(semio_plugin::describe::describe_plugin(&runtime));
-    semio_framework_value::FromValue::from_value(semio_os_kernel::pack_rt::decode_wire_value(&bytes).expect("descriptor bytes")).expect("strict descriptor")
+    semio_framework_value_intrinsic::FromValue::from_value(semio_os_kernel::pack_rt::decode_wire_value(&bytes).expect("descriptor bytes")).expect("strict descriptor")
 }
 
 /// 🧭️ The JSON paths where `committed` and `described` differ, at most [`DIFF_LIMIT`].
@@ -63,7 +63,7 @@ fn committed_file(name: &str) -> Vec<u8> {
 
 #[test]
 fn the_committed_descriptor_pair_is_the_pair_the_assembly_describes() {
-    let value = semio_framework_value::ToValue::to_value(&described());
+    let value = semio_framework_value_intrinsic::ToValue::to_value(&described());
     let json = CanonicalDescriptorValue::catalog_json(&value);
     let pack = semio_os_kernel::pack_rt::encode_wire_value(CanonicalDescriptorValue::new(value).value());
     let directory = emitted(&json, &pack);

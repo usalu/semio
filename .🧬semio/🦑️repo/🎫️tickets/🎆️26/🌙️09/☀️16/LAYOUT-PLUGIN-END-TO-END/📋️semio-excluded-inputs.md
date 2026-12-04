@@ -1,0 +1,5 @@
+# Semio Excluded Dependency Inputs
+
+The direct Semio run of `@semio-tech/os-plugin-describe-rs:build:prototype --exclude-dependencies` failed on an explicit `nativeSources` input referencing `@semio-tech/abi-rs`. The owner admission contract explicitly observes only selected owners in direct mode and omits `dependencyInputs` (`🏗️build/🕸️graph/🚪️admission/🟦️.ts:13,219,283-287`). The task input expander requires referenced projects and their named groups (`🏗️build/🧮️task-model/🟦️.ts:101-132`); the Semio scheduler uses these expanded values in its cache key (`🏗️build/🔧️tools/🐙️semio/🏁️scheduler/🟦️.ts:183-195`).
+
+Dropping absent inputs would make cache keys unsound; disabling caching would not preserve the requested cache behavior. A sound solution needs an input-only projection or sealed input receipt without scheduling prerequisite tasks, together with a deliberate change to the direct-owner contract. Existing neutral input fixtures and Ajv/native projection tests are under `🏗️build/🧮️task-model/📥️declared-inputs/🧪️tests`; owner admission tests use a SQLite oracle under `🏗️build/🕸️graph/🚪️admission/🧪️tests`. No code was changed.

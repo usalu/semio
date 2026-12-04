@@ -47,6 +47,7 @@ export const buildDoorLightLoadersV1:Readonly<Record<string,()=>Promise<Readonly
  "test-file":()=>import("../🔬️test-file/⌨️command/🟦️.ts"),
  typecheck:()=>import("../🔬️typecheck/⌨️command/🟦️.ts"),
  land:()=>import("../🚉️land/🧊️image/🟦️.ts"),
+ stage:()=>import("../🚉️land/🎭️stage-run/⌨️command/🟦️.ts"),
  limits:()=>import("../🚧️limits/⌨️command/🟦️.ts"),
 });
 

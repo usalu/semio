@@ -169,20 +169,18 @@ export class Model {
   }
 }
 
-/** #⃣ Maps primitive tables on `model` to content hashes (every vertex and primitive). */
+/** #⃣ Maps primitive tables on `model` to content hashes (every vertex and primitive), derived bottom-up so each hash covers its whole subtree. */
 export function hashModelPrimitives(model: Model): ModelPrimitiveHashes {
-  const out: Partial<Record<KernelTopologyKind, Record<string, GeometryPrimitiveHash>>> = {};
-  const put = (kind: KernelTopologyKind, id: string, hash: GeometryPrimitiveHash): void => {
-    out[kind] ??= {};
-    out[kind]![id] = hash;
-  };
-  for (const [id, row] of Object.entries(model.anchors)) put("anchor", id, hashAnchorRecord(row));
-  for (const [id, row] of Object.entries(model.vertices)) put("vertex", id, hashVertexPosition(row.position));
-  for (const [id, row] of Object.entries(model.edges)) put("edge", id, hashEdgeRecord(row, model.vertices));
-  for (const [id, row] of Object.entries(model.wires)) put("wire", id, hashWireRecord(row));
-  for (const [id, row] of Object.entries(model.faces)) put("face", id, hashFaceRecord(row));
-  for (const [id, row] of Object.entries(model.shells)) put("shell", id, hashShellRecord(row));
-  for (const [id, row] of Object.entries(model.solids)) put("solid", id, hashSolidRecord(row));
+  const level = <T>(rows: Record<string, T>, hash: (row: T) => GeometryPrimitiveHash): Record<string, GeometryPrimitiveHash> => Object.fromEntries(Object.entries(rows).map(([id, row]) => [id, hash(row)]));
+  const vertex = level(model.vertices, (row) => hashVertexPosition(row.position));
+  const edge = level(model.edges, (row) => hashEdgeRecord(row, vertex));
+  const wire = level(model.wires, (row) => hashWireRecord(row, edge));
+  const face = level(model.faces, (row) => hashFaceRecord(row, wire));
+  const shell = level(model.shells, (row) => hashShellRecord(row, face));
+  const solid = level(model.solids, (row) => hashSolidRecord(row, shell));
+  const anchor = level(model.anchors, (row) => hashAnchorRecord(row, { ...vertex, ...edge, ...wire, ...face, ...solid }));
+  const out: Partial<Record<KernelTopologyKind, Record<string, GeometryPrimitiveHash>>> = { anchor, vertex, edge, wire, face, shell, solid };
+  for (const kind of Object.keys(out) as KernelTopologyKind[]) if (Object.keys(out[kind]!).length === 0) delete out[kind];
   return out;
 }
 

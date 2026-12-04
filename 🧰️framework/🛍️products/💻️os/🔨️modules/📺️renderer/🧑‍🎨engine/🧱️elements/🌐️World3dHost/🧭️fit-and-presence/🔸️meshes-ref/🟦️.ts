@@ -74,13 +74,14 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
 
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>) => {
+      if (selection.interactive === false) return;
       onAction({
         controllerId: node.controllerId,
         action,
         args: { surfaceId: node.surfaceId, windowId: windowInstanceId ?? node.surfaceId, ...args },
       });
     },
-    [node.controllerId, node.surfaceId, onAction, windowInstanceId],
+    [node.controllerId, node.surfaceId, onAction, selection.interactive, windowInstanceId],
   );
 
   /** 🏁️ `dispatch`'s awaitable twin for every SELF-GATING lane — the coalescing hover and brush target
@@ -95,13 +96,13 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
   const dispatchSettled = useCallback(
     (action: string, args?: Record<string, unknown>) =>
       Promise.resolve(
-        onAction({
+        selection.interactive === false ? undefined : onAction({
           controllerId: node.controllerId,
           action,
           args: { surfaceId: node.surfaceId, windowId: windowInstanceId ?? node.surfaceId, ...args },
         }),
       ),
-    [node.controllerId, node.surfaceId, onAction, windowInstanceId],
+    [node.controllerId, node.surfaceId, onAction, selection.interactive, windowInstanceId],
   );
 
   const adoptViewportCamera = useCallback(

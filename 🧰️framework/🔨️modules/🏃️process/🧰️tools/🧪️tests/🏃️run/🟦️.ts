@@ -32,11 +32,16 @@ test("command capacity distinguishes format and inspection while retaining admis
    owner.commands=[row.command,...owner.commands.filter((command:string)=>command!==row.command)];
    owner.locate=[{kind:"script",path:"🧰️framework/🔨️modules/🏃️process/🧰️tools/🧪️tests/🧫️fixtures/🎟️capacity-probe.mjs",via:"bun"}];
    const selected=readToolRegistryV1(input);
-   const oracle=db.query(`select case
+   const oracle=db.query(`with args as(select key,value from json_each(?3)), head as(select key,value from args where key<coalesce((select min(key) from args where value='--'),99999))
+      select case
+      when ?1='cargo' and (select value from head where substr(value,1,1) not in ('-','+')
+        and key not in (select key+1 from head where value in ('-C','-Z','--config','--color')) order by key limit 1) in ('update','generate-lockfile')
+        and (exists(select 1 from head where value='--frozen')
+          or exists(select 1 from head where value='--locked') and exists(select 1 from head where value='--offline')) then 'tool-query'
       when ?1 in ('gofmt','rustfmt') or (?1='go' and ?2='fmt') then 'tool-format'
       when (?1='go' and ?2 in ('version','env')) or (?1='rustc' and ?2='-vV') then 'tool-query'
       when ?1 in ('cargo','rustc') then 'cargo'
-      else 'command' end operation`).get(row.command,row.arguments[0]??"")as{operation:string};
+      else 'command' end operation`).get(row.command,row.arguments[0]??"",JSON.stringify(row.arguments))as{operation:string};
    expect(oracle.operation).toBe(row.operation);
    let admissions=0;
    const admission:ToolAdmissionV1=async(ask,body)=>{

@@ -13,7 +13,22 @@ export interface BuildTaskV1{id:string;project:string;target:string;configuratio
 /** 🗺️ The planned task graph of one request: every task by id and the ids the request selected. */
 export interface BuildTaskPlanV1{version:1;tasks:Record<string,BuildTaskV1>;selected:string[]}
 /** 📨️ A backend-neutral request to run tasks: the portable selection `selectBuildTasksV1` returns. */
-export interface BuildTaskRequestV1{tasks:string[];args?:string[];configuration?:string;authority?:"prototype"|"release";parallel?:number;excludeDependencies?:boolean;skipCache?:boolean;skipRemoteCache?:boolean;bail?:boolean;verbose?:boolean;outputStyle?:"stream"|"stream-without-prefixes"|"static";workers?:boolean}
+export interface BuildTaskRequestV1{tasks:string[];exec?:readonly string[];args?:string[];configuration?:string;authority?:"prototype"|"release";parallel?:number;excludeDependencies?:boolean;skipCache?:boolean;skipRemoteCache?:boolean;bail?:boolean;verbose?:boolean;outputStyle?:"stream"|"stream-without-prefixes"|"static";workers?:boolean}
+/** 🧰️ Builds invocation-local exec targets for planning from the selected project roots. */
+export function taskPlanningViewV1(graph:BuildGraphV1,request:Pick<BuildTaskRequestV1,"tasks"|"exec">):BuildGraphV1{
+ if(request.exec===undefined)return graph;
+ const [program,...args]=request.exec;
+ if(program===undefined)throw Error("Expected repo exec --projects=<projects> -- <command>");
+ const projects:BuildGraphV1["projects"]=Object.create(null);
+ for(const id of request.tasks){
+  const suffix=":repo-exec",name=id.slice(0,-suffix.length);
+  if(!id.endsWith(suffix)||!Object.hasOwn(graph.projects,name))throw Error("Unknown exec project for "+id);
+  const owner=graph.projects[name]!;
+  projects[name]={...owner,targets:{"repo-exec":{execution:{kind:"command",program,args,cwd:owner.root,forwardAllArgs:true},cache:false,outputs:[]}}};
+ }
+ return {version:1,projects,dependencies:[]};
+}
+
 /** 🚫️ Why a task stays out of every cache. */
 export type BuildUncachedReasonV1="continuous"|"declared"|"skipped"|"undeclared"|"unbounded"|"driver-owned"|"managed-output"|"side-effecting"|"live"|"aggregate"|"diagnostic"|"unclassified"|"unsupported-input";
 /** ⚖️ Whether a task replays from a cache and, if not, why. */
@@ -42,7 +57,7 @@ function identity(graph:BuildGraphV1,value:string,configuration?:string):{id:str
 
 /** 🕸️ Plans the dependency closure of a request over the portable graph: every task, its resolved target and its dependency ids. */
 export function planBuildTasksV1(graph:BuildGraphV1,request:BuildTaskRequestV1,admission?:{readonly maximumTasks:number;readonly check:()=>void}):BuildTaskPlanV1{
- admission?.check();let included=0;
+ admission?.check();graph=taskPlanningViewV1(graph,request);let included=0;
  const tasks:Record<string,BuildTaskV1>={},visiting=new Set<string>(),selected:string[]=[],explicit=new Set(request.tasks.map(value=>identity(graph,value,request.configuration??request.authority).id)),projectDependencies=new Map<string,string[]>(),matchedTargets=new Map<string,string[]>(),targetNames=[...new Set(Object.values(graph.projects).flatMap(project=>Object.keys(project.targets)))];
  for(const edge of graph.dependencies)if(graph.projects[edge.target]){const row=projectDependencies.get(edge.source)??[];row.push(edge.target);projectDependencies.set(edge.source,row);}
  const include=(value:string,args:string[],configuration?:string):string=>{
@@ -106,7 +121,7 @@ export function buildTaskInputsV1(graph:BuildGraphV1,task:Pick<BuildTaskV1,"proj
  const named=(name:string,project:string,depth:number):BuildTaskInputV1[]=>{const values=groups(project)[name],key=project+":"+name;if(!Array.isArray(values))throw Error("Unknown build input group: "+key);if(active.has(key))throw Error("Build input group cycle: "+key);active.add(key);try{return expand(values,project,depth+1);}finally{active.delete(key);}};
  const file=(pattern:string,project:string):BuildTaskInputV1=>{
   const exclude=pattern.startsWith("!"),text=exclude?pattern.slice(1):pattern,root=graph.projects[project]!.root==="."?"":graph.projects[project]!.root;
-  return {kind:"file",exclude,pattern:text.replaceAll("{projectRoot}",root).replaceAll("{workspaceRoot}/","").replaceAll("{workspaceRoot}","").replace(/^\.\//u,"").replace(/^\/+/u,"").replace(/^\/+/u,"")};
+  return {kind:"file",exclude,pattern:text.replace(/\{projectRoot\}|\{workspaceRoot\}\/?/gu,token=>token==="{projectRoot}"?root:"").replace(/^\.\//u,"").replace(/^\/+/u,"")};
  };
  const expand=(inputs:readonly unknown[],project:string,depth=0):BuildTaskInputV1[]=>{
   if(depth>POLICY.maximumDepth)throw Error("Build input expansion bound exceeded");

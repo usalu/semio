@@ -1,0 +1,9 @@
+# EN1992 Projection Failure Audit
+
+The failing tests are in `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📚️assets/🦀️.rs`, lines 123–135 and 193–207. Both invoke the same `assert_projection_laws` after evaluating each document and constructing diagrams, live scene, full scene and handles for all scene entities. The flat-slab test first asserts both palette labels, then DSL decode equals `En1992Snapshot::flat_slab_punching()`, then the oracle JSON decode equals that constructor, before either projection assertion. It finally requires a check id prefixed `en1992.9.4.3.studs.`.
+
+The palette source in `✏️editor/🦀️.rs:92` dynamically encodes the constructor; the fixture is `🧪️tests/🧫️fixtures/🚦️check-outcome/flat-slab-punching/🔣️.json` under the subset. The constructor is `🧬️schema/📸️snapshot/🦀️.rs:465`, inheriting the office frame and overriding the three slab members. No flat-slab DSL asset exists. The fixture's 25 stud angles match the constructor's arithmetic exactly under IEEE double arithmetic; this is a partial check, not full document equality.
+
+The shared law implementation is `🎬️structural-scene/🧰️projection-kit/🧪️test-support/🦀️.rs:15,30,183,228,256`. It validates scene and diagram structures, unique entity/annotation ids, entity layers and bilingual names, German text leakage, diagram table rows, id/translation/unit/kind/marker rules, at least one axis and nonempty units, and handles with bilingual text, finite anchors and nonempty writes. Since the flat-slab test can fail earlier on equality, its failure alone does not establish a projection defect.
+
+The live native log still contains no panic payload for either failure. No independently proven additional inconsistency was identified; exact failing assertion and asset remain unknown until the suite emits panic details. No build was started.

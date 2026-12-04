@@ -31,18 +31,33 @@ pub fn try_run(args: &[std::ffi::OsString], cancelled: &dyn Fn() -> bool) -> Opt
     if args.len() != 1 || args[0] != port()["argument"].as_str().unwrap() { return None; }
     let maximum = port()["maximumInventoryBytes"].as_u64().unwrap();
     let unavailable = port()["unavailable"].as_i64().unwrap() as i32;
-    let mut source = String::new();
-    if io::stdin().lock().take(maximum + 1).read_to_string(&mut source).is_err() { return Some(2); }
-    if source.len() as u64 > maximum { return Some(unavailable); }
+    let limit = std::time::Duration::from_millis(port()["maximumInputMilliseconds"].as_u64().unwrap());
+    let bytes = match semio_framework_process_stdio::read_stdin_prefix(maximum + 1, limit, cancelled) {
+        Ok(bytes) => bytes,
+        Err(error) => return Some(match error.kind() {
+            _ if cancelled() => 130,
+            io::ErrorKind::TimedOut => unavailable,
+            _ => 2,
+        }),
+    };
+    if bytes.len() as u64 > maximum { return Some(unavailable); }
+    let Ok(source) = String::from_utf8(bytes) else { return Some(2); };
     if let Err(error) = VALIDATOR.validate_json(&source) {
         return Some(if matches!(error, SchemaError::LimitExceeded(_)) { unavailable } else { 2 });
     }
-    let result = materialize(&source, cancelled);
-    Some(match result {
-        Ok(receipt) => if writeln!(io::stdout().lock(), "{receipt}").is_ok() { 0 } else { 1 },
-        Err(error) if error.kind() == io::ErrorKind::Interrupted => 130,
+    Some(materialization_status(materialize(&source, cancelled), cancelled, unavailable))
+}
+
+fn materialization_status(result: io::Result<Value>, cancelled: &dyn Fn() -> bool, unavailable: i32) -> i32 {
+    match result {
+        Ok(receipt) => {
+            let bytes = format!("{receipt}\n").into_bytes();
+            let written = semio_framework_process_stdio::WorkerOutput::stdout(cancelled).and_then(|output| output.send(bytes));
+            if cancelled() { 130 } else if written.is_ok() { 0 } else { 1 }
+        }
+        Err(_) if cancelled() => 130,
         Err(_) => unavailable,
-    })
+    }
 }
 
 type Fields<'a> = BTreeMap<String, &'a RawValue>;
@@ -274,4 +289,16 @@ fn interruption_during_the_image_retires_partial_output() {
     std::fs::remove_dir_all(&scratch).unwrap();
     assert_eq!(result.unwrap_err().kind(), io::ErrorKind::Interrupted);
     assert!(retired);
+}
+
+#[cfg(test)]
+#[test]
+fn materializer_interruption_status_uses_operator_cancellation() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("🧪️tests/interruption-status.json")).unwrap();
+    let unavailable = port()["unavailable"].as_i64().unwrap() as i32;
+    for row in rows {
+        let cancelled = || row["cancelled"].as_bool().unwrap();
+        let result = Err(io::Error::from(io::ErrorKind::Interrupted));
+        assert_eq!(materialization_status(result, &cancelled, unavailable), row["expected"].as_i64().unwrap() as i32);
+    }
 }

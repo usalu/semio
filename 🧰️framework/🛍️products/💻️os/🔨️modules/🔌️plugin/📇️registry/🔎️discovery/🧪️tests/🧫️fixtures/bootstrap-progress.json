@@ -1,0 +1,8 @@
+[
+  "playground:catalog-projection:loading",
+  "readGeneratedCatalogProjection",
+  "playground:session-validation:loading",
+  "retainedPlaygroundSessionProjectionV1",
+  "playground:session-staging:running",
+  "stagePlaygroundSession"
+]

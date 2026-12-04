@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/Request",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "argument": "--project-authored-owner",
+        "environment": "SEMIO_ADMITTED_AUTHORED_OWNER",
+        "maximumBytes": 262144,
+        "maximumMilliseconds": 2000,
+        "unavailable": 75
+      }
+    },
+    "Name": {"type":"string","minLength":1,"maxLength":256},
+    "Names": {"type":"array","maxItems":128,"uniqueItems":true,"items":{"$ref":"#/definitions/Name"}},
+    "Text": {"type":"string","maxLength":65536},
+    "Request": {
+      "type":"object","additionalProperties":false,
+      "required":["version","owner","root","targets","declaration","package","script"],
+      "properties":{
+        "version":{"const":1},
+        "owner":{"$ref":"#/definitions/Name"},
+        "root":{"$ref":"#/definitions/Name"},
+        "targets":{"allOf":[{"$ref":"#/definitions/Names"},{"minItems":1,"maxItems":16}]},
+        "declaration":{"$ref":"#/definitions/Text"},
+        "package":{"anyOf":[{"type":"null"},{"$ref":"#/definitions/Text"}]},
+        "script":{"$ref":"#/definitions/Text"}
+      }
+    },
+    "Result": {
+      "type":"object","additionalProperties":false,"required":["version","facts"],
+      "properties":{
+        "version":{"const":1},
+        "facts":{
+          "type":"object","additionalProperties":false,
+          "required":["declaration","targets","packages","imports","runtimeImports"],
+          "properties":{
+            "declaration":{"$ref":"#/definitions/Text"},
+            "targets":{"$ref":"#/definitions/Names"},
+            "packages":{"$ref":"#/definitions/Names"},
+            "imports":{"$ref":"#/definitions/Names"},
+            "runtimeImports":{"$ref":"#/definitions/Names"}
+          }
+        }
+      }
+    }
+  }
+}

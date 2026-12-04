@@ -7,6 +7,7 @@ import managersV1 from "../../⚡️caching/🚀️bootstrap/📦️dependencies
 const javascriptManagerV1 = managersV1.selectedManagerV1("javascript");
 import{captureSourceInputInventoryV1,captureCargoLockInventoryV1}from"./📋️data/📥️load/🟨️.mjs";
 import {projectSourcePathV1, repositoryBuildGraphWriterDirectoryV1, withBuildGraphOptionalPublicationV1, withBuildGraphOptionalPublicationsV1, noteBuildGraphStagedLeafV1} from "./💾️storage/🟨️.mjs";
+export {relieveBuildGraphOptionalQuotaV1} from "./💾️storage/🟨️.mjs";
 import { brotliDecompressSync } from "node:zlib";
 import { createRequire } from "node:module";
 import { createCargoResolutionContextV1, cargoResolutionPartsV1, flushCargoReceiptsV1, readCargoResolutionPolicyV1 } from "./🦀️resolution/🟦️.ts";

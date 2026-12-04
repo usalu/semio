@@ -15,6 +15,7 @@ import {CARGO_GRANT_POLICY_V1,boundCargoRequestV1,capCargoGrantJobsV1,cargoMemor
 import {requirePinnedTestToolV1}from"../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from"../../🦀️cargo-grant/🧬️schema/🔣️.json";
 import decision from"../🧫️fixtures/🔣️.json";
+import graphCases from "./🧫️fixtures/graph.json";
 import cases from"./🧫️fixtures/🔣️.json";
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"cg-"));roots.push(root);return root;};
@@ -50,7 +51,7 @@ test("every case and a generated grid agree with the independent Python model, w
 });
 
 test("a build fits its grant: the units follow the memory at the worst case of the largest rustc classes, as the Python model and as written down",()=>{
- const classes={peaks:CARGO_GRANT_POLICY_V1.unitPeakClassesMegabytes,typical:CARGO_GRANT_POLICY_V1.typicalUnitMegabytes},grid=Array.from({length:240},(_,index)=>({name:String(index),megabytes:index*100,units:1})),answer=python({memory:[...cases.memory,...grid],classes});
+ const classes={peaks:CARGO_GRANT_POLICY_V1.unitPeakClasses.map(row=>row.megabytes),typical:CARGO_GRANT_POLICY_V1.typicalUnitMegabytes},grid=Array.from({length:240},(_,index)=>({name:String(index),megabytes:index*100,units:1})),answer=python({memory:[...cases.memory,...grid],classes});
  [...cases.memory,...grid].forEach((row,index)=>expect(cargoUnitsFittingV1(row.megabytes),row.name).toBe(answer.memory[index]));
  for(const row of cases.memory)expect(cargoUnitsFittingV1(row.megabytes),row.name).toBe(row.units);
  for(let megabytes=0;megabytes<24000;megabytes+=50)expect(cargoUnitsFittingV1(megabytes)).toBeGreaterThanOrEqual(cargoUnitsFittingV1(Math.max(0,megabytes-50)));
@@ -195,5 +196,14 @@ test.skipIf(process.platform!=="win32")("on Windows the batch entry itself calls
  for(const row of cases.shims){
   const result=spawnSync("cmd.exe",["/d","/c",join(shimDirectory,"cargo.cmd"),...row.arguments],{env:{...process.env,PATH:`${directory};${process.env.PATH}`},encoding:"utf8"});
   expect(result.status,result.stderr).toBe(0);expect(JSON.parse(readFileSync(record,"utf8")),row.name).toEqual(row.called);
+ }
+});
+
+
+test("an admitted graph reserves the largest runnable compiler targets including duplicate variants",()=>{
+ const oracle=python({graphs:graphCases,policy:CARGO_GRANT_POLICY_V1});
+ for(const [index,row] of graphCases.entries()){
+  expect(oracle.graphs[index],row.case).toBe(row.jobs);
+  expect(cargoUnitsFittingV1(row.budget,row.targets),row.case).toBe(row.jobs);
  }
 });

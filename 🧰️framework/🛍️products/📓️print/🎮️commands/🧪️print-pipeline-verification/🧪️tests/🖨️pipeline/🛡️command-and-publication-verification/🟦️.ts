@@ -96,6 +96,7 @@ export async function verifyPrintDocumentCatalog(): Promise<void> {
     assert.equal(target.inputs.includes("{workspaceRoot}/bun.lock"), false);
     assert.ok(target.inputs.includes("{workspaceRoot}/🧰️framework/🛍️products/📓️print/🔨️modules/🕸️graph/📐️.tex"));
     assert.deepEqual(target.outputs, [printArtifactNxOutputV1(root,{version:1,kind:"document",mode:"prototype",namespace:"print",id:document.id})]);
+    assert.doesNotMatch(target.outputs[0], /(?:^|\/)\.\.(?:\/|$)/u, document.id);
     assert.match(target.options.command, /📜️script\.ts build [a-z0-9-]+$/);
     assert.ok(target.dependsOn.includes("fonts"));
     assert.ok(target.dependsOn.includes("deps-tectonic"));

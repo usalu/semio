@@ -13,6 +13,10 @@
     {"name":"busy","time":4,"open":false,"held":true}
   ],
   "version": 1,
+  "watchNotices": [
+    {"edit": false, "key": "verdict.valid", "fields": ["used"]},
+    {"edit": true, "key": "verdict.void", "fields": ["changed", "first", "used"]}
+  ],
   "concurrentReceipts": {
     "outer": "outer.ts",
     "inner": "inner.ts",

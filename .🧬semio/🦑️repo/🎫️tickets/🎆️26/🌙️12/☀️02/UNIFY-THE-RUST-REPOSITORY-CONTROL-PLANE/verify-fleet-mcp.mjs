@@ -96,6 +96,11 @@ try {
    const got=await client.callTool({name:row.tool,arguments:row.arguments},CallToolResultSchema,{timeout:20000,onprogress:event=>steps.push(event.progress)});
    assert.equal(got.isError??false,false,`${name} ${JSON.stringify(got)}`);
    assert.deepEqual(got.structuredContent.data.argv,row.argv);
+   const literal=vectors.find(candidate=>candidate.id==="fleet path cannot replace a named worker");
+   assert.ok(literal?.valid);
+   const held=await client.callTool({name:literal.tool,arguments:literal.arguments},CallToolResultSchema,{timeout:20000});
+   assert.equal(held.isError??false,false,`${name} ${JSON.stringify(held)}`);
+   assert.deepEqual(held.structuredContent.data.argv,literal.argv);
    assert.ok(steps.length>=1);
    const refused=await client.callTool({name:"fleet_run_doctor",arguments:{worker:"fixture",fix:true}});
    assert.equal(refused.isError,true);

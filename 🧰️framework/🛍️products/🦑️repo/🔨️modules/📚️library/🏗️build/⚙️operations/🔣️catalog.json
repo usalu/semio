@@ -34,7 +34,7 @@
         "de": "Führt Aktionen in persistenten Workern (on) oder je in einem eigenen Prozess (off) aus; sonst SEMIO_BUILD_WORKERS, dann die Worker-Richtlinie der Build-Richtlinie."
       }
     },
-    {"name": "--agent", "value": "required", "valueName": "id", "operations": ["service", "session", "claim"], "description": {"en": "service issue: the agent the token is issued to; service revoke: revoke every session of this agent; claim: the name that claims, releases or asks (default: the agent of the session).", "de": "service issue: der Agent, dem die Berechtigung ausgestellt wird; service revoke: widerruft alle Sitzungen dieses Agenten; claim: der Name, der beansprucht, freigibt oder fragt (Standard: der Agent der Sitzung)."}},
+    {"name": "--agent", "value": "required", "valueName": "id", "operations": ["session", "claim"], "description": {"en": "Identify the agent for the session or claim.", "de": "Gibt den Agenten für die Sitzung oder den Anspruch an."}},
     { "name": "--help", "aliases": ["-h"], "value": "none", "description": { "en": "Print the usage of the command and stop.", "de": "Gibt die Verwendung des Befehls aus und endet." } },
     {
       "name": "--lang",
@@ -194,6 +194,16 @@
       "description": { "en": "Run only the named tasks, not the tasks they depend on.", "de": "Führt nur die benannten Tasks aus, nicht die Tasks, von denen sie abhängen." }
     },
     {
+      "name": "--source",
+      "value": "required",
+      "valueName": "snapshot|live",
+      "operations": ["run"],
+      "description": {
+        "en": "Where the task reads and runs: snapshot executes graph and task on one immutable source snapshot of the checkout, leased until the task ends, with the machine state and caches of the live machine and the declared outputs published back to the live tree on success; live reads the working tree as it changes (the graph still comes from the snapshot). Without it the task's executionSource metadata decides, else live.",
+        "de": "Wo die Task liest und läuft: snapshot führt Graph und Task auf einer unveränderlichen Quelltext-Momentaufnahme des Checkouts aus, bis zum Ende der Task geleast, mit Maschinenzustand und Caches der lebenden Maschine und den bei Erfolg in den lebenden Baum zurückveröffentlichten deklarierten Ausgaben; live liest den Arbeitsbaum, während er sich ändert (der Graph stammt weiterhin aus der Momentaufnahme). Ohne Angabe entscheidet die executionSource-Metadatei der Task, sonst live."
+      }
+    },
+    {
       "name": "--dry-run",
       "value": "none",
       "operations": ["run", "run-many", "affected", "exec", "cache", "remote-cache", "doctor", "test-file", "typecheck", "land", "fleet"],
@@ -208,8 +218,8 @@
       "valueName": "file",
       "operations": ["run", "run-many", "affected", "exec"],
       "description": {
-        "en": "Same as --dry-run; with a file the plan is written there (Nx: the file as given, Bazel: a report whose path is printed).",
-        "de": "Wie --dry-run; mit einer Datei wird der Plan dorthin geschrieben (Nx: die Datei wie angegeben, Bazel: ein Bericht, dessen Pfad ausgegeben wird)."
+        "en": "Same as --dry-run; with a file the plan is written there (exec and Bazel: a report whose path is printed, other Nx commands: the file as given).",
+        "de": "Wie --dry-run; mit einer Datei wird der Plan dorthin geschrieben (exec und Bazel: ein Bericht, dessen Pfad ausgegeben wird, andere Nx-Befehle: die Datei wie angegeben)."
       }
     },
     {
@@ -251,7 +261,7 @@
     {
       "name": "--json",
       "value": "none",
-      "operations": ["graph", "show", "incremental", "concurrency", "bench", "capacity", "fleet", "scheduler", "leases", "cache", "remote-cache", "doctor", "tools", "conformance", "units", "service", "session", "test-file", "typecheck", "land", "limits", "claim"],
+      "operations": ["graph", "show", "incremental", "concurrency", "bench", "capacity", "fleet", "scheduler", "leases", "cache", "remote-cache", "doctor", "tools", "conformance", "units", "service", "session", "test-file", "typecheck", "land", "stage", "limits", "claim"],
       "description": { "en": "Print lists as JSON instead of one entry per line.", "de": "Gibt Listen als JSON statt eines Eintrags je Zeile aus." }
     },
     {
@@ -997,20 +1007,26 @@
   "operations": [
     {
       "name": "run",
+      "nativeGraphRequests": ["pinned-task-plan"],
       "kernel": "task",
       "requires": "dependencies",
+      "nativeHandlers": ["run_many_request::try_run_single"],
       "synopsis": "run <project:target[:configuration]>",
       "summary": { "en": "Run one task of one project.", "de": "Führt eine Task eines Projekts aus." },
       "dryRun": true,
       "progress": true,
       "cancellable": true,
-      "flags": ["--configuration", "--parallel", "--bail", "--verbose", "--output", "--skip-cache", "--skip-remote-cache", "--exclude-dependencies", "--dry-run", "--graph"],
+      "flags": ["--configuration", "--parallel", "--bail", "--verbose", "--output", "--skip-cache", "--skip-remote-cache", "--exclude-dependencies", "--source", "--dry-run", "--graph"],
       "examples": [
         {
           "command": "repo run @semio-tech/semio-tech-play:serve",
           "description": { "en": "Run the serve task with the default implementation.", "de": "Führt die Serve-Task mit der Standardimplementierung aus." }
         },
         { "command": "repo run @semio-tech/semio-tech-play:serve --tool=bazel", "description": { "en": "Run the same task with Bazel.", "de": "Führt dieselbe Task mit Bazel aus." } },
+        {
+          "command": "repo run @semio-tech/semio-tech-play:build --configuration=release --source=snapshot",
+          "description": { "en": "Run the task entirely on one immutable source snapshot, so edits by others during a long run never reach it.", "de": "Führt die Task vollständig auf einer unveränderlichen Quelltext-Momentaufnahme aus, sodass Änderungen anderer während eines langen Laufs sie nie erreichen." }
+        },
         {
           "command": "repo run @semio-tech/semio-tech-play:serve --dry-run",
           "description": { "en": "Print the task graph and run nothing.", "de": "Gibt den Task-Graphen aus und führt nichts aus." }
@@ -1028,8 +1044,10 @@
     },
     {
       "name": "run-many",
+      "nativeGraphRequests": ["pinned-task-plan"],
       "kernel": "runtime",
       "requires": "dependencies",
+      "nativeHandlers": ["run_many_request::try_run"],
       "synopsis": "run-many --targets=<targets> [--projects=<projects>]",
       "summary": { "en": "Run the same targets in many projects.", "de": "Führt dieselben Targets in mehreren Projekten aus." },
       "dryRun": true,
@@ -1060,6 +1078,8 @@
     },
     {
       "name": "affected",
+      "nativeGraphRequests": ["pinned-task-plan"],
+      "nativeHandlers": ["run_many_request::try_affected"],
       "kernel": "runtime",
       "requires": "dependencies",
       "synopsis": "affected --targets=<targets>",
@@ -1239,6 +1259,25 @@
       ]
     },
     {
+      "name": "stage",
+      "kernel": "runtime",
+      "requires": "none",
+      "synopsis": "stage test <stage> [--json] [--lang <en|de>] [--] [<file>...] | stage typecheck <stage> [--json] [--lang <en|de>] [--] [<file>...]",
+      "summary": { "en": "Test or type-check a staged changeset in a warm scratch overlay of live plus stage at a short path (copy-on-write clone), with the markers, dependency links and harness environment of the land check, without touching the live tree.", "de": "Testet oder prüft die Typen eines vorbereiteten Änderungssatzes in einem warmen Scratch-Overlay aus Live und Stage auf einem kurzen Pfad (Copy-on-Write-Klon), mit den Markern, Abhängigkeitslinks und der Test-Umgebung der Landungsprüfung, ohne den Live-Baum zu berühren." },
+      "dryRun": false,
+      "progress": true,
+      "cancellable": true,
+      "subcommands": [
+        { "name": "test", "synopsis": "stage test <stage> [--] [<file>...]", "summary": { "en": "Run the test files in the overlay of the stage (without files: the declared and affected tests of the staged paths, as the land check selects them).", "de": "Führt die Testdateien im Overlay der Stage aus (ohne Dateien: die deklarierten und betroffenen Tests der vorbereiteten Pfade, wie die Landungsprüfung sie wählt)." } },
+        { "name": "typecheck", "synopsis": "stage typecheck <stage> [--] [<file>...]", "summary": { "en": "Type-check files in the overlay of the stage (without files: the staged scripts and the importers of the deleted ones).", "de": "Prüft die Typen von Dateien im Overlay der Stage (ohne Dateien: die vorbereiteten Skripte und die Importeure der gelöschten)." } }
+      ],
+      "flags": ["--json"],
+      "examples": [
+        { "command": "repo stage test ./stage -- path/to/🧪️tests/🟦️.ts", "description": { "en": "Run one test file against live plus stage; the overlay stays warm for the next run.", "de": "Führt eine Testdatei gegen Live plus Stage aus; das Overlay bleibt für den nächsten Lauf warm." } },
+        { "command": "repo stage typecheck ./stage", "description": { "en": "Type-check every staged script and the importers of deleted ones.", "de": "Prüft die Typen jedes vorbereiteten Skripts und der Importeure gelöschter." } }
+      ]
+    },
+    {
       "name": "limits",
       "kernel": "runtime",
       "nativeHandlers": ["limits::try_run"],
@@ -1270,6 +1309,7 @@
       "name": "exec",
       "kernel": "task",
       "requires": "dependencies",
+      "nativeHandlers": ["run_many_request::try_exec"],
       "synopsis": "exec --projects=<projects> -- <command>",
       "summary": { "en": "Run a command once per selected project, in the project root.", "de": "Führt einen Befehl einmal je gewähltem Projekt in der Projektwurzel aus." },
       "dryRun": true,
@@ -1290,6 +1330,7 @@
     },
     {
       "name": "watch",
+      "nativeHandlers": ["watch_request::try_run"],
       "kernel": "runtime",
       "requires": "dependencies",
       "synopsis": "watch --projects=<projects> -- <command>",
@@ -1307,6 +1348,7 @@
     },
     {
       "name": "graph",
+      "nativeGraphRequests": ["current-graph"],
       "kernel": "runtime",
       "remote": {"mode": "allowed", "execution": "command", "capability": "graph", "memoryMegabytes": 12288, "seconds": 28800, "adopts": "graph-generation", "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "policy", "kind": "choice", "flag": "--graph-policy", "values": ["fresh", "current"]}]},
       "requires": "dependencies",
@@ -1320,6 +1362,7 @@
     },
     {
       "name": "show",
+      "nativeGraphRequests": ["current-graph", "current-catalogue"],
       "kernel": "runtime",
       "requires": "dependencies",
       "synopsis": "show projects|project <name>|targets",
@@ -1340,6 +1383,7 @@
     },
     {
       "name": "inputs",
+      "nativeGraphRequests": ["pinned-inputs"],
       "kernel": "runtime",
       "requires": "dependencies",
       "synopsis": "inputs <project:target[:configuration]>",
@@ -1658,6 +1702,7 @@
     },
     {
       "name": "dependencies",
+      "nativeHandlers": ["dependency_request::try_run"],
       "kernel": "dependencies",
       "requires": "none",
       "synopsis": "dependencies sync|lock --all|--scope <owner> | ensure",
@@ -1695,6 +1740,7 @@
     {
       "name": "cargo",
       "kernel": "cargo",
+      "nativeHandlers": ["cargo_request::try_run"],
       "requires": "none",
       "synopsis": "cargo --store=shared|isolated --configuration=prototype|release [--parallelism=<cores>] [--fresh-lane] -- <cargo subcommand> <args>",
       "summary": { "en": "Compile through the repository's Cargo ingress gate.", "de": "Kompiliert über das Cargo-Eingangstor des Repositorys." },
@@ -2221,10 +2267,10 @@
           }
         }
       ],
-      "flags": [],
+      "flags": ["--json"],
       "examples": [
         {
-          "command": "repo service host status",
+          "command": "repo service host status --json",
           "description": {
             "en": "Show the one service of this machine, its memory and how many workspaces it serves.",
             "de": "Zeigt den einen Dienst dieses Rechners, seinen Speicher und wie viele Arbeitsbäume er bedient."
@@ -2241,6 +2287,7 @@
     {
       "name": "remote-execution",
       "kernel": "runtime",
+      "nativeHandlers": ["remote_execution_status::try_run"],
       "requires": "none",
       "synopsis": "remote-execution serve|status|workers|cancel",
       "summary": {

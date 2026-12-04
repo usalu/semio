@@ -46,7 +46,7 @@ fn native_request(root: &Path, request: &Value) -> Option<(Command, Duration)> {
     let name = selection["runtimeEnvironment"].as_str().and_then(env).filter(|name| !name.is_empty())
         .or_else(|| registry["implementation"]["entries"]["build"]["runtime"].as_str().map(str::to_owned))
         .or_else(|| registry["selected"].as_str().map(str::to_owned))?;
-    let runtime = version::warm_runtime_location(root, selection, &name, &registry["runtimes"][&name], &env)?;
+    let runtime = version::runtime_stores(root, selection, &name, &registry["runtimes"][&name], &env).ok()?.locate(true, None).ok()??;
     if Path::new(request["runtime"].as_str()?).canonicalize().ok()? != runtime.canonicalize().ok()? {
         return None;
     }

@@ -82,7 +82,7 @@ test("a requested prototype snapshot uses the same proved source root as a relea
   expect(run).toBeGreaterThan(proof);
 });
 
-test("pre-capture component preparation uses the issued original and the normal owner recipe",()=>{const entry=body("prepareComponentCutCandidatesV1");expect(entry).toContain("requireIssuedResourceControlInvocationV1(control,invocation)");expect(entry).toContain("authority.repositoryRoot");expect(entry).toContain("componentPassPlanV1(repoRoot,pluginIds,mode)");expect(entry).toContain("await prepareComponentOwnersV1(repoRoot,plan,invocation,environment,control)");});
+test("pre-capture component preparation uses the issued original and the normal owner recipe",()=>{const entry=body("prepareComponentCutCandidatesV1");expect(entry).toContain("requireIssuedResourceControlInvocationV1(control,invocation)");expect(entry).toContain("sameCallerCheckoutV1(authority.original,repoRoot)");expect(entry).toContain("componentPassPlanV1(repoRoot,pluginIds,mode)");expect(entry).toContain("await prepareComponentOwnersV1(repoRoot,plan,invocation,environment,control)");});
 
 test("prepared component builds plan from the held cut and lend proof to both publication stages",()=>{const entry=body("buildComponentClosureV1");expect(entry).toContain("requirePreparedComponentCutPlanV1");expect(entry).toContain("preparedCut:options.preparedCut");expect(driver).toContain("preparedCut:options.preparedCut");expect(driver).toContain("sourceRoot,options.preparedCut");});
 

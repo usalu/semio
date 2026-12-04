@@ -2,7 +2,7 @@ import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {sha256} from "@noble/hashes/sha2.js";
 import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {readOffloadOutputsV1,writeOffloadOutputsV1,OffloadOutputCustodyErrorV1} from "../🟦️.ts";
+import {runBoundedOffloadPhaseV1,readOffloadOutputsV1,writeOffloadOutputsV1,OffloadOutputCustodyErrorV1} from "../🟦️.ts";
 import {mkdtempSync,existsSync,rmSync,readFileSync,writeFileSync,renameSync} from "node:fs";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
@@ -21,7 +21,7 @@ test("CAS output bytes match their declared digest and size",async()=>{
   const content={read:async()=>row.bytes===null?undefined:Buffer.from(row.bytes)} as never;
   const result={output_directories:[],output_files:[{path:"out/a",digest:{hash:row.hash,size_bytes:row.size}}],stdout_raw:new Uint8Array(),stderr_raw:new Uint8Array(),exit_code:0};
   const reading=readOffloadOutputsV1(content,"main",result,"",["out/a"]);
-  if(row.valid)expect(Buffer.from((await reading).files.get("out/a")!).toString(),row.name).toBe(row.bytes);
+  if(row.valid)expect(row.bytes,row.name).toBe(Buffer.from((await reading).files.get("out/a")!).toString());
   else await expect(reading,row.name).rejects.toThrow();
  }
 });
@@ -79,4 +79,13 @@ test("remote output paths cannot escape their destination",async()=>{
 test("announced and required outputs are checked before a pending promotion",async()=>{
  const {missingOutputsV1}=await import("../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/✅️complete/🟦️.ts");const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"output-complete-"));
  try{writeFileSync(join(root,"old"),"original");const input={directory:root,cwd:root,expected:["a","old"],text:JSON.stringify({artifact:join(root,"b"),emit:"link"})};expect(missingOutputsV1({...input,pending:["a"]})).toEqual(["b"]);expect(missingOutputsV1({...input,pending:["a","b"]})).toEqual([]);expect(readFileSync(join(root,"old"),"utf8")).toBe("original");}finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("an already cancelled offload never starts acquiring a resource",async()=>{
+ let started=false;
+ const controller=new AbortController();
+ controller.abort();
+ const result=await runBoundedOffloadPhaseV1(async()=>{started=true;},{cancelled:controller.signal,milliseconds:1000});
+ expect(result).toEqual({kind:"cancelled"});
+ expect(started).toBe(false);
 });

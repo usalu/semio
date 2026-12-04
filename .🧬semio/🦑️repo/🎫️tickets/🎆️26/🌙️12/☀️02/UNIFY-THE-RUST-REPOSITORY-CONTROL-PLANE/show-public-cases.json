@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "projects": [
+    "p0",
+    "p1",
+    "p2"
+  ],
+  "targets": [
+    "build"
+  ],
+  "project": {
+    "name": "p2",
+    "root": "pkg/p2",
+    "targets": {
+      "build": {
+        "execution": {
+          "kind": "noop"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "projects-default-json",
+      "args": [
+        "show",
+        "projects",
+        "--json",
+        "--tool=semio"
+      ],
+      "result": "projects",
+      "format": "json"
+    },
+    {
+      "id": "targets-current-split-text",
+      "args": [
+        "show",
+        "targets",
+        "--graph-policy",
+        "current"
+      ],
+      "result": "targets",
+      "format": "text"
+    },
+    {
+      "id": "projects-current-nx-text",
+      "args": [
+        "show",
+        "projects",
+        "--graph-policy=current",
+        "--tool=nx"
+      ],
+      "result": "projects",
+      "format": "text"
+    },
+    {
+      "id": "targets-current-nx-json",
+      "args": [
+        "show",
+        "targets",
+        "--graph-policy=current",
+        "--json",
+        "--tool=nx"
+      ],
+      "result": "targets",
+      "format": "json"
+    },
+    {
+      "id": "project-scoped-json",
+      "args": [
+        "show",
+        "project",
+        "p2",
+        "--graph-policy=current"
+      ],
+      "result": "project",
+      "format": "json"
+    },
+    {
+      "id": "targets-current-file",
+      "args": [
+        "show",
+        "targets",
+        "--graph-policy=current",
+        "--file=targets.json"
+      ],
+      "result": "targets",
+      "format": "file"
+    },
+    {
+      "id": "project-scoped-file",
+      "args": [
+        "show",
+        "project",
+        "p2",
+        "--graph-policy=current",
+        "--file=project.json"
+      ],
+      "result": "project",
+      "format": "file"
+    },
+    {
+      "id": "global-split-lang-tool",
+      "args": [
+        "--lang",
+        "$LANG",
+        "show",
+        "projects",
+        "--graph-policy=current",
+        "--tool",
+        "semio",
+        "--json"
+      ],
+      "result": "projects",
+      "format": "json"
+    }
+  ]
+}

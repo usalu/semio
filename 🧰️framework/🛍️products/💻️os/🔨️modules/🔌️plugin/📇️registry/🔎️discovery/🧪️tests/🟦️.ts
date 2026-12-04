@@ -325,3 +325,27 @@ test("the dev playground serve command reads the retained session with the stale
   expect(guard).toContain("retainedPlaygroundSessionProjectionV1(");
   expect(guard).not.toContain("withPlaygroundSessionV1");
 });
+
+
+test("playground bootstrap reports its catalog and session boundaries", async () => {
+  const ts = (await import("typescript")).default;
+  const fixture = JSON.parse(readFileSync(resolve(import.meta.dirname, "./🧫️fixtures/bootstrap-progress.json"), "utf8")) as string[];
+  const path = resolve(import.meta.dirname, "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts");
+  const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
+  const serve = source.statements.find((node): node is import("typescript").FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === "serveRootPlaygroundV1")!;
+  const calls: string[] = [];
+  const visit = (node: import("typescript").Node) => {
+    if (ts.isCallExpression(node)) {
+      const name = node.expression.getText(source);
+      const command = node.arguments[1], stage = node.arguments[2];
+      if (name === "advanceScriptInvocation" && command && stage && ts.isStringLiteral(command) && ts.isStringLiteral(stage)) {
+        if (fixture.includes(`${command.text}:${stage.text}`)) expect(ts.isAwaitExpression(node.parent)).toBe(true);
+        calls.push(`${command.text}:${stage.text}`);
+      }
+      if (["readGeneratedCatalogProjection", "retainedPlaygroundSessionProjectionV1", "stagePlaygroundSession"].includes(name)) calls.push(name);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(serve);
+  expect(calls.filter(value => fixture.includes(value))).toEqual(fixture);
+});

@@ -1055,6 +1055,51 @@
             }
           },
           {
+            "id": "fleet-test-worker",
+            "verb": "test",
+            "title": {
+              "en": "Run a test file on a fleet worker",
+              "de": "Testdatei auf einem Flotten-Worker ausführen"
+            },
+            "description": {
+              "en": "Use the selected enrolled worker and follow its test output. The fleet checks readiness and capacity when you start.",
+              "de": "Den ausgewählten registrierten Worker verwenden und die Testausgabe verfolgen. Die Flotte prüft beim Start Bereitschaft und Kapazität."
+            },
+            "command": [
+              "repo",
+              "fleet",
+              "run",
+              "--on={worker}",
+              "test-file",
+              "--"
+            ],
+            "parameters": [
+              {
+                "id": "worker",
+                "kind": "text",
+                "required": true,
+                "title": {
+                  "en": "Fleet worker",
+                  "de": "Flotten-Worker"
+                }
+              },
+              {
+                "id": "file",
+                "kind": "text",
+                "required": true,
+                "valuePositional": true,
+                "title": {
+                  "en": "Test file",
+                  "de": "Testdatei"
+                },
+                "description": {
+                  "en": "Checkout-relative test file path.",
+                  "de": "Pfad der Testdatei relativ zum Arbeitsbereich."
+                }
+              }
+            ]
+          },
+          {
             "id": "test-file",
             "title": {
               "en": "Run a repository test file",

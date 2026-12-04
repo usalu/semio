@@ -1,5 +1,8 @@
 {
   "texts": {"en": "Fixture of declared owners, scopes, budgets and source rows closed under the schema.", "de": "Fixture deklarierter Owner, Hüllen, Budgets und Quellzeilen, unter dem Schema geschlossen."},
+  "cadPrototypeBudget": {"project":"@semio-tech/framework-os-dev","target":"dev-cad-react-prototype","observedAtRefusal":1109,"limit":1450,"otherTarget":"dev-cad-react-unconfigured"},
+  "measuredStdioBudget": {"project":"semio-hub-stdio-component","target":"component","measured":1351,"limit":1450,"otherTarget":"prototype"},
+  "measuredBudget": {"project":"@semio-tech/framework-os-dev","target":"activate-layout-wgpu-prototype","measured":1142,"limit":1200,"otherTarget":"activate-layout-wgpu-release"},
   "owners": [
     {"name":"app","dependencies":["lib","util"],"targets":{"build":["^build","gen:build"],"test":["build",{"target":"build","dependencies":true}]}},
     {"name":"lib","dependencies":["util","core"],"targets":{"build":["^build"],"lint":[]}},

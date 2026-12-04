@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, constants, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import corpus from "./🔣️.json" with { type: "json" };
@@ -11,8 +11,10 @@ export const CONFORMANCE_TEXTS_V1 = schema.definitions.TextCatalogue.const;
 export const CONFORMANCE_CORPUS_V1 = Object.freeze(structuredClone(corpus));
 
 const sorted = (value) => (Array.isArray(value) ? value.map(sorted) : value !== null && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])])) : value);
-const SPEC = /(?:^|[\s;{}(])(?:import|export)\b[^"'`;]*?\bfrom\s*["']([^"']+)["']|(?:^|[\s;{}(])import\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)|\brequire\s*\(\s*["']([^"']+)["']\s*\)/gu;
-const CANDIDATES = ["", ".ts", ".mjs", ".cjs", ".json", "/🟦️.ts", "/🟨️.mjs"];
+/** 📏️ The declaration shared by the retained and bounded native closure readers. */
+export const CONFORMANCE_SOURCE_POLICY_V1 = schema.definitions.SourceProbe.const;
+const SPEC = new RegExp(CONFORMANCE_SOURCE_POLICY_V1.expression, "gu");
+const CANDIDATES = CONFORMANCE_SOURCE_POLICY_V1.suffixes;
 const isFile = (path) => { try { return statSync(path).isFile(); } catch { return false; } };
 
 /** 🧾️ Sorted keys at every depth and no whitespace: the form every language reproduces. */
@@ -35,21 +37,37 @@ export function directImportsV1(text) {
   return [...out].sort();
 }
 
-/** 🕸️ The transitive closure of relative imports below the entries, as sorted paths relative to `root`; bare and node specifiers are not followed (the import digest names them). */
-export function closureFilesV1(entries, root, read = (path) => readFileSync(path, "utf8")) {
+/** 🕸️ Requests only the ordered observations needed to discover the conformance closure.
+ * @returns {Generator<{kind:"file"|"text",path:string},string[],string|boolean>} */
+export function* conformanceSourceProbesV1(entries, root) {
   const seen = new Set(), pending = entries.map((entry) => resolve(root, entry));
   while (pending.length) {
     const file = pending.pop();
-    if (seen.has(file) || !isFile(file)) continue;
+    if (seen.has(file) || !(yield {kind:"file",path:file})) continue;
     seen.add(file);
     if (file.endsWith(".json")) continue;
-    for (const specifier of directImportsV1(read(file))) {
+    const text=yield {kind:"text",path:file};
+    if(typeof text!=="string")throw Error("Conformance source text required");
+    for (const specifier of directImportsV1(text)) {
       if (!specifier.startsWith(".")) continue;
-      const base = resolve(dirname(file), specifier), hit = CANDIDATES.map((suffix) => base + suffix).find(isFile);
-      if (hit) pending.push(hit);
+      const base = resolve(dirname(file), specifier);
+      for(const suffix of CANDIDATES){
+        const path=base+suffix;
+        if(yield {kind:"file",path}){pending.push(path);break;}
+      }
     }
   }
   return [...seen].map((file) => relative(root, file)).sort();
+}
+
+/** 📂️ Observes conformance imports below the entries with the retained producer's synchronous Source port. */
+export function closureFilesV1(entries, root, read = (path) => readFileSync(path, "utf8"), fileExists = isFile) {
+  const walk=conformanceSourceProbesV1(entries,root);
+  for(let turn=walk.next();;){
+    if(turn.done)return turn.value;
+    const {kind,path}=turn.value;
+    turn=walk.next(kind==="file"?fileExists(path):read(path));
+  }
 }
 
 /** 🏷️ The key a stored record lives under: the content digest of the closure, the schemas, the fixtures, the corpus manifest and the corpus code. */
@@ -90,9 +108,9 @@ export function recordHoldsV1(record, { id, key, declared }) {
 const recordPathV1 = (directory, id, key) => join(directory, id, key + ".json");
 
 /** 💾️ Reads the local record of a key, or undefined when it is absent, damaged or does not hold. */
-export function readRecordV1(directory, id, key, declared) {
+export function readRecordV1(directory, id, key, declared, read = path => readFileSync(path,"utf8")) {
   try {
-    const record = JSON.parse(readFileSync(recordPathV1(directory, id, key), "utf8"));
+    const record = JSON.parse(read(recordPathV1(directory,id,key)));
     return recordHoldsV1(record, { id, key, declared }) ? record : undefined;
   } catch { return undefined; }
 }
@@ -108,11 +126,40 @@ export function writeRecordV1(directory, record) {
   } catch { try { rmSync(temporary, { force: true }); } catch { return false; } return false; }
 }
 
+/** 🧾️ Computes the exact key of the producer's conformance inputs with an owned Source reader. */
+export function observeConformanceKeyV1(id,root,provider,codeFiles,read,shaOf,fileExists){
+ const files=[...new Set([...closureFilesV1(provider.entries,root,read,fileExists),...provider.schemas,...Object.values(provider.fixtures),...codeFiles])].sort();
+ return closureKeyV1(id,files,shaOf);
+}
+
+function boundedRecord(path,maximumBytes){
+ const file=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
+ try{
+  const stable=()=>fstatSync(file,{bigint:true});
+  const first=stable();
+  if(!first.isFile()||first.nlink!==1n||first.size>BigInt(maximumBytes))throw Error("Bounded conformance receipt required");
+  const content=Buffer.alloc(Number(first.size));
+  for(let offset=0;offset<content.length;){
+   const count=readSync(file,content,offset,content.length-offset,offset);
+   if(count===0)throw Error("Conformance receipt shortened");
+   offset+=count;
+  }
+  const last=stable();
+  if(first.size!==last.size||first.ctimeNs!==last.ctimeNs||first.mtimeNs!==last.mtimeNs)throw Error("Conformance receipt changed");
+  return content.toString("utf8");
+ }finally{closeSync(file);}
+}
+
+/** 🔏️ Returns only a valid local receipt for the exact held key; missing proof cannot imply an unavailable stamp. */
+export function readBoundedConformanceStampV1(directory,id,key,declared,maximumBytes){
+ return readRecordV1(directory,id,key,declared,path=>boundedRecord(path,maximumBytes))?.stamp;
+}
+
 /** 🛰️ Resolves the stamp of a derived inferrer: the local record of its closure key, else the fleet's (re-checked here), else one evaluation of the corpus within `timeoutMilliseconds`; unavailable (never an error) when none of them works, which makes the files of the inferrer count as content again.
  * @param {{ id: string, declared: string, root: string, directory: string, runners: any, fleet?: any, provider?: any, timeoutMilliseconds?: number, signal?: AbortSignal, now?: () => number, read?: (path: string) => string, shaOf?: (path: string) => string, codeFiles?: readonly string[] }} options */
 export async function resolveStampV1({ id, declared, root, directory, runners, fleet, provider = CONFORMANCE_CORPUS_V1.providers[id], timeoutMilliseconds = 20000, signal, now = Date.now, read = (path) => readFileSync(path, "utf8"), shaOf = (path) => sha256V1(readFileSync(resolve(root, path))), codeFiles = [] }) {
   try {
-    const files = [...new Set([...closureFilesV1(provider.entries, root, read), ...provider.schemas, ...Object.values(provider.fixtures), ...codeFiles])].sort(), key = closureKeyV1(id, files, shaOf);
+    const key=observeConformanceKeyV1(id,root,provider,codeFiles,read,shaOf);
     const stored = readRecordV1(directory, id, key, declared);
     if (stored) return { status: "stored", id, key, stamp: stored.stamp, record: stored };
     const shared = await Promise.resolve(fleet?.get?.(id, key)).catch(() => undefined);

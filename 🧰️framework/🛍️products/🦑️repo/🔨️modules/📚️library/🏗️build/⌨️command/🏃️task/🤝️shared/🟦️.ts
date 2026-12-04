@@ -5,14 +5,14 @@ import{loadBuildInvocationGraphV1}from"../../../🧭️invocation/🕸️graph/�
 import{takePlannedGraphV1}from"../../../🧭️invocation/🛰️plan/🟦️.ts";
 import{profileMarkV1,profilePhaseV1}from"../../../⏱️profile/🟨️.mjs";
 import{markBuildCapacityPhaseV1}from"../../../🌡️host-capacity/🚏️marks/🟦️.ts";
-import{semioTaskPlanOnlyV1}from"../../../🧭️selection/🟦️.ts";
+import{repositoryTaskPlanOnlyV1}from"../../../🧭️selection/🟦️.ts";
 /** 🧹️ Maintains the task stores under the current issued invocation. */
 export async function maintainTaskStoresV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl):Promise<void>{
-    await profilePhaseV1("graph.regrow",async()=>{if(!await(await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts")).regrowElasticImageIfQuiescentV1(invocation,phaseControl,"graph"))await(await import("../../../🧹️cache-gc/🚀️launch/🟦️.ts")).launchGraphCollectorIfPressedV1(root);});
-    await profilePhaseV1("rust.regrow",async()=>{await(await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts")).regrowElasticImageIfQuiescentV1(invocation,phaseControl,"rust");});
-    await profilePhaseV1("products.regrow",async()=>{await(await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts")).regrowElasticImageIfQuiescentV1(invocation,phaseControl,"products");});
+    await profilePhaseV1("graph.regrow",async()=>{if(!await(await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts")).regrowElasticImageIfQuiescentV1(invocation,phaseControl,"graph"))await(await import("../../../🧹️cache-gc/🚀️launch/🟦️.ts")).launchGraphCollectorIfPressedV1(root);});
+    await profilePhaseV1("rust.regrow",async()=>{await(await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts")).regrowElasticImageIfQuiescentV1(invocation,phaseControl,"rust");});
+    await profilePhaseV1("products.regrow",async()=>{await(await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts")).regrowElasticImageIfQuiescentV1(invocation,phaseControl,"products");});
     await profilePhaseV1("products.collect",async()=>{await(await import("../../../🧹️cache-gc/🚀️launch/🟦️.ts")).launchProductsCollectorIfPressedV1(root);});
-    await profilePhaseV1("budget.sweep",async()=>{await(await import("../../../🧹️cache-gc/🚀️launch/🟦️.ts")).launchBudgetSweepIfDueV1(root);});
+    await profilePhaseV1("budget.sweep",async()=>{await(await import("../../../🧹️cache-gc/🚀️launch/🧹️auxiliary/🟦️.ts")).launchBudgetSweepIfDueV1(root);});
 }
 /** 🕸️ Executes the selected backend against its authenticated graph and original control. */
 export async function runTaskGraphV1(root:string,args:readonly string[],parent:ScriptInvocation,phaseControl:ResourceLeaseControl,context:RepositoryCommandContextV1):Promise<void>{const{selected,resolved,invocation,previous}=context;const command=resolved.args[0];
@@ -30,7 +30,7 @@ export async function runTaskGraphV1(root:string,args:readonly string[],parent:S
     });}
 /** 📦️ Admits the selected task dependency environment under its original invocation. */
 export async function ensureTaskDependenciesV1(root:string,phaseControl:ResourceLeaseControl,context:RepositoryCommandContextV1):Promise<void>{const{selected,resolved,invocation}=context;const command=resolved.args[0]!;
-    if(semioTaskPlanOnlyV1(selected.tool,resolved.args)){profileMarkV1("dependencies.plan-only");return;}
+    if(repositoryTaskPlanOnlyV1(selected.tool,resolved.args)){profileMarkV1("dependencies.plan-only");return;}
     const {buildOperationRequiresV1}=await import("../../../⚙️operations/🟦️.ts");
     if(buildOperationRequiresV1(command)==="dependencies"){const {ensureBuildEnvironmentV1,buildEnvironmentPlanV1}=await profilePhaseV1("dependencies.ensure-load",()=>import("../../../🚀️bootstrap/🟦️.ts")),environmentPlan=buildEnvironmentPlanV1(root,selected.tool,process.env);if(!environmentPlan.closure){const {requireJavascriptLocksInSyncV1}=await profilePhaseV1("dependencies.locks-load",()=>import("../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts"));profilePhaseV1("dependencies.locks",()=>requireJavascriptLocksInSyncV1(root,undefined,process.env));}const published=await profilePhaseV1("dependencies.ensure",()=>ensureBuildEnvironmentV1(root,invocation,phaseControl,environmentPlan.install,undefined,environmentPlan.scope));if(published)throw(await import("../../../📥️source/🔏️closure/🔁️dependencies/🟦️.ts")).dependencyReadmissionV1();}
 }

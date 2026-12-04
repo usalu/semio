@@ -2,7 +2,7 @@ import {projectOwnedBuildChildEnvironmentV1} from "../../../🏗️build/📥️
 import {buildOperationArgumentsV1} from "../../../🏗️build/⚙️operations/🔤️options/🟦️.ts";
 import {parseBuildInvocationV1} from "../../../🏗️build/🧭️invocation/🟦️.ts";
 import {readOwnedBuildInvocationV1} from "../../../🏗️build/📥️caller/🪪️owned/🟦️.ts";
-import {publicRepoCommandV1} from "../../../🏗️build/🚪️door/🚀️launch/🟦️.ts";
+import {publicRepoCommandV1} from "../../../🏗️build/📥️caller/🚪️command/🟦️.ts";
 import{runtimeWasmPhysicalRostersV1}from"./🕸️wasm/📂️roster/🟦️.ts";
 import{runtimeWasmObservationAdmittedV1,runtimeWasmTransformationsV1,runtimeWasmCargoProfileV1}from"./🕸️wasm/🟦️.ts";
 import {findCurrentLaneWasmV1} from "./🛤️wasm-lanes/🟦️.ts";
@@ -15,6 +15,7 @@ import type { RuntimeCompilerInputV1, RuntimeCargoBuildScriptV1, RuntimeCargoUni
 import { observeSelectedRuntimeActorsV1, acquireSelectedRuntimeActorsV1, type SelectedRuntimeActorPublicationPortV1, type SelectedRuntimeActorsV1, parseSelectedRuntimeGraphPackageRootsV1, type SelectedRuntimeGraphPackageRootsV1 } from "../🎭️selection/🧬️schema/🟦️.ts";
 import { existsSync, readFileSync, realpathSync, writeFileSync, mkdirSync, readdirSync, statSync, lstatSync } from "node:fs";
 import { createHash } from "node:crypto";
+import {cargoResolverLockPathV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎯️recipe/🔒️resolver-lock/🟦️.ts";
 import { cargoInputDigestV1, cargoDirectoryEntriesV1, cargoProvenancePhysicalControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import { laneBuildDirectoryOwnedV1 } from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/📤️retention/🟦️.ts";
 import { unitCacheRootV1 } from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
@@ -267,7 +268,9 @@ export async function runtimeCargoObservationCurrentV1(observation:RuntimeCargoO
  if(!observation.buildDirectory||resolve(observation.buildDirectory)!==resolve(context.buildDirectory)&&!context.buildOwned?.(observation.buildDirectory)||!observation.invocationInputs?.length)return false;
  const units=observation.units.filter(unit=>!unit.message.profile.test),manifests=[observation.manifest,...units.map(unit=>unit.message.manifest_path)];if(!units.length||manifests.some(path=>typeof path!=="string"))return false;
  const captured=new Map(observation.invocationInputs.map(input=>[resolve(input.path),input.sha256]));for(const input of observation.invocationInputs){await physical.checkpoint();if((await physical.digest(input.path)??null)!==input.sha256)return false;}
- for(let path of[observation.cwd,...(manifests as string[]).map(dirname)])for(;;){await physical.checkpoint();for(const name of["Cargo.toml","Cargo.lock",".cargo/config.toml",".cargo/config","rust-toolchain.toml","rust-toolchain"])if(!captured.has(join(path,name)))return false;const parent=dirname(path);if(parent===path)break;path=parent;}
+ let selectedLock:string;try{const workspace=cargoWorkspaceForManifest(context.root,relative(context.root,observation.manifest).replaceAll("\\","/")),override=cargoResolverLockPathV1(observation.args);selectedLock=override??join(context.root,dirname(workspace.manifest),"Cargo.lock");}catch{return false;}
+ if(!captured.has(resolve(selectedLock)))return false;
+ for(let path of[observation.cwd,...(manifests as string[]).map(dirname)])for(;;){await physical.checkpoint();for(const name of["Cargo.toml",".cargo/config.toml",".cargo/config","rust-toolchain.toml","rust-toolchain"])if(!captured.has(join(path,name)))return false;const parent=dirname(path);if(parent===path)break;path=parent;}
  if(["config.toml","config"].some(name=>!captured.has(join(context.cargoHome,name)))||(manifests as string[]).some(path=>!captured.has(resolve(path))))return false;
  const packageNames=new Set<string>();for(const unit of units){await physical.checkpoint();if(!unit.message.target.kind.some(kind=>["lib","rlib","cdylib","bin","proc-macro"].includes(kind)))continue;const value=await physical.read(unit.message.manifest_path!);try{const name=(runtimeParseTomlV1(value===undefined?"":typeof value==="string"?value:new TextDecoder("utf-8",{fatal:true}).decode(value))as{package?:{name?:string}}).package?.name;if(name)packageNames.add(name);}catch{}}
  if(runtimeCargoInvocationV1(observation,context.root).packages.some(name=>!packageNames.has(name)))return false;

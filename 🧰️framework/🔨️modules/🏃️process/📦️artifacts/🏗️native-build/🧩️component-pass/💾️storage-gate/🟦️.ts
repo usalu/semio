@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { quantileR7V1 } from "../../🎟️admission/🟦️.ts";
+import { quantileR7V1 } from "../../🎟️admission/📐️quantile/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 const policy = schema.definitions.Policy.const, messages = schema.definitions.Messages.const;
@@ -174,12 +174,12 @@ export function readStorageGrowthV1(cacheRoot: string): ReadonlyMap<string, read
   return rows;
 }
 
-/** 🎓️ The bytes a batch is predicted to add: the `ledgerQuantile` of its own measured growth once the ledger holds `ledgerMinimumRows` of it. Pure and language-agnostic.
+/** 🎓️ Raises a batch’s computed storage footprint when enough recorded growth measurements predict a larger allocation. Pure and language-agnostic.
  * @see ./🧪️tests/🐍️oracle/🐍️.py */
 export function learnedBatchBytesV1(computed: Readonly<{ bytes: number; measured: boolean }>, rows: readonly number[] | undefined): Readonly<{ bytes: number; measured: boolean }> {
   if (rows === undefined || rows.length < policy.ledgerMinimumRows) return computed;
   const learned = Math.ceil(quantileR7V1(rows, policy.ledgerQuantile));
-  return Object.freeze({ bytes: learned, measured: true });
+  return learned > computed.bytes ? Object.freeze({ bytes: learned, measured: true }) : computed;
 }
 
 /** ♻️ The identities a batch adds to the shared build directory: those no earlier batch of the lane already accounted, which it then records in `present`. Pure and language-agnostic.

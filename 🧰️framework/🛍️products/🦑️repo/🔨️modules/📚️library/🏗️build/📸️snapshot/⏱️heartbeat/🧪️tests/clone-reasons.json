@@ -1,0 +1,8 @@
+[
+  {"reason":"pin-invalid","en":"lane pin missing or invalid","de":"Lane-Markierung fehlt oder ist ungültig"},
+  {"reason":"directory-missing","en":"lane directory missing","de":"Lane-Verzeichnis fehlt"},
+  {"reason":"history-expired","en":"lane generation predates retained history","de":"Lane-Generation liegt vor dem aufbewahrten Verlauf"},
+  {"reason":"history-unusable","en":"change history is incomplete, invalid or includes a full verification","de":"Änderungsverlauf ist unvollständig, ungültig oder enthält eine vollständige Prüfung"},
+  {"reason":"overlapping-paths","en":"changed paths overlap","de":"geänderte Pfade überschneiden sich"},
+  {"reason":"donor","en":"seeding from sealed lane main","de":"Initialisierung aus versiegelter Lane main"}
+]

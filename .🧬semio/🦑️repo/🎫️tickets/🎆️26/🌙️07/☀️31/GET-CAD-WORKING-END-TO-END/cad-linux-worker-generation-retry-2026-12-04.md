@@ -1,0 +1,9 @@
+# Linux CAD retry after an accepted worker departed
+
+The `after-confirmed-cap-refusal` attempt qualified a fresh cache sample at 18:14:44 UTC with 14,979 accepted writes. Repo reported that g1-m04 accepted the two-file Linux preflight, then declined it. The terminal wire receipt returned the typed `unavailable` fault and identified worker `ueli-workstation-lin-1-717106` as departed while executing. Repo exited 2. There were no named test assertions and the browser command was never submitted. The same PID appeared in g1-m04's role publication with an older start and a stale source status.
+
+The successor watcher validates the exact test-file fault and recorded acceptance by g1-m04, checks that the predecessor did not submit a browser run, and keeps the cache write baseline from immediately before that submission. Two eligible samples must identify the same fresh replacement process, started after the earlier submission sample. The current scheduler registry, source replication, normal memory headroom and physical cache admission still gate dispatch. Cache refusal and worker departure each keep an independent typed retry condition.
+
+The new replay test failed before the watcher change. All 17 Linux recovery tests passed afterward. The replay uses an independent SQLite comparison for rejection of the old PID, an older or expired replacement, and the wrong origin. The new `after-fresh-linux-agent` watcher verified the real terminal and is live. It kept the Linux browser gated and reported that capacity remained at the hard reserve on its first live check.
+
+The Dev graph budget suite separately passed ten tests with 54 assertions. The live retry reported 501 completed owner checks and 547 admitted owners in its current graph pass. Port 6020 remains unserved, and Dev and the platform tests still await their completion receipts.

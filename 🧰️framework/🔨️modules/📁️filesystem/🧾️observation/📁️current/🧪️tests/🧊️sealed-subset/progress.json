@@ -1,0 +1,29 @@
+{
+  "files": [
+    "alpha",
+    "longer second file",
+    ""
+  ],
+  "totalFiles": 3,
+  "totalBytes": 23,
+  "ownerBudget": {
+    "fileBytes": [
+      8192,
+      8192,
+      8192,
+      8192
+    ],
+    "admittedBytes": 69632,
+    "refusedBytes": 49152
+  },
+  "structuralContinuation": {
+    "files": 30,
+    "passes": 24,
+    "maxWork": 1400,
+    "maxBytes": 65536
+  },
+  "singlePortContinuation": {
+    "bytes": 20000,
+    "maxBytes": 32768
+  }
+}

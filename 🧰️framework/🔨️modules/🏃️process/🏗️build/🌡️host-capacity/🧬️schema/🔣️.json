@@ -930,6 +930,7 @@
         "quiet": {
           "type": "boolean"
         },
+        "exclusiveKey": { "type": "string", "minLength": 1, "maxLength": 128 },
         "retainReservation": {
           "type": "boolean",
           "description": "Keeps the grant's admitted memory through its full lifetime."
@@ -1235,9 +1236,10 @@
         "rampSlot": {
           "type": "boolean"
         },
+        "exclusiveKey": { "type": "string", "minLength": 1, "maxLength": 128 },
         "retainReservation": {
           "type": "boolean",
-          "description": "The admitted reservation remains charged after the observed ramp."
+          "description": "The admitted reservation remains charged after the observed ramp; an interactive-service retains its full charge for its lifetime."
         },
         "priority": {
           "enum": [
@@ -1381,6 +1383,7 @@
         "queue-order",
         "ramp",
         "quiet-limit",
+        "occupied",
         "shrunk",
         "never",
         "starved",
@@ -1709,6 +1712,7 @@
             "queue-order",
             "ramp",
             "quiet-limit",
+            "occupied",
             "never",
             "starved",
             "session-cap"
@@ -1747,6 +1751,7 @@
             "ramp": {
               "type": "string"
             },
+            "occupied": { "type": "string" },
             "quiet-limit": {
               "type": "string"
             },
@@ -2069,6 +2074,7 @@
             "queue-order": "an earlier request has priority for the next reservation",
             "session-cap": "this agent session already holds its share of the memory reservations",
             "ramp": "too many learned reservations are still growing to their peak",
+            "occupied": "another reservation holds this resource",
             "quiet-limit": "enough quiet reservations are already held",
             "never": "the request can never fit this machine",
             "starved": "not even the least memory it needs is free and nothing of ours is running"
@@ -2181,6 +2187,7 @@
             "queue-order": "eine frühere Anfrage hat Vorrang bei der nächsten Reservierung",
             "session-cap": "diese Agentensitzung hält schon ihren Anteil an Speicherreservierungen",
             "ramp": "zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an",
+            "occupied": "eine andere Reservierung hält diese Ressource",
             "quiet-limit": "es werden schon genug ruhige Reservierungen gehalten",
             "never": "die Anfrage passt nie auf diesen Rechner",
             "starved": "nicht einmal der kleinste benötigte Speicher ist frei, und nichts von uns läuft"
@@ -2875,6 +2882,7 @@
           "type": "integer",
           "minimum": 0
         },
+        "exclusiveKey": { "type": "string", "minLength": 1, "maxLength": 128 },
         "retainReservation": {
           "type": "boolean"
         }

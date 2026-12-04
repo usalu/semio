@@ -36,13 +36,15 @@ import { compactAcknowledgedTurns } from "../🔁️turn-settle/📥️acknowled
 import { commandIngressContinuationCeilingV1, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
 import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
 import {
+  partitionChannelHostEffectsV1,
   pendingCompletionEffects,
   pendingTurnEffects,
   PLUGIN_OPERATION_DRAIN_BUDGET,
   PLUGIN_OPERATION_EFFECT_CAPACITY
 } from "../🏁️operation-completion/🟦️.ts";
-import { encodedFrameReplySequence, inspectEncodedAppCommand, promoteShellSendMessages } from "../📥️invocation-frames/🟦️.ts";
+import { encodedFrameReplySequence, inspectEncodedAppCommand, noteGuestIngressV1, promoteShellSendMessages } from "../📥️invocation-frames/🟦️.ts";
 import { createInstanceTable, type PluginHandleScope } from "../🪢️handle-scope/🟦️.ts";
+import { wireEffectToFriendly } from "../🪟️retained-ui-patch/🟦️.ts";
 import { createRetainedUiIntake } from "../🧺️handle-ui-intake/🟦️.ts";
 
 type EffectDocumentPort = Pick<ActorDocumentMessagePortV1, "uri" | "send" | "sendRefusal">;
@@ -183,6 +185,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
     const activation = shardClient.captureActorActivation(actorId);
     const settled = await withTypedOperationCall(actorId, `job-completion#${instanceId}`, async (call) => {
       activation.assertActive();
+      noteGuestIngressV1(instanceId);
       return settlePluginTurn(actorId, await submitTurn(actorId, [{ kind: "job-completed", payload }], { lane: "Background", activation }), "Background", new Set(), (turn) => acceptUiPatches(instanceId, turn), true, activation, call);
     });
     const frames: Uint8Array[] = [];
@@ -543,7 +546,9 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
         else leftover.push(effect);
       }
       const promoted = promoteShellSendMessages(instanceId, leftover, outFrames);
-      pendingTurnEffects.set(instanceId, promoted);
+      const partition = partitionChannelHostEffectsV1(promoted, inspected.actionId !== null, inspected.mediaIn === true);
+      pendingTurnEffects.set(instanceId, [...partition.reply]);
+      scope.unsolicitedHostEffects.publish(instanceId, partition.unsolicited.map(wireEffectToFriendly).filter((effect) => effect !== null));
       documentTurn.port?.release();
       await flushReservedJobDrives();
       if (commandIngressNeedsReplyStampV1(outFrames.map(encodedFrameReplySequence), inspected.seq)) {

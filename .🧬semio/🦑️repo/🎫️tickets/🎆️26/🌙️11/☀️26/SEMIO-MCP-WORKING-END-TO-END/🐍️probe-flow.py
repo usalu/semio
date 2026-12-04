@@ -87,7 +87,7 @@ def main():
             attempts += 1
             time.sleep(call.get("interval", 20))
             i2 = 100000 + i * 1000 + attempts
-            send({"jsonrpc": "2.0", "id": i2, "method": "tools/call", "params": {"name": call["name"], "arguments": call["arguments"]}})
+            send({"jsonrpc": "2.0", "id": i2, "method": call["method"], "params": call["params"]} if "method" in call else {"jsonrpc": "2.0", "id": i2, "method": "tools/call", "params": {"name": call["name"], "arguments": call["arguments"]}})
             reply = wait(i2, deadline)
         if "as" in call:
             saved[call["as"]] = reply_data(reply)

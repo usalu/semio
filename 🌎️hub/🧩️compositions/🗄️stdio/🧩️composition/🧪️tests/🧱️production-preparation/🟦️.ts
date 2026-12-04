@@ -7,7 +7,7 @@ import Ajv from "ajv";
 import cases from "../🧫️fixtures/🧱️production-preparation/🔣️.json";
 import mounted from "../🧫️fixtures/🧱️production-preparation/mounted-apps.json";
 import ownerSchema from "../../🧬️schema/🔣️.json";
-import { BRIDGE_MANIFEST, CATALOG_MANIFEST, COMPONENT_MANIFEST, prepareStdioComposition, readStdioCompositionInputs } from "../../🟦️.ts";
+import { BRIDGE_MANIFEST, CATALOG_MANIFEST, COMPONENT_MANIFEST, prepareStdioCatalogDefinition, prepareStdioComposition, readStdioCompositionInputs } from "../../🟦️.ts";
 
 const root = resolve(import.meta.dir, "../../../../../..");
 const owner = join(root, "🌎️hub/🧩️compositions/🗄️stdio");
@@ -111,7 +111,18 @@ for (const row of cases.cases) test(`production preparation isolates examples: $
       writeFileSync(join(scratch, path), bytes);
       examples.set(path, bytes);
     }
+    expect(() => prepareStdioCatalogDefinition(root, scratch)).not.toThrow();
+    expect(() => prepareStdioCatalogDefinition(root, scratch, { validateComposition: true })).toThrow();
     const result = prepareStdioComposition(root, scratch);
+    expect(() => prepareStdioCatalogDefinition(root, scratch, { validateComposition: true })).not.toThrow();
+    const catalogRust = join(scratch, "🤖️generated/🧩️composition/🦀️.rs");
+    const catalogExpected = readFileSync(catalogRust, "utf8");
+    const definitionOutput = join(scratch, "🤖️generated/📜️catalog/🗜️.bin");
+    const definitionBefore = readFileSync(definitionOutput);
+    writeFileSync(catalogRust, catalogExpected.replace("#[cfg(not(target_arch = \"wasm32\"))]", "#[cfg(target_arch = \"wasm32\")]"));
+    expect(() => prepareStdioCatalogDefinition(root, scratch, { validateComposition: true })).toThrow("Stdio catalog Rust is stale");
+    expect(readFileSync(definitionOutput)).toEqual(definitionBefore);
+    writeFileSync(catalogRust, catalogExpected);
     const selectedRoot = join(scratch, owners.find(entry => entry.id === "stdio-text")!.root), otherRoot = join(scratch, owners.find(entry => entry.id === "stdio-cad")!.root), selectedBefore = readFileSync(selectedRoot,"utf8"), otherBefore = readFileSync(otherRoot,"utf8");
     writeFileSync(selectedRoot,"selected sentinel");writeFileSync(otherRoot,"other sentinel");
     expect(()=>prepareStdioComposition(root,scratch,"unknown-owner")).toThrow("Unknown Stdio composition owner");

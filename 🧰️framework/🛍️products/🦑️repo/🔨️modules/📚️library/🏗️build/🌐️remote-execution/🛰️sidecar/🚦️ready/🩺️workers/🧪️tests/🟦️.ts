@@ -64,6 +64,24 @@ test.skipIf(!process.env.SEMIO_TEST_FLEET_READER)("native worker readiness match
  } finally {rmSync(store,{recursive:true,force:true});}
 });
 
+test.skipIf(!process.env.SEMIO_TEST_FLEET_READER)("a named native readiness observation completes beyond the fleet scan bound",async()=>{
+ const executable=process.env.SEMIO_TEST_FLEET_READER!,artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR!;
+ const {maximumOrigins}=schema.definitions.WorkerReadPolicy.const;
+ const store=mkdtempSync(join(artifacts,"worker-exact-readiness-"));
+ try {
+  for(let i=0;i<=maximumOrigins;i++)mkdirSync(join(store,"v1","origins",`worker-${String(i).padStart(3,"0")}`),{recursive:true});
+  origin(store,workerVectors.namedReadiness.ready,{"ready.json":record("ready",1000,{ready:true})});
+  await storeGateV1.settle(store);
+  for(const [liveness,onlyOrigin] of Object.entries(workerVectors.namedReadiness)){
+   const observations:unknown[]=[];
+   const rows=await collectReadyWorkersV1({store,nowMs:now,executable,onlyOrigin,publish:()=>{},ready:(seen,complete)=>observations.push({origins:seen.map(row=>row.origin),complete})});
+   expect(observations).toEqual([{origins:[onlyOrigin],complete:true}]);
+   expect(rows).toHaveLength(1);
+   expect(rows?.[0]).toMatchObject({origin:onlyOrigin,liveness});
+  }
+ } finally {rmSync(store,{recursive:true,force:true});}
+});
+
 test.skipIf(!process.env.SEMIO_TEST_FLEET_READER)("native readiness stops on a backpressured pipe and preserves partial results at the scan bound",async()=>{
  const executable=process.env.SEMIO_TEST_FLEET_READER!,artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR!;
  const {maximumOrigins}=schema.definitions.WorkerReadPolicy.const;

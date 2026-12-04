@@ -8,8 +8,8 @@ use semio_framework_value_native_outcome::OriginalConstructionAcceptedProof as A
 use semio_framework_value_native_receiving_frame::NativeReceivingConstructionBinding as Binding;
 type Progress=RetainedCloneProgress;
 fn invalid()->ValueError{refused("original return birth action is not performable")}
-const WAITS:&str="original return birth waits for a wider turn";
-fn waits()->ValueError{refused(WAITS)}
+const WAITS_SCOPE:&str="original-return-birth-waits";
+fn waits()->ValueError{refused("original return birth waits for a wider turn").with_scope(WAITS_SCOPE)}
 fn finish_partial(work:&mut OriginalWorkBorrow<'_>,action:Option<OriginalWorkActionIdentity>,actual:u128,proof:&mut Option<OriginalWorkActionProof>)->Result<(),ValueError>{let mut partial=None;if !work.settle_partial_into(action,&mut partial)?{return Err(refused("original return birth Work settlement pending"))}let(_,_,_,admitted,refusal)=partial.take().ok_or_else(invalid)?.into_parts();if let Some(error)=refusal{return Err(error)}if !admitted{return Err(refused("original return birth Work exceeded its quote"))}if !work.commit(actual,action,proof)?{return Err(refused("original return birth Work commit pending"))}Ok(())}/// 🧾️ Keeps one accepted action's published completion and finished Work proof resident for later fences.
 struct Held{completion:Option<OriginalConstructionCompletion>,proof:Option<OriginalWorkActionProof>,progress:Progress,complete:bool}
 impl Held{
@@ -19,8 +19,8 @@ fn begin(work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan
  physical.begin(demand,action,work)?;physical.quote(action.as_mut().ok_or_else(invalid)?)?;let grant=physical.recover_grant(action.as_mut().ok_or_else(invalid)?)?.ok_or_else(invalid)??;
  if work.prepare(units,identity)?!=Some(true){return Err(refused("original return birth lacks original Work"))}Ok(grant)
 }
-fn settle(work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,action:&mut semio_framework_value_control_contract::OriginalConstructionAction,identity:Option<OriginalWorkActionIdentity>,claim:&mut Option<Result<u128,ValueError>>,proof:&mut Option<OriginalWorkActionProof>,progress:Progress)->Result<(),ValueError>{
- let actual=claim.take().ok_or_else(invalid)??;finish_partial(work,identity,actual,proof)?;let marker=action.actual();physical.post(action,progress,marker)?;if physical.recover_accept(action)?!=Some(OriginalConstructionAcceptStatus::Accepted){return Err(refused("original return birth action was not accepted"))}Ok(())
+fn settle(work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,action:&mut semio_framework_value_control_contract::OriginalConstructionAction,identity:Option<OriginalWorkActionIdentity>,claim:&mut Option<Result<u128,ValueError>>,proof:&mut Option<OriginalWorkActionProof>,progress:Progress)->Result<OriginalConstructionAcceptStatus,ValueError>{
+ let actual=claim.take().ok_or_else(invalid)??;finish_partial(work,identity,actual,proof)?;let marker=action.actual();physical.post(action,progress,marker)?;physical.recover_accept(action)?.ok_or_else(||refused("original return birth action waits for its receipt"))
 }
 /// 🧯️ Settles an abandoned Work action through its scope: a live proof is finished, a performed action commits exactly what it performed, and an unperformed one is cancelled, so nothing stays issued and the receipt stays exact.
 fn abandon(work:&mut OriginalWorkBorrow<'_>,identity:&mut Option<OriginalWorkActionIdentity>,claim:&mut Option<Result<u128,ValueError>>,proof:&mut Option<OriginalWorkActionProof>){
@@ -28,7 +28,7 @@ fn abandon(work:&mut OriginalWorkBorrow<'_>,identity:&mut Option<OriginalWorkAct
  if identity.is_some()&&work.cancel(identity).is_err(){let actual=claim.take().and_then(Result::ok).unwrap_or(0);if finish_partial(work,*identity,actual,proof).is_ok(){let _=work.finish(proof,identity);}}
 }
 /// 💳️ Performs one construction action and its separately paid completion so the accepted proof stays authenticatable.
-fn paid(work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,demand:RetirementDemand,units:u64,run:impl FnOnce(&Binding,&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<Progress>,ValueError>)->Result<Held,ValueError>{
+fn paid(context:&OriginalJobNativeTurnContext<'_,'_,'_>,stash:&std::cell::RefCell<Stash>,work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,demand:RetirementDemand,units:u64,run:impl FnOnce(&Binding,&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<Progress>,ValueError>)->Result<Held,OriginalTurnFailure>{
  let(mut original,mut payout)=(None,None);
  let(mut original_work,mut claim,mut proof)=(None,None,None);let(mut pwork,mut pclaim,mut pproof)=(None,None,None);
  let result=(||->Result<Held,ValueError>{
@@ -37,7 +37,8 @@ fn paid(work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<
  settle(work,physical,original.as_mut().ok_or_else(invalid)?,original_work,&mut claim,&mut proof,progress)?;work.finish_retained(&mut proof,&mut original_work)?;
  let(mut completion,mut preceipt,mut marker)=(None,None,None);let grant=begin(work,physical,OriginalConstructionCompletion::demand(),PAYOUT_WORK,&mut payout,&mut pwork)?;
  let staged={let witness=physical.witness(payout.as_ref().ok_or_else(invalid)?)?;let mut scope=work.performed_scope(pwork,&mut preceipt,&mut pclaim)?;let mut effect=scope.effect(grant,PAYOUT_WORK,&mut marker)?;physical.stage_completion(&mut original,&mut completion,&witness,&mut effect).result?.ok_or_else(invalid)?};
- settle(work,physical,payout.as_mut().ok_or_else(invalid)?,pwork,&mut pclaim,&mut pproof,staged)?;
+ let payout_status=settle(work,physical,payout.as_mut().ok_or_else(invalid)?,pwork,&mut pclaim,&mut pproof,staged)?;
+ if payout_status!=OriginalConstructionAcceptStatus::Accepted{return Err(refused("original return birth completion payout was not accepted"))}
  if !physical.publish_completion(completion.as_mut().ok_or_else(invalid)?,payout.as_mut().ok_or_else(invalid)?,work,pproof.as_ref().ok_or_else(invalid)?)?{return Err(refused("original return birth completion was not published"))}
  physical.finish_accepted(&mut payout)?;work.finish(&mut pproof,&mut pwork)?;
  Ok(Held{completion,proof:proof.take(),progress:progress.checked_add(staged)?,complete:false})
@@ -46,7 +47,10 @@ fn paid(work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<
   for slot in[&mut original,&mut payout]{if let Some(action)=slot.as_mut(){let _=physical.cancel(action,false,Default::default(),None);}if physical.finish(slot).is_err(){let _=physical.finish_accepted(slot);}}
   abandon(work,&mut original_work,&mut claim,&mut proof);abandon(work,&mut pwork,&mut pclaim,&mut pproof);
  }
- result
+ let held=result?;
+ if held.completion.as_ref().and_then(OriginalConstructionCompletion::refusal).is_none(){return Ok(held)}
+ let mut park=Park::new(held,stash);
+ Err(handback(context,work,physical,&mut park)?)
 }
 /// 🗄️ Holds the completions one chain can leave behind in a fixed array sized by the chain (one per stage, the refreshed origin, its commit and one fill step), so parking never allocates.
 struct Stash([Option<Held>;STASH]);
@@ -69,17 +73,49 @@ fn retire(work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoa
 fn retire_once(work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,held:&mut Held)->Result<Progress,ValueError>{
  let demand=held.completion.as_ref().ok_or_else(invalid)?.release_demand();let(mut payout,mut pwork,mut receipt,mut claim,mut proof,mut marker)=(None,None,None,None,None,None);let grant=begin(work,physical,demand,RETIRE_WORK,&mut payout,&mut pwork)?;
  let progress={let mut scope=work.performed_scope(pwork,&mut receipt,&mut claim)?;let mut effect=scope.effect(grant,RETIRE_WORK,&mut marker)?;physical.retire_completion(&mut held.completion,payout.as_ref().ok_or_else(invalid)?,&mut effect).result?.ok_or_else(invalid)?};
- settle(work,physical,payout.as_mut().ok_or_else(invalid)?,pwork,&mut claim,&mut proof,progress)?;physical.finish_accepted(&mut payout)?;work.finish(&mut proof,&mut pwork)?;Ok(progress)
+ let status=settle(work,physical,payout.as_mut().ok_or_else(invalid)?,pwork,&mut claim,&mut proof,progress)?;
+ if status!=OriginalConstructionAcceptStatus::Accepted{let refusal=physical.finish_refused(&mut payout)?;work.finish(&mut proof,&mut pwork)?;return Err(refusal)}
+ physical.finish_accepted(&mut payout)?;work.finish(&mut proof,&mut pwork)?;Ok(progress)
+}
+
+fn release_funded(context:&OriginalJobNativeTurnContext<'_,'_,'_>,demand:RetirementDemand)->Result<bool,ValueError>{
+ context.with_source(|cx|Ok(retained_clone_grant_admits(cx.retained_grant(),demand)&&cx.fuel_remaining()>=RETIRE_WORK&&cx.original_source_parent()?.recorded_clock_allows(cx)?))
+}
+/// 📤️ Hands the producer's original refusal back with a paid release of its published completion.
+fn handback(context:&OriginalJobNativeTurnContext<'_,'_,'_>,work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,park:&mut Park<'_>)->Result<OriginalTurnFailure,ValueError>{
+ let demand=OriginalConstructionCompletion::refusal_handback_demand();
+ if !release_funded(context,demand)?{return Err(waits())}
+ let held=park.held.as_mut().ok_or_else(invalid)?;
+ let(mut payout,mut pwork,mut receipt,mut claim,mut proof,mut marker,mut failure)=(None,None,None,None,None,None,None);
+ let mut receipt_refusal=None;
+ let result=(||->Result<(),ValueError>{
+  let grant=begin(work,physical,demand,RETIRE_WORK,&mut payout,&mut pwork)?;
+  let progress={let mut scope=work.performed_scope(pwork,&mut receipt,&mut claim)?;let mut effect=scope.effect(grant,RETIRE_WORK,&mut marker)?;physical.handback_refused_completion(&mut held.completion,payout.as_ref().ok_or_else(invalid)?,&mut failure,&mut effect).result?.ok_or_else(waits)?};
+  let status=settle(work,physical,payout.as_mut().ok_or_else(invalid)?,pwork,&mut claim,&mut proof,progress)?;
+  if status==OriginalConstructionAcceptStatus::Accepted{physical.finish_accepted(&mut payout)?;}else{receipt_refusal=Some(physical.finish_refused(&mut payout)?);}
+  work.finish(&mut proof,&mut pwork)?;
+  Ok(())
+ })();
+ if result.is_err(){
+  if let Some(action)=payout.as_mut(){let _=physical.cancel(action,false,Default::default(),None);}
+  let _=physical.finish(&mut payout);
+  abandon(work,&mut pwork,&mut claim,&mut proof);
+ }
+ let Some(original)=failure else{return Err(result.err().unwrap_or_else(invalid))};
+ let mut failure=OriginalTurnFailure::from(original);
+ failure.receipt_refusal=receipt_refusal;
+ if let Err(settlement)=result{failure.context_refusal=Some(settlement);}
+ Ok(failure)
 }
 fn stage(context:&OriginalJobNativeTurnContext<'_,'_,'_>,which:Stage,origin:&Accepted<'_>,table:Option<&Accepted<'_>>,birth:Option<&Accepted<'_>>,publisher:Option<&Accepted<'_>>,complete:&mut bool,binding:&Binding,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<Progress>,ValueError>{
  let result=context.with_source(|cx|cx.birth_stage_action(which,origin,table,birth,publisher,binding,effect));match result{Ok(step)=>{*complete=matches!(step,RetainedCloneStep::Complete(_));let progress=step.progress();RetainedWorkOutcome{result:Ok((progress!=Progress::default()).then_some(progress)),work:0}},Err(error)=>RetainedWorkOutcome{result:Err(error),work:0}}
 }
-fn staged(context:&OriginalJobNativeTurnContext<'_,'_,'_>,work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,which:Stage,proofs:(&Accepted<'_>,Option<&Accepted<'_>>,Option<&Accepted<'_>>,Option<&Accepted<'_>>))->Result<Held,ValueError>{
- let demand=context.with_source(|cx|cx.return_birth_demand(which))?;let mut complete=false;let mut held=paid(work,physical,demand,context.with_source(|cx|cx.return_birth_work(which))?,|b,e|stage(context,which,proofs.0,proofs.1,proofs.2,proofs.3,&mut complete,b,e))?;held.complete=complete;Ok(held)
+fn staged(context:&OriginalJobNativeTurnContext<'_,'_,'_>,work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,which:Stage,proofs:(&Accepted<'_>,Option<&Accepted<'_>>,Option<&Accepted<'_>>,Option<&Accepted<'_>>),stash:&std::cell::RefCell<Stash>)->Result<Held,OriginalTurnFailure>{
+ let demand=context.with_source(|cx|cx.return_birth_demand(which))?;let mut complete=false;let mut held=paid(context,stash,work,physical,demand,context.with_source(|cx|cx.return_birth_work(which))?,|b,e|stage(context,which,proofs.0,proofs.1,proofs.2,proofs.3,&mut complete,b,e))?;held.complete=complete;Ok(held)
 }
 /// 🔁️ Repeats one filling stage until its backing is complete, retiring only the intermediate completions.
-fn filled<'s>(context:&OriginalJobNativeTurnContext<'_,'_,'_>,work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,which:Stage,proofs:(&Accepted<'_>,Option<&Accepted<'_>>,Option<&Accepted<'_>>,Option<&Accepted<'_>>),spent:&mut Progress,stash:&'s std::cell::RefCell<Stash>)->Result<Park<'s>,ValueError>{
- loop{let mut park=Park::new(staged(context,work,physical,which,proofs)?,stash);*spent=spent.checked_add(park.held().progress)?;if park.held().complete{return Ok(park)}*spent=spent.checked_add(retire(work,physical,&mut park)?)?}
+fn filled<'s>(context:&OriginalJobNativeTurnContext<'_,'_,'_>,work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,which:Stage,proofs:(&Accepted<'_>,Option<&Accepted<'_>>,Option<&Accepted<'_>>,Option<&Accepted<'_>>),spent:&mut Progress,stash:&'s std::cell::RefCell<Stash>)->Result<Park<'s>,OriginalTurnFailure>{
+ loop{let mut park=Park::new(staged(context,work,physical,which,proofs,stash)?,stash);*spent=spent.checked_add(park.held().progress)?;if park.held().complete{return Ok(park)}*spent=spent.checked_add(retire(work,physical,&mut park)?)?}
 }
 const ACTION_WORK:u64=1;
 const PAYOUT_WORK:u64=1;
@@ -142,37 +178,37 @@ fn grant_admits(cx:&StepContext<'_>,table:bool,publisher:bool)->Result<bool,Valu
  Ok(grant.maximum_items>=items&&grant.maximum_copy_bytes>=total.copy_bytes.saturating_add(slack)&&grant.maximum_capacity_bytes>=total.capacity_bytes&&grant.maximum_release_bytes>=total.release_bytes&&grant.maximum_depth>=total.depth)
 }
 /// ♻️ Retires every stashed completion of an earlier stopped chain, stopping quietly while the turn cannot fund the next release.
-fn drain(context:&OriginalJobNativeTurnContext<'_,'_,'_>,work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,stash:&std::cell::RefCell<Stash>)->Result<bool,ValueError>{
+fn drain(context:&OriginalJobNativeTurnContext<'_,'_,'_>,work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,stash:&std::cell::RefCell<Stash>,return_refusal:bool)->Result<bool,OriginalTurnFailure>{
  loop{
   let Some(held)=stash.borrow_mut().pop()else{return Ok(true)};let mut park=Park::new(held,stash);
+  if return_refusal&&park.held().completion.as_ref().and_then(OriginalConstructionCompletion::refusal).is_some(){return Err(handback(context,work,physical,&mut park)?)}
   let demand=park.held().completion.as_ref().map_or(OriginalConstructionCompletion::retire_demand(),|completion|completion.release_demand());
-  let funded=context.with_source(|cx|Ok::<_,ValueError>(retained_clone_grant_admits(cx.retained_grant(),demand)&&cx.fuel_remaining()>=RETIRE_WORK&&cx.original_source_parent()?.recorded_clock_allows(cx)?))?;
-  if !funded{return Ok(false)}
+  if !release_funded(context,demand)?{return Ok(false)}
   retire(work,physical,&mut park)?;
  }
 }
-fn chain(context:&OriginalJobNativeTurnContext<'_,'_,'_>,work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,state:OriginalReturnBirthState,stash:&std::cell::RefCell<Stash>)->Result<(Progress,[u64;7]),ValueError>{
+fn chain(context:&OriginalJobNativeTurnContext<'_,'_,'_>,work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,state:OriginalReturnBirthState,stash:&std::cell::RefCell<Stash>)->Result<(Progress,[u64;7]),OriginalTurnFailure>{
  let mut spent=Progress::default();let mut stages=[0u64;7];let table_needed=state.table!=Phase::Live;let publisher_needed=state.publisher_wanted&&state.publisher!=Phase::Live;
  let done=||context.with_source(|cx|u64::try_from(cx.original_work_units_spent()).unwrap_or(u64::MAX));
- if state.origin_current{if table_needed||publisher_needed{return Err(refused("original return birth requires its origin committed in this chain"))}return Ok((spent,stages))}
+ if state.origin_current{if table_needed||publisher_needed{return Err(refused("original return birth requires its origin committed in this chain").into())}return Ok((spent,stages))}
  let origin_demand=semio_framework_job_return_budget::OriginalReturnBudget::<semio_framework_job_context::original_return_source::OriginalReturnSourceInput>::refresh_turn_demand();
- let mark=done();let mut first=Park::new(paid(work,physical,origin_demand,ACTION_WORK,|b,e|context.with_source(|cx|cx.birth_origin_action(b,e)))?,stash);spent=spent.checked_add(first.held().progress)?;
+ let mark=done();let mut first=Park::new(paid(context,stash,work,physical,origin_demand,ACTION_WORK,|b,e|context.with_source(|cx|cx.birth_origin_action(b,e)))?,stash);spent=spent.checked_add(first.held().progress)?;
  let commit_demand=context.with_source(|cx|cx.return_origin_commit_demand())?;
- let committed={let accepted=first.held().accepted(work,physical)?;stages[0]+=done()-mark;let mark=done();let held=paid(work,physical,commit_demand,ACTION_WORK,|b,e|context.with_source(|cx|cx.birth_origin_commit_action(&accepted,b,e)))?;stages[1]+=done()-mark;Park::new(held,stash)};spent=spent.checked_add(committed.held().progress)?;
+ let committed={let accepted=first.held().accepted(work,physical)?;stages[0]+=done()-mark;let mark=done();let held=paid(context,stash,work,physical,commit_demand,ACTION_WORK,|b,e|context.with_source(|cx|cx.birth_origin_commit_action(&accepted,b,e)))?;stages[1]+=done()-mark;Park::new(held,stash)};spent=spent.checked_add(committed.held().progress)?;
  let mark=done();spent=spent.checked_add(retire(work,physical,&mut first)?)?;stages[0]+=done()-mark;
  let mut table=None;let mut publisher=None;
  if table_needed{
   let origin=committed.held().accepted(work,physical)?;let mark=done();let mut built=filled(context,work,physical,Stage::Table,(&origin,None,None,None),&mut spent,stash)?;stages[2]+=done()-mark;
-  let mark=done();let sealed={let birth=built.held().accepted(work,physical)?;Park::new(staged(context,work,physical,Stage::TableCommit,(&origin,None,Some(&birth),None))?,stash)};stages[3]+=done()-mark;spent=spent.checked_add(sealed.held().progress)?;
+  let mark=done();let sealed={let birth=built.held().accepted(work,physical)?;Park::new(staged(context,work,physical,Stage::TableCommit,(&origin,None,Some(&birth),None),stash)?,stash)};stages[3]+=done()-mark;spent=spent.checked_add(sealed.held().progress)?;
   let mark=done();spent=spent.checked_add(retire(work,physical,&mut built)?)?;stages[2]+=done()-mark;table=Some(sealed);
  }
  if publisher_needed{
   let origin=committed.held().accepted(work,physical)?;let table_proof=match table.as_ref(){Some(park)=>Some(park.held().accepted(work,physical)?),None=>None};
   let mark=done();let mut built=filled(context,work,physical,Stage::Publisher,(&origin,table_proof.as_ref(),None,None),&mut spent,stash)?;stages[4]+=done()-mark;
-  let mark=done();let sealed={let birth=built.held().accepted(work,physical)?;Park::new(staged(context,work,physical,Stage::PublisherCommit,(&origin,table_proof.as_ref(),Some(&birth),None))?,stash)};stages[5]+=done()-mark;spent=spent.checked_add(sealed.held().progress)?;
+  let mark=done();let sealed={let birth=built.held().accepted(work,physical)?;Park::new(staged(context,work,physical,Stage::PublisherCommit,(&origin,table_proof.as_ref(),Some(&birth),None),stash)?,stash)};stages[5]+=done()-mark;spent=spent.checked_add(sealed.held().progress)?;
   let mark=done();spent=spent.checked_add(retire(work,physical,&mut built)?)?;stages[4]+=done()-mark;publisher=Some(sealed);
  }
- let mark=done();let mut released={let origin=committed.held().accepted(work,physical)?;let table_proof=match table.as_ref(){Some(park)=>Some(park.held().accepted(work,physical)?),None=>None};let publisher_proof=match publisher.as_ref(){Some(park)=>Some(park.held().accepted(work,physical)?),None=>None};Park::new(staged(context,work,physical,Stage::Release,(&origin,table_proof.as_ref(),None,publisher_proof.as_ref()))?,stash)};
+ let mark=done();let mut released={let origin=committed.held().accepted(work,physical)?;let table_proof=match table.as_ref(){Some(park)=>Some(park.held().accepted(work,physical)?),None=>None};let publisher_proof=match publisher.as_ref(){Some(park)=>Some(park.held().accepted(work,physical)?),None=>None};Park::new(staged(context,work,physical,Stage::Release,(&origin,table_proof.as_ref(),None,publisher_proof.as_ref()),stash)?,stash)};
  spent=spent.checked_add(released.held().progress)?;spent=spent.checked_add(retire(work,physical,&mut released)?)?;
  for mut park in[Some(committed),table,publisher].into_iter().flatten(){spent=spent.checked_add(retire(work,physical,&mut park)?)?}
  stages[6]+=done()-mark;Ok((spent,stages))
@@ -222,7 +258,7 @@ impl OriginalJobReturnBirth{
   if !self.clock_begin(cx)?{let parent=cx.original_source_parent()?;let _=parent.cancel_unstarted_recorded_clock_decision(cx);let _=parent.cancel_unstarted_recorded_clock(cx);return Ok(OriginalJobReturnBirthTurn::ClockPending)}let result=self.advance_inner(cx);let ended=Self::clock_end(cx);let step=result?;ended?;Ok(step)
  }
  /// 🔗️ Lends the resident Work and construction authorities, the Source context and the completion stash to one closure of this turn.
- fn with_chain<T>(&mut self,cx:&mut StepContext<'_>,run:impl FnOnce(&OriginalJobNativeTurnContext<'_,'_,'_>,&mut OriginalWorkBorrow<'_>,&mut OriginalConstructionLoan<'_>,&std::cell::RefCell<Stash>)->Result<T,ValueError>)->Result<Result<T,ValueError>,OriginalTurnFailure>{
+ fn with_chain<T>(&mut self,cx:&mut StepContext<'_>,run:impl FnOnce(&OriginalJobNativeTurnContext<'_,'_,'_>,&mut OriginalWorkBorrow<'_>,&mut OriginalConstructionLoan<'_>,&std::cell::RefCell<Stash>)->Result<T,OriginalTurnFailure>)->Result<Result<T,OriginalTurnFailure>,OriginalTurnFailure>{
   let lock=RetainedOwnerGate::new(&mut *cx);let context=OriginalJobNativeTurnContext::new(&lock);let observed:&dyn OriginalJobNativeContext=&context;
   let work=self.work.as_mut().ok_or_else(||refused("original return birth Work authority is absent"))?;let physical=self.construction.as_mut().ok_or_else(||refused("original return birth construction authority is absent"))?;
   let stash=std::cell::RefCell::new(std::mem::take(&mut self.stash));let(mut work_context,mut physical_context)=(observed,observed);
@@ -231,17 +267,24 @@ impl OriginalJobReturnBirth{
  }
  fn advance_inner(&mut self,cx:&mut StepContext<'_>)->Result<OriginalJobReturnBirthTurn,OriginalTurnFailure>{
   let mut steps=0;while !self.admit_authorities(cx)?{steps+=1;if steps>16{return Ok(OriginalJobReturnBirthTurn::Admitting)}}
-  if !self.stash.is_empty()&&!self.with_chain(cx,drain)??{return Ok(OriginalJobReturnBirthTurn::Narrow)}
+  if !self.stash.is_empty(){match self.with_chain(cx,|context,work,physical,stash|drain(context,work,physical,stash,true))?{
+   Ok(true)=>{},Ok(false)=>return Ok(OriginalJobReturnBirthTurn::Narrow),Err(error)=>return Self::failed_birth(cx,error),
+  }}
   let state=cx.return_birth_state()?;if state.origin_current&&state.table==Phase::Live&&(state.publisher==Phase::Live||!state.publisher_wanted){return Ok(OriginalJobReturnBirthTurn::Idle)}
   let needed=original_return_birth_quote(cx)?.iter().sum::<u64>();if cx.fuel_remaining()<needed{return Ok(OriginalJobReturnBirthTurn::Unaffordable{needed})}if !grant_admits(cx,state.table!=Phase::Live,state.publisher_wanted&&state.publisher!=Phase::Live)?{return Ok(OriginalJobReturnBirthTurn::Narrow)}
-  let spent=self.with_chain(cx,|context,work,physical,stash|chain(context,work,physical,state,stash))?;let spent=match spent{Ok(spent)=>spent,Err(error)=>{if error.message==WAITS{return Ok(OriginalJobReturnBirthTurn::Narrow)}for _ in 0..8{let st=cx.return_birth_state()?;if st.table!=Phase::Building&&st.publisher!=Phase::Building{break}Self::paid_step::<()>(cx,|cx,e|cx.cancel_return_birth(e),Default::default())?;}return Err(error.into())}};Ok(OriginalJobReturnBirthTurn::Born{receipt:spent.0,stages:spent.1})
+  let spent=self.with_chain(cx,|context,work,physical,stash|chain(context,work,physical,state,stash))?;let spent=match spent{Ok(spent)=>spent,Err(error)=>return Self::failed_birth(cx,error)};Ok(OriginalJobReturnBirthTurn::Born{receipt:spent.0,stages:spent.1})
+ }
+ fn failed_birth(cx:&mut StepContext<'_>,error:OriginalTurnFailure)->Result<OriginalJobReturnBirthTurn,OriginalTurnFailure>{
+  if error.primary_value().is_some_and(|cause|cause.scope()==Some(WAITS_SCOPE)){return Ok(OriginalJobReturnBirthTurn::Narrow)}
+  for _ in 0..8{let st=cx.return_birth_state()?;if st.table!=Phase::Building&&st.publisher!=Phase::Building{break}Self::paid_step::<()>(cx,|cx,e|cx.cancel_return_birth(e),Default::default())?;}
+  Err(error)
  }
  /// ♻️ Returns both native authorities and their Source loans under paid Source actions; true once nothing remains.
  pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if self.terminal_is_empty(){return Ok(true)}
   if !self.stash.is_empty(){
    if !self.clock_begin(cx)?{let parent=cx.original_source_parent()?;let _=parent.cancel_unstarted_recorded_clock_decision(cx);let _=parent.cancel_unstarted_recorded_clock(cx);return Ok(false)}
-   let drained=self.with_chain(cx,drain);let ended=Self::clock_end(cx);drained??;ended?;return Ok(false)
+   let drained=self.with_chain(cx,|context,work,physical,stash|drain(context,work,physical,stash,false));let ended=Self::clock_end(cx);drained??;ended?;return Ok(false)
   }
   if self.work.is_some(){let(authority,born)=(&mut self.work,&mut self.work_born);Self::paid_step::<()>(cx,|cx,e|{let lock=RetainedOwnerGate::new(cx);let context=OriginalJobNativeTurnContext::new(&lock);let observed:&dyn OriginalJobNativeContext=&context;OriginalWorkAuthority::return_into(authority,born,&observed,e)},Default::default())?;return Ok(false)}
   if self.construction.is_some(){let(authority,born)=(&mut self.construction,&mut self.construction_born);Self::paid_step::<()>(cx,|cx,e|{let lock=RetainedOwnerGate::new(cx);let context=OriginalJobNativeTurnContext::new(&lock);let observed:&dyn OriginalJobNativeContext=&context;OriginalConstructionAuthority::return_into(authority,born,&observed,e)},Default::default())?;return Ok(false)}

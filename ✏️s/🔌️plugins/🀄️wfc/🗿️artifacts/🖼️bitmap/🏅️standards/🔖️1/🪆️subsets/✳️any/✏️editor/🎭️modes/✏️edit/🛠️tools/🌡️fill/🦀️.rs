@@ -3,14 +3,13 @@
 //! so the output window can show choices the search later undoes. `SetSolve` is published only when
 //! the run commits.
 
-use crate::editor::bitmap::modes::edit::windows::output;
 use crate::editor::bitmap::transient::SetSolve;
 use crate::schema::snapshot::{BitmapSnapshot};
 use crate::standards::v1::subsets::any::io::text::snapshot::{decode_base64};
 use crate::standards::v1::subsets::any::io::text::snapshot::{encode_base64};
 use semio_framework_job::{InteractiveJob, InteractiveJobCloseStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, RetainedCloneGrant, RetainedCloneProgress, StepContext};
 use semio_plugin::Effect;
-use semio_plugin::EditorApp;
+use semio_plugin::ArtifactApp;
 use semio_plugin::Fault;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::RequestId;
@@ -313,12 +312,12 @@ impl FillReason {
 }
 
 /// 🛠️ Stitched into the editor manifest by `crate::editor::bitmap::create_bitmap_editor`.
-pub fn definition() -> ToolDefinition {
-    ToolDefinition { run: Some(run_definition()), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Fill", "Füllen"), "paint-bucket")) }
+pub fn definition(output_window: &str) -> ToolDefinition {
+    ToolDefinition { run: Some(run_definition(output_window)), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Fill", "Füllen"), "paint-bucket")) }
 }
 
 /// ⏯️ Read-only collapse: restart on base or settings change, no provisional document ops.
-pub fn run_definition() -> ToolRunDefinition {
+pub fn run_definition(output_window: &str) -> ToolRunDefinition {
     ToolRunDefinition { receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
         mutating: false,
         rebase: ToolRunRebasePolicy::Restart,
@@ -331,7 +330,7 @@ pub fn run_definition() -> ToolRunDefinition {
         run_job: JobKindId::new(RUN_JOB_KIND),
         revalidate_job: None,
         settings: Default::default(),
-        windows: vec![output::WFC_BITMAP_WINDOW_OUTPUT.into()],
+        windows: vec![output_window.into()],
         member: None,
     }
 }
@@ -384,7 +383,7 @@ pub struct BitmapFillRunJob {
 
 impl BitmapFillRunJob {
     /// 🏗 Build from a tool-run request.
-    pub fn from_request(request: ToolRunJobRequest<'_, EditorApp<crate::editor::bitmap::BitmapEditor>>) -> Result<Self, Fault> {
+    pub fn from_request<A: ArtifactApp<Snapshot = BitmapSnapshot>>(request: ToolRunJobRequest<'_, A>) -> Result<Self, Fault> {
         Ok(Self::new(request.identity, request.port.clone(), request.snapshot.as_ref().clone(), semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(u64::from(request.identity.generation)), request.snapshot.seed)))
     }
 

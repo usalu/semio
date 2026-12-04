@@ -15,7 +15,8 @@ import fixture from "./🔣️.json" with {type:"json"};
 import budgetPolicy from "../../../🔣️policy.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {ownedWorkspaceOfV1} from "../../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
-import {planInactiveCacheResetV1,requireInactiveKernelAbsenceV1,planInactiveResetResumeV1,planElasticRegrowV1} from "../🟦️.ts";
+import {planInactiveCacheResetV1,requireInactiveKernelAbsenceV1,planInactiveResetResumeV1} from "../🟦️.ts";
+import {planElasticRegrowV1} from "../🧰️maintenance/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {requireNativeStorageRootCapabilityV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/🟦️.ts";
 import {withBuildTestInvocationV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
@@ -116,3 +117,13 @@ test("cold directory partitions never enter mounted-image recovery of their reta
  }}finally{await rm(root,{recursive:true,force:true});}
 });
 
+
+test("image recovery requires current pressure and sufficient mounted slack",async()=>{
+ const {imageRecoverySkipReasonV1,isImageRecoveryStillDueV1}=await import("../🧭️volume/🟦️.ts");
+ const gib=1024**3,request={version:1 as const,device:4,requiredFreeBytes:24*gib},row={device:4,mountDevice:9,availableBytes:14*gib,totalBytes:100*gib,allocatedBytes:66*gib,usedBytes:50*gib};
+ expect(imageRecoverySkipReasonV1(row,request)).toBeUndefined();expect(isImageRecoveryStillDueV1(row,request)).toBe(true);
+ expect(imageRecoverySkipReasonV1({...row,device:5},request)).toBe("recovery-device-mismatch");
+ expect(imageRecoverySkipReasonV1({...row,availableBytes:24*gib},request)).toBe("recovery-pressure-unconfirmed");
+ expect(imageRecoverySkipReasonV1({...row,usedBytes:60*gib},request)).toBe("recovery-slack-insufficient");
+ expect(isImageRecoveryStillDueV1({...row,mountDevice:4},request)).toBe(false);
+});

@@ -1,3 +1,4 @@
+import {appendUnitHistoryV1,unitHistoryFilesV1} from "./history.ts";
 import {dropDeadPlacementV1,isPlacementV1,placeRecordV1} from "./📌️place/🟦️.ts";
 import {spooledLocalKeysV1} from "../🛰️fleet/📏️spool-size/🟦️.ts";
 import {createHash,randomBytes} from "node:crypto";
@@ -77,14 +78,8 @@ export function traceDifferencesV1(rows:readonly Readonly<{trace?:UnitTraceV1}>[
 /** 🔎️ One unit lookup with the named components of its key (`Lookup` in the schema). */
 export type UnitLookupV1={version:1;atMs:number;lane:string;pid:number;crate:string;key:string;remote?:string;outcome:"local-hit"|"fleet-hit"|"miss";slot?:string;components:Record<string,string>;values?:Record<string,string>;trace?:UnitTraceV1};
 
-const logFiles=(root:string,name:string):[string,string]=>{const directory=join(root,layout.lookups);return[join(directory,name),join(directory,name.replace(/\.jsonl$/u,".1.jsonl"))];};
+const logFiles=(root:string,name:string):[string,string]=>unitHistoryFilesV1(join(root,layout.lookups,name));
 const lookupFiles=(root:string):[string,string]=>logFiles(root,policy.lookups.file);
-
-function appendBounded(root:string,name:string,line:string):void{
- const [file,older]=logFiles(root,name);ensure(dirname(file));
- try{if(statSync(file).size>=policy.lookups.maximumFileBytes)renameSync(file,older);}catch{}
- appendFileSync(file,line+"\n");
-}
 
 /** ♻️ What a collection or a forget removed, by kind (`Eviction` in the schema): lanes, lane incremental sets, incremental sessions, stale build units, entries retired because they are stale against the synchronized tree, entries that lost an object, entries forgotten on request. */
 export type EvictionCountsV1=Partial<Record<"lanes"|"incremental"|"sessions"|"units"|"retired"|"entries"|"forgotten",number>>;
@@ -95,7 +90,7 @@ export function recordEvictionV1(root:string,counts:EvictionCountsV1,cause:Reado
  try{
   const kept=Object.fromEntries(Object.entries(counts).filter(([,value])=>Number.isSafeInteger(value)&&(value as number)>0));
   if(Object.keys(kept).length===0)return;
-  appendBounded(root,policy.evictions.file,JSON.stringify({version:1,atMs:Date.now(),pid:process.pid,...cause.reason===undefined?{}:{reason:cause.reason},...cause.role===undefined?{}:{role:cause.role},...kept}));
+  appendUnitHistoryV1(join(root,layout.lookups,policy.evictions.file),JSON.stringify({version:1,atMs:Date.now(),pid:process.pid,...cause.reason===undefined?{}:{reason:cause.reason},...cause.role===undefined?{}:{role:cause.role},...kept}));
  }catch{}
 }
 
@@ -112,7 +107,7 @@ export function readEvictionsV1(root:string):{records:number;totals:Record<strin
 /** 🔎️ Appends one lookup to the machine's bounded, rotating lookup log: when the file passes its bound it becomes the single older file and a new one starts, so two files of at most `maximumFileBytes` are all there is. Best effort, never throws.
  * @see ../🧬️schema/🔣️.json */
 export function recordLookupV1(root:string,row:Omit<UnitLookupV1,"version"|"atMs"|"pid">):void{
- try{appendBounded(root,policy.lookups.file,JSON.stringify({version:1,atMs:Date.now(),pid:process.pid,...row}));}catch{}
+ try{appendUnitHistoryV1(join(root,layout.lookups,policy.lookups.file),JSON.stringify({version:1,atMs:Date.now(),pid:process.pid,...row}));}catch{}
 }
 
 /** 🔎️ Reads the recorded lookups, oldest first, optionally only those at or after `sinceMs`; a torn or foreign line is skipped. */

@@ -11,7 +11,7 @@ import { testCheckoutRootV1 } from "../../🧪️testing/🏖️sandbox/🛡️g
 import { settleOwnedChildV1 } from "../../🎛️owned-execution/🏁️settlement/🟦️.ts";
 import { estimateHostRatioV1, hostCapacityDirectoryV1, hostClassBoundV1, hostFloorMegabytesV1, hostLearnCeilingV1, learnableHostRunV1, newHostCapacityIdV1, rampHostRequestV1, readHostEstimateStoreV1, recordHostOutcomeV1, scaleHostRequestV1, sizeHostRequestV1, updateHostEstimateStoreV1, withHostCapacityV1, type HostActionKindV1, type HostCapacityPolicyV1, type HostCapacityPortsV1, type HostRunV1 } from "../../🏗️build/🌡️host-capacity/🟦️.ts";
 import { hostProfileV1 } from "../../🏗️build/🌡️host-capacity/🪞️profile/🟦️.ts";
-import { CARGO_GRANT_POLICY_V1, boundCargoRequestV1, capCargoGrantJobsV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
+import { CARGO_GRANT_POLICY_V1, boundCargoRequestV1, capCargoGrantJobsV1, cargoFrozenLockCommandV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import { findToolV1, toolCommandNameV1, toolForCommandV1, toolCallerAllowedV1, toolLanguageV1, toolMessageV1, TOOL_REGISTRY_V1, type ToolEntryV1, type ToolRegistryV1 } from "../📖️registry/🟦️.ts";
 import { resolveToolV1, systemToolHostV1, toolRootV1, type ToolHostV1, type ToolResolutionV1 } from "../🔎️resolve/🟦️.ts";
 import { toolEnvironmentV1 } from "../🌿️environment/🟦️.ts";
@@ -211,7 +211,10 @@ export async function runToolV1(toolId: string, args: readonly string[], options
   const owner = delegated ?? entry;
   const commandName = delegated ? toolCommandNameV1(args[offset]!) : requested;
   const commandArgs = delegated ? args.slice(offset + 1) : args;
-  const capacity = owner.capacity.rules?.find(rule => rule.command === commandName && rule.argumentsPrefix.every((value, index) => commandArgs[index] === value)) ?? owner.capacity;
+  const declaredCapacity = owner.capacity.rules?.find(rule => rule.command === commandName && rule.argumentsPrefix.every((value, index) => commandArgs[index] === value)) ?? owner.capacity;
+  const capacity = commandName === "cargo" && declaredCapacity.operation === CARGO_GRANT_POLICY_V1.operation && options.heavy !== true && cargoFrozenLockCommandV1(commandArgs)
+    ? { operation: "tool-query", kind: "script" } as const
+    : declaredCapacity;
   const emit = (event: Omit<ToolProgressV1, "tool" | "elapsedMs">): void => options.onProgress?.({ tool: entry.id, elapsedMs: Math.round(performance.now() - started), ...event });
   const admit = options.admission === false || owner.capacity.mode === "none" || owner.capacity.mode === "inherit" && options.heavy !== true ? undefined : options.admission ?? defaultAdmission;
   const execute = async (granted: Readonly<Record<string, string>>, invoked: readonly string[] = fullArguments): Promise<ToolRunResultV1> => {

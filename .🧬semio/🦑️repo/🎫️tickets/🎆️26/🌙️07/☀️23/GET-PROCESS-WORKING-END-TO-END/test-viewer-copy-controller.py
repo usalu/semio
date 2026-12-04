@@ -69,6 +69,24 @@ class ViewerControllerTest(unittest.TestCase):
                 with self.subTest(receipt=receipt), self.assertRaises(ValueError):
                     CONTROLLER.group_prerequisite(generated, "firefox")
 
+    def test_group_phase_releases_viewer_before_source_owner_exits(self):
+        with tempfile.TemporaryDirectory(dir=TICKET / "🗑️generated") as directory:
+            generated = Path(directory)
+            outcome = generated / "firefox-group.status"
+            self.assertIsNone(CONTROLLER.group_prerequisite(generated, "firefox", True))
+            outcome.write_text("heavy status=1")
+            self.assertIsNone(CONTROLLER.group_prerequisite(generated, "firefox", True))
+            outcome.write_text("heavy status=1\n")
+            self.assertTrue(CONTROLLER.group_prerequisite(generated, "firefox", True))
+            self.assertFalse((generated / "firefox-controller.status").exists())
+            outcome.write_text("source-custody status=1\n")
+            with self.assertRaisesRegex(ValueError, "custody"):
+                CONTROLLER.group_prerequisite(generated, "firefox", True)
+            outcome.unlink()
+            (generated / "candidate-controller.status").write_text("grouped-firefox status=1\n")
+            with self.assertRaisesRegex(ValueError, "ended without"):
+                CONTROLLER.group_prerequisite(generated, "firefox", True, "candidate")
+
     def test_wait_requires_the_group_terminal_receipt(self):
         with tempfile.TemporaryDirectory(dir=TICKET / "🗑️generated") as directory:
             generated = Path(directory)
@@ -176,12 +194,34 @@ class ViewerControllerTest(unittest.TestCase):
                 def run(arguments, cwd, env, stdout, stderr):
                     self.assertIn("--lib", arguments)
                     self.assertIn("--locked", arguments)
+                    self.assertIn("--test", arguments)
+                    self.assertIn("mounted-copy-archive", arguments)
                     for name in (*remaining, *[target] * count):
-                        stdout.write(f"test tests::{name} ... ok\n".encode())
+                        outcome = ("Waiting in the scheduler writer queue, position 2; no holder record available\nok" if name == target else "ok")
+                        stdout.write(f"test tests::{name} ... {outcome}\n".encode())
                     return NATIVE.subprocess.CompletedProcess(arguments, 0)
                 with patch.object(NATIVE.subprocess, "run", side_effect=run):
                     receipt = NATIVE.run_native(lane, Path(directory), {})
                 self.assertEqual(receipt["missing"], [] if count == 1 else [target])
+
+    def test_viewer_partition_requires_both_suites_and_archive_pairs(self):
+        self.assertEqual(len(NATIVE.VIEWER_LAWS), 21)
+        self.assertEqual(len(set(NATIVE.VIEWER_LAWS)), 21)
+        suite19 = "test result: ok. 19 passed; 0 failed; 0 ignored"
+        suite2 = "test result: ok. 2 passed; 0 failed; 0 ignored"
+        self.assertTrue(NATIVE.valid_viewer_suites(suite19 + "\n" + suite2))
+        for output in (suite19, suite2, suite19 + "\n" + suite19, suite19 + "\n" + suite2 + "\n" + suite2):
+            self.assertFalse(NATIVE.valid_viewer_suites(output))
+        with tempfile.TemporaryDirectory(dir=TICKET / "🗑️generated") as directory:
+            work = Path(directory)
+            (work / "archives").mkdir()
+            paths = [work / "archives" / f"process-copy-{count}.{suffix}" for count in (200, 660) for suffix in ("semio-archive", "json")]
+            for path in paths:
+                self.assertFalse(NATIVE.archive_pairs_exist(work))
+                path.write_text("fixture")
+            self.assertTrue(NATIVE.archive_pairs_exist(work))
+            paths[0].write_text("")
+            self.assertFalse(NATIVE.archive_pairs_exist(work))
 
     def test_existing_viewer_run_checks_actual_laws_and_source(self):
         target = "viewer_host_events_preserve_document_and_history"
@@ -193,10 +233,14 @@ class ViewerControllerTest(unittest.TestCase):
             }))
             log = work / "viewer.log"
             all_laws = [f"test tests::{name} ... ok" for name in NATIVE.VIEWER_LAWS]
-            summary = "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
+            summary = "test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
+            (work / "archives").mkdir()
+            for count in (200, 660):
+                for suffix in ("semio-archive", "json"):
+                    (work / "archives" / f"process-copy-{count}.{suffix}").write_text("fixture")
             source = "Result is bound to source snapshot sha256:a40aac025ec0 (root)."
             good = "\n".join((*all_laws, summary, source))
-            for broken in (good.replace(f"test tests::{target} ... ok", ""),
+            for broken in (good.replace("test result: ok. 2 passed; 0 failed;", "test result: FAILED. 1 passed; 1 failed;"), good.replace(f"test tests::{target} ... ok", ""),
                            good.replace(source, ""), good + "\n" + source):
                 log.write_text(broken)
                 with self.assertRaises(ValueError):

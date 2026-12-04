@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "id": "verified",
+      "status": "passed",
+      "missing": false,
+      "unverified": false,
+      "remoteOnly": true,
+      "expected": "passed"
+    },
+    {
+      "id": "skipped",
+      "status": "skipped",
+      "missing": false,
+      "unverified": true,
+      "remoteOnly": true,
+      "expected": "failed"
+    },
+    {
+      "id": "not-run",
+      "status": "not-run",
+      "missing": false,
+      "unverified": false,
+      "remoteOnly": true,
+      "expected": "failed"
+    },
+    {
+      "id": "missing",
+      "status": "passed",
+      "missing": true,
+      "unverified": false,
+      "remoteOnly": true,
+      "expected": "failed"
+    },
+    {
+      "id": "unverified",
+      "status": "passed",
+      "missing": false,
+      "unverified": true,
+      "remoteOnly": true,
+      "expected": "failed"
+    },
+    {
+      "id": "local-optional-skip",
+      "status": "skipped",
+      "missing": false,
+      "unverified": true,
+      "remoteOnly": false,
+      "expected": "passed"
+    }
+  ]
+}

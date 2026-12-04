@@ -6,6 +6,22 @@
     "de"
   ],
   "messages": {
+    "watch.native.ended": {
+      "en": "Native build watch ended before cancellation.",
+      "de": "Die native Build-Überwachung endete vor dem Abbruch."
+    },
+    "watch.native.protocol": {
+      "en": "The native build watcher returned an invalid protocol frame.",
+      "de": "Die native Build-Überwachung meldete einen ungültigen Protokollrahmen."
+    },
+    "watch.native.lost": {
+      "en": "The native build watcher could not preserve the source events.",
+      "de": "Die native Build-Überwachung konnte die Quellereignisse nicht erhalten."
+    },
+    "watch.native.ready": {
+      "en": "The native build watcher did not become ready in time.",
+      "de": "Die native Build-Überwachung wurde nicht rechtzeitig bereit."
+    },
     "bazel.prepare.waiting": {
       "en": "[bazel] waiting for the download lease of the Bazel executable ({total} bytes)",
       "de": "[bazel] wartet auf die Download-Sperre der Bazel-Programmdatei ({total} Bytes)"

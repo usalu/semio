@@ -90,7 +90,7 @@ test("SRE1 publication revisions preserve the full u64 range",()=>{
  const bytes=new Uint8Array(48),view=new DataView(bytes.buffer);bytes.set([83,82,69,49]);[1n,2n,3n,9007199254740992n,9007199254740991n].forEach((value,i)=>view.setBigUint64(8+i*8,value,true));expect(decodeEscrowSnapshot(bytes).revision).toBe("9007199254740992");
 });
 test("SRE1 decoder matches the native guest codec fixture",async()=>{
- const fixture=(await Bun.file(new URL("../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️receipt/🧪️tests/shared.json",import.meta.url)).json()).escrow;
+ const fixture=(await Bun.file(new URL("../../📤️receipt/🧪️tests/shared.json",import.meta.url)).json()).escrow;
  const bytes=new Uint8Array(48+fixture.rows.length*184),view=new DataView(bytes.buffer);bytes.set([83,82,69,49]);view.setUint32(4,fixture.rows.length,true);[fixture.source,fixture.birth,fixture.recipient,fixture.revision,fixture.acknowledged].forEach((v:number,i:number)=>view.setBigUint64(8+i*8,BigInt(v),true));fixture.rows.forEach((row:number[],i:number)=>row.forEach((v,n)=>view.setBigUint64(48+i*184+n*8,BigInt(v),true)));
  const decoded=decodeEscrowSnapshot(bytes);expect(decoded.source).toEqual(["101","1","202"]);expect([decoded.revision,decoded.acknowledged]).toEqual(["7","6"]);expect(decoded.rows.map(row=>[row.destination,row.extent,row.serial,row.originEpoch,row.status,row.held.copy,row.redeemed.copy])).toEqual([["303","0","1","5",1,200,50],["404","16","2","6",2,64,64]]);
 });

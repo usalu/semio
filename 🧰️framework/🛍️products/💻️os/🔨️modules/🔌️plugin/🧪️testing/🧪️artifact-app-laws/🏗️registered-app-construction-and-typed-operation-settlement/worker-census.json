@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "text": "op 9920 'import-natural-source' Worker sem=false out=true res=false",
+      "bucket": 2
+    },
+    {
+      "text": "op 9920 'import-natural-source' Worker sem=true out=false res=false",
+      "bucket": 1
+    },
+    {
+      "text": "op 9920 'import-natural-source' Worker sem=false out=false res=true",
+      "bucket": 3
+    },
+    {
+      "text": "op 9920 'import-natural-source' Worker sem=false out=false res=false",
+      "bucket": 4
+    },
+    {
+      "text": "op 2 'other' Worker sem=false out=true res=false",
+      "bucket": 0
+    },
+    {
+      "text": "op 9920 'import-natural-source' Publishing sem=false out=false res=false",
+      "bucket": 5
+    }
+  ],
+  "budget": {
+    "maximumTurns": 32768,
+    "maximumIdleTurns": 4096,
+    "turnFuel": 2000000,
+    "observedPackWork": 5673213,
+    "workPerStep": 4096,
+    "priorLimit": 1392
+  }
+}

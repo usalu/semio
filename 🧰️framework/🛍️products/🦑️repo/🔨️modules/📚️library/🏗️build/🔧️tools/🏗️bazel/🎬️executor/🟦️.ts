@@ -1,7 +1,7 @@
+import {renderBuildTaskTemplateV1} from "../../../📤️arguments/🧩️interpolation/🟦️.ts";
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{refuseBuildV1,sayBuildV1}from"../../../📖️texts/🟦️.ts";
 /** 🎬️ The executor half of the Bazel adapter: everything an action runs inside its birth, with its own narrow source closure, so that editing planning, graph or launcher code never changes an action key. */
-import {withRepositoryCacheStoreV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {createIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,withIssuedResourceOperationV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {issueStoreReceiptV1,settleStoreReceiptV1} from "../../../🧾️store-receipt/🟨️.mjs";
 import {bazelRestoreResourcesV1} from "../🧵️sessions/🟦️.ts";
@@ -11,17 +11,18 @@ import {createConnection} from "node:net";
 import {chmod,copyFile,link,lstat,mkdir,open,readFile,readdir,readlink,realpath,rename,rm,stat,symlink,writeFile} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import type {BazelTaskV1} from "../📋️task-plan/🟦️.ts";
-import {buildExecutionArgumentsV1,issueBuildTaskEnvironmentV1,withBuildOrchestrationTaskEnvironmentV1} from "../../../📥️caller/🟦️.ts";
+import {buildExecutionArgumentsV1,issueBuildTaskEnvironmentV1} from "../../../📥️caller/🎫️task/🟦️.ts";
+import type {withBuildOrchestrationTaskEnvironmentV1} from "../../../📥️caller/📤️orchestration/🟦️.ts";
 import {buildExecEnvironmentV1} from "../../../⚙️operations/🌱️exec-environment/🟦️.ts";
 import {bazelFailureTailDirectoryV1,createBazelFailureTailV1,writeBazelFailureTailV1} from "../🪵️failure-tail/🟦️.ts";
 import {bazelTestEnvironmentV1,settleBazelTestV1} from "../🚦️test-classes/🟦️.ts";
 import {testProtocolMessageV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🚦️protocol/🟦️.ts";
 import {withResourceLeases,checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 
-import {runOwnedCommand} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import {runOwnedCommand} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
 import {advanceScriptInvocation,checkScriptInvocation,receiveScriptProcessInvocation,scriptInvocationBudget,scriptInvocationEnvironment,withScriptInvocationSignalV1,readIssuedScriptProcessEnvelopeV1,readScriptProcessEnvelope,withScriptProcessEnvelope,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {buildSourceClosureLoaderV1} from "../../../📥️source/🔏️closure/🟦️.ts";
+import {buildSourceClosureLoaderV1} from "../../../📥️source/🔏️closure/🍞️bun/📜️file/🟦️.ts";
 import {readWorkerPolicyV1,requireWorkerPlanV1,workerActionKindV1,type WorkerPlanV1} from "../../../👷️workers/🟦️.ts";
 import {installWorkerOutputCaptureV1,readWorkerInputV1,serveWorkerV1} from "../../../👷️workers/📨️protocol/🟦️.ts";
 import {GlobV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
@@ -67,7 +68,7 @@ export async function fileHash(path:string,signal:AbortSignal):Promise<string>{
 
 /** 🧩️ Expands portable workspace, project and owner option tokens; an undeclared `env.<name>` option is the value the task process receives. */
 function interpolate(value:string,root:string,task:BazelTaskV1,environment?:()=>NodeJS.ProcessEnv):string{
- return value.replaceAll("{workspaceRoot}",root).replaceAll("{projectRoot}",resolve(root,task.root)).replaceAll("{projectName}",task.project).replace(/\{options\.([^}]+)\}/gu,(_match,key:string)=>{let option:unknown=task.definition.execution;for(const part of key.split("."))option=option&&typeof option==="object"?(option as Record<string,unknown>)[part]:undefined;if(option===undefined&&environment&&key.startsWith("env."))option=environment()[key.slice(4)];if(typeof option!=="string"&&typeof option!=="number"&&typeof option!=="boolean")throw refuseBuildV1("missing","bazel.task-option-required",{key:String(key),task:String(task.id)});return String(option);});
+ return renderBuildTaskTemplateV1(value,root,task,key=>{throw refuseBuildV1("missing","bazel.task-option-required",{key,task:task.id});},environment);
 }
 
 /** 🗝️ Refuses any manifest that is not closed or that names a different captured implementation. */
@@ -175,7 +176,7 @@ async function executeTask(manifest:BazelTaskManifestV1,workspace:string,invocat
  const receipt={workspaceRoot:workspace,projectRoot:task.root,target:task.target,outputs:task.definition.outputs},issued=issueStoreReceiptV1(receipt),startedAtMs=Date.now();
  for(const[key,value]of Object.entries(issued))if(value===undefined)delete base[key];else base[key]=value;
  const settled=async<T>(body:()=>Promise<T>):Promise<T>=>{let value:T;try{value=await body();}catch(error){await settleStoreReceiptV1(receipt,issued,{succeeded:false,startedAtMs}).catch(()=>undefined);throw error;}await settleStoreReceiptV1(receipt,issued,{succeeded:true,startedAtMs});return value;};
- if(manifest.orchestration)return settled(()=>keepTail(()=>withBuildOrchestrationTaskEnvironmentV1(workspace,invocation,phaseControl,execution,task.args,base,manifest.orchestration!,bazelOrchestrationPlanV1(invocation),(environment,actual)=>runTask({...environment,...bazelTaskCargoDirectoriesV1(workspace,task)},actual))));
+ if(manifest.orchestration)return settled(()=>keepTail(()=>requireBazelOrchestrationV1().withEnvironment(workspace,invocation,phaseControl,execution,task.args,base,manifest.orchestration!,requireBazelOrchestrationV1().plan(invocation),(environment,actual)=>runTask({...environment,...bazelTaskCargoDirectoriesV1(workspace,task)},actual))));
  return settled(()=>keepTail(()=>runTask(issueBazelTaskEnvironmentV1(workspace,invocation,task,base))));
 }
 
@@ -236,7 +237,9 @@ export async function placeBazelLauncherV1(source:string,output:string,hardLink:
 async function runBazelActionV1(argv:string[],implementation:BazelImplementationV1,cancel?:AbortSignal):Promise<void>{
  const [command,file,...parameters]=argv,output=command==="launch"||command==="test"?undefined:parameters.shift(),dependencies=parameters;if(!command||!["action","launch","launcher","test"].includes(command)||!file||command!=="launch"&&command!=="test"&&!output)throw refuseBuildV1("invalid","bazel.action-manifest-output-expected");
  const actualBirth=readScriptProcessEnvelope(JSON.parse(process.env.SEMIO_SCRIPT_PROCESS_INVOCATION??"null"),Date.now()),checkBirth=()=>{if(actualBirth.deadlineEpochMilliseconds!==null&&actualBirth.deadlineEpochMilliseconds<=Date.now())throw refuseBuildV1("cancelled","bazel.child-deadline-exhausted");},manifestPath=await realpath(resolve(file)),manifestBytes=await readBazelBirthFileV1(manifestPath,birthSchema.definitions.Protocol.const.maximumManifestBytes,checkBirth);if(!/^[a-f0-9]{64}$/u.test(process.env.SEMIO_BAZEL_MANIFEST_SHA256??"")||hash(manifestBytes)!==process.env.SEMIO_BAZEL_MANIFEST_SHA256)throw refuseBuildV1("stale","bazel.birth-manifest-changed");const manifest=JSON.parse(manifestBytes.toString("utf8")) as BazelTaskManifestV1;requireBazelManifestV1(manifest,implementation);const runtime=await readBazelRuntimeV1(manifestPath,implementation,checkBirth),environment=runtime.environment;traceBazelImplementationV1(environment,manifest.task,command);
- await receiveScriptProcessInvocation(environment,async original=>{if(command==="launcher"){await placeBazelLauncherV1(process.execPath,resolve(output!));await chmod(resolve(output!),0o755);return;}await withBazelCancellation(environment,original,async invocation=>{const actionPhase=createIssuedResourceControlV1(invocation,"bazel:task-admission",0),run=async()=>withRepositoryCacheStoreV1(runtime.workspace,"graph",invocation,actionPhase,async(_graph,graphPhase)=>{for(const dependency of dependencies)await restoreBazelSnapshotV1(runtime.workspace,resolve(dependency),invocation,actionPhase);const previous=process.env;process.env={...previous,...environment};try{await executeTask(manifest,runtime.workspace,invocation,graphPhase,bazelFailureTailDirectoryV1(dirname(manifestPath)));if(command==="action")await captureBazelSnapshotV1({workspace:runtime.workspace,task:manifest.task},resolve(output!),invocation);}finally{process.env=previous;}});if(command==="launch")await run();else await withResourceLeases({directory:machinePathV1(runtime.workspace,".cache/b/l/m/data"),signal:invocation.control.signal,control:actionPhase,resources:[{resource:"bazel-task-schedule-"+hash(dirname(manifestPath)).slice(0,16),mode:manifest.task.definition.parallelism===false?"exclusive":"shared"}]},run);},cancel);});
+ await receiveScriptProcessInvocation(environment,async original=>{if(command==="launcher"){await placeBazelLauncherV1(process.execPath,resolve(output!));await chmod(resolve(output!),0o755);return;}await withBazelCancellation(environment,original,async invocation=>{
+ const {withRepositoryCacheStoreV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts");
+ const actionPhase=createIssuedResourceControlV1(invocation,"bazel:task-admission",0),run=async()=>withRepositoryCacheStoreV1(runtime.workspace,"graph",invocation,actionPhase,async(_graph,graphPhase)=>{for(const dependency of dependencies)await restoreBazelSnapshotV1(runtime.workspace,resolve(dependency),invocation,actionPhase);const previous=process.env;process.env={...previous,...environment};try{await executeTask(manifest,runtime.workspace,invocation,graphPhase,bazelFailureTailDirectoryV1(dirname(manifestPath)));if(command==="action")await captureBazelSnapshotV1({workspace:runtime.workspace,task:manifest.task},resolve(output!),invocation);}finally{process.env=previous;}});if(command==="launch")await run();else await withResourceLeases({directory:machinePathV1(runtime.workspace,".cache/b/l/m/data"),signal:invocation.control.signal,control:actionPhase,resources:[{resource:"bazel-task-schedule-"+hash(dirname(manifestPath)).slice(0,16),mode:manifest.task.definition.parallelism===false?"exclusive":"shared"}]},run);},cancel);});
 }
 
 /** ▶️ Runs the action body in this process under the environment its own child process would have received. */
@@ -281,18 +284,20 @@ async function serveBazelWorkV1(args:readonly string[],implementation:BazelImple
  }finally{capture.restore();workerChildInputV1=undefined;}
 }
 
-/** 🎼️ The planner of orchestrated tasks: only the adapter implementation carries the planning closure, so the narrow action implementation refuses them. */
-export type BazelOrchestrationV1=(invocation:ScriptInvocation)=>Parameters<typeof withBuildOrchestrationTaskEnvironmentV1>[7];
+/** 🎼️ Issues orchestrated task authority only through the full adapter. */
+export type BazelOrchestrationV1=Readonly<{
+ withEnvironment:typeof withBuildOrchestrationTaskEnvironmentV1;
+ plan:(invocation:ScriptInvocation)=>Parameters<typeof withBuildOrchestrationTaskEnvironmentV1>[7];
+}>;
 
 let bazelOrchestrationV1:BazelOrchestrationV1|undefined;
 
-/** 🔌 Installs the planner an adapter process lends to the orchestrated tasks it executes. */
+/** 🔌 Installs the adapter operations for orchestrated actions. */
 export function installBazelOrchestrationV1(orchestration:BazelOrchestrationV1):void{bazelOrchestrationV1=orchestration;}
 
-/** 🗺️ Plans the children of an orchestrated task or refuses when this implementation has no planner. */
-function bazelOrchestrationPlanV1(invocation:ScriptInvocation):Parameters<typeof withBuildOrchestrationTaskEnvironmentV1>[7]{
+function requireBazelOrchestrationV1():BazelOrchestrationV1{
  if(!bazelOrchestrationV1)throw refuseBuildV1("refused","bazel.orchestrated-tasks-adapter-only");
- return bazelOrchestrationV1(invocation);
+ return bazelOrchestrationV1;
 }
 
 /** 🔭️ Opens the opt-in source trace of this process when the caller named a directory: it records which captured modules and Sources an action class really touches, the corpus that proves a narrow implementation scope. */

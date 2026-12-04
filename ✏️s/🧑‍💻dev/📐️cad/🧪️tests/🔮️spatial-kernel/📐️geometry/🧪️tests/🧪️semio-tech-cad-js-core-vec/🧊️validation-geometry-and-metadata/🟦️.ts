@@ -12,7 +12,7 @@ export function registerValidationGeometryAndMetadataTests(kit: VecTestKit): voi
   const geometryRoutesFixtureJson = JSON.parse(CAD_E2E_ROUTES_MODEL_SPACE_JSON) as ModelSpaceJson;
   describe("@semio-tech/cad-js/core attribute validation", () => {
     it("validates opening attribute options", () => {
-      const defn = loadAttributeDefinition("spatial.shape.opening")!;
+      const defn = loadAttributeDefinition("aec.building.opening")!;
       expect(validateAttributeValue(defn, "window")).toBe(true);
       expect(validateAttributeValue(defn, "invalid")).toBe(false);
     });

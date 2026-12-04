@@ -1,4 +1,11 @@
 Feature: Select shared-boundary placement
+  Scenario: The first visible listbox takes keyboard focus
+    Given a focused collapsed combobox with a selected option
+    When the user opens it with Enter
+    Then focus reaches the listbox after placement makes it visible
+    And Arrow Down and Enter commit the next option once
+    And focus returns to the combobox
+
   Scenario: A window-contained listbox opens flush
     Given a combobox inside a window frame
     When its listbox opens with no explicit side offset

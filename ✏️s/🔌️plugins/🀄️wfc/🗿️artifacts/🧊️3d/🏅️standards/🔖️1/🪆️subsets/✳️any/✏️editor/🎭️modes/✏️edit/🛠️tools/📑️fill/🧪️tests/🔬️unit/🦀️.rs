@@ -56,7 +56,7 @@ fn tick_payload(outcome: Stepped) -> Option<Wfc3dFillTickPayload> {
 
 #[test]
 fn the_tool_declares_the_read_only_wfc3d_fill_run() {
-    let tool = definition();
+    let tool = definition(WFC_3D_PREVIEW_WINDOW);
     assert_eq!(tool.id, TOOL_ID);
     assert_eq!(tool.label, LocalizedLabel::native("Fill", "Füllen"));
     let run = tool.run.expect("fill declares a run");

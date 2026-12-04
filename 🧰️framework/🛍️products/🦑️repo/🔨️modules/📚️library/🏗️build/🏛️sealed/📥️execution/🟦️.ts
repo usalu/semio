@@ -1,3 +1,4 @@
+import {capturedCommandLineFitsV1,capturedLoaderArgumentsV1} from "../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 import{prepareRepoCpuProfileArgumentsV1}from"../../⏱️profile/📊️cpu/🟨️.mjs";
 import{withDependencyReadmissionV1}from"../../📥️source/🔏️closure/🔁️dependencies/🟦️.ts";
 import{executeCapturedBuildSourceV1}from"../../📥️source/🔏️closure/🚪️command/🟦️.ts";
@@ -22,8 +23,8 @@ async function executeImplementationOnceV1(workspace:string,entry:string,args:re
  if(!pointer||text===undefined||loader===undefined)throw Error("Authenticated command partition is unavailable");
  if(!group||group.door.digest!==environment.SEMIO_SEALED_DOOR_DIGEST)throw Error("Authenticated door and command pin disagree");
  profileMarkV1("source.served","sealed:"+pointer.digest.slice(0,12));
- const argv=[...prepareRepoCpuProfileArgumentsV1(environment),"--eval",loader,"--",pointer.digest,...args],quote=(value:string)=>'"'+value.replace(/(\\*)"/gu,'$1$1\\"').replace(/(\\+)$/u,'$1$1')+'"';
- if(Buffer.byteLength(text)>closureSchema.definitions.Policy.const.maximumSnapshotBytes||[process.execPath,...argv].map(quote).join(" ").length+1>sealedPolicyV1.maximumCommandLineCharacters)throw Error(sealedTextV1(sealedLanguagesV1(environment),"commandPublicationBounded"));
+ const argv=[...prepareRepoCpuProfileArgumentsV1(environment),...capturedLoaderArgumentsV1(loader,[pointer.digest,...args])];
+ if(Buffer.byteLength(text)>closureSchema.definitions.Policy.const.maximumSnapshotBytes||!capturedCommandLineFitsV1(process.execPath,argv,sealedPolicyV1.maximumCommandLineCharacters))throw Error(sealedTextV1(sealedLanguagesV1(environment),"commandPublicationBounded"));
  requireIssuedResourceControlInvocationV1(control,original);
  await withIssuedResourceOperationV1(control,()=>runOwnedCommand(process.execPath,argv,process.cwd(),"repository:command",scriptInvocationBudget(original,0),{control,signal:control.signal,env:implementationProcessEnvironmentV1(args,scriptResourceProcessEnvironmentV1(control,environment),environment),auxiliaryInput:{version:1,text},outputStyle:"stream-without-prefixes",onProgress:line=>writeOwnedCommandOutputV1(process.stderr,line+"\n",control)}));
  requireIssuedResourceControlInvocationV1(control,original);

@@ -4,7 +4,7 @@ use regex_automata::{dfa::{dense, Automaton}, util::syntax, Input};
 use std::collections::{BTreeMap, BTreeSet};
 use std::{env, fs, path::PathBuf};
 
-const CATALOGUE: &str = include_str!("../../../📚️library/🏗️build/⚙️operations/🔣️catalog.json");
+use semio_framework_repo_build_catalogue::JSON as CATALOGUE;
 const POLICY: &str = include_str!("../../🖼️assets/🏗️build-surface.json");
 
 fn table(pattern: &str) -> String {
@@ -37,7 +37,6 @@ fn table(pattern: &str) -> String {
 
 fn main() {
     println!("cargo:rerun-if-changed=../../🖼️assets/🏗️build-surface.json");
-    println!("cargo:rerun-if-changed=../../../📚️library/🏗️build/⚙️operations/🔣️catalog.json");
     let policy: serde_json::Value = serde_json::from_str(POLICY).expect("read build surface");
     let mut patterns = BTreeSet::from([policy["identity"]["pattern"].as_str().expect("agent pattern")]);
     for tool in policy["tools"].as_array().expect("policy tools") {

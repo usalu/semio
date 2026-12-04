@@ -93,6 +93,6 @@ fn merge_refuses_ancestor_and_descendant_protection() {
     for row in fixture["protected"].as_array().unwrap() {
         let document=document(&row["layers"],&fixture);
         let Err(error)=semio_s_artifact_raster_raster_editor::merge_down_plan(&document,row["layerId"].as_str().unwrap()) else {panic!("protected merge admitted")};
-        assert!(error.message.contains("raster-layer-locked"));let command=semio_s_artifact_raster_raster_editor::RasterCommand::MergeDown(MergeDown{layer_id:row["layerId"].as_str().unwrap().into()});let actual=funded::bake::<true>(&command,&document,None).unwrap_err();assert!(actual.contains("raster-layer-locked"));retire(document);
+        assert!(error.message.contains("raster-layer-locked"));let command=semio_s_artifact_raster_raster_editor::RasterCommand::MergeDown(MergeDown{layer_id:row["layerId"].as_str().unwrap().into()});let actual=funded::bake::<true>(&command,&document,None).err().expect("protected layers must refuse merge down");assert!(actual.contains("raster-layer-locked"));retire(document);
     }
 }

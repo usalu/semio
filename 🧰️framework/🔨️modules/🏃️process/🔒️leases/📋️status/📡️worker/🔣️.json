@@ -1,5 +1,5 @@
 {
-  "definitions":{"Worker":{"const":{"argument":"--read-lease-status-v1","maximumRequestBytes":262144,"maximumResponseBytes":16777216,"unavailable":75,"admissionEnvironment":"SEMIO_LEASE_STATUS_ADAPTER","admissionMode":"admission-v1","admissionMilliseconds":10000,"maximumAdmissionBytes":1048576}}},
+  "definitions":{"Worker":{"const":{"argument":"--read-lease-status-v1","maximumInputMilliseconds":8000,"maximumRequestBytes":262144,"maximumResponseBytes":16777216,"unavailable":75,"admissionEnvironment":"SEMIO_LEASE_STATUS_ADAPTER","admissionMode":"admission-v1","admissionMilliseconds":10000,"maximumAdmissionBytes":1048576}}},
   "type":"object","additionalProperties":false,"required":["version","directories","atMs","violations"],
   "properties":{
     "version":{"const":1},

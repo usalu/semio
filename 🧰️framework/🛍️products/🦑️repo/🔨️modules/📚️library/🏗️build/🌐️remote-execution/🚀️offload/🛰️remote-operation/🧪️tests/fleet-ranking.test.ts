@@ -23,11 +23,11 @@ test("the narrow reader validates the fleet wire schema and makes only the sched
  const valid=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/FleetLoad"});
  expect(valid(body)).toBe(true);
  const policy=readRemoteExecutionPolicyV1(),environment={[policy.environment.endpoint]:"http://example.test:1",[policy.environment.scheduler]:"http://example.test:2"},calls:string[]=[];
- const fetcher=((url:RequestInfo|URL)=>{calls.push(String(url));return Promise.resolve(new Response(JSON.stringify(body)));}) as typeof fetch;
+ const fetcher=Object.assign((url:RequestInfo|URL)=>{calls.push(String(url));return Promise.resolve(new Response(JSON.stringify(body)));},{preconnect:fetch.preconnect});
  const result=await readRemoteExecutionFleetLoadV1({root:"/nonexistent",environment},fetcher);
- expect(result?.table).toEqual(body);expect(calls).toEqual(["http://example.test:2/v1/fleet/load"]);
+ expect<unknown>(result?.table).toEqual(body);expect(calls).toEqual(["http://example.test:2/v1/fleet/load"]);
  const invalid={...body,extra:true};expect(valid(invalid)).toBe(false);
- await expect(readRemoteExecutionFleetLoadV1({root:"/nonexistent",environment},(()=>Promise.resolve(new Response(JSON.stringify(invalid)))) as typeof fetch)).rejects.toThrow();
+ await expect(readRemoteExecutionFleetLoadV1({root:"/nonexistent",environment},Object.assign(()=>Promise.resolve(new Response(JSON.stringify(invalid))),{preconnect:fetch.preconnect}))).rejects.toThrow();
 });
 
 test("the operation uses injected load before limiting the Ready peers",async()=>{

@@ -3,6 +3,7 @@
 import {execFileSync} from "node:child_process";
 import {processPidExistsV1} from "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs"
 import {readFileSync,readdirSync} from "node:fs";
+import {withWindowsProcessHostV1} from "../../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts";
 
 export const SLICE_JOB_VARIABLE_V1="SEMIO_SLICE_JOB";
 export const SLICE_GRACE_MILLISECONDS_V1=2000;
@@ -12,8 +13,8 @@ export const sliceJobTokenV1=(pid,index,random=Math.random().toString(36).slice(
 
 const SERVICE=/(?:^|[\s\0])service[\s\0]host[\s\0]run(?:[\s\0]|$)/u,PATTERN=new RegExp("(?:^|[\\0 ])"+SLICE_JOB_VARIABLE_V1+"=([0-9]+\\.[0-9]+\\.[a-z0-9]+)","u");
 
-/** 📋 Every process of this user as `{pid,ppid,token?}` (the token only where the platform shows environments). */
-export function listProcessesV1(platform=process.platform){
+/** 📋 Reads the process table as `{pid,ppid,token?}`. Windows reads a kernel snapshot and falls back to CIM when the native provider is unavailable. The token is present where the platform exposes environments. */
+export function listProcessesV1(platform=process.platform,readWindowsHost=withWindowsProcessHostV1){
  const rows=[];
  if(platform==="linux"){
   let names;try{names=readdirSync("/proc");}catch{return rows;}
@@ -28,6 +29,8 @@ export function listProcessesV1(platform=process.platform){
  }else if(platform==="darwin"){
   try{for(const line of execFileSync("ps",["-Eww","-A","-o","pid=,ppid=,command="],{encoding:"utf8",maxBuffer:64*1024*1024}).split("\n")){const[pid,ppid]=line.trim().split(/\s+/u).map(Number),token=PATTERN.exec(line)?.[1],service=SERVICE.test(line.replace(/ [A-Z][A-Z0-9_]*=.*$/u,""));if(Number.isInteger(pid)&&Number.isInteger(ppid))rows.push({pid,ppid,...token===undefined?{}:{token},...service?{service}:{}});}}catch{}
  }else if(platform==="win32"){
+  const native=readWindowsHost(host=>host.entries().map(({pid,parent})=>({pid,ppid:parent})));
+  if(native!==null)return native;
   try{for(const line of execFileSync("powershell.exe",["-NoProfile","-NonInteractive","-Command","Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId) $($_.ParentProcessId)\" }"],{encoding:"utf8",windowsHide:true,maxBuffer:64*1024*1024}).split(/\r?\n/u)){const[pid,ppid]=line.trim().split(/\s+/u).map(Number);if(Number.isInteger(pid)&&Number.isInteger(ppid))rows.push({pid,ppid});}}catch{}
  }
  return rows;

@@ -1,0 +1,10 @@
+{
+  "files": ["alpha", "beta", "gamma", "delta"],
+  "progress": [1, 2, 3, 4],
+  "before": [
+    ["start 2", "complete 1"],
+    ["complete 1", "progress 1"],
+    ["progress 1", "start 3"],
+    ["progress 2", "start 4"]
+  ]
+}

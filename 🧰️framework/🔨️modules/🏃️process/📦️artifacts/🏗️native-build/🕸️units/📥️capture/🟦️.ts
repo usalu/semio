@@ -20,6 +20,8 @@ import {concurrentEditV1,type ConcurrentEditErrorV1} from "../../../../../📁�
 import {cargoPlanKeyV1,cargoToolIdentityV1,type CargoPlanMemoV1} from "./🧠️memo/🟦️.ts";
 import {cargoResolverLockPathV1,cargoResolverLockViewV1,recheckCargoResolverLockV1,type CargoResolverLockV1} from "../../🎯️recipe/🔒️resolver-lock/🟦️.ts";
 import planningOutputSchema from "./🧬️schema/📬️output.json" with {type:"json"};
+import {cargoPlanningWardenCancelsV1} from "../../🧯️warden-retry/🟦️.ts";
+import {HostWardenCancelledErrorV1,readHostWardenCancelsSinceV1,wardenProcessStartV1} from "../../../../🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 /** 📏️ Bounds one complete Cargo planning capture: the resolved metadata of the whole root workspace exceeds 16 MiB. */
 const planningLimits=planningOutputSchema.definitions.Limits.const;
 export const cargoPlanningOutputBytesV1=planningLimits.maximumBytes;
@@ -36,7 +38,7 @@ class CargoPlanningFailureV1 extends OwnedCommandFailure {
  }
 }
 
-type CargoPlanningCaptureV1=Readonly<{value:Record<string,unknown>}>|Readonly<{failure:OwnedCommandFailure}>;
+type CargoPlanningCaptureV1=Readonly<{value:Record<string,unknown>}>|Readonly<{failure:OwnedCommandFailure|HostWardenCancelledErrorV1}>;
 
 /** 🧵️ Reads finite planning data through the real owned runner and the same Original custody. */
 async function captureCargoPlanningObjectV1(program:string,args:readonly string[],cwd:string,environment:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl,maximumBytes:number):Promise<Record<string,unknown>>{
@@ -47,15 +49,15 @@ async function captureCargoPlanningObjectV1(program:string,args:readonly string[
   await publish();
   const childEnvironment=scriptResourceProcessEnvironmentV1(control,environment),remaining=check();
   if(remaining!==null&&remaining<1)throw Error("Original Cargo planning deadline exhausted");
-  let diagnostic=new Uint8Array(0),value:Record<string,unknown>|undefined;
+  let diagnostic=new Uint8Array(0),value:Record<string,unknown>|undefined,child:Readonly<{pid:number;start:string}>|undefined;const startedMs=Date.now();
   try{value=await readCargoObjectStreamV1(async accept=>{
-   await runOwnedCommand(program,[...args],cwd,"cargo:planning-capture",remaining===null?0:Math.floor(remaining),{env:childEnvironment,control,signal:control.signal,stdout:"ignore",output:{maximumBytes,maximumLines:planningLimits.maximumLines},outputConsumer:(bytes,stream)=>{
+   await runOwnedCommand(program,[...args],cwd,"cargo:planning-capture",remaining===null?0:Math.floor(remaining),{env:childEnvironment,control,signal:control.signal,stdout:"ignore",onSpawn:pid=>{child={pid,start:wardenProcessStartV1(pid)};},output:{maximumBytes,maximumLines:planningLimits.maximumLines},outputConsumer:(bytes,stream)=>{
     check();
     if(stream==="stderr"){const kept=bytes.subarray(Math.max(0,bytes.length-planningLimits.diagnosticMaximumBytes)),previous=Math.min(diagnostic.length,planningLimits.diagnosticMaximumBytes-kept.length),next=new Uint8Array(previous+kept.length);next.set(diagnostic.subarray(diagnostic.length-previous));next.set(kept,previous);diagnostic=next;}
     accept(bytes,stream);
    },onProgress:publish});
    await publish();
-  });}catch(error){if(!controlRefused&&!control.signal.aborted&&error instanceof OwnedCommandFailure)return{failure:diagnostic.length?new CargoPlanningFailureV1(error,diagnostic):error};throw error;}
+  });}catch(error){if(!controlRefused&&!control.signal.aborted&&error instanceof OwnedCommandFailure){const cancels=cargoPlanningWardenCancelsV1(child,startedMs,error.outcome.signal,false,readHostWardenCancelsSinceV1(startedMs));if(cancels.length)return{failure:new HostWardenCancelledErrorV1(cancels)};return{failure:diagnostic.length?new CargoPlanningFailureV1(error,diagnostic):error};}throw error;}
   if(value===undefined)throw Error("One complete original Cargo planning response required");
   return{value};
  });

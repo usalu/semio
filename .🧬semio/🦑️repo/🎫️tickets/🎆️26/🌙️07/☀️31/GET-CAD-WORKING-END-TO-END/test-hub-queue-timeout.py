@@ -13,7 +13,7 @@ for journal in [line(11,{"type":"heartbeat"}),line(10,{"type":"started","jobId":
  try:api["consume"](journal,9,io.BytesIO())
  except ValueError:pass
  else:raise AssertionError("gap or start accepted")
-start="Starting "+api["PHASE"]+": "+json.dumps(api["COMMAND"],ensure_ascii=False)
+start="Starting "+api["PHASE"]+": "+json.dumps(api["ARCHIVED_COMMAND"],ensure_ascii=False)
 assert api["original_terminal"]([start,"hub-authenticated exit 124"])
 assert not api["original_terminal"]([start,"hub-authenticated exit 0"])
 assert not api["original_terminal"]([start,"hub-authenticated exit 124","hub-authenticated exit 124"])

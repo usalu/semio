@@ -455,6 +455,23 @@ fn raster_nested_snapshot_and_child_handles_retire_one_owner_per_grant() {
 
 #[test]
 fn raster_owner_caps_and_all_mutation_variants_retire_one_owner_per_grant() {
+    use protocol::OpText;
+    use semio_s_artifact_raster_raster_model::RasterSelectionSpan;
+    use semio_s_artifact_raster_raster_mutations::text::RasterMutationDsl;
+
+    let selection = |coverage| {
+        let spans = vec![RasterSelectionSpan { start: 0, length: 2, coverage }];
+        let wire = RasterMutationDsl::ApplyFilter {
+            layer_id: "pixel".into(),
+            filter: "brightness".into(),
+            amount: 0.0,
+            selection: Some(semio_framework_pack_json::to_json_string(&spans)),
+        };
+        let RasterMutation::ApplyFilter(operation) = RasterMutation::parse_op(&wire.print_op()).expect("receive authored coverage") else {
+            panic!("expected the authored selection-bearing operation");
+        };
+        operation.selection.expect("the Raster wire carries its packed selection")
+    };
     let pixel =
         || Box::new(RasterLayerNode::Pixel { id: "pixel".into(), name: "Pixel".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, width: Some(1), height: Some(1), image_key: None });
     let mutations = vec![
@@ -485,7 +502,7 @@ fn raster_owner_caps_and_all_mutation_variants_retire_one_owner_per_grant() {
             tool: "eraser".into(),
             brush: semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterBrush { size: 3.0, hardness: 0.5, opacity: 0.75, color: vec![0.2, 0.2, 0.2, 1.0] },
             points: vec![semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokePoint { x: 0.5, y: 0.5 }, semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokePoint { x: 1.5, y: 2.5 }],
-            selection: Some(vec![semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterSelectionSpan { start: 0, length: 2, coverage: 255 }]),
+            selection: Some(selection(255)),
         }),
         RasterMutation::FillRegion(semio_s_artifact_raster_raster_mutations_pixels::fill_region::FillRegion {
             layer_id: "pixel".into(),
@@ -493,20 +510,29 @@ fn raster_owner_caps_and_all_mutation_variants_retire_one_owner_per_grant() {
             seed: semio_s_artifact_raster_raster_mutations_pixels::fill_region::RasterSeed { x: 1, y: 2 },
             tolerance: 32,
             color: vec![0.2, 0.2, 0.2, 1.0],
-            selection: Some(vec![semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterSelectionSpan { start: 0, length: 2, coverage: 255 }]),
+            selection: Some(selection(255)),
         }),
         RasterMutation::ApplyFilter(semio_s_artifact_raster_raster_mutations_pixels::apply_filter::ApplyFilter {
             layer_id: "pixel".into(),
             filter: "brightness".into(),
             amount: -0.25,
-            selection: Some(vec![semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterSelectionSpan { start: 0, length: 2, coverage: 128 }]),
+            selection: Some(selection(128)),
         }),
         semio_s_artifact_raster_raster_mutations_pixels::transform_image::crop_image("pixel", 1, 2, 3, 4),
         semio_s_artifact_raster_raster_mutations_pixels::fill_selection::fill_selection("pixel", "mask", [0.5, 0.5, 0.5, 1.0]),
+        RasterMutation::WritePixelRegion(semio_s_artifact_raster_raster_mutations_pixels::write_pixel_region::WritePixelRegion {
+            layer_id: "pixel".into(),
+            target: "pixels".into(),
+            x: 0,
+            y: 0,
+            width: 1,
+            height: 1,
+            samples: vec![1, 2, 3, 255],
+        }),
     ];
     assert_eq!(mutations.len(), <RasterMutation as protocol::SemanticMutation<RasterSnapshot>>::kinds().len());
     for mutation in mutations {
-        retire_raster_value_cold(mutation);
+        retire_raster_value_cold(mutation).expect("each original mutation owner retires");
     }
 }
 
@@ -601,7 +627,7 @@ fn retained_adjustment_parameters_match_cold_apply_and_undo() {
         let inverse=operation.inverse(&before).expect("valid retained mutation inverse fixture").remove(0);let (diff,_)=operation.diff(&before).into_parts();let cold=protocol::apply_diff_cold(&diff, &before).unwrap();
         let candidate=drive_raster_candidate(&before,&operation,960+index as u64);assert_eq!(candidate,cold);
         let restored=drive_raster_candidate(&candidate,&inverse,970+index as u64);assert_eq!(restored,before);
-        diff.retire_cold();for document in [before,cold,candidate,restored] {retirement::retire_raster_snapshot(document);}
+        protocol::MutationDiff::retire_cold(diff);for document in [before,cold,candidate,restored] {retirement::retire_raster_snapshot(document);}
         operation.retire_cold();inverse.retire_cold();
     }
 }
@@ -688,7 +714,7 @@ fn original_binary_replays_image_selection_and_pixel_samples() {
         let end=source.len();
         source.extend_from_slice(&[0xff,0x00]);
         receive_to_completion::<RasterMutation>(&source,(3,end),stock)
-            .unwrap_or_else(|error|panic!("original Raster receiving: {}",error.message()))
+            .unwrap_or_else(|error|panic!("original Raster receiving for wire tag {tag}: {}",error.message()))
     };
 
     let adjustment=&fixture["adjustment"];

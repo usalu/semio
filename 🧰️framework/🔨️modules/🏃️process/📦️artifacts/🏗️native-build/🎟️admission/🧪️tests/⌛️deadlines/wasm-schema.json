@@ -29,6 +29,12 @@
         "type": "integer",
         "minimum": 1
       },
+      "wait": {
+        "enum": [
+          "at-once",
+          "stall"
+        ]
+      },
       "reason": {
         "enum": [
           "parent-memory",

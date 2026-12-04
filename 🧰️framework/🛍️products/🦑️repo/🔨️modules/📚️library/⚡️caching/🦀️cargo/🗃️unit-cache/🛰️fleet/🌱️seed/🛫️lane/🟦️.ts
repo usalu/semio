@@ -17,15 +17,17 @@ export async function withSeededLaneV1<T>(input:SeededLaneInputV1,body:()=>Promi
   clearSeedV1(input.laneRoot);
   const progress=(stats:Readonly<SeedStatsV1>)=>say("seedProgress",{done:stats.done,total:stats.slots,mebibytes:mebibytes(stats.bytes),seconds:Math.round((Date.now()-sinceMs)/1000)});
   const seeded=await seedLaneV1({client,cacheRoot:input.cacheRoot,laneRoot:input.laneRoot,closureId,signal:input.signal,prefetch:input.cold,progress});record=seeded.record;
-  if(seeded.stats.state==="no-record"&&client!==undefined)say("seedNone",{reason:client.usable()?"none":client.state()});
+  if(seeded.stats.state==="local")say("seedLocal",{slots:seeded.stats.slots,reason:client===undefined?"off":client.usable()?"none":client.state()});
+  else if(seeded.stats.state==="no-record"&&client!==undefined)say("seedNone",{reason:client.usable()?"none":client.state()});
   else if(input.cold&&seeded.stats.slots>0)say("seedDone",{fetched:seeded.stats.fetched,total:seeded.stats.slots,blobs:seeded.stats.blobs,mebibytes:mebibytes(seeded.stats.bytes),seconds:Math.round(seeded.stats.milliseconds/1000),absent:seeded.stats.absent,stopped:seeded.stats.stopped?" ("+seeded.stats.state+")":""});
  }catch{}
  let succeeded=false;
  try{const result=await body();succeeded=typeof result!=="number"||result===0;return result;}
  finally{
   try{
-   const published=await finishSeedV1({client,laneRoot:input.laneRoot,closureId,record,toolchain,succeeded});
+   const published=await finishSeedV1({client,cacheRoot:input.cacheRoot,laneRoot:input.laneRoot,closureId,record,toolchain,succeeded});
    if(published.published)say("seedPublished",{slots:published.slots,added:published.added});
+   else if(published.local>0)say("seedLocalSaved",{slots:published.local,added:published.local-record.length});
    const report=seedRunReportV1({cacheRoot:input.cacheRoot,lane:input.lane,laneRoot:input.laneRoot,sinceMs});
    if(report.total>0)say("runReport",report);
   }catch{}finally{clearSeedV1(input.laneRoot);}

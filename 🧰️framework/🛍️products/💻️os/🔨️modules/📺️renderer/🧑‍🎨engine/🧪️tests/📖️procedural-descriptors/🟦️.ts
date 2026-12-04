@@ -11,6 +11,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { appCommandTakesPageRun, appOwnsCommand } from "../../🧱️elements/🏛️ShellHost/🟦️.tsx";
 import "../🧰️engine-contract-helpers/🟦️.ts";
+import proceduralActionOwners from "./🔣️owners.json";
 
 
 //#region 📄️ContributionsPushDeclaration
@@ -58,9 +59,11 @@ describe("contributions push declaration", () => {
 
 
 //#region 📇️WindowKindActionScoping
-type DescriptorWindowKind = { readonly id: string; readonly actions?: readonly { readonly id: string }[] };
+type DescriptorAction = { readonly id: string; readonly kind?: string };
+type DescriptorCommand = { readonly id: string };
+type DescriptorWindowKind = { readonly id: string; readonly actions?: readonly DescriptorAction[] };
 
-type DescriptorApp = { readonly id: string; readonly actions?: readonly { readonly id: string }[]; readonly commands?: readonly { readonly id: string }[]; readonly windowKinds?: readonly DescriptorWindowKind[] };
+type DescriptorApp = { readonly id: string; readonly actions?: readonly DescriptorAction[]; readonly commands?: readonly DescriptorCommand[]; readonly modes?: readonly { readonly commands?: readonly DescriptorCommand[] }[]; readonly windowKinds?: readonly DescriptorWindowKind[] };
 
 const windowKindsDeclaring = (app: DescriptorApp, actionId: string): readonly string[] => (app.windowKinds ?? []).filter((kind) => (kind.actions ?? []).some((action) => action.id === actionId)).map((kind) => kind.id);
 
@@ -101,20 +104,19 @@ describe("window-kind action scoping", () => {
     }
   });
 
-  /** ⚖️ LAW: a whole-artifact verb is an app command declared once, owned by no window kind and no action — the example switch, the generation list edits and the widget edits affect every window of the artifact. */
-  it("declares the whole-artifact generation verbs as app commands and never as window actions", () => {
+  it("declares procedural example, selection and generation actions in their authored scopes", () => {
     const manifest = readPluginManifest(PROCEDURAL_SOURCE_DESCRIPTOR) as { readonly apps?: readonly DescriptorApp[] } | undefined;
     const apps = new Map((manifest?.apps ?? []).map((app) => [app.id, app]));
-    for (const [appId, commandIds] of [
-      ["s.procedural.generation3d@1/*#editor", ["setActiveExample", "addGeneration", "selectGeneration", "renameGeneration", "removeGeneration", "updateGenerationValues", "deleteSelection", "removeWidget"]],
-      ["s.procedural.generation2d@1/*#editor", ["setActiveExample", "addGeneration", "selectGeneration", "renameGeneration", "removeGeneration", "updateGenerationValues", "removeWidget"]],
-    ] as const) {
+    for (const { appId, actions } of proceduralActionOwners) {
       const app = apps.get(appId) as DescriptorApp;
       expect(app, appId).toBeDefined();
-      for (const commandId of commandIds) {
-        expect(app.commands?.filter((command) => command.id === commandId), `${appId}:${commandId} command owner`).toHaveLength(1);
-        expect(app.actions?.some((action) => action.id === commandId), `${appId}:${commandId} is no app action`).toBe(false);
-        expect(windowKindsDeclaring(app, commandId), `${appId}:${commandId} is no window action`).toEqual([]);
+      for (const { id, kind, windowKind } of actions) {
+        const expected = windowKind ?? appId;
+        const matching = (scope: string, rows: DescriptorApp["actions"]) => (rows ?? []).filter((row) => row.id === id).map((row) => [scope, row.kind]);
+        const declarations = [...matching(appId, app.actions), ...(app.windowKinds ?? []).flatMap((window) => matching(window.id, window.actions))];
+        expect(declarations, `${appId}:${id} action owner and kind`).toEqual([[expected, kind]]);
+        expect([...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])].filter((command) => command.id === id)).toEqual([]);
+        expect(undeclaredActionDiagnostic(appId, id, app.windowKinds ?? [], windowKind, app.actions)).toBeNull();
       }
     }
   });

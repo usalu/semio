@@ -1,0 +1,13 @@
+# FEM responsive browser workflow
+
+Physical Chromium touch replay started the real retained FEM 2D and 3D editors at 1600 × 1000, waited for the Demo to solve, then changed the same browser session to a 390 × 844 phone viewport. In both editors the desktop layout column detached and the mobile canvas filled the 390 × 844 viewport without horizontal overflow.
+
+The phone navbar's dedicated panel toggle opened the real mobile panel in both dimensions. Tapping the Settings tab placed the panel at x=0, y=29, width=390 and height=786. The underlying canvas reported inert while the panel was open. The language controls accepted physical taps through English to German and back to English. The first request mistakenly expected the desktop Settings button to exist on the closed phone layout, so the browser retry uses the authored phone toggle first.
+
+Both browser runs still failed after the final tap on the panel toggle. The Results panel remained mounted for the full check window. An event and DOM-mutation trace is running to distinguish between a missed toggle, a subsequent reopen and a locale transition. This run has yet to reach the tablet or desktop-return assertions.
+
+The event trace ruled out an automatic reopen in the measured 2D replay. When the test tapped the center of the Panel control at about (357, 22), Chromium sent pointer down, pointer up and click to Results while the panel remained open. The 44 px touch control extended into a navigation band only 29 px high, with Results beginning at 29 px. A separate Chromium layout fixture reproduced both mobile and tablet band heights at 29 px against the 44 px touch minimum. The shared stylesheet now applies the existing touch minimum to both shell bands while retaining larger theme sizes. Fresh component tests and physical replays are running.
+
+After the stylesheet fix, both current browser hosts passed. The same tap delivered pointer events to Panel before the visible state changed from true to false. The Settings overlay began at y=44, the covered canvas was inert only while it was shown, and the 390 px phone and 820 px tablet viewports had no horizontal overflow. Both sessions retained their exact Demo results after returning to the desktop width, with zero browser errors. The touch bands measured 44 px on tablet and the desktop bands returned to 29 px. The full Layout suite passed all 16 cases, including both independent touch geometry cases.
+
+The full responsive browser replay also passed against the freshly linked 2D and 3D previews on ports 6284 and 6285. Both tests used touch at 390 × 844, checked the 820 × 1180 tablet layout, and returned to a solved 1600 × 1000 desktop editor. Neither Chromium context recorded a page error.

@@ -71,5 +71,9 @@
     1,
     0,
     0
+  ],
+  "cancelDispatches": [
+    { "dx": 0.25, "dy": 0, "dz": 0, "phase": "stream" },
+    { "dx": 0, "dy": 0, "dz": 0, "phase": "abort", "reason": "captureLost" }
   ]
 }

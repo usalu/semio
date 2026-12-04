@@ -1,0 +1,3 @@
+# Native Receiving API Run
+
+Generation 201 `sha256:d08eb29b77e3a539bf995cce57d29d78dda3fd8c74e9aa2b7a7fd340212416e4` launched in PTY 38023 through the normal native playground and exited 1 in descriptor-emitter prerequisite compilation. The compiler reported E0425 at `job/receiving/native-turn/birth/🦀️.rs:53`: `handback` is called but absent in the held source. Live birth source subsequently defines it at line 85 and changes `paid` to return `OriginalTurnFailure`; this is a source-generation mismatch, not evidence of stale compiler metadata. No component or renderer was launched and no live production source was edited for the error. A new complete, coherent source capture and standard retry are required.

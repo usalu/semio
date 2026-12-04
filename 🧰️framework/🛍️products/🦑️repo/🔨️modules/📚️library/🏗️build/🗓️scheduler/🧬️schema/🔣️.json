@@ -21,6 +21,8 @@
     "lockPollMs": 10,
     "lockPollMaxMs": 250,
     "lockProgressMs": 1000,
+    "commandWords": 4,
+    "commandLength": 80,
     "probeTtlMs": 2000
    }
   },
@@ -42,6 +44,7 @@
     "maxFinished": 256,
     "maxAgents": 256,
     "heartbeatTimeoutMs": 90000,
+    "liveSilenceMs": 900000,
     "pollMs": 500,
     "referenceMegabytes": 1024,
     "fairnessSlack": 1,
@@ -89,6 +92,7 @@
     "maxFinished",
     "maxAgents",
     "heartbeatTimeoutMs",
+    "liveSilenceMs",
     "pollMs",
     "referenceMegabytes",
     "fairnessSlack",
@@ -152,6 +156,11 @@
      "minimum": 1
     },
     "heartbeatTimeoutMs": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "liveSilenceMs": {
+     "description": "How long a runner whose process is verified alive may stay silent before it is declared lost: a process that lives but blocks its event loop (a synchronous collection of a multi-gigabyte heap, a process table probe on a loaded host) is not a dead process, so it keeps its job for this longer bound instead of losing it after heartbeatTimeoutMs; a gone process is lost at once either way.",
      "type": "integer",
      "minimum": 1
     },
@@ -232,7 +241,8 @@
     "plan",
     "compile",
     "test",
-    "generate"
+    "generate",
+    "service"
    ]
   },
   "Estimate": {
@@ -998,7 +1008,7 @@
      "de": "  läuft {key}{top} [{agents}] {reserve} MB {class}, {seconds}s{progress}{stopping}"
     },
     "queuedRow": {
-     "en": "  #{position} {key}{top} [{agents}] {reserve} MB {class} {priority} depth {depth}, waiting {seconds}s",
+     "en": "  #{position} {key}{top} [{agents}] {reserve} MB {class} {priority} depth {depth}, queued {seconds}s",
      "de": "  #{position} {key}{top} [{agents}] {reserve} MB {class} {priority} Tiefe {depth}, wartet {seconds}s"
     },
     "progress": {
@@ -1030,7 +1040,7 @@
      "de": "Verwendung: repo scheduler status [--json] | repo scheduler cancel <Ticket> | repo scheduler prioritize <Ticket|Schlüssel> [--priority=<top|background|agent|interactive>] | repo scheduler run [--key=<k>] [--priority=<p>] [--depth=<n>] [--peak-mb=<n>] -- <Befehl...>"
     },
     "error.busy": {
-     "en": "scheduler queue is full ({queued} waiting); retry later",
+     "en": "scheduler queue is full ({queued} queued); retry later",
      "de": "Warteschlange des Planers ist voll ({queued} wartend); später erneut versuchen"
     },
     "error.invalid": {
@@ -1042,7 +1052,7 @@
      "de": "Ticket {ticket} existiert bereits"
     },
     "error.cancelled": {
-     "en": "job cancelled while waiting",
+     "en": "job cancelled while queued",
      "de": "Auftrag beim Warten abgebrochen"
     },
     "error.lost": {
@@ -1050,27 +1060,27 @@
      "de": "Der Planer hat den Ausführenden verloren; erneut einreichen"
     },
     "lockWaiting": {
-     "en": "Waiting in the scheduler writer queue, position {position}; last recorded holder pid {pid} ({operation}), record age {seconds}s",
-     "de": "Wartet in der Schreibwarteschlange des Planers, Position {position}; zuletzt eingetragener Halter Prozess {pid} ({operation}), Eintragsalter {seconds}s"
+     "en": "Queued in the scheduler writer queue, position {position}; last recorded holder pid {pid} ({operation}, running {command}), record age {seconds}s",
+     "de": "Wartet in der Schreibwarteschlange des Planers, Position {position}; zuletzt eingetragener Halter Prozess {pid} ({operation}, führt {command} aus), Eintragsalter {seconds}s"
     },
     "lockWaitingNoHolder": {
-     "en": "Waiting in the scheduler writer queue, position {position}; no holder record available",
+     "en": "Queued in the scheduler writer queue, position {position}; no holder record available",
      "de": "Wartet in der Schreibwarteschlange des Planers, Position {position}; kein Haltereintrag verfügbar"
     },
     "lockReclaimed": {
-     "en": "Reclaimed the scheduler lock left by pid {pid} ({operation}) that is gone",
-     "de": "Sperre des Planers zurückgewonnen, die Prozess {pid} ({operation}) hinterlassen hat und den es nicht mehr gibt"
+     "en": "Reclaimed the scheduler lock left by pid {pid} ({operation}, running {command}) that is gone",
+     "de": "Sperre des Planers zurückgewonnen, die Prozess {pid} ({operation}, führte {command} aus) hinterlassen hat und den es nicht mehr gibt"
     },
     "lockHolderSilent": {
-     "en": "The scheduler lock holder pid {pid} ({operation}) is alive but silent for {seconds}s; it is not stopped, stop or wait for it",
-     "de": "Der Halter der Planer-Sperre, Prozess {pid} ({operation}), lebt, schweigt aber seit {seconds}s; er wird nicht beendet, beenden oder abwarten"
+     "en": "The scheduler lock holder pid {pid} ({operation}, running {command}) is alive but silent for {seconds}s; it is not stopped, stop it or let it finish",
+     "de": "Der Halter der Planer-Sperre, Prozess {pid} ({operation}, führt {command} aus), lebt, schweigt aber seit {seconds}s; er wird nicht beendet, beenden oder abwarten"
     },
     "error.writer": {
      "en": "The scheduler could not finish this update ({reason})",
      "de": "Der Planer konnte diese Änderung nicht abschließen ({reason})"
     },
     "queuedAt": {
-     "en": "Waiting in the scheduler queue at position {position}",
+     "en": "Queued in the scheduler at position {position}",
      "de": "Wartet in der Warteschlange des Planers auf Position {position}"
     },
     "topMark": {

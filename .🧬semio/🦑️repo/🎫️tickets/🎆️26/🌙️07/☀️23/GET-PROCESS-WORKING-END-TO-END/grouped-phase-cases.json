@@ -1,0 +1,7 @@
+[
+  {"name":"transient-preview-after-light", "light":0, "local":0, "heavy":0, "served":0, "grants":["light","heavy"], "status":0},
+  {"name":"failed-light-still-runs-heavy", "light":1, "local":0, "heavy":0, "served":0, "grants":["light","heavy"], "status":1},
+  {"name":"local-custody-failure", "light":0, "local":1, "heavy":0, "served":0, "grants":["light"], "status":1},
+  {"name":"heavy-served-proof-failure", "light":0, "local":0, "heavy":1, "served":0, "grants":["light","heavy"], "status":1},
+  {"name":"final-served-proof-failure", "light":0, "local":0, "heavy":0, "served":1, "grants":["light","heavy"], "status":1}
+]

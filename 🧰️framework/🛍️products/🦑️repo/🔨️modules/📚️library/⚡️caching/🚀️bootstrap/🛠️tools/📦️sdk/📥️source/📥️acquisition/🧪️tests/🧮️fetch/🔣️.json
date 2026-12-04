@@ -68,7 +68,7 @@
    }
   },
   {
-   "name": "the same tarball in chunks of seven bytes",
+   "name": "a frozen checkout can acquire the original workspace tarball in seven-byte chunks",
    "lock": {
     "packages": {
      "nx": [
@@ -80,7 +80,7 @@
     }
    },
    "authority": {
-    "root": "workspace",
+    "root": "snapshot",
     "offline": false,
     "elapsed": 60000
    },
@@ -999,6 +999,39 @@
    "tamper": false,
    "expect": {
     "ok": true
+   }
+  },
+  {
+   "name": "a snapshot caller owns its declared original checkout",
+   "lock": {
+    "packages": {
+     "nx": [
+      "nx@23.2.0",
+      "",
+      {},
+      "@integrity"
+     ]
+    }
+   },
+   "authority": {
+    "root": "snapshot",
+    "offline": false,
+    "elapsed": 60000
+   },
+   "response": {
+    "status": 200,
+    "contentLength": "@length",
+    "body": {
+     "archive": true
+    },
+    "chunk": 0
+   },
+   "abortAfterReads": null,
+   "archive": "main",
+   "tamper": false,
+   "expect": {
+    "ok": true,
+    "chunks": "whole"
    }
   }
  ]

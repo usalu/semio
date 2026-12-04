@@ -26,7 +26,7 @@ pub(crate) fn with_effect<T>(grant: RetainedCloneGrant, budget: u64, run: impl F
     result
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Terminal {
     Complete,
     Cancelled,
@@ -44,42 +44,55 @@ fn empty_raster_initializer(operation: OperationId, generation: semio_framework_
     raster_initializer(envelope, operation, generation)
 }
 
-fn step_initializer(authority: &mut RasterStoreInitializationAuthority, operation: OperationId, generation: semio_framework_job::Generation, fuel: u64, cancel: &semio_framework_job::CancelToken, preview_sequence: &mut u64) -> Option<Terminal> {
-    let mut progress = RetainedCloneProgress::default();
-    let budget = semio_framework_job::StepBudget::new(fuel, u64::MAX, test_wallet());
-    let mut context = semio_framework_job::StepContext::new(operation, generation, budget, cancel.clone(), semio_framework_job::default_now_us, preview_sequence, &mut progress);
-    match ArtifactStoreInitializationAuthority::step(authority, &mut context).expect("Raster initializer turn") {
-        Some(JobOutcomeBorrow::Complete { .. }) => Some(Terminal::Complete),
-        Some(JobOutcomeBorrow::Cancelled { .. }) => Some(Terminal::Cancelled),
-        Some(JobOutcomeBorrow::Fault { .. }) => Some(Terminal::Fault),
-        _ => None,
+struct InitializerSource {
+    caller: semio_framework_job::OriginalJobFixtureCaller,
+    decoder: semio_framework_job::OriginalJobDecodeOwner,
+}
+
+impl InitializerSource {
+    fn new(operation: OperationId, generation: semio_framework_job::Generation) -> Self {
+        let stock = RetainedCloneGrant { maximum_items: 1 << 28, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 4096 };
+        let caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation, generation, stock, semio_framework_job::default_now_us, u64::MAX, 1 << 30);
+        Self { caller, decoder: semio_framework_job::OriginalJobDecodeOwner::empty() }
+    }
+
+    fn step(&mut self, authority: &mut RasterStoreInitializationAuthority, fuel: u64) -> Option<Terminal> {
+        self.caller.turn_with_decoder(test_wallet(), &mut self.decoder, |context| context.with_original_work_loan(fuel, u64::MAX, |context| {
+            Ok(match ArtifactStoreInitializationAuthority::step(authority, context)? {
+                Some(JobOutcomeBorrow::Complete { .. }) => Some(Terminal::Complete),
+                Some(JobOutcomeBorrow::Cancelled { .. }) => Some(Terminal::Cancelled),
+                Some(JobOutcomeBorrow::Fault { .. }) => Some(Terminal::Fault),
+                _ => None,
+            })
+        })).expect("Raster initializer original turn")
+    }
+
+    fn finish(mut self) {
+        self.caller.close_decoder(&mut self.decoder, test_wallet());
+        self.caller.retire(test_wallet());
     }
 }
 
-fn drive_raster_initializer(authority: &mut RasterStoreInitializationAuthority, operation: OperationId, generation: semio_framework_job::Generation, fuel: u64) -> Terminal {
+fn drive_raster_initializer(authority: &mut RasterStoreInitializationAuthority, source: &mut InitializerSource, fuel: u64) -> Terminal {
     let _guard = RASTER_INITIALIZER_TEST_LOCK.lock().expect("Raster initializer test lock");
-    let cancel = semio_framework_job::root_cancel_token();
-    let mut preview_sequence = 0;
     for _ in 0..100_000 {
-        if let Some(terminal) = step_initializer(authority, operation, generation, fuel, &cancel, &mut preview_sequence) {
-            return terminal;
-        }
+        if let Some(terminal) = source.step(authority, fuel) { return terminal; }
     }
     panic!("Raster retained initializer did not reach a bounded terminal")
 }
 
-fn close_authority(authority: &mut RasterStoreInitializationAuthority) {
+fn close_authority(authority: &mut RasterStoreInitializationAuthority, mut source: InitializerSource) {
     ArtifactStoreInitializationAuthority::begin_close(authority);
-    let cancel = semio_framework_job::root_cancel_token();
-    let mut preview_sequence = 0;
     for _ in 0..200_000 {
         if ArtifactStoreInitializationAuthority::terminal_is_empty(authority) {
+            source.finish();
             return;
         }
         let demand = ArtifactStoreInitializationAuthority::retirement_demands(authority, RASTER_OWNED_FIELD_BYTES).expect("Raster initializer quotes its next close turn");
-        let mut progress = RetainedCloneProgress::default();
-        let mut context = semio_framework_job::StepContext::new(OperationId(0), semio_framework_job::Generation(0), semio_framework_job::StepBudget::new(1, u64::MAX, exact_grant(demand)), cancel.clone(), semio_framework_job::default_now_us, &mut preview_sequence, &mut progress);
-        ArtifactStoreInitializationAuthority::close_step(authority, &mut context).expect("Raster initializer closes within its quoted grant");
+        source.caller.turn_with_decoder(test_wallet(), &mut source.decoder, |context| context.with_original_retirement(|context| context.with_retained_loan(exact_grant(demand), |context| {
+            ArtifactStoreInitializationAuthority::close_step(authority, context)?;
+            Ok(())
+        }))).expect("Raster initializer closes within its quoted grant");
     }
     panic!("Raster initializer did not reach terminal-empty");
 }
@@ -114,13 +127,14 @@ fn raster_history_edit_initializer_aliases_genesis_and_publishes_next_generation
     let operation = OperationId(701);
     let generation = semio_framework_job::Generation(31);
     let mut authority = empty_raster_initializer(operation, generation);
+    let mut source = InitializerSource::new(operation, generation);
     let genesis = authority.envelope.as_ref().expect("retained Raster envelope").vcs.genesis.facts().share_snapshot();
-    assert_eq!(drive_raster_initializer(&mut authority, operation, generation, 4_096), Terminal::Complete);
+    assert_eq!(drive_raster_initializer(&mut authority, &mut source, 4_096), Terminal::Complete);
     let candidate = ArtifactStoreInitializationAuthority::take_candidate(&mut authority).expect("exact Raster candidate");
     assert_eq!(candidate.generation_now(), 32);
     assert!(std::sync::Arc::ptr_eq(&genesis, &candidate.snapshot_owner()));
     drop(genesis);
-    close_authority(&mut authority);
+    close_authority(&mut authority, source);
     assert!(ArtifactStoreInitializationAuthority::terminal_is_empty(&authority));
     drop(authority);
     close_raster_candidate(candidate);
@@ -131,15 +145,17 @@ fn raster_store_initializer_cancel_and_stale_generation_return_every_owner_termi
     let operation = OperationId(702);
     let generation = semio_framework_job::Generation(33);
     let mut cancelled = empty_raster_initializer(operation, generation);
+    let mut source = InitializerSource::new(operation, generation);
     ArtifactStoreInitializationAuthority::request_cancel(&mut cancelled);
-    assert_eq!(drive_raster_initializer(&mut cancelled, operation, generation, 4_096), Terminal::Cancelled);
-    close_authority(&mut cancelled);
+    assert_eq!(drive_raster_initializer(&mut cancelled, &mut source, 4_096), Terminal::Cancelled);
+    close_authority(&mut cancelled, source);
     assert!(ArtifactStoreInitializationAuthority::terminal_is_empty(&cancelled));
     drop(cancelled);
 
     let mut stale = empty_raster_initializer(operation, generation);
-    assert_eq!(drive_raster_initializer(&mut stale, operation, semio_framework_job::Generation(generation.0 + 1), 4_096), Terminal::Fault);
-    close_authority(&mut stale);
+    let mut source = InitializerSource::new(operation, semio_framework_job::Generation(generation.0 + 1));
+    assert_eq!(drive_raster_initializer(&mut stale, &mut source, 4_096), Terminal::Fault);
+    close_authority(&mut stale, source);
     assert!(ArtifactStoreInitializationAuthority::terminal_is_empty(&stale));
     drop(stale);
 }
@@ -149,14 +165,13 @@ fn raster_store_initializer_zero_budget_advances_no_owner_or_phase() {
     let operation = OperationId(703);
     let generation = semio_framework_job::Generation(35);
     let mut authority = empty_raster_initializer(operation, generation);
-    let cancel = semio_framework_job::root_cancel_token();
-    let mut preview_sequence = 0;
-    assert_eq!(step_initializer(&mut authority, operation, generation, 0, &cancel, &mut preview_sequence), None);
+    let mut source = InitializerSource::new(operation, generation);
+    assert_eq!(source.step(&mut authority, 0), None);
     assert_eq!(format!("{:?}", authority.phase), "ValidateEnvelope");
     assert!(authority.envelope.is_some());
     ArtifactStoreInitializationAuthority::request_cancel(&mut authority);
-    assert_eq!(drive_raster_initializer(&mut authority, operation, generation, 4_096), Terminal::Cancelled);
-    close_authority(&mut authority);
+    assert_eq!(drive_raster_initializer(&mut authority, &mut source, 4_096), Terminal::Cancelled);
+    close_authority(&mut authority, source);
     assert!(ArtifactStoreInitializationAuthority::terminal_is_empty(&authority));
     drop(authority);
 }
@@ -234,18 +249,17 @@ fn raster_empty_bounds_and_mounted_sixty_four_fuel_progress_across_second_map_pa
     retire_raster_value_cold(empty);
     let envelope = store::os_store::document_materialize::create_document_envelope(RASTER_DOCUMENT_SCHEMA, "raster-mounted-64-fuel", source, None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     let mut authority = raster_initializer(envelope, operation, generation);
-    let cancel = semio_framework_job::root_cancel_token();
-    let mut preview_sequence = 0;
+    let mut source = InitializerSource::new(operation, generation);
     let mut terminal = None;
     for _ in 0..100_000 {
-        if let Some(outcome) = step_initializer(&mut authority, operation, generation, 64, &cancel, &mut preview_sequence) {
+        if let Some(outcome) = source.step(&mut authority, 64) {
             terminal = Some(outcome);
             break;
         }
     }
     assert_eq!(terminal, Some(Terminal::Complete));
     let candidate = ArtifactStoreInitializationAuthority::take_candidate(&mut authority).expect("mounted-shaped candidate");
-    close_authority(&mut authority);
+    close_authority(&mut authority, source);
     assert!(ArtifactStoreInitializationAuthority::terminal_is_empty(&authority));
     drop(authority);
     close_raster_candidate(candidate);
@@ -313,12 +327,13 @@ fn raster_cancel_after_complete_retires_the_unclaimed_candidate_before_terminal(
     let generation = semio_framework_job::Generation(39);
     let envelope = store::os_store::document_materialize::create_document_envelope(RASTER_DOCUMENT_SCHEMA, "raster-cancel-complete", deeply_nested_raster_snapshot(RASTER_MAXIMUM_NESTED_DEPTH - 8), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     let mut authority = raster_initializer(envelope, operation, generation);
-    assert_eq!(drive_raster_initializer(&mut authority, operation, generation, 4_096), Terminal::Complete);
+    let mut source = InitializerSource::new(operation, generation);
+    assert_eq!(drive_raster_initializer(&mut authority, &mut source, 4_096), Terminal::Complete);
     assert!(authority.candidate.is_some());
     ArtifactStoreInitializationAuthority::request_cancel(&mut authority);
-    assert_eq!(drive_raster_initializer(&mut authority, operation, generation, 4_096), Terminal::Cancelled);
+    assert_eq!(drive_raster_initializer(&mut authority, &mut source, 4_096), Terminal::Cancelled);
     assert!(authority.candidate.is_none());
-    close_authority(&mut authority);
+    close_authority(&mut authority, source);
     assert!(ArtifactStoreInitializationAuthority::terminal_is_empty(&authority));
     drop(authority);
 }

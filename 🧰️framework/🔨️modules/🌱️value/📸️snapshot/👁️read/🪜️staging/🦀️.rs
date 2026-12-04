@@ -1,26 +1,28 @@
 //! 🪜️ A staged Store-read source seal that any retired owner can hold between turns.
 use crate::SnapshotRead;
 use semio_framework_value::{RetainedAllocationEffect,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError};
-use semio_framework_value::retained_clone::{OriginalEffectAction,OriginalProjectionFrame,OriginalProjectionFramePhase,RetainedCloneSource,RetainedCloneSourceAdmission,retained_clone_grant_admits};
+use semio_framework_value::retained_clone::{OriginalEffectAction,OriginalProjectionFrame,OriginalProjectionFramePhase,OriginalSourceProjection,RetainedCloneSource,RetainedCloneSourceAdmission,retained_clone_grant_admits};
 use semio_framework_value::retirement::{admit_retirement_cursor,retirement_cursor_birth_demand,retirement_cursor_birth_work,RetireOwned,RetirementCursor,RetirementStep};
 
-/// 🎟️ Holds the unmoved read inside one staged admission until its source is published; a close returns the read or hands the source to its own retirement.
-pub struct SnapshotReadSourceStaging<T:RetireOwned+Sync>{
- admission:Option<RetainedCloneSourceAdmission<T,SnapshotRead<T>>>,
- projection:Option<OriginalProjectionFrame<T,SnapshotRead<T>>>,
+/// 🎟️ Holds one exact original authority through staged source publication and cancellation.
+pub struct OriginalSourceStaging<T:RetireOwned+Sync,A:RetireOwned+Sync+OriginalSourceProjection<T>>{
+ admission:Option<RetainedCloneSourceAdmission<T,A>>,
+ projection:Option<OriginalProjectionFrame<T,A>>,
  action:Option<OriginalEffectAction<RetainedCloneStep,ValueError>>,
 }
-impl<T:RetireOwned+Sync> Default for SnapshotReadSourceStaging<T>{
+impl<T:RetireOwned+Sync,A:RetireOwned+Sync+OriginalSourceProjection<T>> Default for OriginalSourceStaging<T,A>{
  fn default()->Self{Self{admission:None,projection:None,action:None}}
 }
-impl<T:RetireOwned+Sync> SnapshotReadSourceStaging<T>{
+/// 📸 Stages a captured Store read using the shared original-authority lifecycle.
+pub type SnapshotReadSourceStaging<T> = OriginalSourceStaging<T,SnapshotRead<T>>;
+impl<T:RetireOwned+Sync,A:RetireOwned+Sync+OriginalSourceProjection<T>> OriginalSourceStaging<T,A>{
  pub fn is_staged(&self)->bool{self.admission.is_some()}
  /// 🔐️ Borrows the same captured Store issuer throughout source projection and handoff.
- pub fn original_authority(&self)->Option<&SnapshotRead<T>>{self.admission.as_ref().and_then(RetainedCloneSourceAdmission::original_authority).or_else(||self.projection.as_ref().and_then(OriginalProjectionFrame::original_authority))}
- /// 🧬️ Moves the read into staging and returns it on refusal.
- pub fn begin(&mut self,read:SnapshotRead<T>)->Result<(),(ValueError,SnapshotRead<T>)>{
-  if self.is_staged(){return Err((ValueError::invariant("snapshot read already staging"),read))}
-  self.admission=Some(read.source_admission()?);Ok(())
+ pub fn original_authority(&self)->Option<&A>{self.admission.as_ref().and_then(RetainedCloneSourceAdmission::original_authority).or_else(||self.projection.as_ref().and_then(OriginalProjectionFrame::original_authority))}
+ /// 🧬 Moves an already validated original source admission into staging.
+ pub fn begin_admission(&mut self,admission:RetainedCloneSourceAdmission<T,A>)->Result<(),(ValueError,RetainedCloneSourceAdmission<T,A>)>{
+  if self.is_staged(){return Err((ValueError::invariant("original source already staging"),admission))}
+  self.admission=Some(admission);Ok(())
  }
  pub fn next_demand(&self)->Result<RetirementDemand,ValueError>{
   let Some(admission)=self.admission.as_ref()else{return Ok(Default::default())};
@@ -41,7 +43,7 @@ impl<T:RetireOwned+Sync> SnapshotReadSourceStaging<T>{
  fn projected(poll:RetainedWorkPoll<RetainedCloneStep,ValueError>)->RetainedWorkOutcome{
   match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{work}=>Self::pending(work)}
  }
- fn projected_failure(admission:&mut RetainedCloneSourceAdmission<T,SnapshotRead<T>>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome{
+ fn projected_failure(admission:&mut RetainedCloneSourceAdmission<T,A>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome{
   let mut failure=None;
   let turn=admission.take_projection_failure(&mut failure,effect);
   RetainedWorkOutcome{result:turn.result.and_then(|step|match failure{Some(error)=>Err(error.with_retained_progress(step.progress())),None=>Ok(step)}),work:turn.work}
@@ -50,7 +52,7 @@ impl<T:RetireOwned+Sync> SnapshotReadSourceStaging<T>{
   Ok(retained_clone_grant_admits(effect.grant(),d?)&&effect.remaining_work_units()? >= work?)
  }
  /// 🪜️ Drives the actual captured read's projection before publishing the source.
- pub fn step(&mut self,output:&mut Option<RetainedCloneSource<T,SnapshotRead<T>>>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome{
+ pub fn step(&mut self,output:&mut Option<RetainedCloneSource<T,A>>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome{
   match Self::funded(effect,self.next_demand(),self.next_advance_work_demand()){
    Ok(true)=>{},Ok(false)=>return Self::pending(0),Err(error)=>return Self::fail(error),
   }
@@ -83,7 +85,7 @@ impl<T:RetireOwned+Sync> SnapshotReadSourceStaging<T>{
   admission.next_return_demand()
  }
  /// ↩️ Releases any projected answer back to its original source before returning the read or published source.
- pub fn close_step(&mut self,read:&mut Option<SnapshotRead<T>>,output:&mut Option<RetainedCloneSource<T,SnapshotRead<T>>>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome{
+ pub fn close_step(&mut self,read:&mut Option<A>,output:&mut Option<RetainedCloneSource<T,A>>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome{
   match Self::funded(effect,self.close_demand(),self.next_work_demand()){
    Ok(true)=>{},Ok(false)=>return Self::pending(0),Err(error)=>return Self::fail(error),
   }
@@ -124,16 +126,23 @@ impl<T:RetireOwned+Sync> SnapshotReadSourceStaging<T>{
  }
  pub fn terminal_is_empty(&self)->bool{self.admission.is_none()&&self.projection.is_none()&&self.action.is_none()}
 }
+impl<T:RetireOwned+Sync> OriginalSourceStaging<T,SnapshotRead<T>>{
+ /// 📥 Stages the exact captured Store read after validating its live alias.
+ pub fn begin(&mut self,read:SnapshotRead<T>)->Result<(),(ValueError,SnapshotRead<T>)>{
+  if self.is_staged(){return Err((ValueError::invariant("snapshot read already staging"),read))}
+  self.admission=Some(read.source_admission()?);Ok(())
+ }
+}
 fn admit_child<R:RetireOwned>(slot:&mut Option<R>,effect:&mut RetainedAllocationEffect<'_>)->RetirementStep{let turn=admit_retirement_cursor(slot,effect);match turn.result{Ok(Some((cursor,progress)))=>RetirementStep::ChildProgress(cursor,progress,turn.work),Ok(None)=>RetirementStep::BudgetExhausted,Err(error)=>RetirementStep::Failure(error.into(),turn.work)}}
 #[doc(hidden)]
-pub struct StagingCursor<T:RetireOwned+Sync>{staging:SnapshotReadSourceStaging<T>,base:Option<SnapshotRead<T>>,source:Option<RetainedCloneSource<T,SnapshotRead<T>>>}
-impl<T:RetireOwned+Sync> RetireOwned for SnapshotReadSourceStaging<T>{
- type RetirementCursor=StagingCursor<T>;
+pub struct StagingCursor<T:RetireOwned+Sync,A:RetireOwned+Sync+OriginalSourceProjection<T>>{staging:OriginalSourceStaging<T,A>,base:Option<A>,source:Option<RetainedCloneSource<T,A>>}
+impl<T:RetireOwned+Sync,A:RetireOwned+Sync+OriginalSourceProjection<T>> RetireOwned for OriginalSourceStaging<T,A>{
+ type RetirementCursor=StagingCursor<T,A>;
  fn retirement_seed(self)->Self::RetirementCursor{StagingCursor{staging:self,base:None,source:None}}
- fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<StagingCursor<T>>())}
+ fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<StagingCursor<T,A>>())}
  fn controlled_retirement_supported()->bool{true}
 }
-impl<T:RetireOwned+Sync> RetirementCursor for StagingCursor<T>{
+impl<T:RetireOwned+Sync,A:RetireOwned+Sync+OriginalSourceProjection<T>> RetirementCursor for StagingCursor<T,A>{
  fn next_demand(&self,_body:usize)->Result<RetirementDemand,ValueError>{
   if self.staging.is_staged(){return self.staging.close_demand()}
   if let Some(source)=self.source.as_ref(){return retirement_cursor_birth_demand(source)}
@@ -150,7 +159,7 @@ impl<T:RetireOwned+Sync> RetirementCursor for StagingCursor<T>{
  fn next_close_byte_demand(&self)->Option<usize>{self.next_demand(0).ok().map(|demand|demand.release_bytes)}
  fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.next_demand(0)?.depth)}
 }
-impl<T:RetireOwned+Sync> StagingCursor<T>{
+impl<T:RetireOwned+Sync,A:RetireOwned+Sync+OriginalSourceProjection<T>> StagingCursor<T,A>{
  fn close_sync(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->RetirementStep{let grant=effect.grant();
   if self.staging.is_staged(){
    let turn=self.staging.close_step(&mut self.base,&mut self.source,effect);

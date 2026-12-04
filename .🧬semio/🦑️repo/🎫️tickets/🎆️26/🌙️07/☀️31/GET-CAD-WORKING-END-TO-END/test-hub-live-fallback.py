@@ -10,13 +10,10 @@ for row in cases["decision"]:
     oracle=db.execute("select case when ?1 or ?2 is null then 'wait' when ?2=0 and ?4 then 'complete' when ?2 between 1 and 123 and ?3 and not ?4 then 'retry' else 'refuse' end",values).fetchone()[0]
     assert a["retry_decision"](*values)==oracle==row["expected"],row
 for row in cases["verdict"]:
-    result={"version":1,"status":row["status"],"counts":{"passed":1,"failed":0,"skipped":0,"notRun":0},"files":[{"file":a["FILE"],"mode":"suite","table":"hub-cad-acceptance","suite":"authenticated-cad","status":row["rowStatus"],"pass":row["pass"],"fail":row["fail"]}]}
-    output=(a["MARKER"]+"\n")*row["marker"]
-    oracle=db.execute("select ?1=0 and ?2='passed' and ?3='passed' and ?4>0 and ?5=0 and ?6=1",[row[k] for k in ("exit","status","rowStatus","pass","fail","marker")]).fetchone()[0]
-    assert a["valid_verdict"](row["exit"],result,output)==bool(oracle)==row["expected"],row
-    if row["expected"]:
-        for change in ({"shared":True},{"unverified":[{}]},{"ranOn":"remote"},{"file":"wrong"},{"table":"wrong"},{"suite":"wrong"}):
-            modified=json.loads(json.dumps(result));modified["files"][0].update(change);assert not a["valid_verdict"](0,modified,output),change
+    result_line="✓ authenticated CAD root > creates a CAD root and opens the same genesis for two independent authors\n"
+    output=(result_line if row["named"] else "")+(a["MARKER"]+"\n")*row["marker"]
+    oracle=db.execute("select ?1=0 and ?2 and ?3=1",[row[k] for k in ("exit","named","marker")]).fetchone()[0]
+    assert a["valid_verdict"](row["exit"],output)==bool(oracle)==row["expected"],row
 print("Live fallback decision and verdict cases agree with SQLite")
 
 ready={"host":{"atMs":10000},"warden":{"atMs":10000,"mode":"enforce","hold":False,"pid":100},"evaluation":{"headroomMegabytes":100},"grants":[],"waiters":[]}

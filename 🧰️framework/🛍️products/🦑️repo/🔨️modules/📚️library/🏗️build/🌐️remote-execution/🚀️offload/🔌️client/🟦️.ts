@@ -79,11 +79,12 @@ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:str
     outageSince??=Date.now();
     if(Date.now()-outageSince>ride)return declined("infrastructure",`the server stayed away for ${Math.round((Date.now()-outageSince)/1000)} s: ${lost}`);
     if(Date.now()>=submitted+limits.execute)return declined("infrastructure",`the action budget of ${limits.execute} ms is spent while the server stayed away: ${lost}`);
-    if(timer)clearTimeout(timer);
+    const keepQueueDeadline=phase==="queue"||phase==="requeue";
+    if(!keepQueueDeadline&&timer)clearTimeout(timer);
     await pause(Math.min(2000,250*2**Math.min(outages++,5))*(0.5+Math.random()),controller.signal);
     if(input.signal?.aborted)return declined("cancelled","");
     if(controller.signal.aborted)throw Error("aborted");
-    arm(phase);
+    if(!keepQueueDeadline)arm(phase);
    }
    client.close();client=connect();
   }
@@ -175,17 +176,4 @@ export async function writeOffloadOutputsV1(content:RemoteExecutionContentV1,ins
  }finally{if(!retain){try{rmSync(staging,{recursive:true,force:true});}catch(error){throw new OffloadOutputCustodyErrorV1("Remote output staging cleanup failed at "+staging,{cause:error});}}}
 }
 
-/** ⏱️ Runs one phase of an offload (the upload) under a time limit that really stops it: the work gets a signal that aborts when the time is spent or the build is cancelled, so the transport closes its requests; the phase ends at that moment even for work that ignores the signal. Answers the value, `timeout` or `cancelled`; a fault of the work itself is rethrown. A late value is passed to `discard` when supplied. */
-export async function runBoundedOffloadPhaseV1<T>(run:(signal:AbortSignal)=>Promise<T>,input:Readonly<{cancelled:AbortSignal;milliseconds:number;discard?:(value:T)=>void}>):Promise<Readonly<{kind:"done";value:T}>|Readonly<{kind:"timeout"}>|Readonly<{kind:"cancelled"}>>{
- const controller=new AbortController(),stop=()=>controller.abort(),timer=setTimeout(stop,input.milliseconds);
- input.cancelled.addEventListener("abort",stop,{once:true});
- if(input.cancelled.aborted)controller.abort();
- const ended=new Promise<"ended">(done=>{if(controller.signal.aborted)done("ended");else controller.signal.addEventListener("abort",()=>done("ended"),{once:true});});
- const work=(async()=>run(controller.signal))().then(value=>({value}),error=>({error}));
- try{
-  const first=await Promise.race([work,ended]),over=():Readonly<{kind:"timeout"}>|Readonly<{kind:"cancelled"}>=>input.cancelled.aborted?{kind:"cancelled"}:{kind:"timeout"};
-  if(first==="ended"){void work.then(result=>{if("value" in result)try{input.discard?.(result.value);}catch{}});return over();}
-  if("error" in first){if(controller.signal.aborted)return over();throw first.error;}
-  return {kind:"done",value:first.value};
- }finally{clearTimeout(timer);input.cancelled.removeEventListener("abort",stop);}
-}
+export {runBoundedOffloadPhaseV1} from "./⏱️phase/🟦️.ts";

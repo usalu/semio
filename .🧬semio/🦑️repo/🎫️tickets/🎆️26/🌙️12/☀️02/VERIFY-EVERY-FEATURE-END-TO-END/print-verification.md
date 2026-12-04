@@ -32,3 +32,27 @@ The production PDF compactor also passed on both Flyer PDFs. Both emitted files 
 ## Managed Flyer publication run
 
 The graph-owned Flyer-only target has started with cache restoration disabled. It schedules fonts, Tectonic, TeX and generated inputs, then publishes both flyer.pdf and flyer-dark.pdf under @semio-tech/print:build-flyer. The existing managed directory and owner marker date from November 24. They show the expected publication contract and do not establish this run’s outcome. The earlier two-pass panel and PDF proof exercised the light document through direct rendering. The managed target must still reach a clean exit and produce its own artifact pair.
+
+### Output ownership under a source snapshot
+
+The managed Flyer command failed before build execution with BUILD_OWNER_FAILED, reference 02ad760e. The inferred output used parent-directory segments because it relativized the machine-state mount against the selected source snapshot. A focused regression reproduced that failure for the Print output projection. Build graph declarations now use the authored workspace-relative cache mount from the shared partition policy and append the selected Print slot. Runtime callers still resolve the actual machine mount. Nine focused tests passed with 201 assertions, including the relocated snapshot, the exact Flyer case, both modes, and an independent SQLite path oracle. A fresh canonical Flyer-only run has started under the corrected graph declaration. No new PDF publication is claimed.
+
+The actual Print catalog verifier passed all 89 generated document targets with machine state deliberately relocated. It checked the independent relative-path rule along with each target’s command and prerequisites. The canonical retry reached its graph slice, where a temporarily missing host-capacity import caused a retryable worker exit. The import currently resolves in the live checkout; the graph retry remains active.
+
+The same focused Print suite passed on native Ubuntu 24.04 under WSL with the checkout exposed through a private read-only mount. It ran all 9 tests and 201 assertions, including the independent SQLite oracle and the actual Nx path fixture. The managed Flyer retry continued scanning the owner inventory and had visited 64,074 distinct source observations at the latest sample. Managed publication remains pending.
+
+The canonical retry completed its 51-owner graph round, entered dependency-generation verification, and queued for the scheduler writer. A Windows retry warning during this run came from enumeration of the live host-capacity grant roster. It recovered and does not establish that the roster was part of the project source snapshot. The Flyer pair is still awaiting publication. [Graph and roster evidence](print-inventory-checkpoint-diagnostic.md)
+
+### Missing jobserver-token source after disk recovery
+
+The managed Flyer command planned five tasks and reached the execution path. Its existing collectors freed 7.35 GiB from old source snapshots and the disk admission reopened at 17.79 GiB free. The nested plan then failed because the live offload module imported a missing jobserver token source. A direct load of the production offload entry reproduced the exact missing import. The source path was still tracked. The live file was restored from its indexed bytes with an exclusive file creation, and the 2,239 bytes exactly matched Git blob df807414dc6b4be9df322bab973abd4b632d5c4b. The same production import now resolves. The scoped Windows fallback-counter test passed with five assertions. The native FIFO test and canonical Flyer retry are running. No managed PDF pair has been accepted yet.
+
+The restored jobserver module also passed the real native Ubuntu FIFO test under WSL. The compiler wrapper returned one byte to the named pool, reacquired it once, and left unsupported pools unchanged. All 16 assertions passed. The managed Flyer retry reached a new graph inventory pass and still has no completed PDF pair.
+
+The managed Flyer retry exited on the missing production token module again. Replica WAL traced both deletions to the same remote origin. The exact module has been restored, its production import and focused test passed, and the underlying deletion producer remains unidentified. [Replica evidence](print-offload-replica-tombstones.md)
+
+The independent dark Flyer completed two registered Tectonic passes with its production panel worker. Poppler and Pillow confirmed two A4 landscape pages, the authored headings, a pixel-identical cover, and a single body-page panel within its intended bounds. This direct run used a different reproducibility epoch from the managed catalog and has no publication receipt. [Dark Flyer evidence](print-dark-flyer-native.md)
+
+A new managed Flyer owner attempt is active with the ordinary task receipt and the existing prepared prerequisites. It was started after a bounded WAL check found no further delete and confirmed the restored token was present. This owner-only retry leaves the full five-task graph acceptance open.
+
+A separate direct dark Flyer final pass used the catalog epoch 1782864000. Poppler and Pillow confirmed the two pages were pixel-identical to the earlier epoch-zero result. The managed owner invocation remains separate. [Dark Flyer](print-dark-flyer-native.md)

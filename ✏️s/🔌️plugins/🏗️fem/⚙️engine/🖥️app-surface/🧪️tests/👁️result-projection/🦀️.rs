@@ -13,3 +13,13 @@ fn result_projection_uses_eigenvectors_and_correct_units_for_both_eigenmodes() {
         }
     }
 }
+
+#[test]
+fn supported_result_index_tracks_the_active_analysis_count() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/👁️result-projection/🔣️.json")).unwrap();
+    for case in fixture["supportedIndices"].as_array().unwrap() {
+        let mode = ResultMode::try_from(case["mode"].as_str().unwrap()).unwrap();
+        let actual = supported_mode_index(mode, case["index"].as_u64().unwrap() as u32, case["modalCount"].as_u64().unwrap() as usize, case["bucklingCount"].as_u64().unwrap() as usize);
+        assert_eq!(actual, case["expected"].as_u64().unwrap() as u32, "{}", case["id"]);
+    }
+}

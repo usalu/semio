@@ -27,15 +27,15 @@ export function validateReactInstall(install, activation, owner, route) {
 export function reactEvidence(id, directory, summary, hover, started, modified, now) {
   return started?.id === id && started.firstComplete === true && Number.isFinite(started.started) && Number.isFinite(started.deadline) && now <= started.deadline && modified >= started.started && directory.startsWith(`probe-canonical-react-${id}-`) && summary?.label === `canonical-react-${id}` && summary.ok === true && hover?.graphToPreview === true && hover?.previewToGraph === true && hover?.cleared === true && !hover.error;
 }
-export function reactJourneyEvidence(rows, examples, generationError) {
-  if (generationError || examples.length === 0 || !rows.every(row => row.converged === true)) return false;
+export function reactJourneyEvidence(rows, examples, generationError, failureLines) {
+  if (!Array.isArray(failureLines) || failureLines.length || generationError || examples.length === 0 || !rows.every(row => row.converged === true)) return false;
   const labels = new Set(rows.map(row => row.label));
   const required = ["boot", "generate-mode", "generate-added", "back-to-edit", "viewer-role"];
   for (const example of ["No example", ...examples]) required.push(`edit:${example}`, `view:${example}`);
   return required.every(label => labels.has(label));
 }
-export function wgpuEvidence(boot, rows, only) {
-  if (!boot?.booted || !Array.isArray(rows) || rows.some(row => row.verdict !== "pass" &&
+export function wgpuEvidence(boot, rows, only, failureLines) {
+  if (!Array.isArray(failureLines) || failureLines.length || !boot?.booted || !Array.isArray(rows) || rows.some(row => row.verdict !== "pass" &&
     !(row.label === "world3d:cancel" && row.verdict === "not-observed"))) return false;
   const labels = new Set(rows.filter(row => row.verdict === "pass").map(row => row.label));
   if (only === "boot") return labels.has("boot:edit-editor");
@@ -46,6 +46,11 @@ export function wgpuEvidence(boot, rows, only) {
     "generate:add-generation", "viewer:enter", "viewer:layout"];
   for (const id of examples) required.push(`edit:${id}`, `view:${id}`);
   return required.every(label => labels.has(label));
+}
+
+/** 🚨️ Selects browser exceptions and renderer faults for journey acceptance. */
+export function journeyFailureLines(lines) {
+ return lines.filter(line=>/pageerror|\bpanic(?:ked)?\b|surface fault|faulted/iu.test(line));
 }
 
 /** 🧹️ Removes inherited probe controls from a canonical child environment. */

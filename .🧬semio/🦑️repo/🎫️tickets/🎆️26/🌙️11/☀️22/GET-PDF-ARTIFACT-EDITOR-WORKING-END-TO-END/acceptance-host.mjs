@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from "node:timers/promises";
+
 /** 🧭️ Selects an explicitly verified, single-worker official host. */
 export function officialHost(env) {
   const url = env.PDF_OFFICIAL_URL;
@@ -8,6 +10,33 @@ export function officialHost(env) {
   if (!proof || !instance) throw new Error("Official PDF host requires a staged proof and official instance path");
   if (env.PDF_ACCEPTANCE_JOBS && env.PDF_ACCEPTANCE_JOBS !== "1") throw new Error("Official PDF host requires one worker");
   return { url: parsed.href, proof, instance, jobs: 1 };
+}
+
+/** 🩺 Waits for the official HTTP endpoint within a cancellable readiness window. */
+export async function waitForOfficialHost(url, signal, timeoutMs = 30_000) {
+  const deadline = performance.now() + timeoutMs;
+  let latest = "no HTTP response";
+  for (let remaining = deadline - performance.now(); remaining > 0; remaining = deadline - performance.now()) {
+    signal.throwIfAborted();
+    const attempt = AbortSignal.timeout(Math.ceil(Math.min(5000, remaining)));
+    try {
+      const response = await fetch(url, { signal: AbortSignal.any([signal, attempt]), redirect: "error" });
+      await response.body?.cancel();
+      signal.throwIfAborted();
+      if (response.ok) return;
+      latest = `HTTP ${response.status}`;
+    } catch (error) {
+      signal.throwIfAborted();
+      latest = attempt.aborted ? "HTTP probe timed out" : String(error);
+    }
+    const delay = Math.min(500, deadline - performance.now());
+    if (delay > 0) await sleep(delay, undefined, { signal }).catch(error => {
+      signal.throwIfAborted();
+      throw error;
+    });
+  }
+  signal.throwIfAborted();
+  throw new Error(`Official PDF host ${url} did not answer successfully within ${timeoutMs} ms (${latest})`);
 }
 
 /** 🧾️ Requires one successful browser delivery proof from each official locale. */

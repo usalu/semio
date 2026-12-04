@@ -43,7 +43,18 @@
       "enum": [
         "pixels",
         "mask"
-      ]
+      ],
+      "x-semio-ui": {
+        "widget": "segmented",
+        "role": "value",
+        "label": { "en": "Paint target", "de": "Malziel" },
+        "options": {
+          "pixels": { "en": "Layer pixels", "de": "Ebenenpixel" },
+          "mask": { "en": "Mask", "de": "Maske" }
+        },
+        "group": "target",
+        "order": 20
+      }
     },
     "x": {
       "type": "integer",
@@ -68,7 +79,15 @@
         "minimum": 0,
         "maximum": 255
       },
-      "description": "width x height RGBA8 samples, row-major."
+      "description": "width x height RGBA8 samples, row-major.",
+      "x-semio-ui": {
+        "role": "value",
+        "label": { "en": "RGBA samples", "de": "RGBA-Abtastwerte" },
+        "description": {
+          "en": "The red, green, blue and alpha values for each pixel, in row order.",
+          "de": "Die Rot-, Grün-, Blau- und Alphawerte jedes Pixels in Zeilenreihenfolge."
+        }
+      }
     }
   }
 }

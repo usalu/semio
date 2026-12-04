@@ -16,6 +16,18 @@ pub mod bounds {
     pub use component::*;
 }
 #[path = "."]
+pub mod primitive_hash {
+    #[path = "#️⃣primitive-hash/🦀️.rs"]
+    mod component;
+    pub use component::*;
+}
+#[path = "."]
+pub mod linked_edit {
+    #[path = "🔗️linked-edit/🦀️.rs"]
+    mod component;
+    pub use component::*;
+}
+#[path = "."]
 pub mod standards {
     #[path = "."]
     pub mod v1 {

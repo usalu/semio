@@ -1,0 +1,11 @@
+# Fleet cache host backing-volume preview
+
+The managed read-only request `766027b4fc20` reached the cache host and returned a terminal signed refusal for both `overlays` and `ticket-output`. A separate `repo fleet collect status` invocation verified the result and observed pickup owner PID 98633. The class receipts returned `unknown-class` and zero bytes. The cache-host pickup intentionally exposes only its serving content store. No deletion was requested.
+
+The current alternative remains same-device recovery via the cache's managed backing-volume recovery policy. It continues to wait for the serving role's automatic handover. The macOS Pane waiter is still armed for accepted writes and a compatible worker.
+
+Import Progress reached the real Cargo execution phase after freezing source `d447f2146853`. Its progress heartbeat advanced beyond 162 seconds. The managed command still needs a terminal verdict. Dev's graph worker ended with an external SIGKILL and Repo classified it as resource-transient. The ordinary Dev owner remains active while Repo retries the graph read, and port 6020 remains unserved.
+
+At 16:42 UTC the same Import Progress command was alive at 312 seconds in Cargo. Dev's replacement graph read reached 46 completed owner checks, then waited on a 3,291 MB host reservation. The existing macOS Pane and cache rollout observer sessions both remained live through a bounded 45-second poll. The authenticated cache was still on the previous role, with zero accepted writes and 61,125,353,472 bytes free on its backing volume. Port 6020 again refused the direct check.
+
+The next verified observation followed the same owners. Dev's replacement graph read reached 598 completed owner checks, with 537 restored checkpoints during the pass, and waited for its 3,291 MB host reservation. Import Progress entered the Cargo build-source scan and reached at least 442 of 1,060 units. It then waited to rebook its 1,665 MB reservation under active swap pressure. Both need their existing grants to resume. The cache rollout and Dev lifetime observer handles remained live over their latest 55-second poll. The published cache role had not changed and port 6020 again refused the direct check.

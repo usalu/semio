@@ -31,7 +31,7 @@ function optionalGraphQuotaObservationV1(state){
 export function createBuildGraphOptionalQuotaV1(state,check=()=>{}){
  if(validateJsonSchemaSubset(quotaSchema,state,schema).length||state.usedBytes>state.maximumBytes)throw Error("Closed optional graph cache quota required: "+JSON.stringify(optionalGraphQuotaObservationV1(state)));
  let used=state.usedBytes,available=state.availableBytes,pending=0;
- return Object.freeze({get usedBytes(){return used;},get pendingBytes(){return pending;},adopt(observed,free){check();if(pending!==0||!Number.isSafeInteger(observed)||observed<0||observed>used||!Number.isSafeInteger(free)||free<0)throw Error("Clean optional graph quota adoption required");used=observed;available=free;},reserve(request,onDecline){
+ return Object.freeze({get usedBytes(){return used;},get pendingBytes(){return pending;},adopt(observed,free){check();if(pending!==0||!Number.isSafeInteger(observed)||observed<0||observed>used||!Number.isSafeInteger(free)||free<0)throw Error("Clean optional graph quota adoption required");used=observed;available=free;},rebase(usedBytes,availableBytes){if(!Number.isSafeInteger(usedBytes)||usedBytes<0||usedBytes>state.maximumBytes||!Number.isSafeInteger(availableBytes)||availableBytes<0)throw Error("Exact optional graph cache usage required");used=usedBytes;available=availableBytes;},reserve(request,onDecline){
   check();if(!request||Object.keys(request).sort().join()!=="peakBytes,retainedDeltaBytes"||!Number.isSafeInteger(request.peakBytes)||request.peakBytes<0||!Number.isSafeInteger(request.retainedDeltaBytes)||request.retainedDeltaBytes>request.peakBytes||used+request.retainedDeltaBytes<0)throw Error("Exact optional graph publication peak required");
   if(used+pending+request.peakBytes>state.maximumBytes){onDecline?.("retained-quota");return undefined;}
   if(available-pending-request.peakBytes<state.minimumAvailableBytes){onDecline?.("disk-headroom");return undefined;}
@@ -195,6 +195,14 @@ export function withBuildGraphOptionalPublicationsV1(paths,plan,write,onDecline)
 /** 📇️ Seals a freshly published group leaf into its group's member index (name, size, kind, stamp and the hash of its bytes, taken once, now); a leaf the index cannot take stays unindexed for the background collector and never fails the publication. */
 function recordBuildGraphOptionalMemberV1(root,path){try{recordMemberLeafV1({openSync,fstatSync,readSync,writeSync,closeSync,lstatSync,readFileSync},root,path);}catch{}}
 
+/** 🪫️ Reclaims optional leaves and reconciles the running writer with a gated physical recount; reports whether retirement or a lower measured count made progress. */
+export async function relieveBuildGraphOptionalQuotaV1(workspace){
+ const scope=writers.getStore();if(!scope||!scope.live||scope.ledger.unavailable||resolve(workspace)!==scope.workspace)return false;
+ requireRepositoryBuildGraphWriterV1(scope.workspace);
+ const retired=await evictOptionalGraphLruV1(scope.workspace,scope.store.root,scope.resource,scope.namespace,scope.phaseControl),observed=scope.ledger.recount();if(!observed)return false;
+ const before=scope.optionalQuota.usedBytes,space=nativeStatfsSyncV1(scope.store.root);scope.optionalQuota.rebase(observed.usedBytes,space.bavail*space.bsize);return retired||observed.usedBytes<before;
+}
+
 /** 🔌️ Closes retained cache descriptors before releasing original image custody. */
 export function registerBuildGraphOptionalHandleV1(close){const scope=writers.getStore();if(!scope)return()=>{};scope.handles.add(close);return()=>{scope.handles.delete(close);};}
 
@@ -284,9 +292,9 @@ async function withGraphFactWriterV1(workspace,invocation,phaseControl,body,name
      await leases.recheck();checkActual();
      await original.recheck();checkActual();const status=statSync(original.root);let ledger=await openOriginalGraphLedgerV1(workspace,original,actualControl),failed=false;
      try{
-      checkActual();let observed=ledger.opening;if(!current&&!ledger.unavailable&&observed.usedBytes>quotaSchema.definitions.DefaultPolicy.const.lowWaterBytes){const retired=await evictOptionalGraphLruV1(workspace,original.root,resource,namespace,actualControl);checkActual();if(retired)observed=ledger.recount()||observed;}const space=nativeStatfsSyncV1(original.root);
+      checkActual();let observed=ledger.opening;if(!current&&!ledger.unavailable&&observed.usedBytes>quotaSchema.definitions.DefaultPolicy.const.lowWaterBytes){await evictOptionalGraphLruV1(workspace,original.root,resource,namespace,actualControl);checkActual();observed=ledger.recount()||observed;}const space=nativeStatfsSyncV1(original.root);
       if(optional&&!current&&!maintained&&!ledger.unavailable&&buildGraphOptionalRetirementDueV1(observed.usedBytes,space.bavail*space.bsize))return{again:true};
-      const optionalQuota=current?.store.invocation===invocation?current.optionalQuota:createBuildGraphOptionalQuotaV1({maximumBytes:quotaSchema.definitions.DefaultPolicy.const.maximumBytes,usedBytes:observed.usedBytes,availableBytes:space.bavail*space.bsize,minimumAvailableBytes:quotaSchema.definitions.DefaultPolicy.const.minimumAvailableBytes},()=>{checkActual();requireRepositoryBuildGraphWriterV1(workspace);}),store=original,scope={workspace:resolve(workspace),store,device:status.dev,inode:status.ino,live:true,handles:new Set(),ledger,optionalQuota,namespace,phaseControl:actualControl};
+      const optionalQuota=current?.store.invocation===invocation?current.optionalQuota:createBuildGraphOptionalQuotaV1({maximumBytes:quotaSchema.definitions.DefaultPolicy.const.maximumBytes,usedBytes:observed.usedBytes,availableBytes:space.bavail*space.bsize,minimumAvailableBytes:quotaSchema.definitions.DefaultPolicy.const.minimumAvailableBytes},()=>{checkActual();requireRepositoryBuildGraphWriterV1(workspace);}),store=original,scope={workspace:resolve(workspace),store,device:status.dev,inode:status.ino,live:true,handles:new Set(),ledger,optionalQuota,namespace,resource,phaseControl:actualControl};
       try{return{value:await writers.run(scope,async()=>{let failed=false;try{const value=await body(store,actualControl);checkActual();return value;}catch(error){failed=true;throw error;}finally{let closeFailed=false,failure;for(const close of scope.handles)try{close();}catch(error){if(!closeFailed){closeFailed=true;failure=error;}}if(closeFailed&&!failed)throw failure;}})};}finally{scope.live=false;}
      }catch(error){failed=true;throw error;}finally{try{ledger.close();}catch(error){if(!failed)throw error;}}
     }catch(error){primary={error};throw error;}finally{try{held.release();}catch(error){if(!primary)throw error;if(primary.error instanceof Error&&Object.isExtensible(primary.error))try{Object.defineProperty(primary.error,"graphWriterLeaseReleaseFailure",{value:error});}catch{}}}

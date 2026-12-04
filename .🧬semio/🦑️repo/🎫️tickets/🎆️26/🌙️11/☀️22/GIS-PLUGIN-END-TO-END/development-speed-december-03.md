@@ -162,3 +162,36 @@ December 4, 07:53 Berlin. Signed GIS selects a narrow shell, and Hub's compiled 
 ## Reserve the release critical path before backfilling tests
 
 December 4, 10:21 Berlin. Managed native tests can make progress alongside the release when the host is calm. Under later swap pressure, multiple required grants reached hold-and-wait and the capacity coordinator preempted the long Hub command at 1,684 release artifacts after its compiler was readmitted. Give acceptance commands a declared critical-path reservation and let smaller backfill actions release or yield their growth claims before forcing the critical-path command to restart. Keep the memory floor and Warden. Report separately the wait-for cycle owners, retained compiler units and the time it took to resume with matching source. [Verification timeline](active-verification.md)
+
+## Batch parallel fleet verification on one local source proof
+
+December 4, 12:30 Berlin. Once 13 workers became ready, three independent native tests dispatched to the fleet. Four initial local requests shared the snapshot base, and one timed out waiting for its exclusive capture lease. Give a batch one immutable input proof, then route its verified selections independently to compatible workers. Reuse snapshot reads for the batch, keep per-test source dependency and artifact receipts, and expose local snapshot wait separately from remote scheduling and execution. Preserve the same local fallback. [Fleet verification](fleet-native-acceptance.md)
+
+## Verify language capability at worker selection and require a real test result
+
+December 4, 14:01 Berlin. Fleet readiness eventually allowed remote dispatch, but two Rust targets arrived at a fallback worker with unverified managed Rust and took about an hour each to report skipped. The aggregate incorrectly labelled them passed. Admit native Cargo tests only when the worker proves the selected managed Rust capability and the relevant workspace prerequisites. Expose one complete action status with source proof, worker, toolchain verification, test count, capacity delay, and last progress. Classify strict remote-only results from verified executed files, and expose any unavailable or refused attempt explicitly. [Fleet verification](fleet-native-acceptance.md)
+
+
+## Recover owned Cargo planning before entering the compiler
+
+December 4, 14:19 Berlin. The host Warden stopped the exact Cargo unit-graph subprocess after the Hub sealed its source cut, before the compiler produced an artifact. Its grant did not protect it from a real compression emergency. The ordinary compiler retry cannot be assumed to cover planning. Preserve the Warden event and owned process identity through the planner, resume only after the previous reservation settles and the next host admission succeeds, and keep the original snapshot and resolver lock proof valid for that retry. Give the planning stage its own phase and terminal reason in the standard supervisor. Retain the current protection for real host emergencies and distinguish external cancellation from a Warden-attributed stop. [Planning capture audit](warden-planning-capture-audit.md)
+
+
+## Reuse Cargo plans with equivalent resolver custody
+
+December 4, 14:25 Berlin. The trusted Hub opens a private resolver lock and currently runs configuration, metadata and unit-graph capture on every fresh owned-lock attempt. Make the plan memo key stable across equivalent private lock paths by binding the selected lock bytes, relevant manifests and effective configuration to the exact managed toolchain, input cut, invocation, and target. Validate the new private lock and workspace closure under fresh custody before reuse, and reject tampered, stale or concurrent edits. Retain the current producer and live-origin proofs. [Owned-lock plan memo audit](cargo-owned-lock-plan-memo-audit.md)
+
+
+## Add a first-class signed development profile
+
+December 4, 14:47 Berlin. The ordinary local Hub currently requires release at invocation, native producer selection, executable custody, and trusted catalog component materialization. A real development profile could support the same local-account, broker and browser behavior with a lower-cost native and component build. Give it its own declared receipt identity and catalog namespace, validate exact developer source and profile through normal admission, and retain the independent release checks for publication. Test the same GIS storage and interaction laws in both profiles. [Hub release-mode audit](hub-launch-recovery-audit.md)
+
+
+## Reclaim compiler cache in bounded lease windows
+
+December 4, 15:40 Berlin. A fresh Hub had enough memory to start, then waited behind the cache collector's exclusive Cargo-store image lease. Keep eviction's authority over active build inputs and make reclaim batches yield safe lease boundaries to waiting interactive development work. Reserve enough disk before the build and make cache progress and the exact blocking lease visible in the standard launch status.
+
+
+## Reconcile a dependency change across its actual Cargo lock owners
+
+December 4, 16:14 Berlin. Adding the Binary editor compilation owner reached 114 existing lock roots. Per-owner resolver commands repeat edit-health, source preparation and capacity startup. Provide one repository-owned lock reconciliation operation that takes the affected manifest closure, runs Cargo offline with workspace-only changes under one admitted source operation, issues per-owner lock custody, and checks external package identity and exact changed files before publishing. Report missing registry content and failed owners without losing verified results from other owners.

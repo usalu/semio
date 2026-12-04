@@ -87,20 +87,32 @@ def edge_rows(doc, module):
     return rows
 
 
+def crippling_resistance(t, f_o, r, s_s, phi_deg, coefficients, gamma_m1, e_mod):
+    """🧱 1-4 6.1.7: R_w,Rd = alpha t^2 sqrt(f_o E) (1 - c_r sqrt(r/t)) (c_a + sqrt(c_l s_s/t)) (c_phi + (phi/90)^2) / gamma_M1 for the registry coefficients (alpha, c_r, c_a, c_l, c_phi) of a load position; the web angle phi in degrees."""
+    alpha, c_r, c_a, c_l, c_phi = coefficients
+    return alpha * t * t * math.sqrt(f_o * e_mod) * (1.0 - c_r * math.sqrt(r / t)) * (c_a + math.sqrt(c_l * s_s / t)) * (c_phi + (phi_deg / 90.0) ** 2) / gamma_m1
+
+
 def crippling_rows(doc, module):
-    """🧱 1-4 6.1.7: the web-crippling coefficients alpha, c_r, c_a, c_l, c_phi of the end and interior positions are null in the registry, so a patch load on a cold-formed sheet is `unverifiedBasis` without a resistance (utilisation 0); a registry with values would need the resistance formula and raises instead of guessing."""
+    """🧱 1-4 6.1.7: a patch load on a cold-formed sheet is checked against `crippling_resistance` (utilisation |F_Ed| / R_w,Rd, web angle default 90 degrees) once the five registry coefficients of its end or interior position are numbers; while any is null the row is `unverifiedBasis` without a resistance (utilisation 0), as the registry awaits the reviewer."""
     sheets = {c["id"]: c for c in doc.get("coldFormed", [])}
     materials = {m["id"]: m for m in doc.get("materials", [])}
     rows = []
     for load in doc.get("patchLoads", []):
         sheet = sheets.get(load["subjectId"])
         material = materials.get(sheet["materialId"]) if sheet else None
-        if material is None or module.alloy(material["designation"], sheet["thickness"]) is None:
+        alloy = module.alloy(material["designation"], sheet["thickness"]) if material else None
+        if alloy is None:
             continue
         position = "end" if load["position"] == "end" else "interior"
-        if any(module.NDP[f"ndp.en1999.web-crippling.{position}.{key}"]["recommended"] is not None for key in ("alpha", "c-r", "c-a", "c-l", "c-phi")):
-            raise NotImplementedError("the web-crippling coefficients have values; the resistance of 6.1.7 is not written yet")
-        rows.append({"id": f"en1999.1-4.web-crippling.{load['id']}", "utilization": 0.0, "status": "unverifiedBasis"})
+        coefficients = [module.NDP[f"ndp.en1999.web-crippling.{position}.{key}"]["recommended"] for key in ("alpha", "c-r", "c-a", "c-l", "c-phi")]
+        row = {"id": f"en1999.1-4.web-crippling.{load['id']}", "utilization": 0.0, "status": "unverifiedBasis"}
+        if all(c is not None for c in coefficients):
+            phi = math.degrees(load["webAngle"]) if load.get("webAngle", 0.0) > 0 else 90.0
+            resistance = crippling_resistance(sheet["thickness"], alloy["fo"], load.get("cornerRadius", 0.0), load["bearingLength"], phi, coefficients, module.GM1, module.E)
+            row["utilization"] = abs(load["load"]) / resistance
+            row["status"] = LIMIT.limit_status(row["utilization"])
+        rows.append(row)
     return rows
 
 
@@ -186,6 +198,10 @@ def self_check():
     ode = solve_ivp(rate, (0, 900), [20.0], t_eval=[900], max_step=1.0, rtol=1e-8).y[0][0]
     result["protected_fire"] = abs((module.protected_temperature(200.0, 900.0, 20.0, ins) - 20.0) / (ode - 20.0) - 1)
     assert result["protected_fire"] < 0.02, result
+    t_c, f_c, r_c, s_c, phi_c, k_c, g_c = 0.001, 200e6, 0.003, 0.05, 60.0, (0.9, 0.12, 0.6, 1.7, 0.3), 1.1
+    hand = k_c[0] * t_c ** 2 * (f_c * 70e9) ** 0.5 * (1 - k_c[1] * (r_c / t_c) ** 0.5) * (k_c[2] + (k_c[3] * s_c / t_c) ** 0.5) * (k_c[4] + (phi_c / 90) ** 2) / g_c
+    result["crippling"] = abs(crippling_resistance(t_c, f_c, r_c, s_c, phi_c, k_c, g_c, 70e9) / hand - 1)
+    assert result["crippling"] < 1e-12 and abs(hand - 17727.4816) < 1e-3, (result, hand)
     from Pynite import FEModel3D
 
     length, e, m_ed = 6.0, 70e9, 40e3

@@ -228,8 +228,8 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
 }
 
 const cloneDirectory=async(source:string,target:string,signal?:AbortSignal):Promise<void>=>{
- const {landCloneTreeV1}=await import("../../🚉️land/🪟️overlay/🟦️.ts");
- await landCloneTreeV1(source,target,signal);
+ const {snapshotCloneTreeV1}=await import("../🪟️copy/🟦️.ts");
+ await snapshotCloneTreeV1(source,target,signal);
 };
 
 /** 🔀️ Brings the run root of a lane to a generation of the persistent snapshot: only the paths the generation log names between the lane's generation and the wanted one are cloned from the snapshot (or removed), so the cost follows the changes; a lane that is new, older than the log or spans a full verification is cloned whole in one copy-on-write directory clone. The lane root keeps its path and its files' times, so the compiler's incremental state survives, and it is not touched again until the lane is refreshed: this is the generation pin of a run. Returns what was copied and removed and whether the lane was cloned whole. */
@@ -259,7 +259,8 @@ async function refreshLaneV1(request:Readonly<{base:string;lane:string;generatio
   const pin=JSON.parse(readFileSync(laneFile,"utf8"));
   if(Number.isSafeInteger(pin?.generation)&&pin.generation>=1&&pin.generation<=state.generation)lane=pin;
  }catch{}
- let whole=lane===undefined||!existsSync(directory)||lane.generation<state.changelogFrom-1;
+ let reason:import("../🟦️.ts").SnapshotCloneReasonV1|undefined=lane===undefined?"pin-invalid":!existsSync(directory)?"directory-missing":lane.generation<state.changelogFrom-1?"history-expired":undefined;
+ let whole=reason!==undefined;
  const todo=new Set<string>();
  if(!whole&&lane&&lane.generation!==request.generation){
   let next=lane.generation+1;
@@ -278,8 +279,9 @@ async function refreshLaneV1(request:Readonly<{base:string;lane:string;generatio
    }
   }catch{whole=true;}
   if(next!==request.generation+1)whole=true;
+  if(whole)reason="history-unusable";
  }
- if(!whole)for(const path of todo)if(hasAncestorV1(path,prefix=>todo.has(prefix))){whole=true;break;}
+ if(!whole)for(const path of todo)if(hasAncestorV1(path,prefix=>todo.has(prefix))){whole=true;reason="overlapping-paths";break;}
  const manifest=directory+"."+limits.storage.manifestFile;
  const entries=snapshotRequireManifestV1(paths.manifest).entries;
  let mutating=whole||todo.size>0;
@@ -289,7 +291,7 @@ async function refreshLaneV1(request:Readonly<{base:string;lane:string;generatio
  }
  let copied=0,removed=0;
  if(whole){
-  ports.cloning?.(snapshotLaneNameV1(request.lane),state.files);
+  ports.cloning?.(snapshotLaneNameV1(request.lane),state.files,reason!);
   await removeSnapshotDirectory(directory,{recursive:true,force:true});
   ports.signal?.throwIfAborted();
   mkdirSync(dirname(directory),{recursive:true});

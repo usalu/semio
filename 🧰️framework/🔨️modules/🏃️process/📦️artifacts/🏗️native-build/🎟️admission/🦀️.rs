@@ -632,6 +632,8 @@ fn passthrough(rustc: &OsString, args: &[OsString], waits: bool) -> ExitCode {
 
 /// 🔁️ Whether an admission fault means the broker is gone, restarting or silent (the request is sent again) rather than answering with a refusal.
 fn transient_admission(error: &std::io::Error) -> bool {
+    #[cfg(windows)]
+    if pipe_busy(error) { return true; }
     use std::io::ErrorKind::*;
     matches!(error.kind(), TimedOut | UnexpectedEof | ConnectionReset | ConnectionRefused | ConnectionAborted | BrokenPipe | NotFound)
 }
@@ -770,6 +772,24 @@ mod tests {
         let mut spent = 0;
         let busy: std::io::Result<u32> = retry_while(|| { spent += 1; Err(std::io::Error::from_raw_os_error(231)) }, pipe_busy, 3, Duration::ZERO);
         assert!(busy.is_err() && spent == 3);
+    }
+
+    /// 🚦️ Pipe saturation is retried at the admission boundary and remains bounded.
+    #[cfg(windows)]
+    #[test]
+    fn retries_saturated_pipe_admission_with_a_finite_budget() {
+        let mut calls = 0;
+        let granted = admit_with_retries(|| { calls += 1; if calls < 3 { Err(std::io::Error::from_raw_os_error(231)) } else { Ok(()) } }, 3, |_| Duration::ZERO);
+        assert!(granted.is_ok());
+        assert_eq!(calls, 3);
+        let mut exhausted = 0;
+        let error = admit_with_retries(|| { exhausted += 1; Err::<(), _>(std::io::Error::from_raw_os_error(231)) }, 3, |_| Duration::ZERO).unwrap_err();
+        assert_eq!(error.raw_os_error(), Some(231));
+        assert_eq!(exhausted, 3);
+        let mut refused = 0;
+        let error = admit_with_retries(|| { refused += 1; Err::<(), _>(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "refused")) }, 3, |_| Duration::ZERO).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+        assert_eq!(refused, 1);
     }
 
     /// 🧪️ A response file name a reused process id or a killed run left behind is skipped instead of failing the compile.

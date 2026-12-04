@@ -7,7 +7,7 @@ mod retained_history_source_frames;
 pub use retained_history_source_frames::{RetainedHistorySourceFrames,RetainedHistorySourceFrame,RetainedHistorySourceFramesStep};
 #[path="🛬️decode/🗂️file/🦀️.rs"]
 mod retained_history_source;
-pub use retained_history_source::{RetainedHistorySourceDecode,RetainedHistorySourcePartial,RetainedHistorySourceStep};
+pub use retained_history_source::{RetainedHistorySourceBirth,RetainedHistorySourceDecode,RetainedHistorySourcePartial,RetainedHistorySourceStep};
 #[path="🛬️decode/🗂️file/🗜️deflate/🦀️.rs"]
 mod retained_history_deflate;
 pub use retained_history_deflate::{RetainedHistoryDeflateDecode,RetainedHistoryDeflatePayload,RetainedHistoryDeflateStep};

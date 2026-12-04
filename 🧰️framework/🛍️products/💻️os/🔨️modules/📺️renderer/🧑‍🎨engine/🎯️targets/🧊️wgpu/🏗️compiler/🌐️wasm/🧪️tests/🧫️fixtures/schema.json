@@ -8,12 +8,26 @@
     "refusals",
     "lifecycle",
     "observation",
+    "observationBounds",
     "fontPackages",
     "fontBuildDirectories",
     "rendererPackages",
     "domainPackages"
   ],
   "properties": {
+    "observationBounds": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["transportBytes", "expectedBytes"],
+        "properties": {
+          "transportBytes": { "type": "integer", "minimum": 1 },
+          "expectedBytes": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
     "version": {
       "const": 1
     },
@@ -235,7 +249,7 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 42,
+            "maxLength": 46,
             "pattern": "^semio-renderer-[a-z0-9-]+$"
           }
         }

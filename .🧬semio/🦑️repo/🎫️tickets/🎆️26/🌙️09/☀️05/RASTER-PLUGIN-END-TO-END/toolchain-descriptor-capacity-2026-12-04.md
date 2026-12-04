@@ -1,0 +1,7 @@
+# Raster Descriptor Capacity Audit
+
+The active `browser-raster-png-current-20261204T121330Z.log` starts with a 768 MB root command reservation. Its compiler broker repeatedly predicts 828 MB for `semio_ui_contract_components` and requests 60 MB growth, which is denied because authenticated parent rebuild capacity is unavailable. Other units have continued; the descriptor helper has not completed.
+
+`repo capacity run --memory=10240 --jobs=1 -- repo ./📜️script.ts components describe raster --profile prototype --facet browser` is a supported candidate after the current owned command is cleanly stopped, preserving the existing environment flags. The capacity help states the grant is carried to children; `reserveRootCommandCapacityV1` reuses a valid inherited grant, and `parentCompilerMemoryAllowanceBytesV1` reads its actual live reservation. Thus the 828 MB unit should fit without the failed growth route. The explicit grant is fixed: 6,144 MB suffices for the reported unit but may not cover the previously observed approximately 8.6 GB WASI link. A 10,240 MB reservation is subject to normal host admission and is not yet live verified.
+
+The current helper lane is `.cache/b/r/m/u/l/q7134ea`. The pool selects the newest free lane for the same workspace and crate set when available; a clean stop and matching rerun should prefer it, but actual selection and unit-cache hits require observation. No process, source or cache was changed by this audit.

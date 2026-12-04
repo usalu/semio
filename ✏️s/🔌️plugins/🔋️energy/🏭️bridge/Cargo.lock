@@ -9540,6 +9540,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-energy-model-snapshot-bridge",
  "semio-s-artifact-energy-model-snapshot-sqlite-admission",
+ "semio-s-artifact-energy-model-snapshot-state",
  "semio-s-artifact-stdio-semio-table-model",
  "semio-s-artifact-stdio-semio-value-model",
  "semio-s-plugin-energy-engine-air-exchange",
@@ -9567,6 +9568,24 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
+]
+
+[[package]]
+name = "semio-s-artifact-energy-model-snapshot-state"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+ "semio-framework-value-snapshot-projection",
+ "semio-s-plugin-energy-engine-air-exchange",
+ "semio-s-plugin-energy-engine-calendar",
+ "semio-s-plugin-energy-engine-model",
+ "semio-s-plugin-energy-engine-scene",
+ "semio-s-plugin-energy-engine-schedule",
 ]
 
 [[package]]

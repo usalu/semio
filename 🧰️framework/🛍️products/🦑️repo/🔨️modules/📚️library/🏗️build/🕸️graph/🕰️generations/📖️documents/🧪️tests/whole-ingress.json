@@ -1,0 +1,12 @@
+[
+  {"args":["graph"],"environment":{},"result":"stdout"},
+  {"args":["--lang=de","graph","--graph-policy","current","--tool=semio","--json"],"environment":{},"result":"stdout"},
+  {"args":["graph","--file","result.json"],"environment":{},"result":"result.json"},
+  {"args":["graph","--graph-policy=fresh"],"environment":{},"result":null},
+  {"args":["graph"],"environment":{"SEMIO_BUILD_GRAPH_POLICY":"fresh"},"result":null},
+  {"args":["graph"],"environment":{"SEMIO_BUILD_GENERATION_PIN":"declared"},"result":null},
+  {"args":["graph","--projects=owned"],"environment":{},"result":null},
+  {"args":["graph","--","literal"],"environment":{},"result":null},
+  {"args":["graph","--file=one.json","--file=two.json"],"environment":{},"result":null},
+  {"args":["graph","--json"],"environment":{"SEMIO_BUILD_GRAPH_VERIFY":"1"},"result":null}
+]

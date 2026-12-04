@@ -1257,13 +1257,17 @@ const unadmittedRun=async(answer:"granted"|"refused",options:Readonly<{available
  return{result,signals,alarms,written,directory,asked,base};
 };
 
-test("MOUNTED: a heavy tree without a grant claims one at the capacity gate and is ended with SIGTERM and a bilingual message naming `repo capacity run` once the gate refused it for the claim time",async()=>{
- const run=await unadmittedRun("refused",{ticks:4});
+test("MOUNTED: a heavy tree without a grant claims one at the capacity gate and is ended with SIGTERM and a bilingual message naming `repo capacity run` once the gate refused it for the claim time and the host lacks memory (guard)",async()=>{
+ const calm=await unadmittedRun("refused",{ticks:6});
+ expect(calm.asked[0],"the claim is still made").toBe("cargo:11:1536");
+ expect(calm.signals,"a refusal on a host with memory to spare is a queue, never a reason to end the tree (2026-12-04: the graph service of two builds was ended 2 and 27 seconds after its start with 7 GB available)").toEqual([]);
+ expect(calm.alarms).toEqual([]);
+ const run=await unadmittedRun("refused",{ticks:4,available:1200});
  expect(run.asked[0],"the root of the tree asks for the megabytes of its kind (or its footprint)").toBe("cargo:11:1536");
  expect(run.signals.filter(entry=>entry.startsWith("SIGTERM")),"the tree of the cargo is ended with SIGTERM, parent first").toEqual(["SIGTERM:11","SIGTERM:12"]);
  expect(run.signals.some(entry=>entry.startsWith("SIGKILL")),"never a SIGKILL").toBe(false);
  expect(run.alarms.map(alarm=>`${alarm.action}.${alarm.kind}.${alarm.reason}`)).toEqual(["cancel.cargo.unadmitted"]);
- expect(run.alarms[0].level,"the host is calm: the gate refused, nothing else is short").toBe("calm");
+ expect(run.alarms[0].level,"the host lacks memory and the gate refused").toBe("guard");
  expect(run.alarms[0].text.en).toContain("repo capacity run");
  expect(run.alarms[0].text.de).toContain("repo capacity run");
  expect(run.alarms[0].text.en).toContain("without a capacity grant");
@@ -1286,7 +1290,7 @@ test("MOUNTED: a tree whose claim the gate granted is never ended, and with no a
  expect(none.asked).toEqual([]);
  const early=await unadmittedRun("refused",{ticks:2,claimSeconds:60});
  expect(early.signals,"inside the claim time nothing is ended on a calm host").toEqual([]);
- const observed=await unadmittedRun("refused",{mode:"observe"});
+ const observed=await unadmittedRun("refused",{mode:"observe",available:1200});
  expect(observed.signals,"observe mode signals nothing").toEqual([]);
  expect(observed.asked,"observe mode books no grant").toEqual([]);
  expect(observed.alarms.map(alarm=>`${alarm.action}.${alarm.reason}.${alarm.observed}`)).toEqual(["cancel.unadmitted.true"]);
@@ -1302,17 +1306,33 @@ test("MOUNTED: a claiming tree is ended at once when the host is critical, whate
 const serviceHostRows=():readonly HostWardenRowV1[]=>[rowOf(1,0,1,"/sbin/launchd"),rowOf(11,1,380,"/Users/dev/.cache/b/t/m/bun/90987a3a/bun --eval \\012const fs=await import('node:fs'),path=await import('node:path'),url=await import('node:url')"),rowOf(12,11,900,"/Users/dev/.cache/b/t/m/bun/90987a3a/bun --eval \\012const fs=await import('node:fs'),path=await import('node:path'),url=await import('node:url')")];
 
 test("MOUNTED: churn: a resident graph service host whose slice worker queues at the capacity gate for longer than the claim time is never ended while it waits, however many ticks pass, and is ended only once nothing of its tree is queued any more",async()=>{
- const run=async(queued:readonly number[],ticks:number)=>{
+ const run=async(queued:readonly number[],ticks:number,available:number=9000)=>{
   const base=fresh(),directory=join(base,"warden"),signals:string[]=[],asked:string[]=[];let clock=0;
-  const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(9000),table:async()=>serviceHostRows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
+  const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(available),table:async()=>serviceHostRows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
   await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0},grants:()=>[],waiters:()=>queued.map(pid=>({pid})),maxTicks:ticks,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
   return{signals,asked};
  };
  const waiting=await run([12],40);
  expect(waiting.signals,"a service host whose worker waits at the gate is never signalled").toEqual([]);
  expect(waiting.asked,"no claim is made for a tree that already asks").toEqual([]);
- const gone=await run([],8);
- expect(gone.signals.filter(entry=>entry.startsWith("SIGTERM")),"the same tree with no request and no grant is ended after the claim time").toContain("SIGTERM:11");
+ expect((await run([],8)).signals,"with memory to spare the same tree is never ended").toEqual([]);
+ const gone=await run([],8,1200);
+ expect(gone.signals.filter(entry=>entry.startsWith("SIGTERM")),"the same tree with no request and no grant is ended after the claim time once the host lacks memory").toContain("SIGTERM:11");
+});
+
+test("MOUNTED: a graph service whose launcher holds a fresh standing claim is never claimed, ended or signalled, even at guard with every claim refused; the same tree without the claim is ended",async()=>{
+ const run=async(claimed:boolean)=>{
+  const base=fresh(),directory=join(base,"warden"),signals:string[]=[],asked:string[]=[];let clock=Date.now();
+  const rows=():readonly HostWardenRowV1[]=>[rowOf(1,0,1,"/sbin/launchd"),rowOf(10,1,60,"/Users/dev/.cache/b/t/m/bun/90987a3a/bun /w/repo service host run"),...serviceHostRows().slice(1).map(row=>row.pid===11?{...row,parent:10}:row)];
+  const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(1200),table:async()=>rows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
+  if(claimed)claimHostWardenSubjectV1(10,{grantMegabytes:1536,stopped:false,owner:"graph-service",infrastructure:true},base,clock);
+  await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0,claimMaximumMilliseconds:3600000},grants:()=>[],maxTicks:8,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
+  return{signals,asked};
+ };
+ const held=await run(true);
+ expect(held.signals.filter(entry=>entry.startsWith("SIGTERM")||entry.startsWith("SIGKILL")),"the service is never ended").toEqual([]);
+ expect(held.asked).toEqual([]);
+ expect((await run(false)).signals.filter(entry=>entry.startsWith("SIGTERM")),"no claim, no grant: ended at guard").toContain("SIGTERM:11");
 });
 
 test("the waiters of the capacity gate are the pids of its pending requests, never the claims of the warden itself",()=>{
@@ -1330,12 +1350,12 @@ const repoCommandRows=():readonly HostWardenRowV1[]=>[rowOf(1,0,1,"/sbin/launchd
 test("MOUNTED: the bun --eval worker of a repo command that holds its own grant is never claimed, ended or signalled, even on a host that refuses every claim; without the grant of the command the same worker is cancelled",async()=>{
  const run=async(grants:boolean)=>{
   const base=fresh(),directory=join(base,"warden"),signals:string[]=[],asked:string[]=[];let clock=0;
-  const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(9000),table:async()=>repoCommandRows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
+  const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(1200),table:async()=>repoCommandRows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
   await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0},grants:()=>grants?[{id:"gcache",pid:11,reservedMegabytes:2048}]:[],maxTicks:6,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
   return{signals,asked};
  };
  const held=await run(true);
- expect(held.signals,"nothing below the granted repo command is signalled").toEqual([]);
+ expect(held.signals.filter(entry=>!entry.startsWith("SIGCONT")&&!entry.startsWith("SIGSTOP")),"nothing below the granted repo command is ended").toEqual([]);
  expect(held.asked,"no claim is made for a worker the command's grant covers").toEqual([]);
  const bare=await run(false);
  expect(bare.asked[0],"the topmost worker asks for a claim").toBe("bun-eval:12");

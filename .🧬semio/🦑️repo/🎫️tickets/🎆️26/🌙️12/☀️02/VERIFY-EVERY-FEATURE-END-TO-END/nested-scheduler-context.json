@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "id": "nested-open",
+      "jobId": "scheduler-open",
+      "aborted": false
+    },
+    {
+      "id": "nested-aborted",
+      "jobId": "scheduler-aborted",
+      "aborted": true
+    }
+  ],
+  "readmissions": [
+    {
+      "id": "dependency-readmission",
+      "readmission": true
+    },
+    {
+      "id": "ordinary-failure",
+      "readmission": false
+    }
+  ]
+}

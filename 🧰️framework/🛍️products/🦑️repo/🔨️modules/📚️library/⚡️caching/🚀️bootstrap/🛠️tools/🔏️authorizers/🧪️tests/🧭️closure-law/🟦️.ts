@@ -3,7 +3,7 @@ import{existsSync,readFileSync}from"node:fs";
 import{dirname,join,posix,resolve}from"node:path";
 import{fileURLToPath}from"node:url";
 import{createRequire}from"node:module";
-import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedImportsV1}from"../../🟦️.ts";
+import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedImportsV1,nxAuthorizerGraphCompanionsV1,nxAuthorizerGraphRosterPathV1}from"../../🟦️.ts";
 import{closureRefusalCatalogPathV1,closureRefusalV1,closureSpecifierKindV1,closureTargetSchemesV1}from"../../🧭️sites/🟦️.ts";
 import{astSitesV1}from"../../🧭️sites/🧪️tests/🔭️oracle/🟦️.ts";
 import schema from"../../🧬️schema/🔣️.json";
@@ -88,3 +88,19 @@ test("declared roots and installed package markers hold",async()=>{
 test("every command closure carries the refusal catalog",async()=>{
  for(const entry of kernels){const source=await captureNxAuthorizerSourcesV1(root,entry,new AbortController().signal,{installed:true});expect([...nxAuthorizerCapturedBytesV1(source).keys()],entry).toContain(closureRefusalCatalogPathV1);}
 },600000);
+
+test("the graph roster declares its companions from captured bytes, so a roster edited after this process loaded still closes",()=>{
+ const edited=new TextEncoder().encode(JSON.stringify({workspaceLibraryPath:"lib",graphAuthority:"a/x.ts",graphSelf:["a/x.ts"],graphAdditional:["b/late.json"]}));
+ const row=nxAuthorizerGraphCompanionsV1(edited);
+ expect(row.authority).toBe("lib/a/x.ts");
+ expect(row.companions).toEqual(["lib/a/x.ts","lib/b/late.json"]);
+ expect(()=>nxAuthorizerGraphCompanionsV1(new TextEncoder().encode('{"workspaceLibraryPath":"lib","graphAuthority":"a","graphSelf":[1],"graphAdditional":[]}'))).toThrow();
+});
+
+test("the installed graph authority capture holds every file its roster declares, including schema read through path arguments",async()=>{
+ const owner=library+"🏗️build/🕸️graph/🔐️authority/🟦️.ts";
+ const source=await captureNxAuthorizerSourcesV1(root,owner,AbortSignal.timeout(280000),{installed:true});
+ const bytes=nxAuthorizerCapturedBytesV1(source),declared=nxAuthorizerGraphCompanionsV1(bytes.get(nxAuthorizerGraphRosterPathV1)!).companions;
+ expect(declared).toContain(library+"🏗️build/🧬️schema/🪶️lean.json");
+ for(const path of declared)expect(bytes.has(path),path).toBe(true);
+},300000);

@@ -1,0 +1,15 @@
+[
+  {"case":"original","result":"held"},
+  {"case":"peer-reader","result":"held"},
+  {"case":"writer","result":"busy"},
+  {"case":"foreign-id","result":"invalid"},
+  {"case":"wrong-resource","result":"invalid"},
+  {"case":"wrong-version","result":"invalid"},
+  {"case":"wal","result":"invalid"},
+  {"case":"missing","result":"unavailable"},
+  {"case":"hardlink","result":"invalid"},
+  {"case":"busy-admission","result":"busy"},
+  {"case":"missing-admission","result":"unavailable"},
+  {"case":"reserved-admission","result":"invalid"},
+  {"case":"cancelled","result":"cancelled"}
+]

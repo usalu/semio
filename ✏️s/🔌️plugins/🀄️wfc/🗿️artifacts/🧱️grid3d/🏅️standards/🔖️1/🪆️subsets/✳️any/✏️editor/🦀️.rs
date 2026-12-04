@@ -784,7 +784,7 @@ pub fn create_grid3d_editor() -> semio_plugin::AppDefinition {
         .window_kind_def(grid::definition())
         .window_kind_def(preview::definition())
         .window_kind_utilities(grid::WINDOW_KIND_ID, vec![grid::UTILITY_SELECT.into(), grid::UTILITY_PIN.into(), grid::UTILITY_MASK.into()])
-        .tool(fill_tool::definition())
+        .tool(fill_tool::definition(preview::WINDOW_KIND_ID))
         .mode_tools(edit::GRID3D_EDIT_MODE_ID, vec![::semio_framework_async::poll::resolve_ready(ToolRef::new(fill_tool::TOOL_ID))])
         .default_layout(edit::layout())
         .action_destructive("deleteTile")

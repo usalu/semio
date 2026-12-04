@@ -141,7 +141,7 @@ impl ExportProducer{
         let diagnostic = semio_framework_job::runtime_diagnostics_enabled();
         let offered = diagnostic.then(|| cx.retained_grant());
         let job = self.raster.as_mut().ok_or_else(held)?;
-        let result = job.advance_original_batch(cx);
+        let result = job.advance_original(cx);
         if diagnostic {
             let silent = before == (cx.fuel_remaining(), cx.retained_progress());
             let phase = result.as_ref().map_or(("failure", "failure"), |progress| (progress.phase, progress.raster.as_ref().map_or("none", |render| render.phase)));

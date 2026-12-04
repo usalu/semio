@@ -98,7 +98,24 @@ export async function shipOffloadActionV1(input:Readonly<{spec:OffloadActionSpec
   const sizes=largest.map(row=>`${row.hash.slice(0,12)}=${row.size_bytes}`).join(", ");
   return{declined:"inputs-too-large",detail:`upload ${travelling}/${maximumUploadBytes} bytes, ${rows.length} missing blobs, largest ${sizes}`};
  }
- const send=async(list:readonly Row[],stop?:AbortSignal):Promise<void>=>{let next=0;const results=await Promise.allSettled(Array.from({length:Math.min(8,list.length)},async()=>{for(;;){stop?.throwIfAborted();const row=list[next++];if(row===undefined)return;await content.write(instance,{hash:row.digest.hash,size:row.digest.size_bytes},row.bytes??readFileSync(row.path!),stop,lease);}}));const failed=results.find(row=>row.status==="rejected");if(failed?.status==="rejected")throw failed.reason;};
+ const send=async(list:readonly Row[],stop?:AbortSignal):Promise<void>=>{
+  const siblings=new AbortController(),shared=stop?AbortSignal.any([stop,siblings.signal]):siblings.signal;
+  let next=0,failed=false,firstError:unknown;
+  await Promise.allSettled(Array.from({length:Math.min(8,list.length)},async()=>{
+   try{
+    for(;;){
+     shared.throwIfAborted();
+     const row=list[next++];
+     if(row===undefined)return;
+     await content.write(instance,{hash:row.digest.hash,size:row.digest.size_bytes},row.bytes??readFileSync(row.path!),shared,lease);
+    }
+   }catch(error){
+    if(!failed){failed=true;firstError=error;siblings.abort();}
+    throw error;
+   }
+  }));
+  if(failed)throw firstError;
+ };
  await send(rows,signal);
  signal?.throwIfAborted();
  const repair=async(named:readonly OffloadDigestV1[],stop?:AbortSignal):Promise<Readonly<{blobs:number;bytes:number}>|undefined>=>{

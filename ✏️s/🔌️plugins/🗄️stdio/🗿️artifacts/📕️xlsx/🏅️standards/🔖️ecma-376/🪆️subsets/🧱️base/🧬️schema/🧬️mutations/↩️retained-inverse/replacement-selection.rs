@@ -47,12 +47,13 @@ impl<'a> ReplacementSelectionSources<'a> {
 
 
 #[derive(Clone, Copy)]
-enum Phase { Source, Locate, Coordinates, Compare, ReadValue, Interpret, Array, Scan, Ready, Refused(&'static str), Closing, Drain }
+enum Phase { Source, Locate, Shared, Coordinates, Compare, ReadValue, Interpret, Array, Scan, Ready, Refused(&'static str), Closing, Drain }
 
 /// 🚦 Reports the next worksheet budget or the selected replacement decision.
 pub enum ReplacementSelectionStep {
     Progress(RetainedCloneProgress),
     NeedWork(RetainedCloneProgress, usize),
+    Shared(RetainedCloneProgress),
     Ready(RetainedCloneProgress),
     Refused(RetainedCloneProgress, &'static str),
 }
@@ -102,7 +103,7 @@ impl StoreReplacementSelection {
             Phase::Interpret if maximum != 0 => self.value.as_ref().ok_or_else(fault)?.next_demand(maximum)?,
             Phase::Array => (StoreCellArrayMembership::custody_demand(), 4),
             Phase::Scan if maximum != 0 => self.array.as_ref().ok_or_else(fault)?.next_demand(maximum)?,
-            Phase::Locate | Phase::Compare | Phase::Interpret | Phase::Scan | Phase::Ready | Phase::Refused(_) => return Ok((Default::default(), 0)),
+            Phase::Locate | Phase::Shared | Phase::Compare | Phase::Interpret | Phase::Scan | Phase::Ready | Phase::Refused(_) => return Ok((Default::default(), 0)),
             Phase::Closing | Phase::Drain => return Err(fault()),
         };
         phase_quote(demand, work)
@@ -123,6 +124,7 @@ impl StoreReplacementSelection {
             if work == 0 {
                 return Ok(match self.phase {
                     Phase::Ready => ReplacementSelectionStep::Ready(empty),
+                    Phase::Shared => ReplacementSelectionStep::Shared(empty),
                     Phase::Refused(reason) => ReplacementSelectionStep::Refused(empty, reason),
                     Phase::Locate => ReplacementSelectionStep::NeedWork(empty, 3),
                     _ => ReplacementSelectionStep::NeedWork(empty, 1),
@@ -140,7 +142,7 @@ impl StoreReplacementSelection {
                             Sources::Authored(_) => Phase::Coordinates, Sources::Reconstructed(_) => Phase::ReadValue,
                         }),
                         StoreCellSourceStatus::Stale => Some(Phase::Refused("the original worksheet cell changed")),
-                        StoreCellSourceStatus::UnsupportedSharedString => Some(Phase::Refused("the original cell uses shared strings")),
+                        StoreCellSourceStatus::UnsupportedSharedString => Some(Phase::Shared),
                         StoreCellSourceStatus::UnsupportedDepth => Some(Phase::Refused("the original cell exceeds the supported revision depth")),
                     };
                     (turn.progress, next)
@@ -270,6 +272,50 @@ impl StoreReplacementSelection {
             Ok(Some((layout, mark)))
         })();
         RetainedWorkOutcome { result, work: effect.performed_work() - start }
+    }
+
+    /// 🔎 Borrows the exact provisional shared-cell source for its revision proof.
+    pub fn shared_source<'a>(&self, snapshot: RetainedCloneRef<'_, XlsxSnapshot>, sources: impl Into<ReplacementSelectionSources<'a>>) -> Result<&StoreCellSource, ValueError> {
+        self.check(snapshot, sources.into())?;
+        if !matches!(self.phase, Phase::Shared) { return Err(fault()); }
+        self.location.as_ref().ok_or_else(fault)
+    }
+
+    /// 📏 Quotes paid original projections for the provisional shared revision.
+    pub fn shared_revision_sources_quote() -> Result<(RetirementDemand, u64), ValueError> { StoreCellSource::shared_revision_sources_quote() }
+
+    /// 📤 Projects the exact provisional worksheet and cell under the issued snapshot.
+    pub fn project_shared_revision_sources<'a, 'draft>(&self, snapshot: RetainedCloneRef<'a, XlsxSnapshot>, sources: impl Into<ReplacementSelectionSources<'draft>>, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<Option<(super::ReplacementCellSources<'a, 'a, 'a>, RetainedCloneProgress)>> {
+        let before = effect.performed_work();
+        let result = (|| {
+            let sources = sources.into();
+            let target = self.shared_source(snapshot, sources)?;
+            target.project_shared_revision_sources(snapshot, sources.address(), effect).result
+        })();
+        RetainedWorkOutcome { result, work: effect.performed_work() - before }
+    }
+
+    /// 📏 Quotes revision comparison and the selector phase transition.
+    pub fn shared_promotion_quote() -> Result<(RetirementDemand, u64), ValueError> {
+        let (demand, work) = StoreCellSource::shared_promotion_quote()?;
+        phase_quote(demand, work)
+    }
+
+    /// 🔐 Promotes the provisional cell only after its complete source-bound table revision.
+    pub fn promote_shared<'a>(&mut self, snapshot: RetainedCloneRef<'_, XlsxSnapshot>, sources: impl Into<ReplacementSelectionSources<'a>>, proof: &super::ReplacementCellRevision, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<Option<RetainedCloneProgress>> {
+        let before = effect.performed_work();
+        let result = (|| {
+            let sources = sources.into();
+            self.check(snapshot, sources)?;
+            if !matches!(self.phase, Phase::Shared) { return Err(fault()); }
+            let demand = StoreCellSource::shared_promotion_quote()?;
+            let total = phase_quote(demand.0, demand.1)?;
+            if !granted(effect, total.0, total.1)? { return Ok(None); }
+            let mut mark = self.location.as_mut().ok_or_else(fault)?.promote_shared(snapshot, sources.address(), proof, effect).result?.ok_or_else(fault)?;
+            self.transition(Phase::Locate, &mut mark, effect)?;
+            Ok(Some(mark))
+        })();
+        RetainedWorkOutcome { result, work: effect.performed_work() - before }
     }
 
     /// 📍 Reissues the accepted original location for the inverse and equality owners.

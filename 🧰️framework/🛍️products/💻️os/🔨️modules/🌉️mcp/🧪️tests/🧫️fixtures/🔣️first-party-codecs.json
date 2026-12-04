@@ -16,6 +16,15 @@
     "expected": {
       "code": "app.command.fixture-rejected",
       "message": "fixture rejection"
+    },
+    "canonical": {
+      "code": "plugin.document-load.failed",
+      "message": "document archive load made no progress for 30000000us (ceiling 30000000us): its archive unit stayed starved on items"
+    },
+    "undecodable": {
+      "bytesHex": "ff00fe41",
+      "expectedCode": "app.command.rejected",
+      "expectedMessageContains": ["4 bytes of fault detail", "ff00fe41"]
     }
   },
   "activationFaults": [

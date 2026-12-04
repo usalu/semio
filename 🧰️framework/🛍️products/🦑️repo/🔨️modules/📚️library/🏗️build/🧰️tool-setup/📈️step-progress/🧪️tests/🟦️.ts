@@ -25,7 +25,7 @@ const signal=()=>new AbortController().signal;
 
 test("the oracle in Python agrees with the table on every stall decision, attempt count and heartbeat line, and the supervisor reads every line as the step it names",()=>{
  if(python===null)throw new Error("A Python 3 interpreter is required for the independent implementation");
- const run=spawnSync(python,["-I",join(here,"🐍️.py")],{input:JSON.stringify({policy:join(here,"../🧬️schema/🔣️.json"),sdkSource:join(here,"../../../../⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🔗️derivative/🧬️schema/🔣️.json"),patterns,stalled:fixture.stalled,attempts:fixture.attempts,lines:fixture.lines,dependencyActivity:fixture.dependencyActivity}),encoding:"utf8"});
+ const run=spawnSync(python,["-I",join(here,"🐍️.py")],{input:JSON.stringify({policy:join(here,"../🧬️schema/🔣️.json"),sdkSource:join(here,"../../../../⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🔗️derivative/🧬️schema/🔣️.json"),dependencyInstall:join(here,"../../../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🧬️schema/📥️install.json"),patterns,stalled:fixture.stalled,attempts:fixture.attempts,lines:fixture.lines,dependencyActivity:fixture.dependencyActivity}),encoding:"utf8"});
  if(run.status!==0)throw new Error(run.stderr);
  const oracle=JSON.parse(run.stdout) as {stalled:boolean[];attempts:number[];lines:{en:string;de:string}[];parsed:Record<"en"|"de",{step:string;done:number;bound:number}|null>[];dependencyActivity:boolean[]};
  expect(oracle.stalled).toEqual(fixture.stalled.map(row=>row.expect));

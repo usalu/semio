@@ -1,0 +1,13 @@
+# CAD paid runner and pane recovery
+
+The normal paid editor `repo test-file` execution settled at exit 1 with no assertions. Its single cargo-test row reported `scheduler lost the job runner; resubmit`, zero running milliseconds, and a tail showing a wait for 1,663 MiB capacity. Repo confirmed the 294 used inputs were unchanged on source cut `sha256:df9a53e15b2e`.
+
+The exact scheduler ticket is `a4b8e4ee-8007-414d-9a71-90e8da1e8eae`. The process identity was PID 81043 with recorded birth `Fri Dec  4 12:59:46 2026` in local time. Submission and start were both 12:08:11.333 UTC. Loss came at 12:09:41.802 UTC, 90.469 seconds later. Four other heartbeats reached the same journal in the interval. The lost ticket recorded unreadable pause evidence. The current warden alarm and event logs contain no reference to that runner, and its pause receipt is absent. The reason for this runner's missed heartbeat is unverified. The earlier History runner case had a separate authenticated Warden pause and does not establish a pause here.
+
+The paid retry is armed as PID 32290. It follows retired PID 73336, the pane attempt, and the active History/import/engagement sequence so native links do not compete. Its validator now requires at least all 15 active tests, exactly one successful row for each of the four historical failures, a local matching target, and one bound snapshot. The prior validator accepted an incomplete 14-test receipt. The corrected verifier passed all 19 supporting tests with the SQLite fixture.
+
+The pane compile reached native Cargo on the retained full cut `sha256:df9a53e15b2e5df301f04375410b030eac45dd078e8a248ac50113987c41a52e`. Its receipt settled at exit 137, despite unchanged held and live scoped sources. The warden reported compressed-memory danger for exact child 92540, alarm `92540.d437349c@1796386594357`, at 520 MiB against 1,663 MiB granted. Neither named pane assertion ran. The next pane owner is PID 34362. It waits for the failed exact owner and the paid retry and checks the physical compiler watermark before capturing a fresh cut.
+
+Dev CAD remained active with its original HTTP probe, no serving marker, and connection refused. Its resident returned to 151 completed owner checks, with 92 restored checkpoints. The managed bilingual browser still has an active script, no terminal browser verdict, and no canonical publication verdict. The serial retries remain armed and the primary goal remains open.
+
+The standard History successor has captured current source cut `sha256:5af43b5edd3b` and selected the ordinary Cargo history convergence suite. Both the History owner and managed browser owner were verified live after the paid and pane retry owners were armed.

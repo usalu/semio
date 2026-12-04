@@ -13,7 +13,7 @@ use super::transport::{Poller, Stream, Token, Waker};
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 /// 🧱 The most bytes a view queues for the daemon before its sends fail.
@@ -21,6 +21,12 @@ const QUEUED_BYTES: usize = 16 * 1024 * 1024;
 const GREETING: Duration = Duration::from_secs(2);
 const MAX_ENVIRONMENT: usize = 8192;
 const RECEIVE_BATCH: usize = 256;
+
+static INTERACTIVE_RECEIVE: LazyLock<(usize, usize)> = LazyLock::new(|| {
+    let schema: serde_json::Value = serde_json::from_str(include_str!("../🧬️schema/🌀️daemon/🔣️.json")).expect("daemon contract");
+    let policy = &schema["definitions"]["InteractiveReceivePolicy"]["const"];
+    (policy["maximumFrames"].as_u64().unwrap() as usize, policy["maximumOutputBytes"].as_u64().unwrap() as usize)
+});
 
 /// 📬 One thing the daemon told the view.
 pub enum Message {
@@ -90,6 +96,7 @@ pub struct Connection {
     outbound: Arc<Mutex<Outbound>>,
     waker: Waker,
     receiver: Receiver<Message>,
+    deferred: Option<Message>,
     alive: Arc<AtomicBool>,
     daemon_pid: u32,
     daemon_protocol: u32,
@@ -161,7 +168,7 @@ impl Connection {
                 std::thread::sleep(Duration::from_millis(10));
             }
         })?;
-        Ok(Self { notifier, outbound, waker, receiver, alive, daemon_pid, daemon_protocol: protocol, daemon_build: build_id, build_tool, root: root.to_path_buf() })
+        Ok(Self { notifier, outbound, waker, receiver, deferred: None, alive, daemon_pid, daemon_protocol: protocol, daemon_build: build_id, build_tool, root: root.to_path_buf() })
     }
 
     /// 🔧️ Returns the selected tool from the immutable environment actually sent in this connection's hello.
@@ -270,18 +277,49 @@ impl Connection {
         Ok(())
     }
 
-    /// 📪️ Waits up to `timeout` for the daemon's next message and answers everything that arrived.
+    /// 📪️ Waits up to `timeout` for the daemon's next message and returns the available headless batch.
     pub fn receive(&mut self, timeout: Duration) -> std::io::Result<Vec<Message>> {
-        let mut messages = Vec::new();
-        match self.receiver.recv_timeout(timeout) {
-            Ok(message) => messages.push(message),
-            Err(mpsc::RecvTimeoutError::Timeout) => return Ok(messages),
-            Err(mpsc::RecvTimeoutError::Disconnected) => return Err(std::io::Error::other("dashboard daemon disconnected")),
-        }
-        messages.extend(self.receiver.try_iter().take(RECEIVE_BATCH - 1));
-        if messages.len() == RECEIVE_BATCH { Self::wake(&self.notifier); }
+        self.receive_batch(timeout, RECEIVE_BATCH, usize::MAX)
+    }
+
+    /// 🎹️ Leaves enough of each input turn to handle keyboard events while output is queued.
+    pub fn receive_interactive(&mut self) -> std::io::Result<Vec<Message>> {
+        let (frames, bytes) = *INTERACTIVE_RECEIVE;
+        self.receive_batch(Duration::ZERO, frames, bytes)
+    }
+
+    fn receive_batch(&mut self, timeout: Duration, frames: usize, bytes: usize) -> std::io::Result<Vec<Message>> {
+        let first = if let Some(message) = self.deferred.take() { message } else {
+            match self.receiver.recv_timeout(timeout) {
+                Ok(message) => message,
+                Err(mpsc::RecvTimeoutError::Timeout) => return Ok(Vec::new()),
+                Err(mpsc::RecvTimeoutError::Disconnected) => return Err(std::io::Error::other("dashboard daemon disconnected")),
+            }
+        };
+        let messages = bounded_messages(first, self.receiver.try_iter(), frames, bytes, &mut self.deferred);
+        if messages.len() == frames || self.deferred.is_some() { Self::wake(&self.notifier); }
         Ok(messages)
     }
+
+}
+
+fn bounded_messages(first: Message, next: impl Iterator<Item = Message>, frames: usize, bytes: usize, deferred: &mut Option<Message>) -> Vec<Message> {
+    let output_bytes = |message: &Message| match message {
+        Message::Output { data, .. } => data.len(),
+        _ => 0,
+    };
+    let mut remaining = bytes.saturating_sub(output_bytes(&first));
+    let mut messages = vec![first];
+    for message in next.take(frames - 1) {
+        let length = output_bytes(&message);
+        if length > remaining {
+            *deferred = Some(message);
+            break;
+        }
+        remaining -= length;
+        messages.push(message);
+    }
+    messages
 }
 
 impl Drop for Connection {
@@ -291,5 +329,33 @@ impl Drop for Connection {
             outbound.closing = true;
         }
         self.waker.wake();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn interactive_batches_match_the_neutral_wire_projection() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🧭️journeys/🔣️.json")).unwrap();
+        let size = |message: &Message| match message { Message::Output { data, .. } => data.len() as u64, _ => 0 };
+        let (frames, bytes) = *INTERACTIVE_RECEIVE;
+        for case in cases["noisyOutput"]["batches"].as_array().unwrap() {
+            let input: Vec<_> = case["frames"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap()).collect();
+            let mut messages = input.iter().map(|length| if *length == 0 { Message::Control(ServerMsg::Pong {}) } else {
+                Message::Output { session_id: "fixture".into(), data: vec![0; *length as usize] }
+            });
+            let mut deferred = None;
+            let mut lengths = Vec::new();
+            let mut observed = Vec::new();
+            while let Some(first) = deferred.take().or_else(|| messages.next()) {
+                let batch = bounded_messages(first, &mut messages, frames, bytes, &mut deferred);
+                lengths.push(batch.len());
+                observed.extend(batch.iter().map(size));
+            }
+            assert_eq!(observed, input);
+            assert_eq!(serde_json::to_value(lengths).unwrap(), case["lengths"]);
+        }
     }
 }

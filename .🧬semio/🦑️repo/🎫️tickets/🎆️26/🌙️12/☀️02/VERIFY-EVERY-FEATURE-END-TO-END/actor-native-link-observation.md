@@ -1,0 +1,9 @@
+# Actor Native Link Observation
+
+The active process sampled on 4 December 2026 was PID 84960; Windows QueryFullProcessImageNameW identified its executable as link.exe, and GetProcessTimes gave creation FILETIME 134408727052000988 (1796399105200 ms since the Unix epoch), matching the existing actor linker identity. No command line was read or recorded.
+
+Between 1796400420.545 and 1796400435.549 seconds Unix time, the process gained 15.625 ms kernel CPU and no user CPU. Its cumulative read operations remained 16,057 and 456,390,116 bytes, write operations 29 and 1,775,915 bytes, and other operations 3,164 and 160,506 bytes. Thus neither process I/O operations nor transferred bytes advanced during this 15.004-second sample. This is a limited observation, not proof of deadlock.
+
+Two direct scans at 1796400456.676 and 1796400471.678 found no .exe or .pdb matching *guest_contract* in G:/t/actor-wire/target/debug/deps. This filename-filtered check cannot exclude output under another name or directory. The root agent's separate host-wide observation found E:, G:, and J: on physical disk 0 with queue 8, approximately 12.45 MB/s reads and 32 KB/s writes; C: is on disk 1. Those are aggregate counters and do not identify a competing process, a wait reason, or the linker's dependency on the observed queue. No verified thread wait chain was obtained, and no linker or volume was changed.
+
+The native guest-contract binary finished linking on Windows in 113m 06s. All 22 tests executed. Twenty-one passed and original_plugin_publisher_receipt_failure_retains_complete_cause failed. An independent one-test replay of that binary reproduced the panic with a backtrace. It reaches the Drop guard for OriginalConstructionAction through native job return birth paid, staged, filled and chain. The source path is retaining a construction reply when the failure unwinds. The producer's original cause still needs paid settlement and a fresh execution verdict.

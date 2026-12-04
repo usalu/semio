@@ -3,15 +3,15 @@
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
 use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
 use semio_s_artifact_cad_cad_modes::CAD_WORLD_PICK_GRANULARITY;
-use semio_s_artifact_cad_cad_kit::{axis3_index, cad_pane_id_from_suffix, command_value_json, resolve_number_edit, snapshot_of, CAD_INTERACTION_DOMAIN};
-use semio_s_artifact_cad_cad_modes::windows::config::runtime_of;
+use semio_s_artifact_cad_cad_kit::{axis3_index, command_value_json, resolve_number_edit, snapshot_of, CAD_INTERACTION_DOMAIN};
+use semio_s_artifact_cad_cad_modes::windows::config::{cad_pane_for_command, runtime_of};
 use semio_s_artifact_cad_cad_mut_references::change_reference_hidden::ChangeReferenceHidden;
 use semio_s_artifact_cad_cad_mut_references::change_reference_locked::ChangeReferenceLocked;
 use semio_s_artifact_cad_cad_mut_references::change_reference_width::ChangeReferenceWidth;
 use semio_s_artifact_cad_cad_mut_references::move_reference::MoveReference;
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_model::snapshot::CadSnapshot;
-use semio_s_artifact_cad_cad_model::{snapshot::cad_pane_from_model_definition_id, snapshot::CadPaneId};
+use semio_s_artifact_cad_cad_model::snapshot::cad_pane_from_model_definition_id;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, InteractionWrite};
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -124,8 +124,12 @@ pub mod set_reference_selection {
     }
 
     pub fn handle(payload: &SetReferenceSelection, _doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+        let pane_id = match (payload.pane.as_deref(), payload.model_definition_id.as_deref().and_then(cad_pane_from_model_definition_id)) {
+            (Some(pane), _) => cad_pane_for_command(ctx, Some(pane))?,
+            (None, Some(pane)) => pane,
+            (None, None) => cad_pane_for_command(ctx, None)?,
+        };
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
-        let pane_id = payload.pane.as_deref().map(cad_pane_id_from_suffix).or_else(|| payload.model_definition_id.as_deref().and_then(cad_pane_from_model_definition_id)).unwrap_or(CadPaneId::Shape);
         runtime.selected_reference_model_definition_id = Some(pane_id.model_definition_id().into());
         runtime.selected_reference_id = payload.reference_id.clone();
         runtime.selected_node_ids.clear();

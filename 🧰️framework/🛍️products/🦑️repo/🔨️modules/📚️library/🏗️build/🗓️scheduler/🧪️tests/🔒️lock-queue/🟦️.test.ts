@@ -31,8 +31,8 @@ test("the neutral fixture is valid and the decisions match it and an SQL oracle"
   expect(plan,row.name).toEqual(row.expected);expect(ordered.indexOf(row.self)+1,row.name).toBe(row.expected.position);
  }
  for(const row of fixture.lock){
-  const decision=decideLockV1({now:row.now,silenceMs:fixture.silenceMs,locked:row.locked,position:row.position,holder:row.holder});
-  expect({action:decision.action,key:decision.key,values:decision.values},row.name).toEqual({action:row.expected.action,key:row.expected.key,values:row.expected.values});
+  const decision=decideLockV1({now:row.now,silenceMs:fixture.silenceMs,locked:row.locked,position:row.position,holder:row.holder&&{token:"fixture",...row.holder}});
+  expect<unknown>({action:decision.action,key:decision.key,values:decision.values},row.name).toEqual({action:row.expected.action,key:row.expected.key,values:row.expected.values});
   if(row.expected.key!==null)expect(lockLinesV1(row.expected.key,row.expected.values),row.name).toEqual({en:row.expected.en,de:row.expected.de});
   if(row.holder?.alive&&!row.locked)expect(Boolean((silent.get(row.now,row.holder.heartbeat,fixture.silenceMs) as {silent:number}).silent),row.name).toBe(row.expected.action==="silent");
  }
@@ -50,11 +50,11 @@ function scene(policy:Partial<typeof SCHEDULER_POLICY_V1>={},ports:Parameters<ty
 test("a live progressing holder never times out the waiter and the wait is reported in both languages",async()=>{
  const waits:SchedulerLockWaitV1[]=[],t=scene({},{onWait:wait=>waits.push(wait)});
  try{
-  t.hold();const now=Date.now();t.record({pid:process.pid,token:ownTokenV1(),operation:"heartbeat",since:now,heartbeat:now});
+  t.hold();const now=Date.now();t.record({pid:process.pid,token:ownTokenV1(),operation:"heartbeat",command:"repo run prototype",since:now,heartbeat:now});
   const attempt=t.store.transact(()=>event(now),undefined,"submit");
   await until(()=>waits.length>0);await pause(150);
-  t.record({pid:process.pid,token:ownTokenV1(),operation:"heartbeat",since:now,heartbeat:Date.now()});
-  expect(waits[0]!.key).toBe("lockWaiting");expect(waits[0]!.line.en).toContain(`pid ${process.pid} (heartbeat)`);expect(waits[0]!.line.de).toContain(`Prozess ${process.pid} (heartbeat)`);
+  t.record({pid:process.pid,token:ownTokenV1(),operation:"heartbeat",command:"repo run prototype",since:now,heartbeat:Date.now()});
+  expect(waits[0]!.key).toBe("lockWaiting");expect(waits[0]!.line.en).toContain(`pid ${process.pid} (heartbeat, running repo run prototype)`);expect(waits[0]!.line.de).toContain(`Prozess ${process.pid} (heartbeat, führt repo run prototype aus)`);
   t.holder.close();expect(await attempt).toBe(true);
   expect(existsSync(join(t.root,protocol.holder))).toBe(false);expect(t.queued()).toEqual([]);
  }finally{t.done();}
@@ -72,9 +72,9 @@ test("a queued writer with no holder record reports the unknown holder honestly"
 test("a record left by a dead holder is reclaimed and reported",async()=>{
  const waits:SchedulerLockWaitV1[]=[],t=scene({},{onWait:wait=>waits.push(wait)}),dead=spawnSync(process.execPath,["--version"]).pid!;
  try{
-  t.record({pid:dead,token:"gone",operation:"complete",since:1,heartbeat:1});
+  t.record({pid:dead,token:"gone",operation:"complete",command:"repo run prototype",since:1,heartbeat:1});
   expect(await t.store.transact(()=>event(1))).toBe(true);
-  expect(waits.map(wait=>wait.key)).toEqual(["lockReclaimed"]);expect(waits[0]!.line.en).toContain(`pid ${dead} (complete)`);
+  expect(waits.map(wait=>wait.key)).toEqual(["lockReclaimed"]);expect(waits[0]!.line.en).toContain(`pid ${dead} (complete, running repo run prototype)`);
   expect(existsSync(join(t.root,protocol.holder))).toBe(false);
  }finally{t.done();}
 });
@@ -102,7 +102,7 @@ test("three waiters take the lock in arrival order",async()=>{
 test("a live holder silent past the bound is reported with its pid and never stopped",async()=>{
  const t=scene({heartbeatTimeoutMs:200});
  try{
-  t.hold();const now=Date.now();t.record({pid:process.pid,token:ownTokenV1(),operation:"submit",since:now-1000,heartbeat:now-1000});
+  t.hold();const now=Date.now();t.record({pid:process.pid,token:ownTokenV1(),operation:"submit",command:"repo run prototype",since:now-1000,heartbeat:now-1000});
   const failure=await t.store.transact(()=>event(1)).then(()=>undefined,error=>error);
   expect(failure).toBeInstanceOf(SchedulerLockHolderSilentV1);expect((failure as SchedulerLockHolderSilentV1).pid).toBe(process.pid);
   expect((failure as Error).message).toContain("silent for");expect((failure as Error).message).toContain("\n");expect(t.queued()).toEqual([]);
@@ -116,5 +116,18 @@ test("cancelling while queued removes the waiter entry and commits nothing",asyn
   t.hold();const attempt=t.store.transact(()=>event(1)).then(()=>undefined,error=>error);
   await until(()=>t.queued().length===1);stop.abort(new Error("stopped"));
   expect(((await attempt) as Error).message).toBe("stopped");expect(t.queued()).toEqual([]);expect(existsSync(join(t.root,protocol.journal))).toBe(false);
+ }finally{t.done();}
+});
+
+test("a wait shorter than the progress grace is silent and a longer one names the holder command",async()=>{
+ const waits:SchedulerLockWaitV1[]=[],t=scene({},{onWait:wait=>waits.push(wait)});
+ try{
+  t.hold();const now=Date.now();t.record({pid:process.pid,token:ownTokenV1(),operation:"heartbeat",command:"repo run prototype",since:now,heartbeat:now});
+  const attempt=t.store.transact(()=>event(now),undefined,"submit");
+  await until(()=>t.queued().length===1);await pause(150);
+  expect(waits).toEqual([]);
+  await until(()=>waits.length>0);
+  expect(waits[0]!.line.en).toContain("(heartbeat, running repo run prototype)");expect(waits[0]!.line.de).toContain("(heartbeat, führt repo run prototype aus)");
+  t.holder.close();expect(await attempt).toBe(true);
  }finally{t.done();}
 });

@@ -1,0 +1,9 @@
+# Explicit Vitest ownership in the native test planner
+
+The project schema accepts a Vitest config module by itself or a declaration with the module, environment and an exact list of project-relative files. The MCP client, SQLite client and coordinator use their project declarations to configure Vitest. The Rust planner reads those same declarations directly and applies the runner policy's per-file environment overrides. Project lookup respects nearer configurations, checkout boundaries and cancellation. Executable configs whose selection depends on running code still use the existing evaluator.
+
+Previously, a changed test explicitly owned by one of these projects could vanish from the affected plan because it was outside the static import scan roots. The original selector and the Rust planner now include explicit tests for changed files and directories. The Rust reverse import walker also treats a confirmed Vitest test as a terminal importer. A long qualification checkout revealed that probing a missing project could exceed the portable path bound. The planner can prove the project absent by observing a shorter missing ancestor.
+
+Vitest's own collection listed exactly five files across the three projects. Twelve public command comparisons covered direct planning, changed files, changed directories, both languages, JSON and human-readable output. Two further comparisons proved transitive Vitest ownership for a source change. All matched the reference documents and notices. Qualification also caught four repository-specific DOM environment overrides in projects configured for Node by default. The native planner passed 25 tests. The two Bun suites passed 71 tests with 1,260 assertions and scoped TypeScript compilation passed.
+
+This is working-tree evidence on macOS. The activated 9cd15e7d release predates these changes. [Public verification](verify-exact-vitest-files.py)

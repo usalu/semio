@@ -1,0 +1,7 @@
+{
+  "digest": "workspace-fixture",
+  "peer": "peer-worker",
+  "stage": "workspace",
+  "totalMegabytes": 32768,
+  "access": [false, true, false]
+}

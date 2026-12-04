@@ -1,0 +1,182 @@
+{
+  "accepted": [
+    {
+      "arguments": [
+        "app:test"
+      ],
+      "request": {
+        "task": "app:test",
+        "args": [],
+        "excludeDependencies": false
+      }
+    },
+    {
+      "arguments": [
+        "app:test:ci",
+        "--configuration=ci",
+        "--",
+        "two words",
+        "--configuration",
+        "",
+        "ß"
+      ],
+      "request": {
+        "task": "app:test:ci",
+        "args": [
+          "two words",
+          "--configuration",
+          "",
+          "ß"
+        ],
+        "excludeDependencies": false,
+        "configuration": "ci"
+      }
+    },
+    {
+      "arguments": [
+        "lib:compile",
+        "--configuration",
+        "ci",
+        "-c=release",
+        "--exclude-dependencies",
+        "--exclude-task-dependencies=false"
+      ],
+      "request": {
+        "task": "lib:compile",
+        "args": [],
+        "excludeDependencies": false,
+        "configuration": "release"
+      }
+    },
+    {
+      "arguments": [
+        "other:check",
+        "--exclude-task-dependencies",
+        "--graph",
+        "stdout",
+        "--",
+        "a",
+        "--",
+        "-c"
+      ],
+      "request": {
+        "task": "other:check",
+        "args": [
+          "a",
+          "--",
+          "-c"
+        ],
+        "excludeDependencies": true
+      }
+    },
+    {
+      "arguments": [
+        "app:locked",
+        "--",
+        "--nested"
+      ],
+      "request": {
+        "task": "app:locked",
+        "args": [
+          "--nested"
+        ],
+        "excludeDependencies": false
+      }
+    },
+    {
+      "arguments": [
+        "app:test:ci",
+        "-c=release"
+      ],
+      "request": {
+        "task": "app:test:ci",
+        "args": [],
+        "excludeDependencies": false,
+        "configuration": "release"
+      }
+    },
+    {
+      "arguments": [
+        "missing:test"
+      ],
+      "request": {
+        "task": "missing:test",
+        "args": [],
+        "excludeDependencies": false
+      }
+    },
+    {
+      "arguments": [
+        "app:test",
+        "--configuration="
+      ],
+      "request": {
+        "task": "app:test",
+        "args": [],
+        "excludeDependencies": false,
+        "configuration": ""
+      }
+    }
+  ],
+  "refused": [
+    {
+      "arguments": [
+        "app:test",
+        "unexpected"
+      ],
+      "error": "Unexpected build argument before --: unexpected"
+    },
+    {
+      "arguments": [
+        "app:test",
+        "--mystery=one"
+      ],
+      "error": "Unsupported build option: --mystery=one"
+    },
+    {
+      "arguments": [
+        "app:test",
+        "--configuration",
+        "--",
+        "release"
+      ],
+      "error": "Build option requires a value: --configuration"
+    },
+    {
+      "arguments": [
+        "app:test",
+        "--bail=maybe"
+      ],
+      "error": "Build option requires a boolean: --bail=maybe"
+    },
+    {
+      "arguments": [
+        "app:test",
+        "--output=silent"
+      ],
+      "error": "Unsupported build output style: silent"
+    },
+    {
+      "arguments": [
+        "app:test",
+        "--projects=app[1]"
+      ],
+      "error": "Unsupported build selector pattern: app[1]"
+    },
+    {
+      "arguments": [
+        "app:test",
+        "--exclude-dependencies",
+        "false"
+      ],
+      "error": "Unexpected build argument before --: false"
+    },
+    {
+      "arguments": [
+        "--",
+        "app:test"
+      ],
+      "error": "Expected repo run project:target[:configuration]"
+    }
+  ]
+}

@@ -80,7 +80,7 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
         showTransientNotice(viewerReadOnlyNoticeText(uiLocale), "info", SURFACE_FAULT_CODES.ViewerReadOnly);
         return;
       }
-      if (commandRoutesThroughInputFunnelV1(commandId) || isShellMediaExportV1(commandId)) {
+      if (commandRoutesThroughInputFunnelV1(commandId, resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition.kind) || isShellMediaExportV1(commandId)) {
         void onActionStable({ controllerId: target.app.controllerId, action: commandId, commandAddress: address as NonNullable<ShellInputActionV1["commandAddress"]>, args: args ?? {} });
         return;
       }

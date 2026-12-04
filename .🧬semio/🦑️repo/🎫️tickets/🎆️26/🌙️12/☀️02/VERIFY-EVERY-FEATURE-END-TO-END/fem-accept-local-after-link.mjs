@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { componentFileSha256 } from "./exact-component-input.mjs";
 
-const raw = "G:/t/cwfg/target/wasm32-wasip2/prototype/semio_hub_fem_component.wasm";
+const raw = process.env.FEM_ACCEPT_COMPONENT ?? "G:/t/cwfg/target/wasm32-wasip2/prototype/semio_hub_fem_component.wasm";
 const previous = process.argv[4] ?? "bf2c2e002b2a29403e3a7d06c8665499d8103d90e4462dbccf09a9cdec39d939";
 assert.match(previous,/^[0-9a-f]{64}$/u);
 const output = new URL("./🗑️generated/", import.meta.url);
@@ -46,7 +46,9 @@ const stage = "fem-warm-" + digest.slice(0, 10);
 const runner = fileURLToPath(new URL("./fem-run-local-browser.mjs", import.meta.url));
 const env = { ...process.env, FEM_DESCRIPTOR_EMITTER: emitter, FEM_DESCRIPTOR_EMITTER_SHA256: emitterSha, FEM_REACT_UPSTREAM_PORT: process.env.FEM_REACT_UPSTREAM_PORT ?? "6187" };
 const checks = [];
-const scopes = process.env.FEM_ACCEPT_PALETTE_ONLY === "1" ? ["stage-check", "react-palette-existing"] :
+const scopes = process.env.FEM_ACCEPT_INDEXED_MODES_ONLY === "1" ? ["stage-check", "react-indexed-modes-existing"] :
+  process.env.FEM_ACCEPT_CURRENT_REACT === "1" ? ["stage-check", "react-palette-existing", "react-recovery-existing", "react-geometry-existing"] :
+  process.env.FEM_ACCEPT_PALETTE_ONLY === "1" ? ["stage-check", "react-palette-existing"] :
   process.env.FEM_ACCEPT_ROLE_SWITCH_ONLY === "1" ? ["stage-check", "react-role-switch-existing"] :
   process.env.FEM_ACCEPT_HISTORY_ONLY === "1" ? ["stage-check", "react-history-existing"] : ["stage-check", "react-recovery-existing", "react-geometry-existing"];
 for (const scope of scopes) {

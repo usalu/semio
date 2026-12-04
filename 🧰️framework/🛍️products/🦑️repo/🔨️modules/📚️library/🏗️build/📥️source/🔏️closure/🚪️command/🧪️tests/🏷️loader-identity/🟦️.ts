@@ -2,7 +2,9 @@
 import {expect,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {requireCapturedBuildCommandV1,type CapturedBuildCommandProofV1} from "../../🟦️.ts";
-import {buildSourceClosureLoaderV1,buildSourceClosureStreamLoaderV1} from "../../../🟦️.ts";
+import {buildSourceClosureStreamLoaderV1} from "../../../🟦️.ts";
+import {buildSourceClosureLoaderV1} from "../../../🍞️bun/📜️file/🟦️.ts";
+import {capturedCommandLineFitsV1,capturedLoaderArgumentsV1} from "../../../🍞️bun/🚚️launch/🟨️.mjs";
 import {spawnSync} from "node:child_process";
 import {sealedPolicyV1} from "../../../../../🏛️sealed/🟦️.ts";
 import {closureRefusalMessagesV1} from "../../../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts";
@@ -24,13 +26,16 @@ test("a malformed proof stays a plain refusal",()=>{
  for(const bad of[proof({root:"relative/root"}),{...proof(),recheck:undefined as never},proof({sha256:"short"})]){const error=failure(()=>requireCapturedBuildCommandV1(bad,entry,loader));expect(error.message).toBe("invalid build.closure.command-entry-authentication-required {}");expect(error.code).toBe("invalid");}
 });
 
-const commandLineLengthV1=(argv:readonly string[])=>Number(spawnSync("python3",["-I","-c","import json,subprocess,sys;print(len(subprocess.list2cmdline(json.load(sys.stdin)))+1)"],{input:JSON.stringify(argv),encoding:"utf8"}).stdout);
+const commandLineLengthV1=(argv:readonly string[])=>Number(spawnSync("python3",["-I","-c","import json,subprocess,sys;print(len(subprocess.list2cmdline(json.load(sys.stdin)).encode('utf-16-le'))//2+1)"],{input:JSON.stringify(argv),encoding:"utf8"}).stdout);
 const headroomCharactersV1=4500;
 /** 🧮️ Contract: the `--eval` loader of a captured command is part of its command line, which Windows bounds at 32767 characters, so the loader stays below that bound minus the room an executable path and the arguments need (measured against Python's independent command-line quoting), and carries no refusal text: the catalog may grow without limit because the loader renders from the authenticated snapshot instead of inlining it. */
 test("the captured command line stays within the operating system limit with room for arguments, whatever the refusal catalog holds",()=>{
- const limit=sealedPolicyV1.maximumCommandLineCharacters,executable="/"+"x".repeat(259),digest="0".repeat(64),worst=["run","project:target","--configuration=release","--parallelism=8","--","a\"".repeat(1500)],argv=[executable,"--eval",buildSourceClosureStreamLoaderV1,"--",digest,...worst];
+ const limit=sealedPolicyV1.maximumCommandLineCharacters,executable="/"+"x".repeat(259),digest="0".repeat(64),worst=["run","project:target","--configuration=release","--parallelism=8","--","a\"".repeat(1500)],arguments_=capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[digest,...worst]),argv=[executable,...arguments_];
+ expect(capturedCommandLineFitsV1(executable,arguments_)).toBe(true);
  expect(commandLineLengthV1(argv),"command line of the longest realistic invocation").toBeLessThanOrEqual(limit);
- expect(commandLineLengthV1([executable,"--eval",buildSourceClosureStreamLoaderV1,"--",digest]),"command line without arguments").toBeLessThanOrEqual(limit-headroomCharactersV1+executable.length);
- expect(buildSourceClosureStreamLoaderV1.length,"stream loader characters").toBeLessThanOrEqual(limit-headroomCharactersV1);
+ expect(commandLineLengthV1([executable,...capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[digest])]),"command line without arguments").toBeLessThanOrEqual(limit-headroomCharactersV1+executable.length);
+ const over=[...arguments_,"🐙".repeat(limit/2)];
+ expect(commandLineLengthV1([executable,...over])).toBeGreaterThan(limit);
+ expect(capturedCommandLineFitsV1(executable,over)).toBe(false);
  for(const[name,loader]of[["stream",buildSourceClosureStreamLoaderV1],["file",buildSourceClosureLoaderV1]] as const)for(const[code,row]of Object.entries(closureRefusalMessagesV1))for(const language of Object.values(row))expect(loader.includes(language.refusal.split("{")[0]!),name+" loader inlines the "+code+" refusal text").toBe(false);
 });

@@ -6435,6 +6435,9 @@
     "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export": {
       "semio.staffage.cast/v1": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🎭️cast/🧬️schema/🔣️.schema.json"
     },
+    "🏢️semio-tech/🎡️play/🔨️modules/🎯️selection": {
+      "https://json.schemas.assets.semio-tech.com/semio-tech/play/selection/schema.json": "🏢️semio-tech/🎡️play/🔨️modules/🎯️selection/🧬️schema/🔣️.json"
+    },
     "🏢️semio-tech/🎡️play/🔨️modules/🧩️runtime": {
       "https://json.schemas.assets.semio-tech.com/semio-tech/play/runtime/schema.json": "🏢️semio-tech/🎡️play/🔨️modules/🧩️runtime/🧬️schema/🔣️.json"
     },
@@ -6620,6 +6623,7 @@
       "https://semio.tech/framework/process/go-build/v1": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🐹️go-build/🧬️schema/🔣️.json",
       "https://semio.tech/framework/process/host-capacity/asks/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🙋️asks/🧬️schema/🔣️.json",
       "https://semio.tech/framework/process/host-capacity/lanes/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛤️lanes/🧬️schema/🔣️.json",
+      "https://semio.tech/framework/process/host-capacity/liveness/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🫀️liveness/🧬️schema/🔣️.json",
       "https://semio.tech/framework/process/host-capacity/native-footprint/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🍏️native-footprint/🧬️schema/🔣️.json",
       "https://semio.tech/framework/process/host-capacity/native-memory/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪟️native-memory/🧬️schema/🔣️.json",
       "https://semio.tech/framework/process/host-capacity/reservations/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧾️reservations/🧬️schema/🔣️.json",
@@ -7275,6 +7279,7 @@
       "https://semio.tech/os/dev/distribution/browser-components/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🔌️components/🧬️schema/🔣️.json",
       "https://semio.tech/os/dev/distribution/build-inputs/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/⚙️inputs/🧬️schema/🔣️.json",
       "semio.os.dev.serve-instance.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧬️schema/🔣️.json",
+      "semio.os.dev.testing.journeys.receipts.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧾️receipts/🧬️schema/🔣️.json",
       "semio.os.dev.testing.journeys.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧬️schema/🔣️.json",
       "semio.os.dev.testing.label-catalogues.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🏷️catalogues/🧬️schema/🔣️.json",
       "semio:renderer-parity:complete-evidence:v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚖️parity/🧬️schema/✅️verdict/🔣️.json",
@@ -7486,6 +7491,7 @@
       "schema://repo.caching/NxGraphCacheOwnerV1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧬️schema/🔣️.json",
       "schema://repo.caching/NxToolingUseWitnessV1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📥️use/🧬️schema/📥️witness.json",
       "schema://repo.cargo/ManifestClosureV1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🧮️manifest-closure/🧬️schema/🔣️.json",
+      "schema://repo.cargo/ManifestGateV1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🚧️manifest-gate/🧬️schema/🔣️.json",
       "schema://repo.cargo/UnitCacheFleetV1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧬️schema/🔣️.json",
       "schema://repo.cargo/UnitCacheV1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json",
       "schema://repo.disk-recovery/NativeShardsV1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧱️native-shards/🧬️schema/🔣️.json",
@@ -7517,6 +7523,7 @@
       "semio.repo.dependency-direction/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧬️schema/🧱️dependency-direction/🔣️.json",
       "semio.repo.dependency-selectors/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧬️schema/🧱️dependency-selectors/🔣️.json",
       "semio.repo.dev.playground.source-cut.v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🧬️schema/🔣️.json",
+      "semio.repo.doctor.dependencies-observation/1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/📦️dependencies/🧬️schema/🔣️.json",
       "semio.repo.nx.pipe-linger/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🧷️pipe-linger/🧬️schema/🔣️.json",
       "semio.repo.process-row/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧬️schema/📋️process-table/🔣️.json",
       "semio.repo.rust-source-attributes/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧬️schema/🧱️rust-source-direction/🧾️attributes/🔣️.json",

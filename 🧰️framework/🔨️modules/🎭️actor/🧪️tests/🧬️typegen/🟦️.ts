@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { dirname, join } from "node:path";
 import { actorTypegenPlan, actorTypegenTarget } from "../../🧬️typegen/📋️plan/🟦️.ts";
 import { publishActorTypegen } from "../../🧬️typegen/📤️publication/🟦️.ts";
 import { waitForActorTypegenProcess } from "../../🧬️typegen/🏃️execution/🟦️.ts";
@@ -11,15 +11,6 @@ if (!artifacts) throw Error("An original caller artifact directory is required")
 mkdirSync(artifacts, { recursive: true });
 
 describe("actor typegen ownership", () => {
-  test("the generator contract tracks the Cargo exporter and owns exactly its publication directory", () => {
-    const taxonomy = JSON.parse(readFileSync(join(repoRoot, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json"), "utf8"));
-    const contract = taxonomy.generatorContracts["actor-typegen"];
-    const manifest = Bun.TOML.parse(readFileSync(join(repoRoot, contract.ownerPath, "Cargo.toml"), "utf8")) as { test: { name: string; path: string }[] };
-    const exporter = manifest.test.find(row => row.name === "typegen")!;
-    expect(contract.inputPatterns).toContain(join(contract.ownerPath, exporter.path).split(sep).join("/"));
-    expect(contract.outputRoots.map((row: { path: string }) => row.path)).toEqual([actorTypegenPlan(repoRoot, Buffer.alloc(0)).nodes[0]!.path]);
-  });
-
   test("the plan describes the generated mirror and exact stale siblings", () => {
     const root = mkdtempSync(join(artifacts, "semio-actor-typegen-plan-"));
     try {

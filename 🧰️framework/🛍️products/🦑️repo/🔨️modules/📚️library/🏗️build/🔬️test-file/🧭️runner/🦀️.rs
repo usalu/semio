@@ -4,6 +4,9 @@ use semio_framework_toml_syntax::{parse, Value as Toml};
 use serde::Serialize;
 use serde_json::Value;
 
+#[path = "🗂️workspace/🦀️.rs"]
+pub(super) mod workspace;
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(untagged)]
 pub(super) enum Selection {
@@ -73,7 +76,7 @@ fn quoted_field<'a>(source: &'a str, header: &str, key: &str) -> Option<&'a str>
 }
 
 /// 🌱️ Selects Cargo only when the physical manifest proves a single-package workspace and no competing test module can own the file.
-pub(super) fn cargo(file: &str, rules: &Value, read: &mut Read<'_>, cancelled: &dyn Fn() -> bool) -> Option<Option<Selection>> {
+pub(super) fn cargo(file: &str, rules: &Value, read: &mut Read<'_>, absent: &dyn Fn(&str) -> bool, cancelled: &dyn Fn() -> bool) -> Option<Option<Selection>> {
     let manifest_name = rules["manifest"].as_str()?;
     let locations = rules["manifestLocations"].as_array()?;
     let mut found = None;
@@ -97,8 +100,7 @@ pub(super) fn cargo(file: &str, rules: &Value, read: &mut Read<'_>, cancelled: &
         if matches!(items.as_slice(), [Toml::Text(dot)] if dot == "."));
     let excludes=workspace.get("exclude");
     let clear=excludes.absent()||matches!(excludes,Toml::Array(items) if items.is_empty());
-    if workspace.absent() || !workspace.get("metadata").absent() || !package.get("workspace").absent() || !single || !clear
-        || !document.get("lib").get("path").absent() {
+    if workspace.absent() || !workspace.get("metadata").absent() || !package.get("workspace").absent() || !single || !clear {
         return None;
     }
     let crate_name = package.get("name").text()?;
@@ -106,7 +108,17 @@ pub(super) fn cargo(file: &str, rules: &Value, read: &mut Read<'_>, cancelled: &
     let lib = document.get("lib");
     let library_tests = lib.get("test");
     let autolib = package.get("autolib");
-    let library_root = file == join(&owner, "src/lib.rs")
+    let declared_path = lib.get("path");
+    let path = if declared_path.absent() {
+        "src/lib.rs"
+    } else {
+        let path = declared_path.text()?.trim_start_matches("./");
+        if path.contains(['\\', ':']) || path.split('/').any(|part| matches!(part, "" | "." | "..")) { return None; }
+        if file != join(&owner, path) || !document.get("test").absent()
+            || !matches!(package.get("autotests"), Toml::Flag(false)) && !absent(&join(&owner, "tests")) { return None; }
+        path
+    };
+    let library_root = file == join(&owner, path)
         && (!lib.absent() || autolib.absent() || autolib.flag())
         && (library_tests.absent() || library_tests.flag());
     let tests = document.get("test");

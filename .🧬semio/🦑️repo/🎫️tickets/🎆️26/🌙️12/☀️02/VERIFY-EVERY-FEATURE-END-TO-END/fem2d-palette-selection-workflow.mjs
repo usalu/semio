@@ -7,15 +7,16 @@ import { Ctx } from "../../../🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-E
 import { modelChecks } from "../../../🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/matrix-v3/checks-model.mjs";
 
 const resultOnly = process.argv.includes("--diagnostic-result-action");
-const diagnostic = resultOnly || process.argv.includes("--diagnostic-unarm");
+const selectionOnly = process.argv.includes("--diagnostic-selection");
+const diagnostic = resultOnly || selectionOnly || process.argv.includes("--diagnostic-unarm");
 const url = process.argv.slice(2).find(arg => !arg.startsWith("--")) ?? "http://127.0.0.1:6248/?plugin=fem2d&role=editor";
 const app = { ...APPS["2d"], url };
-const name = resultOnly ? "results-action-window-unarmed" : diagnostic ? "unarmed-diagnostic" : "direct-select-armed";
+const name = resultOnly ? "results-action-window-unarmed" : selectionOnly ? "selection-policy-unarmed" : diagnostic ? "unarmed-diagnostic" : "direct-select-armed";
 const out = fileURLToPath(new URL("./🗑️generated/fem2d-palette-" + name + "/", import.meta.url));
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch();
 const context = new Ctx(app, browser, { out, shots: out });
-const ids = resultOnly ? ["setResultDisplay"] : diagnostic
+const ids = resultOnly ? ["setResultDisplay"] : selectionOnly ? ["setSelectionMode", "setGranularity"] : diagnostic
   ? ["clearSelection", "selectAll", "translateSelection", "rotateSelection", "scaleSelection"]
   : ["clearSelection", "selectAll", "setSelectionMode", "setGranularity", "translateSelection", "rotateSelection", "scaleSelection", "setResultDisplay"];
 const checks = new Map(modelChecks(app).map(check => [check.id, check]));

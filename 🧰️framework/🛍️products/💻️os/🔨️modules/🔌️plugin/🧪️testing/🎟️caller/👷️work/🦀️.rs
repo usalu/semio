@@ -1,6 +1,5 @@
 //! 👷️ Pure Work laws retain one authentic physical source for every close turn and root retirement.
 use semio_framework_job_testing_caller::OriginalJobFixtureCaller;
-use semio_framework_value_native_owned::native_decoding::NativeReceivingEffectError;
 use semio_framework_job::{OriginalTurnFailure,OriginalTurnPrimary,StepContext,InteractiveJobCloseStep,OperationId,Generation,receive_original_retained_work};
 use semio_framework_value::{RetainedAllocationEffect,RetainedCloneGrant,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,ValueError,ValueRefusalKind};
 use semio_framework_value_native_owned::{NativeReceive,OriginalReceivingPrimary};
@@ -11,26 +10,28 @@ fn settled<E:Into<OriginalTurnPrimary>>(cx:&mut StepContext<'_>,run:impl FnOnce(
  let turn=match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{work}=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work}};
  receive_original_retained_work(cx,RetainedWorkOutcome{result:turn.result,work:turn.work.max(performed)})
 }
+fn covers_original_grant(available:RetainedCloneGrant,original:RetainedCloneGrant)->bool{original.maximum_items<=available.maximum_items&&original.maximum_copy_bytes<=available.maximum_copy_bytes&&original.maximum_capacity_bytes<=available.maximum_capacity_bytes&&original.maximum_release_bytes<=available.maximum_release_bytes&&original.maximum_depth<=available.maximum_depth}
 /// 🫴️ Advances one receiving scope of the turn and debits its quoted grant and work to the same caller.
-fn receive_scope<I:semio_framework_value::retirement::RetireOwned+Sync+'static,T:NativeReceive<I>>(cx:&mut StepContext<'_>,owner:&mut NativeReceivingOriginal<I,T>)->Result<(),OriginalTurnFailure>{
- let issued=cx.retained_grant();let units=cx.fuel_remaining();let mut scope=None;let mut stepped=None;
- if !cx.with_native_receiving(&mut scope,|control,grant|{stepped=Some(match control.source_witness(){Ok(witness)=>owner.advance(control,witness,grant.maximum_copy_bytes,units,grant),Err(error)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})});Ok(())})?{return Ok(())}
+fn receive_scope<I:semio_framework_value::retirement::RetireOwned+Sync+'static,T:NativeReceive<I>>(cx:&mut StepContext<'_>,owner:&mut NativeReceivingOriginal<I,T>,quote:&mut Option<(usize,u64,RetainedCloneGrant)>,native:&mut Option<semio_framework_value_native_owned::native_decoding::NativeReceivingFailure>)->Result<(),OriginalTurnFailure>{
+ let issued=cx.retained_grant();let requested_units=cx.fuel_remaining();let mut scope=None;let mut stepped=None;
+ let received=cx.with_native_receiving(&mut scope,|control,available|{let(body,units,grant)=quote.unwrap_or((available.maximum_copy_bytes,requested_units,available));if !covers_original_grant(available,grant){return Ok(())}stepped=Some(match control.source_witness(){Ok(witness)=>owner.advance(control,witness,body,units,grant),Err(error)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})});*quote=owner.advance_pending().then_some((body,units,grant));Ok(())});
+ let ready=match received{Ok(ready)=>ready,Err(error)=>{if let Some(RetainedWorkPoll::Complete(turn))=stepped.take(){if let Err(failure)=turn.result{*native=Some(failure)}}return Err(error)}};if !ready{return Ok(())}
  let refused=|message:&'static str|ValueError::literal(ValueRefusalKind::InvalidValue,message);
  let scope=scope.ok_or_else(||refused("original fixture receiving scope vanished"))?;
- if scope.source_refusal.is_some()||scope.call.is_err(){return Err(refused("original fixture receiving scope refused").with_retained_progress(scope.retained_progress()).into())}
- let(result,work)=match stepped.ok_or_else(||refused("original fixture receiving step vanished"))?{RetainedWorkPoll::Pending{work}=>(Ok(Default::default()),work),RetainedWorkPoll::Complete(turn)=>(turn.result.map(|step|step.progress()).map_err(|error|{let progress=error.retained_progress();let p=error.primary();p.primary.as_ref().or(p.quote_refusal.as_ref()).or(p.allocation_refusal.as_ref()).or(p.work_refusal.as_ref()).or(p.work_overrun.as_ref()).or(p.receipt_refusal.as_ref()).cloned().unwrap_or_else(||refused("original fixture receiving failed without a cause")).with_retained_progress(progress)}),turn.work)};
- let progress=match &result{Ok(progress)=>*progress,Err(error)=>error.retained_progress()};let receipt=cx.consume_receiving_retained(issued,progress);cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX));
- match result{Ok(_)=>Ok(receipt?),Err(error)=>Err(OriginalTurnFailure{receipt_refusal:receipt.err(),..OriginalTurnFailure::from(error)})}
+ if scope.source_refusal.is_some()||scope.call.is_err(){if let Some(RetainedWorkPoll::Complete(turn))=stepped.take(){if let Err(failure)=turn.result{*native=Some(failure)}}return Err(refused("original fixture receiving scope refused").with_retained_progress(scope.retained_progress()).into())}
+ let Some(stepped)=stepped else{return Ok(())};
+ let(progress,work)=match stepped{RetainedWorkPoll::Pending{work}=>(Default::default(),work),RetainedWorkPoll::Complete(turn)=>{let progress=match turn.result{Ok(step)=>step.progress(),Err(failure)=>{let progress=failure.retained_progress();*native=Some(failure);progress}};(progress,turn.work)}};
+ let receipt=cx.consume_receiving_retained(issued,progress);cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX));receipt.map_err(Into::into)
 }
 /// 🚦️ A receiving refusal keeps either its original turn failure or the complete native receiving failure owner with every retained cause; the caller retires it through [`OriginalWorkFixture::retire_owned`].
 #[derive(Debug,semio_framework_value::RetireOwned)]
-pub enum OriginalReceiveFailure{Turn(OriginalTurnFailure),Native(semio_framework_value_native_owned::native_decoding::NativeReceivingFailure)}
+pub enum OriginalReceiveFailure{Turn(OriginalTurnFailure),Native(semio_framework_value_native_owned::native_decoding::NativeReceivingFailure),NativeAndTurn{native:semio_framework_value_native_owned::native_decoding::NativeReceivingFailure,turn:OriginalTurnFailure}}
 impl From<OriginalTurnFailure> for OriginalReceiveFailure{fn from(failure:OriginalTurnFailure)->Self{Self::Turn(failure)}}
 impl OriginalReceiveFailure{
  /// 📏️ The actual retained progress of whichever failure owner was kept.
- pub fn retained_progress(&self)->semio_framework_value::RetainedCloneProgress{match self{Self::Turn(failure)=>failure.retained_progress(),Self::Native(failure)=>failure.retained_progress()}}
+ pub fn retained_progress(&self)->semio_framework_value::RetainedCloneProgress{match self{Self::Turn(failure)=>failure.retained_progress(),Self::Native(failure)=>failure.retained_progress(),Self::NativeAndTurn{native,..}=>native.retained_progress()}}
  /// 🛬️ Borrows the complete original receiving causes, when the failure selected that domain.
- pub fn receiving(&self)->Option<&OriginalReceivingPrimary>{match self{Self::Turn(failure)=>failure.primary_receiving(),Self::Native(failure)=>Some(failure.primary())}}
+ pub fn receiving(&self)->Option<&OriginalReceivingPrimary>{match self{Self::Turn(failure)=>failure.primary_receiving(),Self::Native(failure)=>Some(failure.primary()),Self::NativeAndTurn{native,..}=>Some(native.primary())}}
 }
 /// 🎟️ One finite original fixture stock is held from initial work through terminal close.
 pub struct OriginalWorkFixture{caller:OriginalJobFixtureCaller,decoder:semio_framework_job::OriginalJobDecodeOwner,source_stock:RetainedCloneGrant}
@@ -43,7 +44,7 @@ impl OriginalWorkFixture{
  /// 🧮️ The lifetime fuel a [`Self::hosted`] fixture has not yet spent.
  pub fn lifetime_fuel_remaining(&self)->Option<u64>{self.caller.lifetime_fuel_remaining()}
  /// 🏛️ Admits actual finite caller roots from independently authored fixture policy before any job step. The decoder prerequisites are admitted first, exactly as the production receiving turns find them.
- pub fn with_source(operation:OperationId,generation:Generation,source_stock:RetainedCloneGrant,clock:fn()->Option<u64>,deadline:u64,fuel:u64)->Self{let mut caller=OriginalJobFixtureCaller::admit(operation,generation,source_stock,clock,deadline,fuel);let decoder=caller.admitted_decoder();Self{caller,decoder,source_stock}}
+ pub fn with_source(operation:OperationId,generation:Generation,source_stock:RetainedCloneGrant,clock:fn()->Option<u64>,deadline:u64,fuel:u64)->Self{let mut caller=OriginalJobFixtureCaller::admit(operation,generation,source_stock,clock,deadline,fuel);caller.retain_dispatch().expect("original fixture retains its Source dispatch");let decoder=caller.admitted_decoder();Self{caller,decoder,source_stock}}
  /// 🛑 Borrows the actual initiating cancellation root without creating an alias.
  pub fn cancel(&self)->&semio_framework_job::CancelToken{self.caller.cancel()}
  pub fn turn<T>(&mut self,grant:RetainedCloneGrant,run:impl FnOnce(&mut StepContext<'_>)->Result<T,OriginalTurnFailure>)->Result<T,OriginalTurnFailure>{self.caller.turn_with_decoder(grant,&mut self.decoder,run)}
@@ -57,15 +58,22 @@ impl OriginalWorkFixture{
  })}
  /// ♻️ Retires an original fixture root through this caller's funded physical source.
  pub fn retire_owned<T:semio_framework_value::retirement::RetireOwned>(&mut self,value:T,grant:RetainedCloneGrant){
-  let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::retain(value);
-  for _ in 0..self.source_stock.maximum_items {if owner.terminal_is_empty(){break}self.turn(grant,|cx|{let demand=owner.selected_demand(cx.retained_grant().maximum_copy_bytes)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|{let body=effect.grant().maximum_copy_bytes;owner.step(body,effect)})?;Ok(())}).expect("original fixture root retirement");}
-  assert!(owner.terminal_is_empty(),"finite original fixture source must fund root retirement");
+  use semio_framework_value::ErasedSnapshotRetirement;
+  let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::retain(value);let mut last_fuel=0;let mut last_grant=grant;
+  for _ in 0..self.source_stock.maximum_items {
+   if owner.terminal_is_empty(){break}
+   self.turn(grant,|cx|{
+    last_fuel=cx.fuel_remaining();last_grant=cx.retained_grant();let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.selected_demand(body)?;let birth=owner.requires_original_birth();let controlled=ErasedSnapshotRetirement::requires_original_control(&owner);
+    if !birth&&!controlled{semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(body,effect))?;return Ok(())}
+    if cx.retirement_should_yield()||!cx.retained_work_can_enter(demand){return Ok(())}
+    let loan=cx.retained_grant();let Some((polled,_))=cx.with_original_source_effect(loan,|cx,effect|cx.with_native_retirement(|native|native.with_original_close(|original|Ok::<_,ValueError>(if birth{owner.step_original_birth(original,loan)}else{ErasedSnapshotRetirement::close_original_step(&mut owner,original,body,effect)}))))? else{return Ok(())};
+    let turn=match polled?{RetainedWorkPoll::Pending{work}=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work},RetainedWorkPoll::Complete(turn)=>turn};semio_framework_job::receive_original_retained_work(cx,turn)?;Ok(())
+   }).expect("original fixture root retirement");
+  }
+  assert!(owner.terminal_is_empty(),"finite original fixture source must fund root retirement: type={} demand={:?} work={:?} control={} birth={} grant={last_grant:?} fuel={last_fuel}",std::any::type_name::<T>(),owner.selected_demand(last_grant.maximum_copy_bytes),owner.next_computational_work(last_grant.maximum_copy_bytes),ErasedSnapshotRetirement::requires_original_control(&owner),owner.requires_original_birth());
  }
- /// ♻️ Retires a native receiving owner through the production retirement steps: its own begin-close and close quotes inside the decoder's native retirement scope (`retired_native` and `receiver_close`).
- pub fn retire_receiver<I,T>(&mut self,mut owner:NativeReceivingOriginal<I,T>,grant:RetainedCloneGrant) where I:semio_framework_value::retirement::RetireOwned+Sync,T:NativeReceive<I>{
-  for _ in 0..self.source_stock.maximum_items{if owner.terminal_is_empty(){break}self.turn(grant,|cx|cx.with_original_retirement(|cx|{let body=cx.retained_grant().maximum_copy_bytes;let demand=if owner.is_closing(){owner.close_demands(body)?}else{owner.begin_close_demand()?};semio_plugin_job_receiving::original_steps::retired_native(cx,demand,|effect|semio_plugin_job_receiving::original_steps::receiver_close(&mut owner,body,effect))})).expect("original fixture receiver retirement");}
-  assert!(owner.terminal_is_empty(),"finite original fixture source must fund receiver retirement");
- }
+ /// ♻️ Retires the whole native receiver through its typed original-controlled retirement owner.
+ pub fn retire_receiver<I,T>(&mut self,owner:NativeReceivingOriginal<I,T>,grant:RetainedCloneGrant) where I:semio_framework_value::retirement::RetireOwned+Sync,T:NativeReceive<I>{self.retire_owned(owner,grant)}
  /// 🛬️ Receives the caller's genuine original input with the same decoder, grants and funded cleanup.
  pub fn receive_native<I,T>(&mut self,input:I,grant:RetainedCloneGrant)->T where I:semio_framework_value::retirement::RetireOwned+Sync,T:NativeReceive<I>{
   self.try_receive_native(input,grant).unwrap_or_else(|failure|panic!("original native fixture receiving: {failure:?}"))
@@ -79,8 +87,16 @@ impl OriginalWorkFixture{
  /// 🚦️ Returns the complete original receiving refusal after funding every partially constructed owner.
  pub fn try_receive_native<I,T>(&mut self,input:I,grant:RetainedCloneGrant)->Result<T,OriginalReceiveFailure> where I:semio_framework_value::retirement::RetireOwned+Sync,T:NativeReceive<I>{
   let source=self.admit_source(input,grant);let mut owner=NativeReceivingOriginal::<I,T>::new(source);
-  let mut failure=None;for _ in 0..self.source_stock.maximum_items{if owner.output_ready(){break}if let Err(error)=self.turn(grant,|cx|receive_scope(cx,&mut owner)){failure=Some(error.into());break}}
-  let mut output=None;if failure.is_none(){assert!(owner.output_ready());if let Err(error)=self.turn(grant,|cx|{settled(cx,|effect|match owner.take(&mut output,effect){RetainedWorkPoll::Pending{work}=>RetainedWorkPoll::Pending{work},RetainedWorkPoll::Complete(turn)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map_err(OriginalTurnPrimary::Receiving),work:turn.work})})?;Ok(())}){failure=Some(error.into());}}
+  let mut failure=None;let mut quote=None;
+  for _ in 0..self.source_stock.maximum_items{
+   if owner.output_ready()&&!owner.advance_pending(){break}
+   let mut native=None;let result=self.turn(grant,|cx|receive_scope(cx,&mut owner,&mut quote,&mut native));
+   if (native.is_some()||result.is_err())&&semio_framework_job::runtime_diagnostics_enabled(){eprintln!("original fixture receiving refusal: native={native:?}; turn={:?}; pending={}; ready={}; quote={quote:?}; owner={}",result.as_ref().err(),owner.advance_pending(),owner.output_ready(),owner.retirement_diagnostic());}
+   match(native,result){(Some(native),Err(turn))=>{failure=Some(OriginalReceiveFailure::NativeAndTurn{native,turn});break},(Some(native),Ok(()))=>{failure=Some(OriginalReceiveFailure::Native(native));break},(None,Err(turn))=>{failure=Some(OriginalReceiveFailure::Turn(turn));break},(None,Ok(()))=>{}}
+  }
+  if failure.is_some(){for _ in 0..self.source_stock.maximum_items{if !owner.advance_pending(){break}let mut recovery_native=None;self.turn(grant,|cx|receive_scope(cx,&mut owner,&mut quote,&mut recovery_native)).expect("original fixture receiving failure recovery");if let Some(error)=recovery_native{self.retire_owned(error,grant);}}}
+  assert!(!owner.advance_pending(),"original receiver action must settle before output take or close");
+  let mut output=None;if failure.is_none(){assert!(owner.output_ready());for _ in 0..self.source_stock.maximum_items{if output.is_some(){break}if let Err(error)=self.turn(grant,|cx|{settled(cx,|effect|match owner.take(&mut output,effect){RetainedWorkPoll::Pending{work}=>RetainedWorkPoll::Pending{work},RetainedWorkPoll::Complete(turn)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map_err(OriginalTurnPrimary::Receiving),work:turn.work})})?;Ok(())}){failure=Some(error.into());break;}}}
   self.retire_receiver(owner,grant);
   if let Some(error)=failure{if let Some(value)=output{self.retire_owned(value,grant);}Err(error)}else{Ok(output.expect("original fixture output transferred"))}
  }

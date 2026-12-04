@@ -6,6 +6,7 @@ use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,Operat
 use semio_framework_value::retained_clone::original_slot::RetainedOriginalSlot;
 fn caller()->OriginalJobFixtureCaller{OriginalJobFixtureCaller::admit(OperationId(8901),Generation(8),RetainedCloneGrant{maximum_items:1<<28,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<28,maximum_depth:4096},semio_framework_job::default_now_us,u64::MAX,1<<29)}
 fn visible(registry:&WindowConfigOwnerRegistry,windows:&[&str;2])->[f64;2]{windows.map(|window|registry.borrow_preview(Owner::WINDOW_KIND_ID,window).unwrap().get::<Owner>().unwrap().zoom)}
+#[track_caller]
 fn denied(d:RetirementDemand,mut run:impl FnMut(RetainedCloneGrant)) {let exact=grant(d);for axis in 0..5{let mut g=exact;match axis{0=>g.maximum_items=0,1 if d.copy_bytes>0=>g.maximum_copy_bytes-=1,2 if d.capacity_bytes>0=>g.maximum_capacity_bytes-=1,3 if d.release_bytes>0=>g.maximum_release_bytes-=1,4 if d.depth>0=>g.maximum_depth-=1,_=>continue}run(g)}}
 fn leaf(registry:&mut WindowConfigOwnerRegistry,epoch:u64,window:&str,value:f64,caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner){
  let mut slot=RetainedOriginalSlot::new(WindowConfigMutation::of::<Owner>(window,Mutation::Zoom{zoom:value}));let pointer=slot.get().mutation.as_any().downcast_ref::<Mutation>().unwrap()as*const Mutation;let factory:Arc<dyn store::ArtifactOwnedValueRetirementFactory<WindowConfigMutation>>=Arc::new(semio_framework_value::factory::OwnedValueRetirementFactory::<WindowConfigMutation>::default());
@@ -14,6 +15,44 @@ fn leaf(registry:&mut WindowConfigOwnerRegistry,epoch:u64,window:&str,value:f64,
  close_input(&mut input,caller,decoder);
  for index in 0..65536{if registry.preview_leaf_ready(Owner::WINDOW_KIND_ID,window,epoch){break}let d=registry.preview_leaf_demands(Owner::WINDOW_KIND_ID,window,epoch,4096,caller.fuel_remaining()).unwrap();denied(d,|g|turn(caller,decoder,g,|cx|{receive_progress(cx,d,|native,g,work|registry.preview_leaf_step(Owner::WINDOW_KIND_ID,window,epoch,4096,g,native,work).map(|(_,p)|p))?;Ok(())}));turn(caller,decoder,crate::original_genesis_tests::grant(),|cx|receive_progress(cx,d,|native,g,work|registry.preview_leaf_step(Owner::WINDOW_KIND_ID,window,epoch,4096,g,native,work).map(|(_,p)|p)));assert!(index<65535,"original epoch semantic leaf stalled");}
  assert_eq!(slot.get().mutation.as_any().downcast_ref::<Mutation>().unwrap()as*const Mutation,pointer);typed_close(slot,caller,decoder);typed_close(semio_framework_value::FactoryAuthority::new(factory),caller,decoder);
+}
+struct SelectedBirth{born:bool}
+impl store::ErasedSnapshotRetirement for SelectedBirth{
+ fn native_header_release(&self)->Option<semio_framework_value::RetirementHeaderRelease>{self.born.then(||unsafe{semio_framework_value::RetirementHeaderRelease::native(self,0,0)})}
+ fn requires_original_birth(&self)->bool{!self.born}
+ fn terminal_is_empty(&self)->bool{self.born}
+ fn next_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(size_of::<bool>())}
+ fn next_capacity_byte_demand(&self,_:usize)->Result<usize,ValueError>{Ok(0)}
+ fn next_release_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
+ fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(1)}
+ fn close_original_birth_step(&mut self,original:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>,grant:RetainedCloneGrant)->semio_framework_value::OriginalRetirementPoll{
+  let demand=RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()};
+  let result=(||->Result<RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>{if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(RetainedCloneStep::Progress(Default::default()))}if !original.prepare_work(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}original.commit_work(1)?;self.born=true;Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))})();
+  let work=u128::from(self.born);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work})
+ }
+}
+#[test]
+fn original_epoch_selected_child_birth_keeps_exact_receipt(){
+ let mut caller=caller();caller.retain_dispatch().unwrap();let mut decoder=caller.admitted_decoder();let mut child=SelectedBirth{born:false};
+ let demand=RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()};let exact=grant(demand);
+ let denied=RetainedCloneGrant{maximum_copy_bytes:0,..exact};assert!(turn(&mut caller,&mut decoder,denied,|cx|close_selected_birth(cx,&mut child,4096,denied)));assert!(!child.born);assert_eq!(caller.business_receipt(),Default::default());
+ assert!(turn(&mut caller,&mut decoder,exact,|cx|close_selected_birth(cx,&mut child,4096,exact)));assert!(child.born);assert_eq!(caller.business_receipt(),RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()});
+ while !decoder.terminal_is_empty(){caller.refreshed_turn(crate::original_genesis_tests::grant(),|cx|cx.with_original_retirement(|cx|{decoder.close_on_source(cx)?;Ok(())})).unwrap();}caller.retire(crate::original_genesis_tests::grant());
+}
+#[test]
+fn original_epoch_defers_semantic_birth_until_displaced_custody_clears(){
+ let mut caller=caller();caller.retain_dispatch().unwrap();let mut decoder=caller.admitted_decoder();let mut typed=TypedWindowConfigStoreOwner::<Owner>::new(protocol::ActorId("epoch-order".into()));
+ for index in 0..262144{if turn(&mut caller,&mut decoder,crate::original_genesis_tests::grant(),|cx|typed.ensure_partition("epoch-order-window",cx)){break}assert!(index<262143,"epoch order partition birth stalled");}
+ {let partition=typed.partitions.get_mut("epoch-order-window").unwrap();let d=WindowSemanticPreview::<Owner>::birth_demand();let mut preview=turn(&mut caller,&mut decoder,grant(d),|cx|{let(owner,p)=WindowSemanticPreview::<Owner>::begin(&partition.store,grant(d))?.unwrap();cx.consume_retained(p)?;cx.consume_fuel(1);Ok(owner)});preview.cancel();preview.active=Some(Box::new(SelectedBirth{born:false}));partition.semantic_preview=Some(preview);partition.semantic_epoch=1;partition.pending_preview_reads=Some(Vec::new());
+  assert!(partition.epoch_close_birth_ticket(1,false).is_none());assert!(partition.semantic_preview.as_ref().unwrap().active.as_ref().unwrap().requires_original_birth());
+  assert!(partition.pending_preview_reads.take().unwrap().is_empty());let demand=RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()};let exact=grant(demand);let denied=RetainedCloneGrant{maximum_copy_bytes:0,..exact};
+  {let ticket=partition.epoch_close_birth_ticket(1,false).expect("semantic child follows displaced custody");assert!(turn(&mut caller,&mut decoder,denied,|cx|close_selected_birth(cx,ticket,4096,denied)));}assert_eq!(caller.business_receipt(),Default::default());assert!(partition.semantic_preview.as_ref().unwrap().active.as_ref().unwrap().requires_original_birth());
+  {let ticket=partition.epoch_close_birth_ticket(1,false).unwrap();assert!(turn(&mut caller,&mut decoder,exact,|cx|close_selected_birth(cx,ticket,4096,exact)));}assert_eq!(caller.business_receipt(),RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()});
+  for index in 0..65536{let preview=partition.semantic_preview.as_mut().unwrap();if preview.terminal_is_empty(){break}let d=preview.demand(&partition.store,4096,caller.fuel_remaining()).unwrap();crate::semantic_preview::tests::advance(preview,&partition.store,&mut caller,&mut decoder,grant(d));assert!(index<65535,"epoch order preview closure stalled");}
+  let d=partition.preview_retirement_demand(4096).unwrap();effect_turn(&mut caller,&mut decoder,d,|effect|partition.preview_retirement_step(4096,effect).map(|step|step.progress()));assert!(partition.semantic_preview.is_none());
+ }
+ for index in 0..65536{if typed.terminal_is_empty(){break}let d=typed.retirement_demands(4096).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth.max(1)};turn(&mut caller,&mut decoder,g,|cx|cx.with_original_retirement(|cx|typed.close_step_context(g,cx).map(|_|()).map_err(Into::into)));assert!(index<65535,"epoch order owner closure stalled");}
+ while !decoder.terminal_is_empty(){caller.refreshed_turn(crate::original_genesis_tests::grant(),|cx|cx.with_original_retirement(|cx|{decoder.close_on_source(cx)?;Ok(())})).unwrap();}caller.retire(crate::original_genesis_tests::grant());
 }
 #[test]
 fn original_window_epoch_publishes_complete_pair_and_cancels_private_pair(){

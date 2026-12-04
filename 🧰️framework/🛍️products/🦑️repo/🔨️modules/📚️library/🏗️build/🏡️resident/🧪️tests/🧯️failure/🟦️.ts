@@ -3,7 +3,7 @@ import {expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {accessDeniedOfV1,deniedPlaceOfV1,failureBlockV1,failureDetailV1,failureMessageV1,failureRefusalV1,mirrorFailureV1,heavyRefusalOfV1,leaseRefusalOfV1,leaseTimeoutRefusalOfV1,serviceFactsV1,wantedRefusalOfV1} from "../../🏛️service/🧯️failure/🟨️.mjs";
+import {accessDeniedOfV1,deniedPlaceOfV1,failureBlockV1,failureDetailV1,failureMessageV1,failureRefusalV1,mirrorFailureV1,heavyRefusalOfV1,budgetRefusalOfV1,leaseRefusalOfV1,leaseTimeoutRefusalOfV1,serviceFactsV1,wantedRefusalOfV1} from "../../🏛️service/🧯️failure/🟨️.mjs";
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {ResourceLeaseTimeoutErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
 import {LeaseOrderErrorV1,type LeaseViolationV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🟦️.ts";
@@ -238,4 +238,15 @@ test("a mirrored service failure carries the free-bytes facts of the host volume
     const text=readFileSync(file,"utf8");expect(text.startsWith("block A\n")).toBe(true);expect(text).toContain("disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)");expect(text).toContain(root+": ");
     mirrorFailureV1("block B","bbbbbbbb",{environment});expect(readFileSync(file,"utf8")).toBe("block B");
   }finally{rmSync(store,{recursive:true,force:true});rmSync(root,{recursive:true,force:true});}
+});
+
+test("a closure over its declared budget is a typed bilingual refusal that is never retried, through verdict, message text and cause",()=>{
+ const verdict={target:"p:component",owners:1351,limit:1000,over:351,kinds:{selection:1,file:1347,task:3},heavy:[{owner:"p",admitted:1350,via:[]}]},message="p:component admits 1351 owners, budget 1000 (over by 351); edges by kind "+JSON.stringify(verdict.kinds)+"; heaviest admitters p 1350\np:component lässt 1351 Owner zu",fields={target:"p:component",owners:"1351",limit:"1000",over:"351",kinds:JSON.stringify(verdict.kinds),heavy:"p 1350"};
+ expect(budgetRefusalOfV1(Object.assign(new Error(message),{code:"scope-budget-exceeded",verdict}))).toEqual(fields);
+ expect(budgetRefusalOfV1(new Error(message))).toEqual(fields);
+ expect(budgetRefusalOfV1(new Error("outer",{cause:new Error(message)}))).toEqual(fields);
+ expect(budgetRefusalOfV1(new Error("secret"))).toBeUndefined();
+ expect(refuse(new Error(message),{root:"/Users/Shared/semio"})).toEqual({code:"unserved",key:"host-graph-scope-budget",fields,retry:"never"});
+ const text=readFileSync(new URL("../../🧬️schema/🔣️.json",import.meta.url),"utf8");
+ expect(text.match(/"host-graph-scope-budget": "[^"]*\{target\}[^"]*\{owners\}[^"]*\{limit\}[^"]*\{over\}/gu)).toHaveLength(2);
 });

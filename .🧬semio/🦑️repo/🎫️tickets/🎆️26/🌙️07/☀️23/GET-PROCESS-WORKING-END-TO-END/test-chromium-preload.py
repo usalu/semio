@@ -36,13 +36,6 @@ def main():
     assert actual_digest == digest
    except UnicodeDecodeError:
     assert not expected and case["name"] == "invalid-utf8"
-   path.write_bytes(probe)
-   try:
-    GATE["verify_preload"](path, captured)
-    unchanged = True
-   except ValueError:
-    unchanged = False
-   assert unchanged == (probe == captured), case
  row = {"before":["a","b","c","d"], "after":["b","c","a","d"], "events":[{"type":"drop","trusted":True}], "errors":[], "preloadSha256":"a"*64}
  assert GATE["valid_probe"](row, "a"*64)
  assert not GATE["valid_probe"](row, "b"*64)

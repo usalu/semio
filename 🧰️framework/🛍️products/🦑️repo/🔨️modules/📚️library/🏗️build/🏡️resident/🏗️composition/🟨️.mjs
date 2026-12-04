@@ -1,3 +1,4 @@
+import {capturedLoaderArgumentsV1} from "../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 import {preparePrivateDirectoryV1} from "../📨️protocol/📍️endpoint/🔐️directory/🟨️.mjs";
 /** 🏗 Composition root of `repo service start --foreground`: binds the repository's graph, warm workers, custody and the native watcher to the resident service. */
 import {createHash} from "node:crypto";
@@ -37,7 +38,7 @@ export function createForegroundRunnerV1(dependencies){
   const exclude={rooted:[...RESIDENT_EXCLUDES_V1.rooted],names:[...RESIDENT_EXCLUDES_V1.names]};
   preparePrivateDirectoryV1(dirname(runtime.directory));preparePrivateDirectoryV1(runtime.directory);
   const warmCapture=dependencies.warmCapture,preload=warmCapture?undefined:writeWarmPreloadV1(runtime.directory);
-  const pool=createWarmPoolV1({command:warmCapture?[execPath,"--eval",warmCapture.loader,"--",warmCapture.digest]:[execPath,"--preload",preload,script],...(warmCapture?{snapshot:warmCapture.text}:{}),environment:{...environment,SEMIO_WARM_MODULES:JSON.stringify(warmModules),SEMIO_BUILD_SERVICE:"off"},cwd:root,size:warmSize,idleMilliseconds:POLICY_V1.idleShutdownMilliseconds,log});
+  const pool=createWarmPoolV1({command:warmCapture?[execPath,...capturedLoaderArgumentsV1(warmCapture.loader,[warmCapture.digest])]:[execPath,"--preload",preload,script],...(warmCapture?{snapshot:warmCapture.text}:{}),environment:{...environment,SEMIO_WARM_MODULES:JSON.stringify(warmModules),SEMIO_BUILD_SERVICE:"off"},cwd:root,size:warmSize,idleMilliseconds:POLICY_V1.idleShutdownMilliseconds,log});
   const filterHolder={excluded:()=>false};
   const graph=createBuildGraphPortV1({loadGraph,salt,generation:generationOf,environmentPaths,environmentPrefixes,listing:async({root:r,exclude,filter})=>{Object.assign(filterHolder,filter);return scanListingV1({root:r,binary,exclude,filter});}});
   const executors=executorSize>0&&process.platform!=="win32"?createExecutorPoolV1({command:[execPath,script,"repo","service","executor"],environment:{...environment,SEMIO_BUILD_SERVICE:"off"},cwd:root,size:executorSize,log}):undefined;

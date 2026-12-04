@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import project from "../../📋️project.json";
 import fixtures from "./🧫️fixtures/🔣️.json";
-import { playRuntimeComponentIds, playRuntimeModuleLayout, playScopeTargets } from "../../🔨️modules/🧩️runtime/🟦️.ts";
+import { playRuntimeComponentIds, playRuntimeModuleLayout, playScopeIdentity, playScopeTargets } from "../../🔨️modules/🧩️runtime/🟦️.ts";
 import { playE2eServiceV1 } from "../../🔨️modules/🧩️runtime/🧪️e2e/🟦️.ts";
 
 type Target = { dependsOn?: string[]; continuous?: boolean; cache?: boolean; options?: { env?: Record<string, string> } };
@@ -26,10 +26,23 @@ describe.each(fixtures)("play scope $scope", fixture => {
       expect(targets[target]?.cache).toBe(false);
       expect(targets[target]?.options?.env?.SEMIO_TECH_PLAY_SCOPE).toBe(fixture.scope);
     }
-    if ("dev" in fixture) expect(targets[fixture.dev]?.dependsOn).toEqual(fixture.activations);
+    const dev = "dev" in fixture ? (fixture.dev as string | undefined) : undefined;
+    if (dev !== undefined) expect(targets[dev]?.dependsOn).toEqual(fixture.activations);
     const full = playE2eServiceV1("workspace"), scoped = playE2eServiceV1("workspace", fixture.scope);
     expect(scoped.root).not.toBe(full.root);
     expect(scoped.owner).not.toBe(full.owner);
+  });
+});
+
+describe("play scope list", () => {
+  it("serves the union of its names in pane order and files it under a digest identity", () => {
+    const [first, second] = [fixtures[0]!, fixtures[1]!], list = `${second.variants[0]},${first.variants[0]}`;
+    const union = playScopeTargets(list).map(target => target.variant);
+    expect(union).toEqual(playScopeTargets().map(target => target.variant).filter(variant => [first.variants[0], second.variants[0]].includes(variant)));
+    expect(playScopeIdentity(list)).toMatch(/^selection-[0-9a-f]{12}$/u);
+    expect(playScopeIdentity(first.scope)).toBe(first.scope);
+    expect(playE2eServiceV1("workspace", list).owner).toBe(`@semio-tech/semio-tech-play:${playScopeIdentity(list)}-e2e`);
+    expect(() => playScopeTargets(`${first.scope},unknown`)).toThrow();
   });
 });
 

@@ -55,6 +55,12 @@ impl Delivery {
         record.sequence = receipt.sequence;
         true
     }
+
+    pub(super) fn may_stop(&self, owner: &str, receipt: &LaunchReceipt, current: Option<&LaunchReceipt>, now: Instant) -> bool {
+        current == Some(receipt) && self.epochs.get(&receipt.epoch).is_some_and(|epoch| {
+            epoch.owner == owner && epoch.sequence >= receipt.sequence && epoch.expires.is_none_or(|expires| expires > now)
+        })
+    }
 }
 
 #[cfg(test)]
@@ -94,5 +100,24 @@ mod tests {
         }
         assert_eq!(delivery.epochs.len(), POLICY.maximum_detached);
         assert!(!delivery.claim("view", &LaunchReceipt { epoch: first, sequence: 1 }, now));
+    }
+
+    #[test]
+    fn a_stop_only_reaches_the_current_attempt_of_its_original_view() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🌀️control-plane/📨️launch-recovery.json")).unwrap();
+        let owner = fixture["owner"].as_str().unwrap();
+        let now = Instant::now();
+        for case in fixture["stopCases"].as_array().unwrap() {
+            let mut delivery = Delivery::default();
+            let epoch = delivery.attach(owner);
+            let receipt = LaunchReceipt { epoch: epoch.clone(), sequence: 1 };
+            assert!(delivery.claim(owner, &receipt, now));
+            let current = LaunchReceipt { epoch: epoch.clone(), sequence: case["attempt"].as_u64().unwrap() };
+            let state = case["state"].as_str().unwrap();
+            if matches!(state, "detached" | "expired") { delivery.detach(epoch, now); }
+            if state == "missing" { delivery = Delivery::default(); }
+            let at = if state == "expired" { now + POLICY.detached } else { now };
+            assert_eq!(delivery.may_stop(case["owner"].as_str().unwrap(), &receipt, Some(&current), at), case["stop"].as_bool().unwrap(), "{}", case["name"]);
+        }
     }
 }

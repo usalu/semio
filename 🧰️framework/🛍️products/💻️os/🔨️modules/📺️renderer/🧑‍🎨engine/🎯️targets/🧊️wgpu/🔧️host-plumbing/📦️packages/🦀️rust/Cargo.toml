@@ -60,3 +60,7 @@ semio-os-infinite-world-scene = { path = "../../../../../../../♾️infinite/�
 [[test]]
 name = "original_native_frame_caller"
 path = "../../../🎟️native-caller/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "browser_input_wire"
+path = "../../../../../🧪️tests/🎮️wgpu-browser-input-wire/🦀️.rs"

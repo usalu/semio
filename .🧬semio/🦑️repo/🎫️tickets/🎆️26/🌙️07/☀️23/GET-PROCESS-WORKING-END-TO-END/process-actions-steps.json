@@ -244,17 +244,17 @@
   },
   {
     "name": "A39 press Backspace on a selected timeline row",
-    "js": "(async()=>{const h=window.__h;await h.panel('Artifact');await h.stepsRows(['Insert Dowel'],60000);window.__keys.length=0;window.__n0=h.steps().n;return 'p'})()",
+    "js": "(async()=>{const h=window.__h;window.__backspaceBefore=undefined;await h.panel('Artifact');await h.stepsRows(['Drill Dowel Hole'],60000);window.__keys.length=0;window.__backspaceBefore=h.steps().n;return 'p'})()",
     "settleMs": 1000,
-    "pointer": "(async()=>{return window.__h.ptr(window.__h.rowStart('Insert Dowel'))})()",
+    "pointer": "(async()=>{return window.__h.ptr(window.__h.rowStart('Drill Dowel Hole'))})()",
     "keys": [
       "Backspace"
     ]
   },
   {
-    "name": "A40 Backspace removes the selected Insert Dowel step",
-    "timeoutMs": 170000,
+    "name": "A40 Backspace removes the selected Drill Dowel Hole step",
+    "js": "(async()=>{const h=window.__h;h.ok(Number.isInteger(window.__backspaceBefore),'Backspace predecessor missing');await h.stepsNow(s=>s.n===window.__backspaceBefore-1,150000,'Backspace removed one step');await h.until(()=>!h.rowLabels().includes('Drill Dowel Hole'),60000,'Backspace did not remove the selected row');return h.json(h.steps())})()",
     "settleMs": 300,
-    "js": "(async()=>{\nconst h=window.__h;\nawait h.stepsNow(s=>s.n===window.__n0-1,150000,'Backspace removed one step');\nawait h.until(()=>!h.rowLabels().includes('Insert Dowel'),60000,'Backspace did not remove the selected row');\nreturn h.json(h.steps());\n})()"
+    "timeoutMs": 170000
   }
 ]

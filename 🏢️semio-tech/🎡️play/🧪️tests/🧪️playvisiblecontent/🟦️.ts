@@ -13,8 +13,15 @@ const fixture = JSON.parse(readFileSync(join(import.meta.dir, "🔣️.json"), "
 describe("play visible-content helpers", () => {
   for (const row of ifcDemo.cases) test(`IFC draw witness: ${row.name}`, () => {
     const [lower, upper] = row.mesh === "placeholder" ? [[0, 0, 0], [1, 1, 1]] : ifcDemo.bounds;
-    const positions = [0, 1, 2, 3, 4, 5, 6, 7].flatMap(index => [0, 1, 2].map(axis => (index & (1 << axis) ? upper! : lower!)[axis]));
-    const indices = [0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5];
+    let positions = [0, 1, 2, 3, 4, 5, 6, 7].flatMap(index => [0, 1, 2].map(axis => (index & (1 << axis) ? upper! : lower!)[axis]!));
+    let indices = [0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5];
+    if (row.mesh === "degenerate") indices = Array(36).fill(0);
+    if (row.mesh === "repeated") indices = Array.from({ length: 12 }, () => [0, 2, 3]).flat();
+    if (row.mesh === "missing-face") indices = [...indices.slice(6), ...indices.slice(6, 12)];
+    if (row.mesh === "diagonal") { positions.push(0, 0, 1.5); indices[0] = 8; }
+    if (row.mesh === "reversed") indices = Array.from({ length: 12 }, (_, i) => [indices[3 * i]!, indices[3 * i + 2]!, indices[3 * i + 1]!]).flat();
+    if (row.mesh === "flipped") [indices[1], indices[2]] = [indices[2]!, indices[1]!];
+    if (row.mesh === "split") { positions = indices.flatMap(index => positions.slice(3 * index, 3 * index + 3)); indices = indices.map((_, index) => index); }
     const meshes = row.mesh === "none" ? null : JSON.stringify([{ id: "wall", data: { positions, indices } }]);
     expect(ifcDemoMeshDrawn(meshes, row.sceneRevision, [{ revision: row.drawRevision, meshId: row.mesh === "other" ? "other" : "wall", vertices: row.vertices }])).toBe(row.pass);
   });

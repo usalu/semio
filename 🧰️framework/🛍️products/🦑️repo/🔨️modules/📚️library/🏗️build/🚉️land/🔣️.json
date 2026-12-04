@@ -27,6 +27,7 @@
     "staleMinutes": 20
   },
   "landings": {"file": "landings.md", "defaultWave": "Landing"},
+  "rechecks": {"maximum": 3},
   "overlay": {
     "roots": ["🧰️framework", ".storybook"],
     "rustRoots": ["✏️s"],

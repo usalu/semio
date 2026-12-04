@@ -49,7 +49,7 @@ def main():
                     saved = Path(directory) / f"{profile}-{target}-{control}.xlsx"
                     edited(source, saved, target, control)
                     result = subprocess.run([*python, str(TICKET / "xlsx-strict-oracle.py"), "--profile", profile, option, str(source), str(saved)], capture_output=True, text=True)
-                    schema = subprocess.run([*python, str(TICKET / "audit-xlsx-ecma-schema.py"), "--profile", profile, str(saved)], capture_output=True, text=True)
+                    schema = subprocess.run(["repo", "tools", "exec", "--light", "python", "--", "-B", str(TICKET / "audit-xlsx-ecma-schema.py"), "--profile", profile, str(saved)], capture_output=True, text=True)
                     assert (result.returncode == 0) == (control == "exact"), (profile, target, control, result.stdout, result.stderr)
                     assert (schema.returncode == 0) == (control != "xml-space"), (profile, target, control, schema.stdout, schema.stderr)
                     if control == "xml-space":
@@ -58,4 +58,5 @@ def main():
 
 
 if __name__ == "__main__":
+    subprocess.run(["repo", "tools", "exec", "--light", "python", "--", "-B", str(Path(__file__).with_name("xlsx_schema_runtime.py")), "--setup"], check=True)
     main()

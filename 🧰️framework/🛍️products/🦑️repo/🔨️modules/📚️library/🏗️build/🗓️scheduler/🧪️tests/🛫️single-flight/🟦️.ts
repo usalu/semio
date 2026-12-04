@@ -40,7 +40,7 @@ const policy={breakRetries:2,breakDelayMs:20000};
 const through=(runs:readonly(()=>Promise<{exit:string;shared:boolean}>)[],plans:readonly string[],extra:{signal?:AbortSignal;sleeps?:number[]}={})=>{
  const lines:string[]=[],sleeps=extra.sleeps??[];let run=0,replan=0;
  const done=runThroughBreaksV1<Plan>({policy,first:{fingerprint:plans[0]!},fingerprintOf:plan=>plan.fingerprint,replan:async()=>({fingerprint:plans[Math.min(++replan,plans.length-1)]!}),run:()=>runs[Math.min(run++,runs.length-1)]!(),language:"en",write:line=>lines.push(line),...extra.signal?{signal:extra.signal}:{},sleep:async milliseconds=>{sleeps.push(milliseconds);}});
- return{done,lines,sleeps};
+ return{done,lines,sleeps,planReads:()=>replan};
 };
 const ok=async()=>({exit:"ok",shared:false}),broken=async():Promise<{exit:string;shared:boolean}>=>{throw new Error("compile error in a half edited file");};
 
@@ -57,6 +57,7 @@ test("a failure with unchanged inputs, exhausted attempts or a cancelled run is 
  const exhausted=through([broken],["f1","f2","f3","f4"]);await expect(exhausted.done).rejects.toThrow("half edited file");expect(exhausted.sleeps).toEqual([20000,20000]);
  const cancelled=through([async()=>({exit:"cancelled",shared:false})],["f1","f2"]);expect(await cancelled.done).toMatchObject({exit:"cancelled",attempts:0});expect(cancelled.sleeps).toEqual([]);
  const controller=new AbortController(),aborted=through([broken],["f1","f2"],{signal:controller.signal});controller.abort();await expect(aborted.done).rejects.toThrow("half edited file");expect(aborted.sleeps).toEqual([]);
+ expect({unchanged:same.planReads(),exhausted:exhausted.planReads(),cancelled:cancelled.planReads(),aborted:aborted.planReads()}).toEqual(fixture.retryPlanReads);
 });
 
 test("two launchers of one build with different languages and tree revisions run it once, the second sees the progress and the shared result",async()=>{
@@ -223,6 +224,29 @@ test("the key of a repo cargo command is its package selection, command line, ca
  expect(actual.base!.unknown).toBe("unresolved");expect(actual.base!["no-command"]).toBe("unresolved");
 });
 
+test("the Cargo fingerprint worker measures current source and respects cancellation",async()=>{
+ const {cargoFingerprintInWorkerV1}=await import("../../../🧭️invocation/🗓️schedule/🦀️fingerprint/🟦️.ts");
+ const artifactDirectory=process.env.SEMIO_TEST_ARTIFACT_DIR;
+ if(!artifactDirectory)throw Error("Ticket test artifact directory required");
+ const directory=mkdtempSync(join(artifactDirectory,"cargo-fingerprint-worker-"));
+ try{
+  const crate=join(directory,"crates","example"),source=join(crate,"src","lib.rs"),args=["cargo","--","test","-p","example","--lib"];
+  mkdirSync(join(crate,"src"),{recursive:true});
+  writeFileSync(join(directory,"Cargo.toml"),'[workspace]\nmembers=["crates/example"]\n');
+  writeFileSync(join(crate,"Cargo.toml"),'[package]\nname="example"\nversion="0.1.0"\n');
+  writeFileSync(source,"pub fn example() {}");
+  const original=await cargoFingerprintInWorkerV1(directory,directory,args,{});
+  expect(original).toMatch(/^[a-f0-9]{64}$/u);
+  expect(original).toBe(cargoFingerprintV1(directory,directory,args,{}));
+  writeFileSync(source,"pub fn example() -> bool { true }");
+  const changed=await cargoFingerprintInWorkerV1(directory,directory,args,{});
+  expect(changed).not.toBe(original);
+  expect(changed).toBe(cargoFingerprintV1(directory,directory,args,{}));
+  const stop=new AbortController(),pending=cargoFingerprintInWorkerV1(directory,directory,args,{},stop.signal);
+  stop.abort(Error("fingerprint cancelled"));
+  await expect(pending).rejects.toThrow("fingerprint cancelled");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
 test("the package selection of a cargo command line reads -p, --package, --workspace, --all and --exclude in every spelling",()=>{
  expect(cargoSelectionV1(["check","-p","a","-pb","--package","c","--package=d","--lib"])).toEqual({packages:["a","b","c","d"],workspace:false,excluded:[]});
  expect(cargoSelectionV1(["test","--workspace","--exclude","x","--exclude=y"])).toEqual({packages:[],workspace:true,excluded:["x","y"]});

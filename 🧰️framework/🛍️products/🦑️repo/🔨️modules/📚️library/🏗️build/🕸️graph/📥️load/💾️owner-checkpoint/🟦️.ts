@@ -1,5 +1,5 @@
 import {hash} from "node:crypto";
-import {closeSync,constants,lstatSync,openSync,renameSync,rmSync,fsyncSync,writeFileSync,type Stats} from "node:fs";
+import {closeSync,constants,lstatSync,openSync,readSync,renameSync,rmSync,fsyncSync,writeFileSync,type Stats} from "node:fs";
 import {lstat,mkdir,open,type FileHandle} from "node:fs/promises";
 import {basename,dirname,join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -60,7 +60,7 @@ export async function openSelectedOwnerCheckpointV1(selectedDirectory:string,sco
 /** 🧷️ Looks up completed owner observations in quota-owned bounded packs. The caller holds the selected graph writer and revalidates every observation before adoption. */
 export async function openOwnerCheckpointV1(directory:string,scope:string,format:string,port:CheckpointPortV1){
  const {check}=port,lookups=new Map<string,LocationV1>(),batches=new Map<string,BatchV1>(),pending=new Map<string,Buffer>();
- let pendingBytes=0,sequence=0,lastFlush=0;
+ let pendingBytes=0,sequence=0;
  const keyOf=(suffix:string)=>digest(JSON.stringify([scope,format,suffix]));
  check();
  const parent=await lstat(dirname(directory));
@@ -126,16 +126,37 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
   if(!owned(stamp))throw Error("Original owner checkpoint leaf required");
   return stamp;
  };
+ const carried=(path:string,room:number,limit:number)=>{
+  const batch=batches.get(path),rows:[string,Buffer][]=[];
+  if(batch===undefined||room<=0)return rows;
+  let file:number|undefined;
+  try{
+   for(const [key,location] of batch.records){
+    if(rows.length>=room||lookups.get(key)!==location||pending.has(key))continue;
+    file??=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));
+    const bytes=Buffer.alloc(location.record.bytes);
+    if(readSync(file,bytes,0,bytes.length,location.offset)!==bytes.length||digest(bytes)!==location.record.hash)continue;
+    if(bytes.length>limit)continue;
+    limit-=bytes.length;rows.push([key,bytes]);
+   }
+  }catch{}finally{if(file!==undefined)closeSync(file);}
+  return rows;
+ };
  const flush=(final=false)=>{
   const verify=final?()=>undefined:check;
   verify();
   if(pending.size===0||sequence>=Number.MAX_SAFE_INTEGER)return;
-  const records=[...pending].map(([key,bytes])=>({key,bytes:bytes.length,hash:digest(bytes)}));
-  const header:HeaderV1={version:1,scope,format,sequence,records};
+  const maximum=limits.maximumPackBytes-limits.maximumHeaderBytes,path=join(directory,slotV1(sequence)+".pack"),temporary=path+".tmp",taken:[string,Buffer][]=[];
+  let total=0;
+  for(const entry of pending){
+   if(taken.length>=limits.maximumRecords||total+entry[1].length>maximum&&taken.length>0)break;
+   taken.push(entry);total+=entry[1].length;
+  }
+  const records=[...taken,...carried(path,limits.maximumRecords-taken.length,maximum-total)];
+  const listed=records.map(([key,bytes])=>({key,bytes:bytes.length,hash:digest(bytes)}));
+  const header:HeaderV1={version:1,scope,format,sequence,records:listed};
   const index=Buffer.from(JSON.stringify(header)+"\n");
-  const bytes=Buffer.concat([index,...pending.values()],index.length+pendingBytes);
-  pending.clear();pendingBytes=0;lastFlush=Date.now();
-  const path=join(directory,slotV1(sequence)+".pack"),temporary=path+".tmp";
+  const bytes=Buffer.concat([index,...records.map(([,value])=>value)]);
   try{
    if(!directoryHolds(lstatSync(directory)))throw Error("Owner checkpoint directory changed");
    const previous=existing(path),staged=existing(temporary);
@@ -150,6 +171,8 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
    })){
     adopt(path,lstatSync(path),header,index.length);
     sequence++;
+    for(const [key] of taken){pending.delete(key);}
+    pendingBytes=0;for(const value of pending.values())pendingBytes+=value.length;
    }
   }catch{verify();}
  };
@@ -177,10 +200,10 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
     bytes=Buffer.from(prefix+encodeAuthorityObservationsV1(entry.rows as never,maximum-Buffer.byteLength(prefix)-1,check)+"}");
     if(bytes.length>maximum)return;
    }catch{check();return;}
-   if(pendingBytes+bytes.length>maximum)flush();
    pendingBytes+=bytes.length-(pending.get(key)?.length??0);
-   pending.set(key,bytes);
-   if(pending.size>=limits.maximumRecords||Date.now()-lastFlush>=limits.flushMilliseconds)flush();
+   pending.delete(key);pending.set(key,bytes);
+   while(pending.size>limits.maximumRecords||pendingBytes>maximum){const [oldest,value]=pending.entries().next().value!;pending.delete(oldest);pendingBytes-=value.length;}
+   flush();
   },
   flush,
  };

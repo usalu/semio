@@ -18,7 +18,8 @@ export async function runScriptProgram(): Promise<void> {
   } else if (mode === "test-file-argv") {
     out(`TEST-FILE-ARGV ${JSON.stringify(rest)}`);
     const origin = process.env.JOURNEY_TEST_WORKER;
-    if (origin && rest[1] === "--remote-only") {
+    const named = rest[0] === "fleet" && rest[1] === "run" && rest[2] === `--on=${origin}` && rest[3] === "test-file" && rest[4] === "--";
+    if (origin && (rest[1] === "--remote-only" || named)) {
       process.once("SIGINT", () => {
         writeFileSync(1, `[${origin}] FLEET-TEST-STOPPED\n`);
         process.exit(130);
@@ -42,6 +43,19 @@ export async function runScriptProgram(): Promise<void> {
   } else if (mode === "ticker") {
     out(`TICKER-START pid=${process.pid} mark=${mark}`);
     for (let tick = 1; ; tick++) { await Bun.sleep(300); out(`TICK ${tick} pid=${process.pid} mark=${mark}`); }
+  } else if (mode === "noisy-output") {
+    const stop = () => { writeFileSync("noise-stop", "NOISY-STOPPED\n"); process.exit(130); };
+    process.once("SIGINT", stop);
+    process.once("SIGTERM", stop);
+    out("NOISY-READY");
+    while (!existsSync("start-noise")) await Bun.sleep(2);
+    const frame = (`\u001b[38;5;160m${"0123456789abcdef".repeat(12)}\u001b[0m\n`).repeat(1024);
+    writeFileSync("noise-started", "");
+    const until = performance.now() + 6000;
+    while (performance.now() < until) {
+      await new Promise<void>((resolve, reject) => process.stdout.write(frame, error => error ? reject(error) : resolve()));
+      await Bun.sleep(1);
+    }
   } else if (mode === "burst") {
     const bytes = Number(rest[0] ?? process.env.JOURNEY_BURST_BYTES ?? "1048576");
     const line = `${"0123456789abcdef".repeat(4)}\n`;

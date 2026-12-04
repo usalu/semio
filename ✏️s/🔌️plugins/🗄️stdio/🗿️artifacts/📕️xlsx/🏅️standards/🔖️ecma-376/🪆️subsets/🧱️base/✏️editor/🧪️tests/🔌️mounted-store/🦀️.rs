@@ -3,6 +3,7 @@
 extern crate semio_os_kernel as store;
 
 mod publish;
+mod shared;
 
 use semio_plugin::ArtifactEditor;
 use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::{create_xlsx_editor, XlsxEditor};

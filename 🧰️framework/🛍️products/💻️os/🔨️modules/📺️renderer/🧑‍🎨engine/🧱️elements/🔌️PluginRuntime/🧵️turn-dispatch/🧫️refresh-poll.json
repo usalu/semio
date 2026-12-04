@@ -1,0 +1,22 @@
+{
+  "expected": [
+    "refresh-1",
+    "input",
+    "poll",
+    "refresh-2"
+  ],
+  "queued": [
+    {
+      "name": "poll",
+      "priority": 1
+    },
+    {
+      "name": "refresh-2",
+      "priority": 1
+    },
+    {
+      "name": "input",
+      "priority": 0
+    }
+  ]
+}

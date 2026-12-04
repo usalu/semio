@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "both-settled", "active": ["input-precision", "package-managers"]},
+    {"name": "precision-unavailable", "active": ["package-managers"]},
+    {"name": "both-unavailable", "active": []},
+    {"name": "changed-unclassified", "active": ["input-precision", "package-managers"], "mutation": "unclassified"},
+    {"name": "changed-ignored-section", "active": ["input-precision", "package-managers"], "mutation": "ignored"},
+    {"name": "changed-kept-section", "active": ["input-precision", "package-managers"], "mutation": "kept"}
+  ]
+}

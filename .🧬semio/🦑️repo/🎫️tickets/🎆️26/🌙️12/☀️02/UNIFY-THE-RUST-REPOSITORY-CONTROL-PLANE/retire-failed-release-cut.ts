@@ -1,0 +1,16 @@
+import { strict as assert } from "node:assert";
+import { readdir, readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+const [workspace, id, log] = process.argv.slice(2);
+assert(/^[a-f0-9]{12}$/.test(id));
+const origin = resolve(workspace), base = join(origin, ".cache", "s");
+const output = await readFile(log, "utf8");
+assert(output.includes("repository:command failed with exit code 1") && output.includes(id));
+const owner = await import(pathToFileURL(join(origin,"🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts")).href);
+const receipt = await owner.requireCheckoutSnapshotRootV1(join(base,id), origin);
+assert.equal(receipt.digest.slice(0,12),id);
+const keep = (await readdir(base)).filter(name => /^[a-f0-9]{12}$/.test(name) && name !== id);
+const removed = await owner.pruneCheckoutSnapshotsV1({workspace:origin,keep,retained:keep.length,onEvent:console.log});
+assert(removed.every((name:string) => name === id));
+console.log(JSON.stringify({receipt:receipt.digest,removed}));

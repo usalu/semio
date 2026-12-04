@@ -1,0 +1,6 @@
+[
+  {"count": 65534, "zip64": false},
+  {"count": 65535, "zip64": false},
+  {"count": 65535, "zip64": false, "locator_bytes_in_comment": true},
+  {"count": 65536, "zip64": true}
+]

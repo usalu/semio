@@ -1,0 +1,21 @@
+{
+  "title": "Browser Compiler Containment Receipt",
+  "emoji": "🛡️",
+  "status": "open",
+  "description": "Investigate and implement a safe native supervisor receipt prerequisite for browser compiler retry containment without touching live builds.",
+  "goal": "🎯sourcing",
+  "sessions": [
+    "e77df835-8dfe-4213-8441-35db42c1ce4b"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-04 21:20:57",
+      "author": "",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "",
+      "prompt": "Investigate and implement a safe native supervisor receipt prerequisite for browser compiler retry containment without touching live builds."
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "case": "history-capability",
+    "exit": 0,
+    "log": "test module::history_capability_selection_keeps_the_installed_machine_pair ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "expected": true
+  },
+  {
+    "case": "centered-mesh",
+    "exit": 0,
+    "log": "test small_centered_mesh_stock_saw_preview ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "expected": true
+  },
+  {
+    "case": "history-capability",
+    "exit": 0,
+    "log": "running 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "expected": false
+  },
+  {
+    "case": "history-capability",
+    "exit": 0,
+    "log": "test wrong ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "expected": false
+  },
+  {
+    "case": "history-capability",
+    "exit": 1,
+    "log": "test history_capability_selection_keeps_the_installed_machine_pair ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "expected": false
+  },
+  {
+    "case": "centered-mesh",
+    "exit": 0,
+    "log": "test small_centered_mesh_stock_saw_preview ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "expected": false
+  },
+  {
+    "case": "metal",
+    "exit": 0,
+    "log": "test alpha ... ok\ntest module::beta ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "expected": true
+  },
+  {
+    "case": "metal",
+    "exit": 0,
+    "log": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "expected": false
+  },
+  {
+    "case": "metal",
+    "exit": 0,
+    "log": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "expected": false
+  },
+  {
+    "case": "metal",
+    "exit": 0,
+    "log": "test alpha ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "expected": false
+  },
+  {
+    "case": "metal",
+    "exit": 0,
+    "log": "test alpha ... FAILED\ntest result: FAILED. 0 passed; 1 failed;",
+    "expected": false
+  },
+  {
+    "case": "history-capability",
+    "exit": 0,
+    "log": "test history_capability_selection_keeps_the_installed_machine_pair ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\ntest result: FAILED. 0 passed; 1 failed;",
+    "expected": false
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "owners": {"a":"pkg/a", "b":"pkg/b", "__proto__":"pkg/bb", "all":"pkg/all", "broken":"pkg/b/broken"},
+  "edges": {"a":["b","npm:external","b"], "b":["a"], "__proto__":[], "all":["*"], "broken":[]},
+  "notices":["pkg/b/blocked","pkg/bb/blocked","pkg/b2"],
+  "cases":[
+    {"name":"a","fragments":["a","b","global"],"notices":["pkg/b/blocked"]},
+    {"name":"__proto__","fragments":["__proto__","global"],"notices":["pkg/bb/blocked"]},
+    {"name":"all","fragments":["__proto__","a","all","b","broken","global"],"notices":["pkg/b/blocked","pkg/bb/blocked"]}
+  ]
+}

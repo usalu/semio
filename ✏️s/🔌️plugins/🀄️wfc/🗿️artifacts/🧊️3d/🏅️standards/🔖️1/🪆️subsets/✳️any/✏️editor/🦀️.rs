@@ -106,7 +106,7 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .icon_id("network")
         .mode_def(edit::definition())
         .default_mode_id(edit::WFC_3D_EDIT_MODE_ID)
-        .tool(fill::definition())
+        .tool(fill::definition(preview::WFC_3D_PREVIEW_WINDOW))
         .mode_tools(edit::WFC_3D_EDIT_MODE_ID, vec![::semio_framework_async::poll::resolve_ready(ToolRef::new(fill::TOOL_ID))])
         .window_kind_def(graph::definition())
         .window_kind_def(preview::definition());

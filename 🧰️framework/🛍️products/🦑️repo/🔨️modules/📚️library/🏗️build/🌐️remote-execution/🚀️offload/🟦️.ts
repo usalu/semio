@@ -18,13 +18,12 @@ export {expectedLocalWaitMillisecondsV1} from "./🚛️beyond-host/🟦️.ts";
 import {unitPeakKeyV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
 import {eligibleFleetWorkersV1,workspaceRootFromV1,fleetQueueV1,fleetWorkersV1,offloadDeclaredThreadsV1,readOffloadMemoV1,readUnitCostV1,readUnitExpenseV1,readUnitPeakV1,writeOffloadMemoV1,writeOffloadOverheadV1,writeUnitPeakV1} from "./🚦️admission/🟦️.ts";
 import type {FleetQueueWaitV1,FleetWorkerV1} from "./🚦️admission/🟦️.ts";
-import {releaseImplicitTokenV1} from "./🎟️token/🟦️.ts";
 import {offloadLinkerIdentityV1,offloadSdkIdentityV1,offloadSysrootV1,rustcVersionTextV1} from "./🧰️toolchain/🟦️.ts";
 import {COMMAND_POLICY_V1,commandProgramV1,commandTextsV1,commandToolPeakMegabytesV1,commandToolPropertyV1,commandToolSourceV1} from "./🧰️command/📐️policy/🟦️.ts";
 import {withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 export {offloadModeV1,offloadPinV1,offloadSettingV1,offloadTextsV1,OFFLOAD_POLICY_V1} from "./📐️policy/🟦️.ts";
-export {localUnitPeakMegabytesV1,localUnitAdmissionV1,sharedUnitAdmissionV1,slotQueueMillisecondsV1,worthARoundTripV1,readOffloadOverheadV1,writeOffloadOverheadV1,readUnitCostV1,writeUnitCostV1,offloadDeclaredThreadsV1,readUnitPeakV1,readUnitPeaksV1,writeUnitPeakV1,readFamilyPeakV1,readFamilyCostV1,readUnitExpenseV1,awaitFleetFitV1,offloadFanOutJobsV1,offloadGateV1,fleetQueueV1} from "./🚦️admission/🟦️.ts";
+export {localUnitPeakMegabytesV1,localUnitAdmissionV1,sharedUnitAdmissionV1,slotQueueMillisecondsV1,worthARoundTripV1,readOffloadOverheadV1,writeOffloadOverheadV1,readUnitCostV1,writeUnitCostV1,offloadDeclaredThreadsV1,readUnitPeakV1,readUnitPeaksV1,writeUnitPeakV1,readFamilyPeakV1,readFamilyCostV1,readUnitExpenseV1,awaitFleetFitV1,offloadFanOutJobsV1,offloadGateV1,finalPreviewMegabytesV1,fleetQueueV1} from "./🚦️admission/🟦️.ts";
 export {unitPeakKeyV1,unitProfileArgumentsV1,unitProfileIdentityV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
 export {detectWorkerRustcV1} from "./🧰️toolchain/🟦️.ts";
 export {COMMAND_POLICY_V1,commandProgramV1,commandToolKeyV1,commandToolPropertyV1} from "./🧰️command/📐️policy/🟦️.ts";
@@ -56,11 +55,6 @@ export function emitOffloadStageV1(root:string,crate:string,stage:OffloadStageV1
 /** 📣️ Appends one human progress line (already in both languages) to the machine's offload progress file. */
 export function emitOffloadProgressV1(root:string,text:string):void{
  try{const directory=join(root,"x");mkdirSync(directory,{recursive:true});appendFileSync(join(directory,"offload.progress"),text+"\n");}catch{}
-}
-
-/** 🎟️ Gives the implicit job token back to the pool of the build while a unit runs on a worker, unless the build's pool is already sized for the fleet (`SEMIO_UNIT_CACHE_LIGHT_SLOTS` is set: its tokens count the units that are away, the light slots bound them, and taking a token back at the end would wait behind the units that started in the meantime for as long as `tokenWaitMilliseconds`). */
-function tokenLeaseV1(environment:Environment):ReturnType<typeof releaseImplicitTokenV1>{
- return Number(environment.SEMIO_UNIT_CACHE_LIGHT_SLOTS??0)>0?undefined:releaseImplicitTokenV1(environment);
 }
 
 /** 🔁️ Records that blobs the store had lost between the existence check and the fetch were sent again and the same action ran once more (event `offload-reuploaded`, with the English and German progress line): the round, how many blobs the failure named, how many were sent and their bytes. */
@@ -129,10 +123,10 @@ export async function openOffloadSessionV1(input:Readonly<{root:string;workspace
  return{endpoint,content,instance:instance!,token,executionToken:signs?undefined:token,workspace};
 }
 
-/** ⏳️ The store of an upload that rides through a restart of the cache server and through a 507 while the store collects room: existence checks and byte writes are repeated with a doubling pause for at most `worker.outage.seconds` (30 s at most) before the unit falls back to the local compile. */
-const patientUpload=(content:RemoteExecutionContentV1):RemoteExecutionContentV1=>{const outage=readRemoteExecutionPolicyV1().worker.outage;return outageTolerantRemoteExecutionContentV1(content,{...outage,seconds:Math.min(outage.seconds,30)});};
+/** ⏳️ The store of an optional upload rides through brief outages but immediately yields a definitive full-store refusal to local compilation. */
+const patientUpload=(content:RemoteExecutionContentV1):RemoteExecutionContentV1=>{const outage=readRemoteExecutionPolicyV1().worker.outage;return outageTolerantRemoteExecutionContentV1(content,{...outage,seconds:Math.min(outage.seconds,30),retryStoreFull:false});};
 
-/** 🚀️ Hands one rustc unit to another machine. Local first is the caller's rule (it calls this only when the gate offers the unit: in `distribute` mode every unit worth a round trip, in `pin` mode every unit); this builds the hermetic action, releases the job token while it waits, and answers either the compiler's own result translated into the requester's paths (exit status, streams byte for byte, output files written into the real output directory) or the reason the unit compiles here. Never throws: any fault is a reason. The result is NOT stored in the caches here: the caller publishes it like a local compilation, under the unit key it computed, so the entry exists exactly once. */
+/** 🚀️ Hands one rustc unit to another machine. Local first is the caller's rule (it calls this only when the gate offers the unit: in `distribute` mode every unit worth a round trip, in `pin` mode every unit); this builds the hermetic action, retains its job token while it waits, and answers either the compiler's own result translated into the requester's paths (exit status, streams byte for byte, output files written into the real output directory) or the reason the unit compiles here. Never throws: any fault is a reason. The result is NOT stored in the caches here: the caller publishes it like a local compilation, under the unit key it computed, so the entry exists exactly once. */
 export async function offloadRustcUnitV1(input:Readonly<{args:readonly string[];environment:Environment;cwd:string;recorded?:readonly string[];root:string;lane?:string;crate:string;key:string;compiler:readonly string[];digest?:(path:string)=>string|null;signal?:AbortSignal;onStage?:(stage:OffloadStageV1)=>void;acceptOutputs?:(names:readonly string[],stdout:string,stderr:string)=>boolean;ports?:OffloadPortsV1;peakMegabytes?:number;queue?:boolean;beyondHost?:Readonly<{report:(text:string)=>void;budget?:boolean;localWaitMilliseconds?:()=>number|undefined}>}>):Promise<OffloadOutcomeV1>{
  const beyond=input.beyondHost;
  if(beyond===undefined)return offloadRustcAttemptV1(input);
@@ -175,14 +169,13 @@ async function offloadRustcAttemptV1(input:Readonly<{args:readonly string[];envi
   const built=phase.value;
   if("declined" in built)return settle(local(built.declined,built.detail));
   marks.push(Date.now());bytes.shipped=built.bytes;bytes.uploaded=built.uploaded;
-  const lease=tokenLeaseV1(environment);let tokenMilliseconds=0;
   let execution,seen:OffloadStageV1|undefined;
   const staged=(stage:OffloadStageV1):void=>{if(stage===seen)return;seen=stage;emitOffloadStageV1(input.root,input.crate,stage);try{input.onStage?.(stage);}catch{}};
   const outage=readRemoteExecutionPolicyV1().worker.outage,patience=linked?outage.seconds*1000:0;
   const emit=offloadEmitKindsV1(input.args);
   const longDeadline=offloadUnitLongDeadlineV1(types,plan.target,environment.CARGO_PRIMARY_PACKAGE!==undefined,emit);
   try{execution=await executeOffloadV1({deadlineMilliseconds:offloadDeadlineMillisecondsV1(readUnitCostV1(input.root,input.crate),longDeadline),executeMilliseconds:offloadExecuteBudgetMillisecondsV1(offloadActionSecondsV1(types,plan.target))+waitMs+patience,...queue?{queueMilliseconds:waitMs}:{},endpoint,token:executionToken,...(workspace===undefined||executionToken!==undefined?{}:{sign:(method,content)=>fleetHeadersV1(workspace,"submit","execution","POST",`http://x/${method}`,content)}),instance,action:built.digest,signal:cancelled,onStage:staged,repair:(missing,signal)=>built.repair(missing,signal),onRepair:row=>emitOffloadReuploadV1(input.root,input.lane,input.crate,input.key,started,row),rideThroughMilliseconds:Math.max(policy.timeouts.rideThroughMilliseconds,patience)});}
-  finally{void built.release();const waiting=Date.now();await lease?.reacquire();tokenMilliseconds=Date.now()-waiting;lease?.close();}
+  finally{void built.release();}
   if(execution.kind==="declined"){
    if(!queue&&!linked&&(execution.reason==="no-idle-machine"||execution.reason==="queue-timeout"||execution.reason==="worker-policy"))writeOffloadMemoV1(input.root,"declined",{atMs:Date.now(),reason:execution.reason,detail:execution.detail.slice(0,120)});
    return settle(local(execution.reason,execution.detail));
@@ -193,7 +186,7 @@ async function offloadRustcAttemptV1(input:Readonly<{args:readonly string[];envi
   const outputs=await readOffloadOutputsV1(fetched,instance,execution.actionResult,policy.virtual.out,[policy.virtual.root],downloading);
   bytes.returned=[...outputs.directory.values()].reduce((sum,file)=>sum+file.digest.size_bytes,0)+outputs.stdout.length+outputs.stderr.length;
   const phases=outputs.phases;
-  if(phases!==undefined)bytes.worker=`worker fetch ${phases.fetchMilliseconds} ms, run ${phases.executeMilliseconds} ms, upload ${phases.uploadMilliseconds} ms, away from it ${Math.max(0,marks[2]!-marks[1]!-phases.workerMilliseconds)} ms of which token wait ${tokenMilliseconds} ms${outputs.threads===undefined?"":`, ${outputs.threads} codegen threads`}`;
+  if(phases!==undefined)bytes.worker=`worker fetch ${phases.fetchMilliseconds} ms, run ${phases.executeMilliseconds} ms, upload ${phases.uploadMilliseconds} ms, away from it ${Math.max(0,marks[2]!-marks[1]!-phases.workerMilliseconds)} ms${outputs.threads===undefined?"":`, ${outputs.threads} codegen threads`}`;
   const root_=Buffer.from(outputs.files.get(policy.virtual.root)??new Uint8Array(0)).toString("utf8")||undefined,translate=(bytes:Buffer):string=>offloadRealTextV1(bytes.toString("utf8"),plan.mappings,root_,cwd);
   const stdout=translate(outputs.stdout),stderr=translate(outputs.stderr);
   if(outputs.exitCode!==0){
@@ -269,7 +262,6 @@ export async function offloadCommandV1(input:OffloadCommandInputV1):Promise<Offl
   const built=phase.value;
   if("declined" in built)return settle(local(built.declined,built.detail));
   marks.push(Date.now());bytes.shipped=built.bytes;bytes.uploaded=built.uploaded;
-  const lease=tokenLeaseV1(environment);
   let execution,seen:OffloadStageV1|undefined;
   const staged=(stage:OffloadStageV1):void=>{
    if(stage===seen)return;seen=stage;
@@ -277,7 +269,7 @@ export async function offloadCommandV1(input:OffloadCommandInputV1):Promise<Offl
    try{input.onStage?.(stage);}catch{}
   };
   try{execution=await executeOffloadV1({deadlineMilliseconds:offloadDeadlineMillisecondsV1(input.predictedMilliseconds??readUnitCostV1(input.root,input.label),peak>0),executeMilliseconds:offloadExecuteBudgetMillisecondsV1(seconds),endpoint,token:executionToken,...(workspace===undefined||executionToken!==undefined?{}:{sign:(method,body)=>fleetHeadersV1(workspace,"submit","execution","POST",`http://x/${method}`,body)}),instance,action:built.digest,signal:cancelled,onStage:staged,repair:(missing,signal)=>built.repair(missing,signal),onRepair:row=>emitOffloadReuploadV1(input.root,input.lane,input.label,input.key,started,row),rideThroughMilliseconds:peak>0?Math.max(policy.timeouts.rideThroughMilliseconds,readRemoteExecutionPolicyV1().worker.outage.seconds*1000):policy.timeouts.rideThroughMilliseconds});}
-  finally{void built.release();await lease?.reacquire();lease?.close();}
+  finally{void built.release();}
   if(execution.kind==="declined"){
    if(peak<=0&&(execution.reason==="no-idle-machine"||execution.reason==="queue-timeout"||execution.reason==="worker-policy"))writeOffloadMemoV1(input.root,"declined",{atMs:Date.now(),reason:execution.reason,detail:execution.detail.slice(0,120)});
    return settle(local(execution.reason,execution.detail));

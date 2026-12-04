@@ -1,6 +1,6 @@
 import {expect,test} from "bun:test";
-import {copyFile,mkdir,readFile,writeFile,symlink,readdir,lstat,unlink} from "node:fs/promises";
-import {join,dirname,relative} from "node:path";
+import {copyFile,link,mkdir,readFile,writeFile,symlink,readdir,lstat,realpath,unlink} from "node:fs/promises";
+import {delimiter,join,dirname,relative,resolve} from "node:path";
 import {pathToFileURL, fileURLToPath} from "node:url";
 import {createHash} from "node:crypto";
 import {deflateSync} from "node:zlib";
@@ -10,7 +10,8 @@ if((mode==="1"||mode==="split-prepare"||mode==="split-plan")&&process.env.SEMIO_
  const {runSplitFixture}=await import("./verify-run-many-receipt.ts");
  test("public native inputs and split run-many producer receipts",()=>runSplitFixture(fileURLToPath(import.meta.url),mode==="1"?"execute":mode==="split-plan"?"plan":"prepare"),260000);
 }else{
-const source=process.cwd(),library="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library";
+const source=resolve(process.env.SEMIO_QUALIFICATION_SOURCE_CUT??process.cwd()),library="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library";
+const runtimeCache=process.env.SEMIO_RUNTIME_CACHE??join(process.cwd(),".cache/b/t/m");
 const from=(path:string)=>import(pathToFileURL(join(source,path)).href);
 const {privateRepositoryWorkspaceV1}=await from(library+"/🧪️testing/🧫️private-repository/🟦️.ts");
 const {withRepositoryBuildGraphArtifactV1}=await from(library+"/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/🟦️.ts");
@@ -18,9 +19,14 @@ const {neutralBuildTargetV1,readBuildGraphV1}=await from(library+"/🏗️build/
 const {buildInvocationGraphSelectionV1,closeBuildOwnerAdmissionV1,readBuildOwnerRegistryV1}=await from(library+"/🏗️build/🕸️graph/🚪️admission/🟦️.ts");
 const {createIssuedResourceControlV1}=await from("🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
 const sourceFixture=JSON.parse(await readFile(join(source,library,"🏗️build/🧮️task-model/📥️declared-inputs/🧪️tests/🔣️.json"),"utf8"));
+const ingressFixture=JSON.parse(await readFile(join(dirname(fileURLToPath(import.meta.url)),"public-inputs-ingress.json"),"utf8"));
 const {parseBuildInvocationV1,resolveBuildInvocationV1}=await from(library+"/🏗️build/🧭️invocation/🟦️.ts");
 sourceFixture.graph.projects.app.targets.build.dependsOn=["lib:build"];
 sourceFixture.graph.projects.app.targets.test={execution:{kind:"noop"},dependsOn:["app:build"]};
+if(process.env.SEMIO_PROOF_PINNED_RUN==="1")sourceFixture.graph.projects.app.targets["mode-check"]={
+ execution:{kind:"noop"},defaultConfiguration:"release",configurations:{prototype:{execution:{}},release:{execution:{}}},dependsOn:["app:build"],
+};
+
 sourceFixture.graph.projects.app.targets["loop-a"]={execution:{kind:"noop"},dependsOn:["loop-b"]};
 sourceFixture.graph.projects.app.targets["loop-b"]={execution:{kind:"noop"},dependsOn:["loop-a"]};
 sourceFixture.graph.projects.lib.targets.build={execution:{kind:"noop"},dependsOn:["leaf:build"]};
@@ -46,7 +52,88 @@ const retained=process.env.SEMIO_PROOF_RETAINED_REPO??join(artifacts,"input-stag
 const repo=await privateRepositoryWorkspaceV1("graph");
 
 async function materialize(root:string,lightweight=false){
- const paths=[registryRelative,entry,testPolicy].map(path=>path.split("/")),records=new Map<string,Set<string>>();
+ const workspaces:string[]=[];
+ if(process.env.SEMIO_PROOF_PINNED_GRAPH_KERNEL==="1"){
+  const sourceRoot=process.env.SEMIO_PROOF_KERNEL_SOURCE??source;
+  const {captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1}=await from(library+"/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts");
+  const pinned=library+"/🏗️build/⌨️command/🔎️graph-query/🧷️pinned/🟦️.ts",hasPinned=await Bun.file(join(sourceRoot,pinned)).exists();
+  const starts=[library+"/🏗️build/📜️script.ts",hasPinned?pinned:library+(sourceRoot===source?"/🏗️build/⌨️command/🔎️graph-query/🚪️current/🟦️.ts":"/🏗️build/⌨️command/⚙️runtime/🟦️.ts")];
+  if(process.env.SEMIO_PROOF_PINNED_GRAPH_GENERAL==="1")starts.push(library+"/🏗️build/⌨️command/⚙️runtime/🟦️.ts");
+  const inventoryRoot=process.env.SEMIO_PROOF_RELEASE_SOURCE_INVENTORY;
+  const digest=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
+  let sealed:Map<string,string>|undefined;
+  if(inventoryRoot){
+   if(sourceRoot!==source)throw Error("Use one sealed fixture source root");
+   const receipt=JSON.parse(await readFile(join(source,".snapshot.json"),"utf8"));
+   const rows=await readFile(join(source,".snapshot.rows"));
+   if(receipt.origin!==inventoryRoot||digest(rows)!==receipt.digest)throw Error("Exact sealed fixture source required");
+   sealed=new Map();
+   for(const line of rows.toString("utf8").split("\n")){
+    const [kind,path,sha]=line.split("\t");
+    if(kind==="f"&&path&&sha)sealed.set(path,sha);
+   }
+  }
+  const files=new Map<string,Uint8Array>();
+  const extra=new Set<string>();
+  const excluded=new Set<string>();
+  for(const entry of starts){
+   const closed=await captureNxAuthorizerSourcesV1(inventoryRoot??sourceRoot,entry,AbortSignal.timeout(60000),{installed:true});
+   for(const [path,bytes] of nxAuthorizerCapturedBytesV1(closed)){
+    if(path.startsWith("node_modules/")||files.has(path))continue;
+    if(path.split("/").some(part=>!part||part==="."||part===".."))throw Error("Checkout-relative fixture source required");
+    if(!sealed){files.set(path,bytes);continue;}
+    const expected=sealed.get(path);
+    if(expected){
+     const retained=await readFile(join(source,path));
+     if(digest(retained)!==expected)throw Error("Sealed fixture material changed: "+path);
+     files.set(path,retained);
+    }else{
+     if(!path.startsWith(".storybook/")){excluded.add(path);continue;}
+     files.set(path,bytes);
+     extra.add(path);
+    }
+   }
+  }
+  if(sealed)console.log(JSON.stringify({exactReleaseFixtureFiles:files.size-extra.size,storybookInventoryFiles:extra.size,excludedLiveOnlySources:[...excluded].sort()}));
+  for(const [path,bytes] of files){
+   if(path.split("/").some(part=>!part||part==="."||part==="..")||path.startsWith(".cache/"))continue;
+   const parts=path.split("/");
+   for(let index=1;index<parts.length;index++){
+    const directory=join(root,...parts.slice(0,index));
+    const status=await lstat(directory).catch((error:NodeJS.ErrnoException)=>{if(error.code!=="ENOENT")throw error;});
+    if(status&&!status.isDirectory())throw Error("Expected physical fixture directory: "+directory);
+    if(!status)await mkdir(directory);
+   }
+   const pathInFixture=join(root,path);
+   const present=await lstat(pathInFixture).catch((error:NodeJS.ErrnoException)=>{if(error.code!=="ENOENT")throw error;});
+   if(present&&!present.isFile())throw Error("Expected physical fixture source: "+pathInFixture);
+   if(!present||!Buffer.from(bytes).equals(await readFile(pathInFixture)))await writeFile(pathInFixture,bytes);
+   if(process.env.SEMIO_PROOF_PINNED_GRAPH_GENERAL==="1"&&path.endsWith("/package.json")){
+    const record=JSON.parse(new TextDecoder().decode(bytes));
+    if(typeof record.name==="string"&&record.name.startsWith("@semio-tech/"))workspaces.push(path.slice(0,-"/package.json".length));
+   }
+  }
+  const modules=join(root,"node_modules"), installed=join(source,"node_modules");
+  await mkdir(modules);
+  const linkPackage=async(name:string)=>{
+   const actual=await realpath(join(installed,name)),local=relative(source,actual);
+   const privatePackage=!local.startsWith("../")&&!local.startsWith(".cache/")&&!local.startsWith("/");
+   const copied=privatePackage&&await lstat(join(root,local)).then(status=>status.isDirectory(),()=>false);
+   await symlink(copied?join(root,local):actual,join(modules,name));
+  };
+  for(const name of await readdir(installed)){
+   if(name.startsWith("."))continue;
+   if(!name.startsWith("@")){await linkPackage(name);continue;}
+   await mkdir(join(modules,name));
+   for(const packageName of await readdir(join(installed,name)))await linkPackage(name+"/"+packageName);
+  }
+  console.log(JSON.stringify({physicalFixtureFiles:files.size}));
+ }
+ const dependencyLaw=library+"/🏗️build/🧬️schema/📥️dependencies.json",dependencyProof=process.env.SEMIO_PROOF_DEPENDENCY_INGRESS==="1";
+ const ingressLaw=library+"/🏗️build/📥️inputs/⌨️command/ingress.json",ingressSource=process.env.SEMIO_PROOF_INPUTS_CONTRACT;
+ const storageLaw="🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json";
+ const manyLaws=["SEMIO_PROOF_PINNED_RUN_MANY","SEMIO_PROOF_PINNED_AFFECTED","SEMIO_PROOF_PINNED_RUN"].some(name=>process.env[name]==="1")?[library+"/🏗️build/🧭️selection/🏃️run-many/🧬️schema/🔣️.json",library+"/🏗️build/🧬️schema/🚪️admission.json",library+"/🏗️build/📊️reporting/🧬️schema/🔣️.json",library+"/🏗️build/📊️reporting/🔣️policy.json",...process.env.SEMIO_PROOF_PINNED_RUN==="1"?[library+"/🏗️build/🧬️schema/📋️project/🔣️.json"]:[]]:[];
+ const paths=[registryRelative,entry,testPolicy,...dependencyProof?[dependencyLaw]:[],...ingressSource?[ingressLaw,storageLaw]:[],...manyLaws].map(path=>path.split("/")),records=new Map<string,Set<string>>();
  for(const path of paths)for(let length=1;length<path.length;length++){
   const key=path.slice(0,length).join("/");
   (records.get(key)??records.set(key,new Set()).get(key)!).add(path[length]!);
@@ -64,7 +151,13 @@ async function materialize(root:string,lightweight=false){
  const door=join(dirname(fileURLToPath(import.meta.url)),"input-fixture-door.ts");
  await writeFile(join(root,entry),`import ${JSON.stringify(pathToFileURL(door).href)};\n`);
  await writeFile(join(root,registryRelative),registry);
- await writeFile(join(root,"package.json"),'{"workspaces":[]}');
+ if(dependencyProof)await writeFile(join(root,dependencyLaw),await readFile(join(source,dependencyLaw)),{flag:"wx"});
+ if(ingressSource){
+  await writeFile(join(root,ingressLaw),await readFile(ingressSource),{flag:"wx"});
+  await writeFile(join(root,storageLaw),await readFile(join(source,storageLaw)),{flag:"wx"});
+ }
+ for(const [index,law] of manyLaws.entries())await writeFile(join(root,law),await readFile(join(process.env.SEMIO_PROOF_PINNED_MANY_FIXTURES!,`law-${index}.json`)));
+ await writeFile(join(root,"package.json"),JSON.stringify({workspaces}));
  const declared:Record<string,string>={};
  if(lightweight){
   await copyFile(join(repo.root,"📋️project.json"),join(root,"📋️project.json"));
@@ -96,16 +189,35 @@ async function materialize(root:string,lightweight=false){
  return declared;
 }
 
-async function materializeGitFacts(root:string){
+async function materializeGitFacts(root:string,tracked=false){
  const git=join(root,".cache","fixture-git");
  await Promise.all(["objects","refs/heads","info"].map(directory=>mkdir(join(git,directory),{recursive:true})));
- const object=async(type:string,contents:string)=>{
-  const bytes=Buffer.from(`${type} ${Buffer.byteLength(contents)}\0${contents}`),id=createHash("sha1").update(bytes).digest("hex");
+ const object=async(type:string,contents:string|Buffer)=>{
+  const body=Buffer.from(contents),bytes=Buffer.concat([Buffer.from(`${type} ${body.length}\0`),body]),id=createHash("sha1").update(bytes).digest("hex");
   await mkdir(join(git,"objects",id.slice(0,2)),{recursive:true});
   await writeFile(join(git,"objects",id.slice(0,2),id.slice(2)),deflateSync(bytes));
   return id;
  };
- const tree=await object("tree",""),commit=await object("commit",`tree ${tree}\nauthor Fixture <fixture@example.invalid> 1700000000 +0000\ncommitter Fixture <fixture@example.invalid> 1700000000 +0000\n\nEmpty fixture baseline\n`);
+ let tree=await object("tree","");
+ if(tracked){
+  const before="export const tracked=false;\n", blob=await object("blob",before);
+  const withEntry=(mode:string,name:string,id:string)=>object("tree",Buffer.concat([Buffer.from(`${mode} ${name}\0`),Buffer.from(id,"hex")]));
+  const app=await withEntry("100644","tracked.ts",blob),src=await withEntry("40000","app",app);
+  tree=await withEntry("40000","src",src);
+  const path=Buffer.from("src/app/tracked.ts"),entry=Buffer.alloc(Math.ceil((62+path.length+1)/8)*8),header=Buffer.alloc(12);
+  header.write("DIRC");
+  header.writeUInt32BE(2,4);
+  header.writeUInt32BE(1,8);
+  entry.writeUInt32BE(0o100644,24);
+  entry.writeUInt32BE(Buffer.byteLength(before),36);
+  Buffer.from(blob,"hex").copy(entry,40);
+  entry.writeUInt16BE(path.length,60);
+  path.copy(entry,62);
+  const index=Buffer.concat([header,entry]);
+  await writeFile(join(git,"index"),Buffer.concat([index,createHash("sha1").update(index).digest()]));
+  await writeFile(join(root,"src/app/tracked.ts"),"export const tracked=true;\n");
+ }
+ const commit=await object("commit",`tree ${tree}\nauthor Fixture <fixture@example.invalid> 1700000000 +0000\ncommitter Fixture <fixture@example.invalid> 1700000000 +0000\n\nEmpty fixture baseline\n`);
  await writeFile(join(git,"HEAD"),"ref: refs/heads/fixture\n");
  await writeFile(join(git,"refs/heads/fixture"),commit+"\n");
  await writeFile(join(git,"config"),"[core]\n\trepositoryformatversion = 0\n\tbare = false\n");
@@ -115,11 +227,56 @@ async function materializeGitFacts(root:string){
 }
 
 const projectOnly=process.env.SEMIO_PROOF_PROJECT_ONLY==="1";
+const executionTable=process.env.SEMIO_PROOF_NATIVE_EXECUTION_TABLE;
+
+test.skipIf(process.env.SEMIO_PROOF_DEPENDENCY_INGRESS!=="1")("public dependency admission passes literal requests to the selected checkout owner",async()=>{
+ const root=repo.root,base={...process.env,SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined};
+ await materialize(root);
+ const corpus=JSON.parse(await readFile(join(source,library,"🏗️build/🧭️invocation/📥️dependencies/🧪️tests/🔣️.json"),"utf8"));
+ for(const row of corpus.cases){
+  for(const language of ["en","de"]){
+   const env={...base,SEMIO_REPO_PROFILE:"1",SEMIO_PRIVATE_REPOSITORY:root,SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(row.args)};
+   const child=Bun.spawn([gate,"--lang="+language,...row.args],{cwd:root,env,stdout:"pipe",stderr:"pipe"});
+   const [status,out,err]=await Promise.all([child.exited,new Response(child.stdout).text(),new Response(child.stderr).text()]);
+   expect(status,err).toBe(0);
+   expect(JSON.parse(out)).toEqual(row.value);
+   expect(err).toContain("dependencies.ingress.checked");
+   expect(err).toContain("door.runtime");
+  }
+ }
+ const law=join(root,library,"🏗️build/🧬️schema/📥️dependencies.json");
+ await writeFile(law,(await readFile(law,"utf8"))+"\n");
+ const row=corpus.cases[0],env={...base,SEMIO_REPO_PROFILE:"1",SEMIO_PRIVATE_REPOSITORY:root,SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(row.args)};
+ const child=Bun.spawn([gate,"--lang=en",...row.args],{cwd:root,env,stdout:"pipe",stderr:"pipe"});
+ const [status,output,errors]=await Promise.all([child.exited,new Response(child.stdout).text(),new Response(child.stderr).text()]);
+ expect(status,errors).toBe(0);expect(JSON.parse(output)).toEqual(row.value);
+ expect(errors).not.toContain("dependencies.ingress.checked");expect(errors).toContain("door.runtime");
+},60000);
 
 test.skipIf(projectOnly)("public native inputs and dry runs consume owned, retained graph publications",async()=>{
- const affectedMode=process.env.SEMIO_PROOF_AFFECTED,affectedRead=affectedMode==="read",onlyAffected=affectedRead||affectedMode==="execute",onlyTaskPlan=process.env.SEMIO_PROOF_TASK_PLAN==="1",runManyMode=process.env.SEMIO_PROOF_RUN_MANY,onlyMany=runManyMode==="1"||runManyMode==="planning"||runManyMode==="execute"||(runManyMode==="publish"||runManyMode==="publish-only"),onlyInputs=process.env.SEMIO_PROOF_TASK_INPUTS==="1",retainedInputs=onlyInputs&&process.env.SEMIO_PROOF_INPUTS_RETAINED_ONLY==="1";
+ const ingress=process.env.SEMIO_PROOF_INPUTS_INGRESS==="1";
+ const pinnedMany=process.env.SEMIO_PROOF_PINNED_RUN_MANY==="1";
+ const pinnedAffected=process.env.SEMIO_PROOF_PINNED_AFFECTED==="1";
+ const pinnedRun=process.env.SEMIO_PROOF_PINNED_RUN==="1";
+ const pinnedTaskPlan=pinnedMany||pinnedAffected||pinnedRun;
+ const pinnedIngress=ingress||pinnedTaskPlan;
+ const servedMarker=pinnedRun?"run.native-ingress.served":pinnedAffected?"affected.native-ingress.served":pinnedMany?"run-many.native-ingress.served":ingressFixture.parentMarker;
+
+ const custodyProbe=process.env.SEMIO_PROOF_INPUTS_CUSTODY_PROBE==="1";
+ const affectedMode=process.env.SEMIO_PROOF_AFFECTED,affectedRead=affectedMode==="read",onlyAffected=affectedRead||affectedMode==="execute",onlyTaskPlan=process.env.SEMIO_PROOF_TASK_PLAN==="1",runManyMode=process.env.SEMIO_PROOF_RUN_MANY,onlyMany=pinnedMany||runManyMode==="1"||runManyMode==="planning"||runManyMode==="execute"||(runManyMode==="publish"||runManyMode==="publish-only"),onlyInputs=ingress||process.env.SEMIO_PROOF_TASK_INPUTS==="1",retainedInputs=onlyInputs&&process.env.SEMIO_PROOF_INPUTS_RETAINED_ONLY==="1";
+ const onlySingle=process.env.SEMIO_PROOF_NATIVE_RUN_ARGV==="1";
  const root=repo.root,declared=await materialize(root);
- const git=await materializeGitFacts(root);
+ if(pinnedIngress)await repo.prepare("tools","dependencies","products","diagnostics","nx","rust");
+ if(pinnedMany&&process.platform!=="win32"){
+  const {withRepositoryCacheStoreV1}=await from(library+"/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts");
+  await repo.invoke(async original=>{
+   const phase=createIssuedResourceControlV1(original,"run-many:diagnostics-proof",0);
+   await withRepositoryCacheStoreV1(root,"diagnostics",original,phase,async store=>store.recheck());
+  },{owner:"run-many-diagnostics-proof",maximumElapsedMilliseconds:20000,arguments:["run-many","--graph=plan.json"]});
+ }
+
+ const git=await materializeGitFacts(root,pinnedAffected);
+ const gitIndex=pinnedAffected?await readFile(join(git,"index")):undefined;
  const owners=Object.values(sourceFixture.graph.projects).map(value=>{
   const {name,root}=value as {name:string;root:string};
   return {name,root,manifest:join(root,"📋️project.json"),packages:[]};
@@ -128,13 +285,43 @@ test.skipIf(projectOnly)("public native inputs and dry runs consume owned, retai
  const registrySource=JSON.stringify(registry);
  await writeFile(join(root,"📋️build-owners.json"),registrySource);
  const digest=(value:unknown)=>createHash("sha256").update(JSON.stringify(value)).digest("hex");
- const manyMcp=onlyMany?(JSON.parse(await readFile(join(source,library,"../🔌️mcp/🧪️tests/🧫️fixtures/🏗️build-surface.json"),"utf8")).vectors as {id:string;tool:string;argv:string[];arguments:Record<string,unknown>}[]).find(row=>row.id==="run-many-semio-plan"):undefined;
- const examples=onlyInputs?[
-  ...["app:build","app:empty","app:configured:dev"].map(selected=>({args:["inputs",selected],kind:"inputs",selected,capture:false,error:undefined})),
+ const manyMcp=onlyMany?(JSON.parse(await readFile(process.env.SEMIO_PROOF_PINNED_MANY_FIXTURES?join(process.env.SEMIO_PROOF_PINNED_MANY_FIXTURES,"mcp.json"):join(source,library,"../🔌️mcp/🧪️tests/🧫️fixtures/🏗️build-surface.json"),"utf8")).vectors as {id:string;tool:string;argv:string[];arguments:Record<string,unknown>}[]).find(row=>row.id==="run-many-semio-plan"):undefined;
+ const onlyExec=process.env.SEMIO_PROOF_EXEC_DRY_RUN==="1";
+ const liveExec=process.env.SEMIO_PROOF_EXEC_RUN==="1",cancelExec=liveExec&&process.env.SEMIO_PROOF_EXEC_CANCEL==="1";
+ const literalExec=["space separated","--dry-run","","ß","--"],execReceipt="exec-receipt.json";
+ const execTool=process.env.SEMIO_PROOF_EXEC_TOOL??"semio";
+ const childCode=`require("node:fs").writeFileSync(${JSON.stringify(execReceipt)},JSON.stringify({name:process.env.SEMIO_PROJECT_NAME,root:process.env.SEMIO_PROJECT_ROOT,cwd:process.cwd(),args:process.argv.slice(1)}))`;
+ const delayed='setTimeout(()=>require("node:fs").writeFileSync("exec-descendant.json","escaped"),700);';
+ const cancelBody=`${childCode};const child=require("node:child_process").spawn(process.execPath,["-e",${JSON.stringify(delayed)}],{stdio:"ignore"});require("node:fs").writeFileSync("exec-descendant.pid",String(child.pid));console.log("exec child ready");setInterval(()=>{},1000);`;
+ const examples=liveExec?[{args:["exec",cancelExec?"--projects=app":"--projects=app,leaf","--",process.execPath,"-e",cancelExec?cancelBody:childCode,"--",...literalExec],kind:"exec-run",selected:cancelExec?["app"]:["app","leaf"],tool:execTool}]:onlyExec?["semio","nx","bazel"].flatMap(tool=>[
+  {args:["exec","--projects=app,leaf","--dry-run"],kind:"exec",selected:["app","leaf"]},
+  {args:["exec","--projects=*","--exclude=lib","--dry-run","--","--projects=lib"],kind:"exec",selected:["app","leaf"]},
+  {args:["exec","--projects=app","--graph=exec-proof.json"],kind:"exec-report",selected:["app"]},
+ ].map(row=>({...row,tool}))):onlyInputs?[
+  ...ingressFixture.targets.map((selected:string)=>({args:["inputs",selected],kind:"inputs",selected,capture:false,error:undefined})),
   ...["app:cycle","app:configured:absent","app:bad-edge"].map(selected=>({args:["inputs",selected],kind:"inputs-refused",selected,capture:false,error:sourceFixture.refusals[selected]??sourceFixture.targetRefusals[selected]})),
+ ]:onlySingle?[
+  {args:["run","app:build","--dry-run","--","space separated","ä's literal",""],kind:"plan",selected:"app:build"},
+  {args:["run","-c","prototype","app:test","--dry-run"],kind:"plan",selected:"app:test"},
+ ]:pinnedRun?[
+  {args:["run","app:build","--dry-run","--","a b","ä's",""],kind:"plan",selected:"app:build"},
+  {args:["run","app:build:release","--exclude-dependencies","--graph=stdout"],kind:"run-isolated",selected:"app:build"},
+  {args:["run","app:mode-check","--dry-run"],kind:"run-mode",selected:"app:mode-check"},
+ ]:pinnedAffected?[
+  {args:["affected","-t","build","--files=src/lib/ä.ts","--dry-run"],kind:"affected",selected:["app:build","leaf:build","lib:build"]},
+  {args:["affected","--targets=build","--files=outside.txt","--dry-run"],kind:"affected",selected:[]},
+  {args:["affected","--targets=build","--all","--graph=stdout"],kind:"affected",selected:["app:build","leaf:build","lib:build"]},
+  {args:["affected","--targets=build","--dry-run"],kind:"affected",selected:["app:build","leaf:build","lib:build"],capture:true},
+  {args:["affected","--targets=build","--uncommitted","--dry-run"],kind:"affected",selected:["app:build","leaf:build","lib:build"],capture:true},
+  {args:["affected","--targets=build","--untracked","--dry-run"],kind:"affected",selected:["app:build","leaf:build","lib:build"],capture:true},
+  {args:["affected","--targets=build","--base=HEAD","--head=HEAD","--dry-run"],kind:"affected",selected:[],capture:true},
  ]:onlyMany?[
   {args:["run-many","-t","build","-p","app,leaf","--dry-run"],kind:"many",selected:["app:build","leaf:build"]},
   {args:manyMcp!.argv,kind:"many-mcp",selected:["app:build","leaf:build"]},
+  ...pinnedMany?[
+   {args:["run-many","--targets=build","--projects=app,leaf","--configuration=release","--graph=stdout","--","a b","ä's",""],kind:"many-options",selected:["app:build","leaf:build"]},
+   ...process.platform==="win32"?[]:[{args:["run-many","--targets=build","--projects=app,leaf","--graph=plan.json"],kind:"many-report",selected:["app:build","leaf:build"]}],
+  ]:[],
  ]:[
   {args:["inputs","app:build"],kind:"inputs",selected:"app:build"},
   {args:["run","app:build","--dry-run","--json"],kind:"plan",selected:"app:build"},
@@ -144,8 +331,9 @@ test.skipIf(projectOnly)("public native inputs and dry runs consume owned, retai
   {args:["affected","--targets=build","--files=outside.txt","--dry-run","--json"],kind:"affected",selected:[]},
   {args:["affected","--targets=loop-a","--configuration=prototype","--files=src/app/main.ts","--dry-run","--json"],kind:"cycle",error:"Build task dependency cycle: app:loop-a:prototype -> app:loop-b:prototype -> app:loop-a:prototype"},
  ];
- for(const row of onlyAffected||onlyTaskPlan||runManyMode==="execute"||runManyMode==="publish-only"?[]:examples){
-  const request=["--tool=semio",...row.args];
+ for(const row of executionTable||onlyAffected||onlyTaskPlan||runManyMode==="execute"||runManyMode==="publish-only"?[]:examples){
+  const selectedTool=("tool" in row&&row.tool)||"semio";
+  const request=selectedTool==="default"?row.args:[`--tool=${selectedTool}`,...row.args];
   const resolved=resolveBuildInvocationV1(root,parseBuildInvocationV1(request).args);
   const selection=buildInvocationGraphSelectionV1(resolved.args);
   const closure=await closeBuildOwnerAdmissionV1(selection,registry,async (owner:{name:string;manifest:string})=>{
@@ -155,21 +343,44 @@ test.skipIf(projectOnly)("public native inputs and dry runs consume owned, retai
    return {project,files,observedFiles:files,dependencies};
   });
   expect(closure.owners).toContain("app");
-  if(!row.kind.startsWith("inputs"))expect(closure.owners.toSorted()).toEqual(["app","leaf","lib"]);
+  if(!onlyExec&&!liveExec&&!row.kind.startsWith("inputs"))expect(closure.owners.toSorted()).toEqual(row.kind==="run-isolated"?["app"]:["app","leaf","lib"]);
   const graph=readBuildGraphV1({...sourceFixture.graph,admission:{selection,registry:digest(registry),closure:digest(closure)}});
  await repo.invoke(async original=>{
   const phase=createIssuedResourceControlV1(original,"graph:public-inputs-fixture",0);
-  await withRepositoryBuildGraphArtifactV1(root,graph,original,phase,async(pin:{path:string;digest:string})=>{
+  let cancelEnvironment:NodeJS.ProcessEnv|undefined,cancelPin:string|undefined,cancelReport:string|undefined;
+  await withRepositoryBuildGraphArtifactV1(root,graph,original,phase,async(pin:{path:string;digest:string},artifactPhase:typeof phase)=>{
    expect(createHash("sha256").update(await readFile(pin.path)).digest("hex")).toBe(pin.digest);
-   const run=async(executable:string,language:string,implementation:string)=>{
-    const env={...process.env,SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_ADMITTED_GRAPH_WORKER:undefined,SEMIO_ADMITTED_TASK_INPUTS:undefined,SEMIO_TOOL_REPO:undefined,
+   let ingressEvidence="";
+   const environment=(implementation:string)=>({...process.env,SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_ADMITTED_GRAPH_WORKER:undefined,SEMIO_ADMITTED_TASK_INPUTS:undefined,SEMIO_TOOL_REPO:undefined,
+      SEMIO_BUILD_REUSE_GRAPH:pinnedIngress?"true":process.env.SEMIO_BUILD_REUSE_GRAPH,
+      SEMIO_SCRIPT_PROCESS_INVOCATION:pinnedIngress?undefined:process.env.SEMIO_SCRIPT_PROCESS_INVOCATION,
+      SEMIO_SCRIPT_PROCESS_OWNER:pinnedIngress?undefined:process.env.SEMIO_SCRIPT_PROCESS_OWNER,
+      SEMIO_RUN_ID:pinnedIngress?undefined:process.env.SEMIO_RUN_ID,
+      SEMIO_RUN_DIRECTORY:pinnedIngress?undefined:process.env.SEMIO_RUN_DIRECTORY,
+      SEMIO_HOST_CAPACITY_GRANT:pinnedIngress?undefined:process.env.SEMIO_HOST_CAPACITY_GRANT,
+      SEMIO_HOST_CAPACITY_PLAN:pinnedIngress?undefined:process.env.SEMIO_HOST_CAPACITY_PLAN,
+      SEMIO_PROOF_INPUTS_FORBID_DOOR:pinnedIngress&&implementation==="rust"?"1":undefined,
       SEMIO_REPO_PROFILE:"1",SEMIO_BUILD_SERVICE:"off",SEMIO_PRIVATE_REPOSITORY:root,SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(request),
-      GIT_DIR:row.capture?git:undefined,GIT_WORK_TREE:row.capture?root:undefined,
-      SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:join(source,".cache/b/t/m")};
+      GIT_DIR:row.capture?git:undefined,GIT_WORK_TREE:row.capture?root:undefined,GIT_OPTIONAL_LOCKS:row.capture?"0":undefined,
+      SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:runtimeCache});
+   const run=async(executable:string,language:string,implementation:string)=>{
+    const env=environment(implementation);
+    const started=performance.now();
     const child=Bun.spawn([executable,`--lang=${language}`,...request],{cwd:root,env,stdout:"pipe",stderr:"pipe"});
     const timer=setTimeout(()=>child.kill("SIGTERM"),45000);
     try{
-     const [code,stdout,stderr]=await Promise.all([child.exited,new Response(child.stdout).text(),new Response(child.stderr).text()]);
+     const readOutput=async()=>{
+      if(!cancelExec)return new Response(child.stdout).text();
+      let text="",sent=false;
+      const decoder=new TextDecoder();
+      for await(const bytes of child.stdout){
+       text+=decoder.decode(bytes,{stream:true});
+       if(!sent&&text.includes("exec child ready")){sent=true;child.kill("SIGINT");}
+      }
+      expect(sent,text).toBe(true);
+      return text+decoder.decode();
+     };
+     const [code,stdout,stderr]=await Promise.all([child.exited,readOutput(),new Response(child.stderr).text()]);
      if(row.kind==="cycle"){
       expect(code,stderr).toBe(1);
       expect(stdout).toBe("");
@@ -182,33 +393,234 @@ test.skipIf(projectOnly)("public native inputs and dry runs consume owned, retai
       expect(code,stderr).toBe(1);
       expect(stdout).toBe("");
       expect(stderr).toContain(row.error);
+      if(ingress){
+       if(implementation==="rust")ingressEvidence=stderr;
+       return row.error;
+      }
       expect(stderr.includes("inputs.native-task.refused"),stderr).toBe(implementation==="rust");
+      if(process.env.SEMIO_PROOF_PINNED_NATIVE_RECORDS==="1")expect(stderr.includes("inputs.pinned-records.served"),stderr).toBe(implementation==="rust");
       return row.error;
      }
-     expect(code,`${request.join(" ")}: ${stderr}`).toBe(0);
-     const result=JSON.parse(stdout);
+     expect(code,`${request.join(" ")}: ${stdout}\n${stderr}`).toBe(cancelExec?130:0);
+     if(row.kind==="exec-run"){
+      if(selectedTool==="semio")expect(stderr,stderr).toContain("build:semio:native-task-plan");
+      if(process.env.SEMIO_PROOF_NATIVE_EXEC_ARGV==="1")expect(stderr,stderr).toMatch(/graph\.native-exec-argv[^\n]*\texecute/u);
+      for(const name of row.selected as string[]){
+       const owner="src/"+name,receipt=join(root,owner,execReceipt);
+       expect(JSON.parse(await readFile(receipt,"utf8"))).toEqual({name,root:owner,cwd:join(root,owner),args:literalExec});
+       await unlink(receipt);
+      }
+      expect(await Bun.file(join(root,"src/lib",execReceipt)).exists()).toBe(false);
+      if(cancelExec){
+       await Bun.sleep(900);
+       expect(await Bun.file(join(root,"src/app","exec-descendant.json")).exists()).toBe(false);
+       const descendant=join(root,"src/app","exec-descendant.pid");
+       const pid=Number(await readFile(descendant,"utf8"));
+       expect(Number.isInteger(pid)&&pid>0).toBe(true);
+       expect(()=>process.kill(pid,0)).toThrow();
+       await unlink(descendant);
+      }
+      return "exec-complete";
+     }
+     let document=stdout;
+     if(row.kind==="many-report"){
+      const report=stdout.trim();
+      expect(report.endsWith("/reports/plan.json"),stdout).toBe(true);
+      document=await readFile(report,"utf8");
+      cancelReport=report;
+     }
+     const result=JSON.parse(row.kind==="exec-report"?await readFile(stdout.trim(),"utf8"):document);
      if(row.kind==="inputs"){
-      expect(stderr.split("\n").some(line=>line.includes("inputs.projection")&&line.endsWith("\t"+implementation)),stderr).toBe(true);
-      if(onlyInputs)expect(stderr.includes("inputs.native-task.served"),stderr).toBe(implementation==="rust");
+      if(ingress){
+       if(implementation==="rust")ingressEvidence=stderr;
+       else expect(stderr).not.toContain(ingressFixture.parentMarker);
+      }else{
+       expect(stderr.split("\n").some(line=>line.includes("inputs.projection")&&line.endsWith("\t"+implementation)),stderr).toBe(true);
+       if(onlyInputs)expect(stderr.includes("inputs.native-task.served"),stderr).toBe(implementation==="rust");
+       if(process.env.SEMIO_PROOF_PINNED_NATIVE_RECORDS==="1")expect(stderr.includes("inputs.pinned-records.served"),stderr).toBe(implementation==="rust");
+      }
       expect(result).toEqual(sourceFixture.projections[String(row.selected)].map((item:{pattern?:string})=>item.pattern==="declared"?{...item,pattern:"src/leaf/declared"}:item));
      }else{
-      expect(stderr.includes("build:semio:native-dry-run"),stderr).toBe(implementation==="rust");
+      if(row.kind==="exec"||row.kind==="exec-report"){
+       expect(stderr,stderr).toContain("graph.native-exec-plan");
+       if(process.env.SEMIO_PROOF_NATIVE_EXEC_ARGV==="1")expect(stderr,stderr).toMatch(/graph\.native-exec-argv[^\n]*\tplan/u);
+       const names=row.selected as string[],ids=names.map(name=>name+":repo-exec");
+       expect(result).toEqual({tasks:{roots:ids,tasks:Object.fromEntries(names.map((name,index)=>[ids[index],{id:ids[index],target:{project:name,target:"repo-exec"}}])),dependencies:Object.fromEntries(ids.map(id=>[id,[]]))}});
+       return stdout;
+      }
+      if(pinnedTaskPlan){
+       const native=implementation==="rust";
+       expect(stderr.includes(servedMarker),stderr).toBe(native);
+       if(native){
+        expect(stderr,stderr).not.toContain("door.runtime");
+        if(pinnedAffected)expect(stderr.includes("affected.native-git.served"),stderr).toBe(row.capture===true);
+       }
+       if(gitIndex)expect(await readFile(join(git,"index"))).toEqual(gitIndex);
+       console.log(JSON.stringify({pinnedOperation:request[1],implementation,language,bytes:Buffer.byteLength(stdout),elapsedMilliseconds:Math.round(performance.now()-started)}));
+      }else expect(stderr.includes("build:semio:native-dry-run"),stderr).toBe(implementation==="rust");
+      if(onlySingle)expect(stderr.includes("run.native-argv.served"),stderr).toBe(implementation==="rust");
       const task=(id:string)=>id.split(":").slice(0,2).join(":");
       expect(result.selected.map(task)).toEqual(Array.isArray(row.selected)?row.selected:[row.selected]);
       const edges=Object.fromEntries(Object.entries(result.tasks.dependencies).map(([id,dependencies])=>[task(id),(dependencies as string[]).map(task)]));
       const expected={"app:build":["lib:build"],"lib:build":["leaf:build"],"leaf:build":[]};
-      expect(edges).toEqual(row.kind==="affected"&&Array.isArray(row.selected)&&!row.selected.length?{}:row.selected==="app:test"?{...expected,"app:test":["app:build"]}:expected);
+      expect(edges).toEqual(row.kind==="run-isolated"?{"app:build":[]}
+       :row.kind==="run-mode"?{...expected,"app:mode-check":["app:build"]}
+       :row.kind==="affected"&&Array.isArray(row.selected)&&!row.selected.length?{}
+       :row.selected==="app:test"?{...expected,"app:test":["app:build"]}:expected);
+      if(row.kind==="run-mode"||row.kind==="run-isolated")expect(result.selected).toEqual([row.selected+":release"]);
+
      }
-     return stdout;
+     return document;
     }finally{clearTimeout(timer);}
    };
-   const output=await run(retainedInputs?retained:gate,"en",retainedInputs?"typescript":"rust");
-   expect(await run(retained,"de","typescript")).toBe(output);
+   let output:string;
+   if(ingress){
+    output="";
+    for(const language of ingressFixture.languages){
+     const expected=await run(retained,language,"typescript");
+     expect(await run(gate,language,"rust")).toBe(expected);
+     expect(ingressEvidence).toContain(custodyProbe?"inputs.native-custody.probe":row.kind==="inputs-refused"?"inputs.native-ingress.refused":ingressFixture.parentMarker);
+     expect(ingressEvidence).not.toContain(ingressFixture.runtimeMarker);
+     output=expected;
+    }
+    if(!custodyProbe&&row.selected==="app:build"){
+     cancelEnvironment=environment("rust");
+     cancelPin=pin.path;
+     const outside=join(root,"foreign-graph.json");
+     await copyFile(pin.path,outside);
+     try{
+      const another=["--tool=semio","inputs","app:empty"];
+      const cases=[
+       {argv:request,env:{SEMIO_BUILD_GRAPH_PATH:outside},refusal:true},
+       {argv:request,env:{SEMIO_BUILD_GRAPH_DIGEST:"0".repeat(64)},refusal:true},
+       {argv:another,env:{SEMIO_INPUTS_REQUEST:JSON.stringify(another)},refusal:true},
+       {argv:request,env:{SEMIO_BUILD_REUSE_GRAPH:undefined},refusal:false},
+       {argv:request,env:{SEMIO_SCRIPT_PROCESS_INVOCATION:"{}"},refusal:false},
+      ];
+      for(const row of cases){
+       const child=Bun.spawn([gate,"--lang=en",...row.argv],{cwd:root,env:{...environment("typescript"),...row.env},stdout:"pipe",stderr:"pipe"});
+       const [code,stdout,stderr]=await Promise.all([child.exited,child.stdout.text(),child.stderr.text()]);
+       expect(stderr).not.toContain(ingressFixture.parentMarker);
+       expect(stderr).toContain(ingressFixture.runtimeMarker);
+       if(row.refusal){expect(code).not.toBe(0);expect(stdout).toBe("");}
+       else{expect(code,stderr).toBe(0);expect(stdout).toBe(output);}
+      }
+     }finally{await unlink(outside);}
+     const hardlink=join(root,"alternate-graph-link.json");
+     await link(pin.path,hardlink);
+     try{
+      const child=Bun.spawn([gate,"--lang=en",...request],{cwd:root,env:environment("typescript"),stdout:"pipe",stderr:"pipe"});
+      const [code,stdout,stderr]=await Promise.all([child.exited,child.stdout.text(),child.stderr.text()]);
+      expect(code).not.toBe(0);
+      expect(stdout).toBe("");
+      expect(stderr).not.toContain(ingressFixture.parentMarker);
+     }finally{await unlink(hardlink);}
+    }
+   }else{
+    output=await run(retainedInputs?retained:gate,"en",retainedInputs?"typescript":"rust");
+    expect(await run(onlyExec||liveExec?gate:retained,"de",onlyExec||liveExec?"rust":"typescript")).toBe(output);
+    if(pinnedTaskPlan){
+     expect(await run(gate,"de","rust")).toBe(output);
+     expect(await run(retained,"en","typescript")).toBe(output);
+     if(row.kind==="many"||row.kind==="many-report"||pinnedAffected&&row.args.includes("--all")||pinnedRun&&row.kind==="plan"){
+      cancelEnvironment=environment("rust");
+      cancelPin=pin.path;
+     }
+     if(pinnedAffected&&process.platform!=="win32"&&row.capture===true&&row.args.length===3){
+      const directory=join(root,".cache","slow-git"),started=join(directory,"started"),completed=join(directory,"completed");
+      await mkdir(directory,{recursive:true});
+      const real=Bun.which("git");
+      expect(real).not.toBeNull();
+      await writeFile(join(directory,"git"),'#!/bin/sh\nprintf "%s\\n" "$$" > "$GIT_FIXTURE_MARKER"\nsleep 20\nprintf run > "$GIT_FIXTURE_COMPLETED"\nexec "$GIT_FIXTURE_REAL" "$@"\n',{mode:0o755});
+      const child=Bun.spawn([gate,"--lang=en",...request],{cwd:root,env:{
+       ...environment("rust"),PATH:[directory,process.env.PATH??""].join(delimiter),
+       GIT_FIXTURE_MARKER:started,GIT_FIXTURE_COMPLETED:completed,GIT_FIXTURE_REAL:real!,
+      },stdout:"pipe",stderr:"pipe"});
+      const stdout=child.stdout.text(),stderr=child.stderr.text();
+      try{
+       const deadline=performance.now()+20000;
+       let owned=0;
+       while(child.exitCode===null&&performance.now()<deadline){
+        owned=Number(await readFile(started,"utf8").catch(()=>""));
+        if(Number.isInteger(owned)&&owned>0)break;
+        await Bun.sleep(20);
+       }
+       expect(Number.isInteger(owned)&&owned>0).toBe(true);
+       child.kill("SIGINT");
+       expect(await Promise.race([child.exited,Bun.sleep(5000).then(()=>null)])).toBe(130);
+       expect(await stdout).toBe("");
+       const profile=await stderr;
+       expect(profile).toContain("affected.native-git.capture");
+       expect(profile).not.toContain("affected.native-git.served");
+       expect(profile).not.toContain("door.runtime");
+       expect(()=>process.kill(owned,0)).toThrow();
+       expect(await Bun.file(completed).exists()).toBe(false);
+      }finally{if(child.exitCode===null)child.kill("SIGTERM");await child.exited;}
+     }
+     if(row.kind==="many"){
+      const mismatch=["--tool=semio","run-many","--projects=app","--targets=build","--dry-run"];
+      const changed=Bun.spawn([gate,"--lang=en",...mismatch],{cwd:root,env:{...environment("typescript"),SEMIO_INPUTS_REQUEST:JSON.stringify(mismatch)},stdout:"pipe",stderr:"pipe"});
+      const [status,out,err]=await Promise.all([changed.exited,changed.stdout.text(),changed.stderr.text()]);
+      expect(status).not.toBe(0);
+      expect(out).toBe("");
+      expect(err).not.toContain(servedMarker);
+      expect(err).toContain("Original selected build graph admission required");
+     }
+    }
+    if(onlySingle||onlyInputs&&!retainedInputs){
+     expect(await run(gate,"de","rust")).toBe(output);
+     expect(await run(retained,"en","typescript")).toBe(output);
+    }
+   }
+   if(process.env.SEMIO_PROOF_RESIDENT_INPUTS==="1"&&row.kind==="inputs"&&row.selected==="app:build"){
+    const [{createHostServiceV1},{createGraphPlannerPortV1},{hostEndpointsV1},{hostImplementationV1},{withRepositoryBuildGraphPublicationV1}]=await Promise.all([
+     from(library+"/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs"),
+     from(library+"/🏗️build/🏡️resident/🔌️ports/🧭️plan/🟨️.mjs"),
+     from(library+"/🏗️build/🏡️resident/📨️protocol/📍️endpoint/🏠️host/🟨️.mjs"),
+     from(library+"/🏗️build/🧭️invocation/🛰️plan/🟦️.ts"),
+     from(library+"/🏗️build/🕸️graph/🟦️.ts"),
+    ]);
+    const env={...process.env,XDG_RUNTIME_DIR:join(root,".cache","rt"),LOCALAPPDATA:join(root,".cache","rt"),
+     SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_ADMITTED_GRAPH_WORKER:undefined,SEMIO_ADMITTED_TASK_INPUTS:undefined,SEMIO_TOOL_REPO:undefined,
+     SEMIO_REPO_PROFILE:"1",SEMIO_BUILD_SERVICE:undefined,SEMIO_PRIVATE_REPOSITORY:root,SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(request),
+     SEMIO_BUILD_REUSE_GRAPH:undefined,SEMIO_BUILD_GRAPH_PATH:undefined,SEMIO_BUILD_GRAPH_DIGEST:undefined,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),
+     SEMIO_PROOF_INPUTS_RESIDENT:"1",SEMIO_RUNTIME_CACHE:runtimeCache};
+    await mkdir(env.XDG_RUNTIME_DIR,{recursive:true,mode:0o700});
+    const implementation=hostImplementationV1(root,env),runtime=hostEndpointsV1(implementation,env,undefined,undefined,root);
+    const saved={path:process.env.SEMIO_BUILD_GRAPH_PATH,digest:process.env.SEMIO_BUILD_GRAPH_DIGEST};
+    process.env.SEMIO_BUILD_GRAPH_PATH=pin.path;
+    process.env.SEMIO_BUILD_GRAPH_DIGEST=pin.digest;
+    try{
+     await withRepositoryBuildGraphPublicationV1(root,artifactPhase,async(owned:typeof graph)=>{
+      let answered=0;
+      const planner=createGraphPlannerPortV1({loadSlice:async()=>{answered++;return{graph:owned};},taskState:async()=>{throw Error("The inputs request tried to key tasks");}});
+      const service=createHostServiceV1({runtime,implementation,environment:env,ports:{planner}});
+      await service.start();
+      const started=performance.now();
+      const child=Bun.spawn([gate,"--lang=en",...request],{cwd:root,env,stdout:"pipe",stderr:"pipe"});
+      const timer=setTimeout(()=>child.kill("SIGINT"),30000);
+      try{
+       const [code,stdout,stderr]=await Promise.all([child.exited,new Response(child.stdout).text(),new Response(child.stderr).text()]);
+       expect(code,stderr).toBe(0);
+       expect(stderr).toContain("\tinputs.authority\t");
+       expect(stderr).toContain("\tinputs.native-task.served\t");
+       expect(stderr).not.toMatch(/\t(?:dependencies\.opening|tools\.storage|graph\.pinning)\t/u);
+       expect(stdout).toBe(output);
+       expect(answered).toBe(1);
+       await writeFile(join(artifacts,"inputs-public-resident-profile.log"),stderr);
+       process.stderr.write(JSON.stringify({residentInputMilliseconds:Math.round(performance.now()-started)})+"\n");
+      }finally{clearTimeout(timer);await service.stop("fixture-complete");}
+     });
+    }finally{
+     if(saved.path===undefined)delete process.env.SEMIO_BUILD_GRAPH_PATH;else process.env.SEMIO_BUILD_GRAPH_PATH=saved.path;
+     if(saved.digest===undefined)delete process.env.SEMIO_BUILD_GRAPH_DIGEST;else process.env.SEMIO_BUILD_GRAPH_DIGEST=saved.digest;
+    }
+   }
    if(row.kind==="many-mcp"){
     const [{Client},{StdioClientTransport}]=await Promise.all([import("@modelcontextprotocol/sdk/client/index.js"),import("@modelcontextprotocol/sdk/client/stdio.js")]);
-    const env=Object.fromEntries(Object.entries({...process.env,SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_ADMITTED_GRAPH_WORKER:undefined,SEMIO_TOOL_REPO:undefined,
+    const env=Object.fromEntries(Object.entries({...pinnedMany?environment("rust"):process.env,SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_ADMITTED_GRAPH_WORKER:undefined,SEMIO_TOOL_REPO:undefined,
      SEMIO_REPO_PROFILE:"1",SEMIO_BUILD_SERVICE:"off",SEMIO_PRIVATE_REPOSITORY:root,SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(row.args),
-     SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:join(source,".cache/b/t/m"),
+     SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:runtimeCache,
     }).flatMap(([key,value])=>value===undefined?[]:[[key,value]]));
     const client=new Client({name:"semio-run-many-fixture",version:"1.0.0"});
     try{
@@ -218,13 +630,55 @@ test.skipIf(projectOnly)("public native inputs and dry runs consume owned, retai
      expect(result.isError,JSON.stringify(result.content)).not.toBe(true);
      expect(details?.command).toEqual(["repo",...row.args]);
      expect(details?.data).toEqual(JSON.parse(output));
-     expect(details?.stderr).toContain("dry-run.native");
+     expect(details?.stderr).toContain(pinnedMany?servedMarker:"dry-run.native");
+     if(pinnedMany)expect(details?.stderr).not.toContain("door.runtime");
     }finally{await client.close();}
    }
   });
+  if(pinnedIngress&&cancelEnvironment&&cancelPin&&process.platform!=="win32"){
+   const [{acquireResourceLease},{machinePathV1}]=await Promise.all([
+    from("🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts"),
+    from("🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts"),
+   ]);
+   const directory=machinePathV1(root,".cache/b/l/m/data"),resource=cancelReport?"repository-build-reports":"build-graph:"+cancelPin;
+   const before=cancelReport?await readFile(cancelReport):undefined;
+   const queue=join(directory,createHash("sha256").update(resource).digest("hex")+".queue");
+   const writer=await acquireResourceLease({directory,resource,mode:"exclusive",signal:phase.signal,control:phase});
+   try{
+    const child=Bun.spawn([gate,"--lang=de",...request],{cwd:root,env:cancelEnvironment,stdout:"pipe",stderr:"pipe"});
+    const stdout=child.stdout.text();
+    let notes="";
+    const stderr=(async()=>{
+     const decoder=new TextDecoder();
+     for await(const bytes of child.stderr)notes+=decoder.decode(bytes,{stream:true});
+     notes+=decoder.decode();
+    })();
+    const queued=async()=>{
+     if(cancelReport)return notes.includes("Warten auf repository-build-reports");
+     for(const entry of await readdir(queue).catch(()=>[])){
+      const row=await readFile(join(queue,entry),"utf8").then(JSON.parse).catch(()=>undefined);
+      if(row?.pid===child.pid&&row?.mode==="shared")return true;
+     }
+     return false;
+    };
+    try{
+     const deadline=performance.now()+7000;
+     while(!await queued()&&child.exitCode===null&&performance.now()<deadline)await Bun.sleep(20);
+     expect(await queued()).toBe(true);
+     child.kill("SIGINT");
+     expect(await Promise.race([child.exited,Bun.sleep(3000).then(()=>null)])).toBe(130);
+     expect(await stdout).toBe("");
+     await stderr;
+     expect(notes).not.toContain(servedMarker);
+     expect(notes).not.toContain(ingressFixture.runtimeMarker);
+     if(cancelReport)expect(await readFile(cancelReport)).toEqual(before!);
+     else expect(await queued()).toBe(false);
+    }finally{if(child.exitCode===null)child.kill("SIGTERM");await child.exited;}
+   }finally{writer.release();}
+  }
  },{owner:"public-inputs-publisher",maximumElapsedMilliseconds:120000,arguments:request});
  }
- if(onlyInputs||runManyMode==="planning")return;
+ if(liveExec||onlyExec||onlyInputs||pinnedTaskPlan||runManyMode==="planning")return;
  const taskCases:ReadonlyArray<readonly [string,readonly string[],("explicit"|"git"|"outside"|"many")?]>=affectedRead?[
   ["unpublished",[],"explicit"],["unpublished",[],"git"],["unpublished",[],"outside"],
  ]:[
@@ -233,7 +687,7 @@ test.skipIf(projectOnly)("public native inputs and dry runs consume owned, retai
  ];
  for(const [target,forwarded,scope] of taskCases){
   const many=scope==="many",affected=many?undefined:scope;
-  if(onlyAffected&&!affected||onlyTaskPlan&&affected||onlyMany&&!many)continue;
+  if(onlySingle&&(many||affected)||onlyAffected&&!affected||onlyTaskPlan&&affected||onlyMany&&!many)continue;
   const command=many?["run-many","-t",target,"-p","app,leaf"]:affected?["affected",`--targets=${target}`,...affected==="git"?[]:[affected==="outside"?"--files=outside.txt":"--files=src/lib/ä.ts"]]:["run",`app:${target}`];
   const request=["--tool=semio",...command,"--skip-cache","--skip-remote-cache",...forwarded];
   const selected=buildInvocationGraphSelectionV1(resolveBuildInvocationV1(root,parseBuildInvocationV1(request).args).args);
@@ -252,12 +706,14 @@ test.skipIf(projectOnly)("public native inputs and dry runs consume owned, retai
      console.log(JSON.stringify({phase:"publisher",rssBytes:process.memoryUsage().rss}));
      return;
     }
-    const run=async(executable:string,language:string,implementation:string)=>{
-     const trace=join(root,".cache",`task-${scope??target}-${implementation}.jsonl`);
-     const env={...process.env,SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_ADMITTED_GRAPH_WORKER:undefined,SEMIO_TOOL_REPO:undefined,SEMIO_NATIVE_REPO_TASK_EXECUTABLE:undefined,
+    const run=async(executable:string,language:string,implementation:string,sample=0)=>{
+     const rust=implementation==="rust"||implementation==="baseline",started=performance.now();
+     const trace=join(root,".cache",`task-${scope??target}-${implementation}-${sample}.jsonl`);
+     const env={...process.env,SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_ADMITTED_GRAPH_WORKER:undefined,SEMIO_TOOL_REPO:undefined,SEMIO_NATIVE_REPO_TASK_EXECUTABLE:undefined,SEMIO_ADMITTED_TASK_EXECUTION_PLAN:undefined,
+      ...(executionTable?{PATH:[dirname(gate),process.env.PATH??""].join(delimiter)}:{}),
       SEMIO_REPO_PROFILE:"1",SEMIO_BUILD_SERVICE:"off",SEMIO_PRIVATE_REPOSITORY:root,SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(request),SEMIO_NATIVE_TASK_PROOF_TRACE:trace,
       GIT_DIR:affected==="git"?git:undefined,GIT_WORK_TREE:affected==="git"?root:undefined,
-      SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:join(source,".cache/b/t/m")};
+      SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:runtimeCache};
      const child=Bun.spawn([executable,`--lang=${language}`,...request],{cwd:root,env,stdout:"pipe",stderr:"pipe"}),timer=setTimeout(()=>child.kill("SIGTERM"),60000);
      try{
       const readStdout=async()=>{
@@ -272,16 +728,31 @@ test.skipIf(projectOnly)("public native inputs and dry runs consume owned, retai
       };
       const [code,stdout,stderr]=await Promise.all([child.exited,readStdout(),new Response(child.stderr).text()]);
       expect(code,`${request.join(" ")}: ${stdout}\n${stderr}`).toBe(target==="execute"||affectedRead?0:target==="cancel"?130:1);
-      expect(stderr.split("\n").filter(line=>line.includes('"command":"build:semio:native-affected-projects"')).length,stderr).toBe(affected&&implementation==="rust"?1:0);
+      const marker=stderr.split("\n").filter(line=>line.includes("\tgraph.native-execution-plan.served\t"));
+      const combined=marker.length>0;
+      if(onlySingle)expect(stderr.includes("run.native-argv.served"),stderr).toBe(rust);
+      if(many&&process.env.SEMIO_PROOF_NATIVE_RUN_MANY_ARGV==="1")expect(stderr.includes("run-many.native-argv.served"),stderr).toBe(rust);
+      if(executionTable)expect(marker.length,stderr).toBe((executionTable==="candidate"||executionTable==="paired")&&implementation==="rust"?1:0);
+      if(combined){
+       expect(implementation).toBe("rust");
+       expect(marker).toHaveLength(1);
+       expect(marker[0]!.endsWith("\t"+command[0]),stderr).toBe(true);
+      }
+      expect(stderr.split("\n").filter(line=>line.includes('"command":"build:semio:native-affected-projects"')).length,stderr).toBe(!combined&&affected&&rust?1:0);
+      if(executionTable){
+       const phases=stderr.split("\n").filter(line=>/\tgraph\.native-(?:execution-plan|run-many-selection|affected-projects|task-plan)\t/u.test(line));
+       if(combined)expect(phases).toHaveLength(1);
+       console.log(JSON.stringify({executionTable,implementation,operation:command[0],target,scope,sample,code,elapsedMs:performance.now()-started,phases}));
+      }
       if(affected==="outside"||affectedRead){
        expect(stdout).toBe("[semio] no affected tasks\n");
        expect(await Bun.file(trace).exists()).toBe(false);
        return [];
       }
-      expect(stderr.split("\n").filter(line=>line.includes('"command":"build:semio:native-task-plan"')).length,stderr).toBe(implementation==="rust"?1:0);
-      if(onlyMany)expect(stderr.includes("graph.native-run-many-selection.served"),stderr).toBe(implementation==="rust");
+      expect(stderr.split("\n").filter(line=>line.includes('"command":"build:semio:native-task-plan"')).length,stderr).toBe(rust?1:0);
+      if(onlyMany)expect(stderr.includes("graph.native-run-many-selection.served"),stderr).toBe(!combined&&rust);
       const native=stderr.split("\n").filter(line=>line.includes("semio.task.launch")&&line.endsWith("\tnative"));
-      expect(native.length,stderr).toBe(implementation==="rust"?(target==="execute"?2:1):0);
+      expect(native.length,stderr).toBe(rust?(target==="execute"?2:1):0);
       const events=(await readFile(trace,"utf8")).trim().split("\n").map(line=>JSON.parse(line));
       const expected=target==="execute"?[
        {name:"leaf",target,args:["probe","dependency",...(affected||many)?forwarded.slice(1):[]],cwd:"src/leaf",taskEnv:"leaf"},
@@ -300,17 +771,28 @@ test.skipIf(projectOnly)("public native inputs and dry runs consume owned, retai
       return events;
      }finally{clearTimeout(timer);}
     };
-    expect(await run(gate,"en","rust")).toEqual(await run(retained,"de","typescript"));
+    if(executionTable==="paired"){
+     const prior=process.env.SEMIO_PROOF_BASELINE_REPO;
+     expect(prior).toBeTruthy();
+     const expected=await run(retained,"de","typescript");
+     for(let sample=0;sample<(target==="execute"?3:1);sample++){
+      const subjects=sample%2===0?[[prior!,"baseline"],[gate,"rust"]]:[[gate,"rust"],[prior!,"baseline"]];
+      for(const [binary,implementation] of subjects)expect(await run(binary!,"en",implementation!,sample)).toEqual(expected);
+     }
+    }else{
+     expect(await run(gate,"en","rust")).toEqual(await run(retained,"de","typescript"));
+     if(onlySingle)expect(await run(gate,"de","rust",1)).toEqual(await run(retained,"en","typescript",1));
+    }
    });
   },{owner:"public-task-publisher",maximumElapsedMilliseconds:120000,arguments:request});
  }
- if(onlyAffected||onlyTaskPlan||onlyMany)return;
+ if(onlyExec||executionTable||onlyAffected||onlyTaskPlan||onlyMany||onlySingle)return;
  const request=["test","src/app/main.ts","--dry-run","--json"];
  const testRoot=join(root,"test");
  await materialize(testRoot,true);
  const check=async(executable:string,language:string)=>{
   const env={...process.env,SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_BUILD_SERVICE:"off",SEMIO_PRIVATE_REPOSITORY:testRoot,
-   SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(request),SEMIO_RUNTIME_CACHE:join(source,".cache/b/t/m")};
+   SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(request),SEMIO_RUNTIME_CACHE:runtimeCache};
   const child=Bun.spawn([executable,...request,`--lang=${language}`],{cwd:testRoot,env,stdout:"pipe",stderr:"pipe"});
   const timer=setTimeout(()=>child.kill("SIGTERM"),45000);
   try{
@@ -321,7 +803,7 @@ test.skipIf(projectOnly)("public native inputs and dry runs consume owned, retai
   }finally{clearTimeout(timer);}
  };
  expect(await check(gate,"en")).toBe(await check(retained,"de"));
-},180000);
+},process.env.SEMIO_PROOF_PINNED_RUN==="1"?400000:180000);
 
 test.skipIf(process.env.SEMIO_PROOF_COMPILER_UNIT!=="1")("public selected Rust compiler unit produces an owned library",async()=>{
  const previousMode=process.env.SEMIO_BUILD_MODE,previousOffline=process.env.CARGO_NET_OFFLINE;
@@ -379,7 +861,7 @@ test.skipIf(process.env.SEMIO_PROOF_COMPILER_UNIT!=="1")("public selected Rust c
      const run=async(executable:string,language:string,native:boolean)=>{
       const env={...process.env,...environment,SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_TOOL_REPO:undefined,SEMIO_NATIVE_REPO_TASK_EXECUTABLE:undefined,
        SEMIO_REPO_PROFILE:"1",SEMIO_BUILD_SERVICE:"off",SEMIO_PRIVATE_REPOSITORY:root,SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(request),
-       SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:join(source,".cache/b/t/m")};
+       SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:runtimeCache};
       const child=Bun.spawn([executable,`--lang=${language}`,...request],{cwd:root,env,stdout:"pipe",stderr:"pipe"}),timer=setTimeout(()=>child.kill("SIGTERM"),100000);
       try{
        const [code,stdout,stderr]=await Promise.all([child.exited,new Response(child.stdout).text(),new Response(child.stderr).text()]);
@@ -440,7 +922,7 @@ test.skipIf(process.env.SEMIO_PROOF_NATIVE_CACHE!=="1")("public native cache key
     const env={...process.env,SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_ADMITTED_GRAPH_WORKER:undefined,SEMIO_ADMITTED_ACTION_KEYS:undefined,SEMIO_ADMITTED_SOURCE_DIGESTS_V1:undefined,SEMIO_TOOL_REPO:undefined,
      SEMIO_NATIVE_REPO_TASK_EXECUTABLE:undefined,SEMIO_REPO_PROFILE:"1",SEMIO_BUILD_SERVICE:"off",SEMIO_PRIVATE_REPOSITORY:root,
      SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(request),SEMIO_NATIVE_TASK_PROOF_TRACE:trace,
-     SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:join(source,".cache/b/t/m")};
+     SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:runtimeCache};
     const child=Bun.spawn([executable,native?"--lang=en":"--lang=de",...request],{cwd:root,env,stdout:"pipe",stderr:"pipe"});
     const timer=setTimeout(()=>child.kill("SIGTERM"),45000);
     try{
@@ -499,10 +981,70 @@ test.skipIf(!projectOnly)(catalogue?"public show project and target catalogues u
    const invoke=async(command:readonly string[],language:string,worker:string|undefined,checksum=pin.digest)=>{
     const child=Bun.spawn([retained,`--lang=${language}`,...command],{cwd:root,env:{...process.env,SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_ADMITTED_GRAPH_WORKER:undefined,SEMIO_TOOL_REPO:undefined,
      SEMIO_LANGUAGE:language,SEMIO_REPO_PROFILE:"1",SEMIO_PRIVATE_REPOSITORY:root,SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(command),SEMIO_PROOF_PROJECT_WORKER:worker,
-     SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:checksum,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:join(source,".cache/b/t/m")},stdout:"pipe",stderr:"pipe"});
+     SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:checksum,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:runtimeCache},stdout:"pipe",stderr:"pipe"});
     const timer=setTimeout(()=>child.kill("SIGTERM"),16000);
     try{const [code,output,errors]=await Promise.all([child.exited,new Response(child.stdout).text(),new Response(child.stderr).text()]);return {code,output,errors};}finally{clearTimeout(timer);}
    };
+   if(process.env.SEMIO_PROOF_PINNED_GRAPH_KERNEL==="1"){
+    const {projects,dependencies,...header}=graph,expectedGraph=JSON.stringify({...header,projects,dependencies},null,2)+"\n";
+    const cases= catalogue?
+     [[request,JSON.stringify(Object.keys(graph.projects).sort(),null,2)+"\n"],
+      [[tool,"show","targets","--json"],JSON.stringify([...new Set(Object.values(graph.projects as Record<string,{targets:Record<string,unknown>}>).flatMap(record=>Object.keys(record.targets)))].sort(),null,2)+"\n"],
+      [[tool,"graph","--json"],expectedGraph],
+      [[tool,"graph","--file=pinned.json"],expectedGraph],
+      [request,""]] as const
+     :[[request,JSON.stringify(graph.projects.app,null,2)+"\n"]] as const;
+    const general=process.env.SEMIO_PROOF_PINNED_GRAPH_GENERAL==="1",cancel=process.env.SEMIO_PROOF_PINNED_GRAPH_CANCEL==="1";
+    for(const [command,expected] of cancel?cases.slice(0,1):general?cases.filter(([argv])=>argv[1]==="graph").slice(0,1):process.env.SEMIO_PROOF_KERNEL_SOURCE===undefined?cases:cases.slice(0,1)){
+     const corrupt=expected==="",file=command.find(value=>value.startsWith("--file="));
+     const started=performance.now();
+     const child=Bun.spawn([gate,"--lang=en",...command],{cwd:root,env:{...process.env,PATH:[dirname(gate),process.env.PATH??""].join(delimiter),SEMIO_WORKSPACE_ROOT:undefined,REPO_ROOT:undefined,SEMIO_ADMITTED_GRAPH_WORKER:undefined,SEMIO_TOOL_REPO:undefined,
+      SEMIO_BUILD_GRAPH_VERIFY:general?"1":undefined,SEMIO_REPO_PROFILE:"1",SEMIO_BUILD_SERVICE:"off",SEMIO_PRIVATE_REPOSITORY:root,SEMIO_INPUTS_PROOF_SOURCE:source,SEMIO_INPUTS_REQUEST:JSON.stringify(command),
+      SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:corrupt?"0".repeat(64):pin.digest,SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:runtimeCache},stdout:"pipe",stderr:"pipe"});
+     const timer=setTimeout(()=>child.kill("SIGTERM"),75000);
+     try{
+      let interrupted=false;
+      const diagnostics=async()=>{
+       if(!cancel)return new Response(child.stderr).text();
+       const decoder=new TextDecoder();
+       let text="";
+       for await(const bytes of child.stderr){
+        text+=decoder.decode(bytes,{stream:true});
+        if(!interrupted&&text.includes('"command":"build:source-admission"')){interrupted=true;child.kill("SIGINT");}
+       }
+       return text+decoder.decode();
+      };
+      const [exit,output,errors]=await Promise.all([child.exited,new Response(child.stdout).text(),diagnostics()]);
+      if(cancel){
+       expect(interrupted,errors).toBe(true);
+       expect(exit,errors).toBe(130);
+       expect(output).toBe("");
+       console.log(JSON.stringify({pinned:command,elapsedMs:performance.now()-started,cancel:true,exit}));
+       continue;
+      }
+      const profile=errors.split("\n").filter(line=>/^\d+\t/u.test(line));
+      console.log(JSON.stringify({pinned:command,general,elapsedMs:performance.now()-started,profile,exit,corrupt}));
+      if(general){
+       if(exit===0)expect(output).toBe(expected);
+       else console.log(JSON.stringify({generalTerminal:errors.split("\n").filter(line=>/error:|refused|missing|ENOENT/iu.test(line)).slice(0,8)}));
+       continue;
+      }
+      if(process.env.SEMIO_PROOF_KERNEL_SOURCE!==undefined){
+       expect(errors).not.toContain("graph.query.authority");
+       if(exit!==0)console.log(JSON.stringify({baselineTerminal:errors.split("\n").filter(line=>/error:|refused|missing/iu.test(line)).slice(0,8)}));
+       continue;
+      }
+      if(corrupt){expect(exit).toBe(1);expect(output).toBe("");expect(errors).toContain("Original retained Graph snapshot identity required");continue;}
+      expect(exit,errors).toBe(0);
+      expect(file?await readFile(output.trim(),"utf8"):output).toBe(expected);
+      expect(errors).toContain("graph.query.authority");
+      expect(errors).toContain("\tpinned");
+      expect(errors).not.toContain("dependencies.opening");
+      expect(errors).not.toContain("graph.regrow");
+     }finally{clearTimeout(timer);}
+    }
+    return;
+   }
    const worker=process.env.SEMIO_PROOF_PROJECT_WORKER!;
    expect(worker).toBeTruthy();
    if(catalogue){
@@ -539,7 +1081,7 @@ test.skipIf(!projectOnly)(catalogue?"public show project and target catalogues u
    expect(native.code,native.errors).toBe(0);
    expect(native.output).toBe(JSON.stringify(graph.projects.app,null,2)+"\n");
    expect(native.output).toBe(reference.output);
-   const marker="graph.native-project.served";
+   const marker=process.env.SEMIO_PROOF_NATIVE_PROJECT_SELECTION==="1"?"graph.native-project-selection.served":"graph.native-project.served";
    expect(native.errors).toContain(marker);
    const nx=await invoke(["--tool=nx",...request.slice(1)],"de",worker);
    expect(nx.code,nx.errors).toBe(0);
@@ -552,7 +1094,7 @@ test.skipIf(!projectOnly)(catalogue?"public show project and target catalogues u
    const corrupted=await invoke(request,"de",worker,"0".repeat(64));
    expect(corrupted.code).toBe(1);
    expect(corrupted.output).toBe("");
-   expect(corrupted.errors).not.toContain("graph.native-project.served");
+   expect(corrupted.errors).not.toContain(marker);
    const missing=await invoke([tool,"show","project","absent","--json"],"en",worker);
    expect(missing.code).toBe(1);
    expect(missing.output).toBe("");

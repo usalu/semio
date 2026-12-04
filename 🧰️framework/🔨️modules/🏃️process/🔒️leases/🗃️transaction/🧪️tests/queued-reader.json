@@ -1,0 +1,9 @@
+[
+  {"case":"ordinary","outcome":"held"},
+  {"case":"earlier-shared-cohort","outcome":"held"},
+  {"case":"earlier-writer","outcome":"waiting"},
+  {"case":"earlier-unreadable","outcome":"waiting"},
+  {"case":"replaced-own-row","outcome":"invalid"},
+  {"case":"rewritten-own-row","outcome":"invalid"},
+  {"case":"cancelled","outcome":"cancelled"}
+]

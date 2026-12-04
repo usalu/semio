@@ -30,6 +30,12 @@ for row in rows:
             os.rename(root, root + ".old"); os.symlink(root + ".old", root)
         elif change == "replace-backing":
             os.rename(backing, backing + ".old"); open(backing, "wb").write(b"x" * 4096)
+        elif change == "rewrite-backing":
+            with open(backing, "r+b") as output:
+                output.write(b"y" * 4096)
+        elif change == "backing-symlink":
+            os.rename(backing, backing + ".old")
+            os.symlink(backing + ".old", backing)
         elif change == "grow-backing":
             open(backing, "ab").write(b"z" * 10)
         elif change == "remove-backing":

@@ -11,42 +11,56 @@ RUN = sys.argv[1]
 if re.fullmatch(r"[a-z0-9-]{1,60}", RUN) is None:
     sys.exit("A finite native verification run name is required")
 TESTS = (
-    ("decoder", ("semio-framework-value-native-owned",), ()),
-    ("framework", ("semio-plugin-window-config-original",), ("original_window_authority_capture_preserves_native_read_and_cancels_partial_addresses",)),
-    ("results", ("semio-s-plugin-norm-results-config",), ("results_target_follows_the_shared_roster_contract",)),
+    ("decoder", ("semio-framework-value-native-owned",), ("--lib",), ()),
+    ("framework", ("semio-plugin-window-config-original",), ("--lib",), ("original_capture::tests::",)),
+    ("results", ("semio-s-plugin-norm-results-config",), ("--lib",), ("results_target_follows_the_shared_roster_contract",)),
+    ("en1992", ("semio-s-artifact-norm-en1992-editor",), ("--test", "integration"), ("outliner_selection_declares_the_same_results_target_as_publication",)),
 )
 REQUESTED = set(sys.argv[2:])
-if REQUESTED - {label for label, _, _ in TESTS}:
+if REQUESTED - {label for label, _, _, _ in TESTS}:
     sys.exit("Unknown native verification phase")
-ENVIRONMENT = dict(os.environ, SEMIO_OFFLOAD="never", SEMIO_UNIT_CACHE_REMOTE="off", SEMIO_COMPILER_PARALLELISM="1")
+ENVIRONMENT = dict(os.environ, SEMIO_OFFLOAD="never", SEMIO_COMPILER_PARALLELISM="1")
 
-def run_test(label, packages, test_filters):
+def run_test(label, packages, suite, test_filters):
     log = OUTPUT / f"{RUN}-{label}.log"
     selection = [argument for package in packages for argument in ("-p", package)]
     arguments = [
         "repo", "cargo", "--store=shared", "--configuration=prototype", "--parallelism=1", "--",
-        "test", *selection, "--lib", *test_filters, "--", "--nocapture",
+        "test", *selection, *suite, *test_filters, "--", "--nocapture",
     ]
     with log.open("xb") as output:
         child = subprocess.Popen(arguments, env=ENVIRONMENT, stdin=subprocess.DEVNULL,
                                  stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
         print(f"Started {label} pid={child.pid}", flush=True)
+        cancelled = None
+
+        def cancel(signum, _frame):
+            nonlocal cancelled
+            cancelled = signum
+            if child.poll() is None:
+                child.send_signal(signum)
+
+        handlers = {sig: signal.signal(sig, cancel) for sig in (signal.SIGINT, signal.SIGTERM)}
         try:
-            code = child.wait(timeout=1200)
-        except subprocess.TimeoutExpired:
-            child.send_signal(signal.SIGTERM)
-            code = 124
-            child.wait(timeout=30)
+            code = child.wait()
+        finally:
+            for sig, previous in handlers.items():
+                signal.signal(sig, previous)
+        if cancelled is not None:
+            code = 128 + cancelled
         output.write(f"\n[verification] {label} exit={code}\n".encode())
     return code
 
 verdict = 0
-for label, packages, test_filters in TESTS:
+for label, packages, suite, test_filters in TESTS:
     if REQUESTED and label not in REQUESTED:
         continue
-    verdict = run_test(label, packages, test_filters)
-    print(label, "exit", verdict, flush=True)
-    if verdict:
+    status = run_test(label, packages, suite, test_filters)
+    print(label, "exit", status, flush=True)
+    if status < 0 or status in (130, 143):
+        verdict = 128 - status if status < 0 else status
         break
+    if status:
+        verdict = status
 print(f"[verification] focused window authority native exit={verdict}", flush=True)
 sys.exit(verdict)

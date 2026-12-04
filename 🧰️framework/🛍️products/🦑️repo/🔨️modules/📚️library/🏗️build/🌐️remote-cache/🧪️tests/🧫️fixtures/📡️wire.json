@@ -633,7 +633,8 @@
             "body": "0123456789abcdefX"
           },
           "response": {
-            "status": 413
+            "status": 413,
+            "body": "Entry exceeds the maximum entry size: declared 17 bytes, entry limit 16 bytes\n"
           }
         },
         {

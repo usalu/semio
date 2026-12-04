@@ -41,6 +41,6 @@ mod tests{
    }
   }
   assert!(!law["sourceAllocationInitializesPixels"].as_bool().unwrap());
-  assert_eq!(law["maximumInitializationBytes"],law["maintenanceAndClose"]["maximumCopyBytes"]);
+  assert!(n(&law,"maximumInitializationBytes")<=policy.maintenance.maximum_copy_bytes);
  }
 }

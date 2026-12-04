@@ -86,6 +86,48 @@ impl SpliceTextMutation {
             previous_end = offset + delete;
             ranges.push((offset, delete, splice.insert.chars().collect::<Vec<char>>()));
         }
+        if ranges.is_empty() {
+            return Ok(TxtDiff::default());
+        }
+        let mut previous = None;
+        let mut has_crlf = false;
+        let mut position = 0;
+        'segments: for (offset, delete, insert) in &ranges {
+            for &character in body[position..*offset].iter().chain(insert) {
+                if previous == Some('\r') && character == '\n' {
+                    has_crlf = true;
+                    break 'segments;
+                }
+                previous = Some(character);
+            }
+            position = offset + delete;
+        }
+        if !has_crlf {
+            for &character in &body[position..] {
+                if previous == Some('\r') && character == '\n' {
+                    has_crlf = true;
+                    break;
+                }
+                previous = Some(character);
+            }
+        }
+        if has_crlf != (base.line_ending.as_str() == "\r\n") {
+            let mut edited = String::new();
+            let mut position = 0;
+            for (offset, delete, insert) in &ranges {
+                edited.extend(body[position..*offset].iter());
+                edited.extend(insert.iter());
+                position = offset + delete;
+            }
+            edited.extend(body[position..].iter());
+            let target = TxtSnapshot::from_body(&edited);
+            let common = base.lines.len().min(target.lines.len());
+            let modified = (0..common).filter(|&index| base.lines[index] != target.lines[index]).map(|index| TxtLineModified { index, text: target.lines[index].clone() }).collect::<Vec<_>>();
+            let removed = (common..base.lines.len()).collect::<Vec<_>>();
+            let added = (common..target.lines.len()).map(|index| TxtLineAdded { index, text: target.lines[index].clone() }).collect::<Vec<_>>();
+            let lines = (!removed.is_empty() || !modified.is_empty() || !added.is_empty()).then_some(TxtLinesDiff { removed, modified, added });
+            return Ok(TxtDiff { trailing_newline: (target.trailing_newline != base.trailing_newline).then_some(target.trailing_newline), line_ending: Some(target.line_ending), lines });
+        }
         let mut windows: Vec<Window> = Vec::new();
         let mut index = 0;
         while index < ranges.len() {

@@ -25,9 +25,10 @@ def main():
     parser.add_argument("repo", type=Path)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("snapshot", type=Path)
+    parser.add_argument("--origin", type=Path, help="Checkout that issued the selected release")
     args = parser.parse_args()
     ticket = Path(__file__).resolve().parent
-    root = next(p for p in ticket.parents if (p / "Cargo.toml").is_file())
+    root = args.origin.resolve() if args.origin else next(p for p in ticket.parents if (p / "Cargo.toml").is_file())
     snapshot = json.loads((args.snapshot / ".snapshot.json").read_bytes())
     if Path(snapshot["origin"]) != root:
         raise ValueError("Selected source snapshot belongs to another workspace")
@@ -35,8 +36,8 @@ def main():
     subject = identify(binary)
     if subject["sourceDigest"] != snapshot["digest"]:
         raise ValueError("Published candidate and selected source snapshot differ")
-    planner = run(ticket, "verify-frozen-control-plane.py", binary) / "result.json"
-    interfaces = run(ticket, "verify-control-interfaces.py", args.repo, binary, root) / "result.json"
+    planner = run(ticket, "verify-frozen-control-plane.py", binary, args.snapshot, root) / "result.json"
+    interfaces = run(ticket, "verify-control-interfaces.py", args.repo, binary, root, args.snapshot) / "result.json"
     for report in (planner, interfaces):
         result = json.loads(report.read_bytes())
         if result["subject"] != subject or result["finalSubject"] != subject:

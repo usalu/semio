@@ -9,6 +9,13 @@
     { "name": "no submitted vertices", "sceneRevision": "2", "drawRevision": "2", "mesh": "wall", "vertices": 0, "pass": false },
     { "name": "draw references another mesh", "sceneRevision": "2", "drawRevision": "2", "mesh": "other", "vertices": 8, "pass": false },
     { "name": "draw is a unit placeholder", "sceneRevision": "2", "drawRevision": "2", "mesh": "placeholder", "vertices": 8, "pass": false },
+    { "name": "wall bounds with collapsed triangles", "sceneRevision": "2", "drawRevision": "2", "mesh": "degenerate", "vertices": 8, "pass": false },
+    { "name": "repeated nonzero triangle", "sceneRevision": "2", "drawRevision": "2", "mesh": "repeated", "vertices": 8, "pass": false },
+    { "name": "missing face and repeated opposite face", "sceneRevision": "2", "drawRevision": "2", "mesh": "missing-face", "vertices": 8, "pass": false },
+    { "name": "wall bounds with inward diagonal", "sceneRevision": "2", "drawRevision": "2", "mesh": "diagonal", "vertices": 8, "pass": false },
+    { "name": "wall with split vertex seams", "sceneRevision": "2", "drawRevision": "2", "mesh": "split", "vertices": 36, "pass": true },
+    { "name": "wall with reversed orientation", "sceneRevision": "2", "drawRevision": "2", "mesh": "reversed", "vertices": 8, "pass": true },
+    { "name": "wall with a flipped triangle", "sceneRevision": "2", "drawRevision": "2", "mesh": "flipped", "vertices": 8, "pass": false },
     { "name": "wall extrusion from the current revision", "sceneRevision": "2", "drawRevision": "2", "mesh": "wall", "vertices": 8, "pass": true }
   ]
 }

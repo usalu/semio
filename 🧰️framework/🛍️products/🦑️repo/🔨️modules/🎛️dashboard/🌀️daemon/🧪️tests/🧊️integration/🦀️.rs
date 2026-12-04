@@ -351,6 +351,37 @@ fn spawn(view: &mut View, session_id: &str, mode: &str, root: &Path) {
 }
 // #endregion 🔖️Harness
 
+#[test]
+fn agent_activity_accepts_only_observations_and_subscriptions_for_its_checkout() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🌀️control-plane/🔣️.json")).unwrap();
+    let vector = contract["valid"].as_array().unwrap().iter().find(|row| row["type"] == "observe_agent_job").unwrap();
+    let ClientMsg::ObserveAgentJob { job, .. } = serde_json::from_value(vector.clone()).unwrap() else { panic!("job vector required") };
+    let left = Daemon::start("agent-left");
+    let right = Daemon::start("agent-right");
+    let workspace = ipc::workspace_key(&left.root);
+    let other = ipc::workspace_key(&right.root);
+    assert_ne!(workspace, other);
+
+    let mut view = left.view();
+    view.send(&ClientMsg::WatchAgentJobs { workspace: workspace.clone() });
+    assert!(view.until(Duration::from_secs(2), |view| view.control.iter().any(|message| matches!(message, ServerMsg::AgentJobs { workspace: scope, jobs } if scope == &workspace && jobs.is_empty()))));
+
+    let mut mismatched = left.view();
+    mismatched.send(&ClientMsg::WatchAgentJobs { workspace: other.clone() });
+    mismatched.send(&ClientMsg::ObserveAgentJob { workspace: other, job: job.clone() });
+    assert!(mismatched.until(Duration::from_secs(2), |view| view.errors().len() == 2));
+    assert!(mismatched.errors().iter().all(|(code, _)| code == ipc::ErrorCode::Invalid.as_str()));
+
+    let mut reattached = left.view();
+    reattached.send(&ClientMsg::WatchAgentJobs { workspace: workspace.clone() });
+    assert!(reattached.until(Duration::from_secs(2), |view| view.control.iter().any(|message| matches!(message, ServerMsg::AgentJobs { jobs, .. } if jobs.is_empty()))));
+    view.send(&ClientMsg::ObserveAgentJob { workspace: workspace.clone(), job: job.clone() });
+    assert!(reattached.until(Duration::from_secs(2), |view| view.control.iter().any(|message| matches!(message, ServerMsg::AgentJobs { workspace: scope, jobs } if scope == &workspace && jobs.len() == 1 && jobs[0].job.id == job.id))));
+    mismatched.send(&ClientMsg::Ping {});
+    assert!(mismatched.until(Duration::from_secs(2), |view| view.control.iter().any(|message| matches!(message, ServerMsg::Pong {}))));
+    assert!(!mismatched.control.iter().any(|message| matches!(message, ServerMsg::AgentJobs { .. })));
+}
+
 // #region 🔖️Output
 #[test]
 fn an_exited_task_with_the_windows_pending_value_keeps_its_receipt_and_restarts() {
@@ -611,6 +642,88 @@ fn a_consumed_launch_cannot_start_again_even_after_its_session_is_forgotten() {
     reattached.send(&request);
     assert!(reattached.until(Duration::from_secs(5), |view| view.errors().iter().any(|(code, _)| code == "stale_launch")));
     assert!(!reattached.sessions.contains_key("original-task"));
+}
+
+#[test]
+fn stopping_an_admitted_launch_requires_the_original_view_and_attempt() {
+    let daemon = Daemon::start("stop-launch");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🌀️control-plane/📨️launch-recovery.json")).unwrap();
+    let owner = fixture["owner"].as_str().unwrap();
+    let mut original = daemon.view();
+    original.send(&ClientMsg::Attach { client_id: owner.into(), resume: None });
+    let epoch = |view: &View| view.control.iter().find_map(|message| match message {
+        ServerMsg::LaunchEpoch { epoch } => Some(epoch.clone()),
+        _ => None,
+    });
+    assert!(original.until(Duration::from_secs(5), |view| epoch(view).is_some()));
+    let mut stop: ClientMsg = serde_json::from_value(fixture["stopLaunch"].clone()).unwrap();
+    let ClientMsg::StopLaunch { session_id, receipt } = &mut stop else { unreachable!() };
+    receipt.epoch = epoch(&original).unwrap();
+    let session_id = session_id.clone();
+    let request = ClientMsg::SpawnGroup {
+        group_id: "fixed-launch".into(), stop: ipc::GroupStop::Independent, requires: Vec::new(),
+        members: vec![ipc::GroupMember { session_id: session_id.clone(), command: child_command("sleep:original", &daemon.root) }],
+        receipt: Some(receipt.clone()),
+    };
+    original.send(&request);
+    assert!(original.until(Duration::from_secs(5), |view| view.text(&session_id).contains("sleeping")));
+    let original_pid = original.session(&session_id).pid;
+    drop(original);
+
+    let mut other = daemon.view();
+    other.send(&ClientMsg::Attach { client_id: "different-view".into(), resume: None });
+    other.send(&stop);
+    assert!(other.until(Duration::from_secs(5), |view| view.errors().iter().any(|(code, _)| code == "stale_task")));
+    assert_eq!(other.session(&session_id).pid, original_pid);
+
+    let mut reattached = daemon.view();
+    reattached.send(&ClientMsg::Attach { client_id: owner.into(), resume: None });
+    reattached.send(&stop);
+    assert!(reattached.until(Duration::from_secs(5), |view| view.has_ended(&session_id)));
+    assert_eq!(reattached.session(&session_id).code, Some(130));
+    other.send(&ClientMsg::Restart { session_id: session_id.clone() });
+    assert!(reattached.until(Duration::from_secs(5), |view| {
+        let current = view.session(&session_id);
+        current.status == SessionStatus::Running && current.pid != original_pid
+    }));
+    let replacement_pid = reattached.session(&session_id).pid;
+    reattached.send(&stop);
+    assert!(reattached.until(Duration::from_secs(5), |view| view.errors().iter().any(|(code, _)| code == "stale_task")));
+    assert_eq!(reattached.session(&session_id).pid, replacement_pid);
+    assert_eq!(reattached.session(&session_id).status, SessionStatus::Running);
+}
+
+#[test]
+fn stopping_a_pending_launch_removes_its_step_before_the_prerequisite_is_ready() {
+    let daemon = Daemon::start("stop-pending");
+    let mut view = daemon.view();
+    view.send(&ClientMsg::Attach { client_id: "view".into(), resume: None });
+    assert!(view.until(Duration::from_secs(5), |view| view.control.iter().any(|message| matches!(message, ServerMsg::LaunchEpoch { .. }))));
+    let epoch = view.control.iter().find_map(|message| match message {
+        ServerMsg::LaunchEpoch { epoch } => Some(epoch.clone()),
+        _ => None,
+    }).unwrap();
+    let receipt = ipc::LaunchReceipt { epoch, sequence: 1 };
+    let port = free_port();
+    let mut service = child_command(&format!("late:{port}:launch-gate"), &daemon.root);
+    service.ready = Some(Ready { port, path: String::new(), printed: false });
+    view.send(&ClientMsg::SpawnGroup {
+        group_id: "pending-launch".into(), stop: ipc::GroupStop::Independent,
+        requires: vec![ipc::GroupMember { session_id: "service".into(), command: service }],
+        members: vec![
+            ipc::GroupMember { session_id: "cancelled".into(), command: child_command("sleep:cancelled", &daemon.root) },
+            ipc::GroupMember { session_id: "other".into(), command: child_command("sleep:other", &daemon.root) },
+        ],
+        receipt: Some(receipt.clone()),
+    });
+    assert!(view.until(Duration::from_secs(5), |view| view.sessions.get("cancelled").is_some_and(|session| session.status == SessionStatus::Pending)));
+    view.send(&ClientMsg::StopLaunch { session_id: "cancelled".into(), receipt });
+    assert!(view.until(Duration::from_secs(5), |view| view.has_ended("cancelled")));
+    std::fs::write(daemon.root.join("launch-gate"), "open").unwrap();
+    assert!(view.until(Duration::from_secs(15), |view| view.text("other").contains("sleeping")));
+    assert_eq!(view.session("cancelled").status, SessionStatus::Exited);
+    assert_eq!(view.session("cancelled").started_ms, 0);
+    assert!(!view.text("cancelled").contains("sleeping"));
 }
 
 #[test]

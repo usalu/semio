@@ -4,7 +4,7 @@ The dashboard used to keep only a session identifier after queuing a launch to i
 
 The dashboard now keeps the bounded original launch intent until the daemon reports its session or error. The daemon issues an epoch to an attached view and advances that epoch’s sequence before attempting a launch. When the same view reconnects, it waits for full attach replay before sending a missing launch again with the original session identifier, arguments and receipt. The daemon rejects receipts that have already been consumed, have expired or belong to an unknown epoch or another view. It holds at most 64 detached epochs for up to 10 seconds. A daemon restart leaves the old epoch unknown and an unrecoverable launch is shown as interrupted.
 
-Pressing Stop during an unconfirmed offline launch withdraws the retry. If the daemon already admitted the task, the restored view can show its actual state and the developer can stop the resulting process using its confirmed identity. This preserves the earlier guarded running-task Stop behavior.
+Protocol revision 3 withdrew the retry when the developer pressed Stop during an unconfirmed offline launch. Protocol revision 5 also stops the original admitted task when it returns on reconnect. [Stop an Unacknowledged Dashboard Launch](dashboard-stop-unacknowledged-launch.md)
 
 The wire contract is revision 3. A daemon or dashboard of another revision reports the existing protocol-skew diagnostic. Explicit authenticated one-shot launch operations still use the same group supervisor.
 

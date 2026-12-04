@@ -12,6 +12,8 @@ import time
 from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
 
+from browser_group_phase import grouped_phase_receipt
+
 TICKET = Path(__file__).resolve().parent
 ROOT = TICKET.parents[6]
 GENERATED = TICKET / "🗑️generated"
@@ -58,7 +60,11 @@ def prerequisites(generated, candidate, native):
     return identities
 
 
-def group_prerequisite(generated, group):
+def group_prerequisite(generated, group, group_phase=False, owner=None):
+    if group_phase:
+        receipt = grouped_phase_receipt(generated / f"{group}-group.status",
+                                        generated / f"{owner}-controller.status" if owner else None)
+        return True if receipt else None
     status = optional_text(generated / f"{group}-controller.status")
     if not status:
         return None
@@ -67,11 +73,11 @@ def group_prerequisite(generated, group):
     return True
 
 
-def wait_for_prerequisites(candidate, native, seconds, after_group=None):
+def wait_for_prerequisites(candidate, native, seconds, after_group=None, group_phase=False):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         result = prerequisites(GENERATED, candidate, native)
-        group_ready = group_prerequisite(GENERATED, after_group) if after_group else True
+        group_ready = group_prerequisite(GENERATED, after_group, group_phase, candidate) if after_group else True
         if result is not None and group_ready:
             return result
         time.sleep(10)
@@ -112,7 +118,10 @@ def main():
     parser.add_argument("--wait-seconds", type=int, default=28800)
     parser.add_argument("--expect-cancel", action="store_true")
     parser.add_argument("--after-group")
+    parser.add_argument("--group-phase", action="store_true")
     args = parser.parse_args()
+    if args.group_phase and not args.after_group:
+        parser.error("--group-phase requires --after-group")
     if args.wait_seconds <= 0 or not all(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", value) for value in (args.candidate, args.native, args.tag, *([args.after_group] if args.after_group is not None else []))):
         parser.error("Use a positive wait and portable run tags")
     signal.signal(signal.SIGTERM, cancel)
@@ -121,7 +130,7 @@ def main():
         claim.write(f"{os.getpid()}\n")
     phase, result = "prerequisites", 1
     try:
-        identities = wait_for_prerequisites(args.candidate, args.native, args.wait_seconds, args.after_group)
+        identities = wait_for_prerequisites(args.candidate, args.native, args.wait_seconds, args.after_group, args.group_phase)
         phase = "preview"
         port = str(preview_port())
         url = f"http://127.0.0.1:{port}/"

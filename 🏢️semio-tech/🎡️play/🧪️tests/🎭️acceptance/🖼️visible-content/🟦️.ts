@@ -26,9 +26,48 @@ export function ifcDemoMeshDrawn(meshesJson: string | null, revision: string | n
       const { positions, indices } = typeof mesh.data === "string" ? JSON.parse(mesh.data) as { positions: number[]; indices: number[] } : mesh.data;
       if (!Array.isArray(positions) || positions.length < 24 || positions.length % 3 !== 0 || !positions.every(Number.isFinite)) return false;
       if (!Array.isArray(indices) || indices.length < 3 * ifcDemo.minimumTriangles || indices.length % 3 !== 0 || !indices.every(index => Number.isInteger(index) && index >= 0 && index < positions.length / 3)) return false;
-      const axes = [0, 1, 2].map(axis => positions.filter((_coordinate, index) => index % 3 === axis));
-      const [lower, upper] = ifcDemo.bounds;
-      return axes.every((coordinates, axis) => Math.abs(Math.min(...coordinates) - lower![axis]!) <= ifcDemo.tolerance && Math.abs(Math.max(...coordinates) - upper![axis]!) <= ifcDemo.tolerance);
+      const [lower, upper] = ifcDemo.bounds, tolerance = ifcDemo.tolerance;
+      const vertices: number[][] = [], edges = new Map<string, { count: number; direction: number }>(), areas = Array(6).fill(0) as number[];
+      const identity = (point: number[]): number => {
+        const found = vertices.findIndex(vertex => vertex.every((value, axis) => Math.abs(value - point[axis]!) <= tolerance));
+        if (found >= 0) return found;
+        vertices.push(point);
+        return vertices.length - 1;
+      };
+      for (let i = 0; i < indices.length; i += 3) {
+        const [a, b, c] = indices.slice(i, i + 3).map(index => positions.slice(3 * index, 3 * index + 3));
+        const u = b!.map((value, axis) => value - a![axis]!), v = c!.map((value, axis) => value - a![axis]!);
+        const area = Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) / 2;
+        if (!(area > 0)) return false;
+        const points = [a!, b!, c!];
+        if (points.some(point => point.some((value, axis) => value < lower![axis]! - tolerance || value > upper![axis]! + tolerance))) return false;
+        const face = [0, 1, 2, 3, 4, 5].find(side => points.every(point => Math.abs(point[Math.floor(side / 2)]! - (side % 2 ? upper! : lower!)[Math.floor(side / 2)]!) <= tolerance));
+        if (face === undefined) return false;
+        areas[face]! += area;
+        const ids = points.map(identity);
+        for (let edge = 0; edge < 3; edge++) {
+          const from = ids[edge]!, to = ids[(edge + 1) % 3]!;
+          if (from === to) return false;
+          const key = `${Math.min(from, to)}:${Math.max(from, to)}`, entry = edges.get(key) ?? { count: 0, direction: 0 };
+          entry.count++; entry.direction += from < to ? 1 : -1; edges.set(key, entry);
+        }
+      }
+      if ([...edges.values()].some(edge => edge.count !== 2 || edge.direction !== 0)) return false;
+      const reached = new Set([0]);
+      for (let changed = true; changed;) {
+        changed = false;
+        for (const key of edges.keys()) {
+          const [a, b] = key.split(":").map(Number);
+          if (reached.has(a!) && !reached.has(b!)) { reached.add(b!); changed = true; }
+          if (reached.has(b!) && !reached.has(a!)) { reached.add(a!); changed = true; }
+        }
+      }
+      if (reached.size !== vertices.length) return false;
+      const dimensions = lower!.map((value, axis) => upper![axis]! - value);
+      return areas.every((area, side) => {
+        const axis = Math.floor(side / 2), others = dimensions.filter((_, index) => index !== axis);
+        return Math.abs(area - others[0]! * others[1]!) <= tolerance * (others[0]! + others[1]! + tolerance);
+      });
     });
   } catch {
     return false;

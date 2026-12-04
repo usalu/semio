@@ -93,6 +93,19 @@ test("Process React launch declares only its own Rust generation", async () => {
 });
 
 
+test("strict source-cut schema agrees with the request owner", async () => {
+  const {default: rows} = await import("../🧫️fixtures/source-cut-schema.json");
+  const validate = new Ajv({strict: true}).compile(schema.$defs.PlaygroundRequest), digest = "a".repeat(64);
+  for (const row of rows) {
+    const request = {variant: row.variant, renderer: row.renderer, profile: row.profile, ...(row.cut ? {sourceCut: true} : {}), ...(row.digest ? {sourceCutDigest: digest} : {})};
+    expect(validate(request)).toBe(row.valid);
+    if (!row.digest || row.cut) {
+      const args = ["dev", "playground", row.variant, row.renderer, row.profile, ...(row.cut ? [row.digest ? `--source-cut=${digest}` : "--source-cut"] : [])];
+      expect(Boolean(rootDevPlaygroundRequestV1(args))).toBe(row.valid);
+    }
+  }
+});
+
 test("graph-free playground admits exact renderer requests and keeps their original profiles", async () => {
   const { generatedPrerequisiteArgumentsV1 } = await import("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts");
   const { generatedScanPortsV1 } = await import("../../📡️scan-feed/🟦️.ts");

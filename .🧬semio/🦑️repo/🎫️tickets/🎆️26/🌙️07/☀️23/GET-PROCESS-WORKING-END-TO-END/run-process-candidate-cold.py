@@ -12,6 +12,8 @@ import sys
 import tempfile
 import time
 
+from native_libtest_output import passed_libtest_names
+
 TICKET = Path(__file__).resolve().parent
 ROOT = TICKET.parents[6]
 GENERATED = TICKET / "🗑️generated"
@@ -30,7 +32,7 @@ def custody_matches(row, expected):
 
 
 def exact_law_snapshot(output):
- names = re.findall(r"(?m)^test (\S+) \.\.\. ok[ \t]*$", output)
+ names = passed_libtest_names(output)
  snapshots = re.findall(r"(?m)^Result is bound to source snapshot sha256:([a-f0-9]{12,64}) \(root\)\.[ \t]*$", output)
  starts = re.findall(r"(?m)^running (\d+) tests?[ \t]*$", output)
  terminals = re.findall(r"(?m)^test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored;", output)

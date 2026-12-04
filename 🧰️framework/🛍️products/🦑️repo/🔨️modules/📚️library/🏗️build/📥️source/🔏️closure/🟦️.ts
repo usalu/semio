@@ -101,11 +101,6 @@ export function buildSourceClosureTextV1(value:BuildSourceClosureV1):Readonly<{t
 export function buildSourceClosureIdentityV1(value:BuildSourceClosureV1):string{return buildSourceClosureTextV1(value).sha256;}
 
 import { sourceClosureLoaderV1 } from "./🍞️bun/🟦️.ts";
-import { buildSchedulingOverlaySuffixV1, buildSchedulingPrefixesV1 } from "./🗓️scheduling/🟦️.ts";
-
-
-/** 📁️ Executes an immutable file snapshot through the shared checksum-bound module loader. */
-export const buildSourceClosureLoaderV1=sourceClosureLoaderV1(false,{prefixes:buildSchedulingPrefixesV1(),suffix:buildSchedulingOverlaySuffixV1});
 
 /** 🚰️ Executes bounded owned auxiliary DATA without consuming ordinary stdin or mutable source aliases. */
 export const buildSourceClosureStreamLoaderV1=sourceClosureLoaderV1(true);

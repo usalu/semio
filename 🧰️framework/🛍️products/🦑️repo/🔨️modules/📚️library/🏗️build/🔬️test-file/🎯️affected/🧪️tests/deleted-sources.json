@@ -1,0 +1,10 @@
+[
+  {
+    "removed": "gone/subject.ts",
+    "reference": "./gone/subject.js"
+  },
+  {
+    "removed": "gone/old_test.go",
+    "reference": "./gone/old_test.go"
+  }
+]

@@ -1,0 +1,27 @@
+# Native Semio Products reset planning
+
+The public Semio reset now queues an exclusive Products Store maintenance operation before inspecting the managed action-cache namespaces. Rust validates and orders the complete bounded `ac`, `cas` and `tmp` census. The existing Original owns physical identity, the Products lease, directory permissions, retirement and progress, and subsequently enters Graph invalidation. The writer is acquired outside the Products reader callback. No new Store, process-launch authority or dependencies were added. [Physical policy and source roster](native-semio-products-reset-materials.txt)
+
+The native worker accepts only closed action-cache rows from the Original. Its result has two index orders: parent-first permission changes for owner-readonly directories, and child-first removal of the complete census. The Original checks both orders, reobserves the whole census against the original Store and verifies exact directory ancestry before effects. Link entries are leaves. No permissions are changed on file leaves, so an external target of a symbolic or hard link is preserved. If the registered worker or its finite input allocation is unavailable, the Original uses the retained planner before any effects. Cancellation between individual effects can leave a partly emptied cache. A new reset reobserves the remaining entries. The Graph pointer advances only after successful Products retirement.
+
+## Verification
+
+- Focused Rust tests consumed the twelve portable cases and cancelled at every validation checkpoint in the nested case. The real integrated worker also matched 14 isolated Python oracle cases byte for byte, including integral JSON `1.0`, rejected authority fields, duplicate, foreign and missing ancestors, and unowned paths. Bun/Ajv passed 29 assertions over the same schema and plan, including corrupt replies. Scoped strict TypeScript checking passed over 3,378 physical source files. [Rust](🗑️generated/products-reset-test.log) [Wire](🗑️generated/semio-products-reset-wire.log) [TypeScript](🗑️generated/physical-graph-products-reset-typecheck.log)
+- The normal admitted public `repo reset --tool=semio` passed 18 assertions with candidate SHA-256 `80ed977a669f7f27ce6e4ea861521df05b8c37ffa27717de1de157f57c981e1c`. Both native planner markers were required. Stdout was empty. A private directory partition contained a read-only nested directory and links to unrelated physical bytes. Reset retired the managed entries and preserved the external target, action locks, unrelated Graph entries, and the original graph manifest. Graph publication recorded the expected next generation, parent and reset reason. Public child elapsed 7.459 seconds; the full staged test took 11.90 seconds. These timings are from one admitted observation. [Public process](🗑️generated/physical-graph-semio-reset-products-native-admitted.log)
+- The admitted interruption variant passed 26 assertions. A real separate German public reset waited on the exact exclusive Products image resource behind a held private reader. SIGINT exited 130 in 160 ms with empty stdout, before either Products planning or Graph publication. The existing action entry bytes and the original pointer contents matched during the wait and after exit. Once the reader released, the retried public English reset passed both native markers and all physical witnesses. The successful retried child took 7.652 seconds. [Contention and cancellation](🗑️generated/physical-graph-semio-reset-products-native-interrupt.log)
+- The retained configuration, with the same captured Products sources and link/permission witnesses under the previously qualified e136d5d3480c frontend, passed 15 public assertions with empty stdout and equivalent retirement and Graph publication. Its accepted public child took 9.728 seconds. The host rebooked the surrounding fixture, so the end-to-end observations are throughput evidence only and do not establish planner speedup. [Retained public process](🗑️generated/physical-graph-semio-reset-products-retained-admitted.log)
+- Strict physical source-envelope auditing passed every one of 377 selected first-party units on Windows x64 MSVC, Linux ARM64 musl and macOS ARM64. The shared lock SHA-256 was `40f834c11a3957f08181c2f2643981b0e902e7285fbd87c277973aafbd09afc9`. Physical retirement was exercised on macOS with the authored directory-partition backend. Windows reparse and ACL retirement was not run on a Windows machine. [Windows](🗑️generated/native-envelope-products-reset/windows.log) [Linux](🗑️generated/native-envelope-products-reset/linux.log) [macOS](🗑️generated/native-envelope-products-reset/macos.log)
+
+## Reproduction
+
+Run the public fixture from the existing case-sensitive private volume with the real registered dependency namespace and a pinned candidate.
+
+```sh
+SEMIO_PROOF_NATIVE_REPO="$candidate" SEMIO_PROOF_SEMIO_RESET=1 \
+SEMIO_PROOF_NATIVE_RESET_PLAN=1 SEMIO_PROOF_NATIVE_PRODUCTS_RESET=1 \
+SEMIO_PROOF_PRODUCTS_RESET_INTERRUPT=1 SEMIO_PROOF_GRAPH_REPORT_LABEL=semio-reset-products-native-interrupt \
+repo capacity run --memory=2560 -- repo tools exec --light python -- \
+  "$ticket/verify-physical-graph-suites.py" "$volume" "$bun" "$dependencies" current-capture
+```
+
+The two initial unadmitted public attempts were terminated by the host before the reset reached its effect. The capacity-admitted fixture recovered. The live checkout Store was never reset.

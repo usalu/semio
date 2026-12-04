@@ -2,6 +2,7 @@
  * @see ../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
  * @see ../../../🧠️memory/✂️cut/🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
+import recoveredKillCases from "./🔣️recovered-kill.json" with {type:"json"};
 import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
 import {GRAPH_CUT_POLICY_V1} from "../../../🧠️memory/✂️cut/🟨️.mjs";
 import {HOST_POLICY_V1,renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
@@ -10,17 +11,17 @@ const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;
 const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
 type Fake={emit:(event:string,value:unknown,extra?:unknown)=>void;env:Record<string,string|undefined>};
 
-const harness=(options:{short?:boolean;hostMegabytes?:number;tripped?:(env:Record<string,string|undefined>)=>boolean;limitBytes?:(env:Record<string,string|undefined>)=>number}) => {
+const harness=(options:{short?:boolean;hostMegabytes?:number;grantMegabytes?:number;observe?:()=>Promise<number>;tripped?:(env:Record<string,string|undefined>)=>boolean;limitBytes?:(env:Record<string,string|undefined>)=>number}) => {
  const workers:Fake[]=[],decisions:{key:string;used:number;budget:number;kind?:string}[]=[];let current:Fake|undefined;
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:options.hostMegabytes??16384,elasticity,unlearnedMegabytes:2048,
-  planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>options.short?"warn":"normal",report:()=>undefined,
+  planGuard:{...guard,settleWaitMilliseconds:20},wardenHold:()=>undefined,awaitCalm:async()=>0,claims:{claim:()=>undefined,release:()=>undefined},hostPressure:()=>options.short?"warn":"normal",report:()=>undefined,
   pressure:()=>({sample:()=>({tripped:options.tripped?.(current?.env??{})===true,kind:"memory",value:99,limit:20,seconds:30}),stop:()=>undefined}),
   headroom:()=>({limitBytes:options.limitBytes?.(current?.env??{})??Infinity,currentBytes:100*MiB,availableBytes:(options.short?1000:8000)*MiB}),
-  reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),
-  observe:async()=>1000,
+  reserve:async({megabytes}:{megabytes:number})=>({megabytes:options.grantMegabytes??megabytes,attach:()=>undefined,release:()=>undefined}),
+  observe:options.observe??(async()=>1000),
   createWorker:(_url:unknown,_data:unknown,env:Record<string,string|undefined>)=>{const listeners:Record<string,(value:unknown,extra?:unknown)=>void>={},fake:Fake={emit:(event,value,extra)=>listeners[event]?.(value,extra),env};workers.push(fake);current=fake;
    return{pid:4242,on:(event:string,listener:(value:unknown,extra?:unknown)=>void)=>{listeners[event]=listener;},send:()=>true,terminate:async()=>0};}});
- const start=(name:string,signal?:AbortSignal)=>pool.run({root:"/tmp/"+name},{signal,onProgress:(_ms:number,detail:any)=>{if(detail?.decision&&["cut","killed","handoff"].includes(detail.decision.key))decisions.push(detail.decision);}});
+ const start=(name:string,signal?:AbortSignal)=>pool.run({root:"/tmp/"+name},{signal,onProgress:(_ms:number,detail:any)=>{if(detail?.decision&&["cut","killed","handoff","restarted-resource"].includes(detail.decision.key))decisions.push(detail.decision);}});
  const next=async(count:number)=>{for(let tries=0;workers.length<count&&tries<300;tries++)await wait(10);return workers[count-1]!;};
  return{pool,workers,decisions,start,next};
 };
@@ -70,16 +71,32 @@ test("a worker killed from outside (the warden cancel: exit code null, signal SI
  expect(await run).toEqual({graph:{ok:1}});expect(decisions.map(row=>row.key)).toEqual(["killed"]);await pool.close();
 });
 
+test("a recovered host still cuts a killed slice that exceeded its grant",async()=>{
+ for(const row of recoveredKillCases){
+  let sampled:()=>void=()=>undefined;
+  const observed=new Promise<void>(resolve=>{sampled=resolve;});
+  const{pool,decisions,start,next}=harness({grantMegabytes:row.grant,observe:async()=>{sampled();return row.peak;}});
+  const run=start(row.id);
+  try{
+   const first=await next(1);await observed;await wait(0);first.emit("exit",null,"SIGKILL");
+   const second=await next(2);second.emit("message",{type:"done",graph:{}});
+   await run;
+   expect(decisions.filter(decision=>decision.key!=="restarted-resource").map(decision=>decision.key),row.id).toEqual(row.decisions);
+  }finally{await pool.close();}
+ }
+});
+
 test("the line of a kill from outside says it was ended inside its grant and never that it grew past a limit, in English and German",()=>{
  const text=renderBothV1("host-slice-owners-killed",{seconds:3,used:1,budget:6,kind:"3372",limit:4169})!;
  for(const language of ["en","de"] as const){for(const part of ["3372","4169"])expect(text[language]).toContain(part);expect(text[language]).not.toContain("more than");}
 });
 
 test("a worker killed at the last cut level is started again as a restart with its cause named, and the next worker finishes; an exit code other than a signal stays a failure",async()=>{
- const{pool,workers,next,start}=harness({short:true}),run=start("killed-last");
+ const{pool,workers,decisions,next,start}=harness({short:true}),run=start("killed-last");
  for(let at=1;at<=GRAPH_CUT_POLICY_V1.levels+1;at++)(await next(at)).emit("exit",null,"SIGKILL");
  const last=await next(GRAPH_CUT_POLICY_V1.levels+2);last.emit("message",{type:"done",graph:{ok:2}});
  expect(await run).toEqual({graph:{ok:2}});expect(workers.length).toBe(GRAPH_CUT_POLICY_V1.levels+2);await pool.close();
+ expect(decisions.at(-1)).toMatchObject({key:"restarted-resource",kind:"SIGKILL"});
  const plain=harness({}),failing=plain.start("plain");(await plain.next(1)).emit("exit",1);
  const error:any=await failing.then(()=>undefined,reason=>reason);expect(error?.message).toBe("Slice worker exited with code 1");await plain.pool.close();
 });

@@ -1,4 +1,4 @@
-/** 🔁️ Contract: a slice worker that ends with the restart exit code (75: the code on this machine changed under it and the outermost command is to start again) is started again with the current code, a bounded number of times and with a progress line in English and German, never reported to the person as a failure of the plan; a worker that ends otherwise, a cancelled plan and a fourth restart in a row are not retried, and the last says in both languages what happened.
+/** 🔁️ Contract: a slice worker that ends with the restart exit code (75: the code on this machine changed under it and the outermost command is to start again) is started again with the current code, a bounded number of times and with a progress line in English and German, never reported to the person as a failure of the plan; a clean exit before the terminal reply uses the same bounded recovery. Other exit codes and cancelled plans end immediately. Exhausted retries report the failure in English and German.
  * @see ../../../🧷️format-stamps/🟨️.mjs */
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
@@ -6,6 +6,7 @@ import Ajv from "ajv";
 import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
 import {HOST_POLICY_V1,renderTextV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import settle from "./⏱️settle.json" with {type:"json"};
+import terminalReplies from "./📨️reply.json" with {type:"json"};
 import slots from "./🔣️slot.json" with {type:"json"};
 import slotsSchema from "./🧬️schema/🔣️slot.json" with {type:"json"};
 
@@ -14,13 +15,14 @@ const harness=(exits:(number|"done")[],options:{lives?:number[];step?:number;ela
  const started:number[]=[],released:number[]=[],progress:any[]=[];let index=0,tick=0;
  const pool=createSlicePoolV1({...options.step===undefined&&options.elapsed===undefined?{}:{now:()=>tick},workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,...options.restartPolicy===undefined?{}:{restartPolicy:options.restartPolicy},hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
   reaper:{reap:async()=>0,killNow:()=>undefined},
+  listProcesses:()=>[],wardenHold:()=>undefined,awaitCalm:async()=>0,
   reserve:async({megabytes}:{megabytes:number})=>{const id=started.length;return{megabytes,attach:()=>undefined,release:()=>{released.push(id);}};},
   createWorker:()=>{tick+=options.step??0;const outcome=exits[index++]!,listeners:Record<string,(value:unknown)=>void>={};started.push(index);const life=options.lives?.[index-1]??0,span=options.elapsed?.[index-1]??0,end=()=>{tick+=span;if(outcome==="done")listeners.message?.({type:"done",graph:{}});else listeners.exit?.(outcome);};if(life>0)setTimeout(end,life);else queueMicrotask(end);return{pid:undefined,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},terminate:async()=>0};}});
  return{pool,started,released,progress};
 };
 
 test("two restarts and then a finished load answer the plan, each restart is announced and every reservation is released",async()=>{
- const{pool,started,released,progress}=harness([75,75,"done"],{restartPolicy:{backoffMilliseconds:[1,2],settleMilliseconds:5000,progressMilliseconds:60,totalMaximum:6}});
+ const{pool,started,released,progress}=harness([75,75,"done"],{step:0,restartPolicy:{backoffMilliseconds:[1,2],settleMilliseconds:5000,progressMilliseconds:60,totalMaximum:6}});
  await pool.run({root:"/tmp/restart"},{onProgress:(_ms:number,detail:any)=>progress.push(detail)});await pool.close();
  expect(started.length).toBe(3);for(let wait=0;released.length<3&&wait<100;wait++)await new Promise(done=>setTimeout(done,20));expect(released.length).toBe(3);
  const restarts=progress.filter(detail=>detail?.decision?.key==="restarted").map(detail=>detail.decision);
@@ -90,7 +92,7 @@ test("restart backoff frees the worker slot for the next waiting load of any che
  const [leader,follower,other]=slots.requests as [typeof slots.requests[number],typeof slots.requests[number],typeof slots.requests[number]];
  const db=new Database(":memory:"),started:string[]=[],finished=new Map<string,()=>void>();
  const controller=new AbortController(),pending:Promise<unknown>[]=[],backingOff=Promise.withResolvers<void>(),retried=Promise.withResolvers<void>();
- const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:slots.capacity,heartbeatMilliseconds:15,coalesce:{gatherMilliseconds:0,maximumTasks:HOST_POLICY_V1.sliceCoalesce.maximumTasks},
+ const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:slots.capacity,heartbeatMilliseconds:15,listProcesses:()=>[],coalesce:{gatherMilliseconds:0,maximumTasks:HOST_POLICY_V1.sliceCoalesce.maximumTasks},
   restartPolicy:{backoffMilliseconds:[slots.backoffMilliseconds],settleMilliseconds:5000,progressMilliseconds:100,totalMaximum:3},
   reaper:{reap:async()=>0,killNow:()=>undefined},
   createWorker:(_url:URL,data)=>{const request={name:String(data.name)};
@@ -124,4 +126,17 @@ test("restart backoff frees the worker slot for the next waiting load of any che
   expect(started).toEqual([leader.name,...waiting.map(row=>row.name),leader.name]);
   expect(pool.busy()).toBe(0);
  }finally{controller.abort();await Promise.allSettled(pending);await pool.close();db.close();}
+});
+
+for(const row of terminalReplies.cases)test(`the worker needs a terminal reply to settle, ${row.name}`,async()=>{
+ const totalMaximum=terminalReplies.totalMaximum;
+ const run=harness(row.exits as (number|"done")[],{step:0,restartPolicy:{backoffMilliseconds:[1],settleMilliseconds:60000,progressMilliseconds:60000,totalMaximum}});
+ const db=new Database(":memory:");
+ try{
+  const reference=db.query<{starts:number},[string,string,number]>(`select min(coalesce((select min(key)+1
+    from json_each(?1) where value=?2),?3),?3) starts`).get(JSON.stringify(row.exits),"done",totalMaximum+1);
+  const failure=await run.pool.run({root:"/tmp/terminal-reply"}).then(()=>null,(error:Error & {code?:string})=>error.code);
+  expect(failure).toBe(row.failure);
+  expect(run.started.length).toBe(reference!.starts);
+ }finally{await run.pool.close();db.close();}
 });

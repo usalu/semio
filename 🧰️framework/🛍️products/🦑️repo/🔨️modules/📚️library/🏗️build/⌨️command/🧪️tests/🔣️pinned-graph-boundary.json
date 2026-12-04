@@ -1,0 +1,22 @@
+{
+ "arguments": ["graph","--json"],
+ "environment": {
+  "SEMIO_BUILD_REUSE_GRAPH":"true",
+  "SEMIO_BUILD_GRAPH_PATH":"/owned/graph.json",
+  "SEMIO_BUILD_GRAPH_DIGEST":"requested-digest"
+ },
+ "required": [
+  "/🕸️graph/📌️retained/🟦️.ts",
+  "/📥️opening/🏪️store/🟦️.ts",
+  "/⌨️command/🔎️graph-query/🎨️result/🟦️.ts",
+  "/⌨️command/📥️entry/🪪️original/🟦️.ts",
+  "/📊️reporting/🟦️.ts"
+ ],
+ "excluded": [
+  "/🕸️graph/📥️load/🟦️.ts",
+  "/🕸️graph/📥️inference/🟨️.mjs",
+  "/🏊️project-farm/",
+  "/📚️library/🏗️build/🌡️host-capacity/🟦️.ts",
+  "/🏗️build/🔬️typecheck/"
+ ]
+}

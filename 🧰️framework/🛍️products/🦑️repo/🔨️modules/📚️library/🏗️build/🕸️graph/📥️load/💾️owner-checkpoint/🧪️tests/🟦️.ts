@@ -87,7 +87,7 @@ test("foreign scopes, formats, corrupt values and interrupted temporary writes a
  await expect(openOwnerCheckpointV1(directory,cases.scope,cases.format,port(abort.signal))).rejects.toThrow("fixture cancelled");
 }));
 
-test("a killed worker leaves completed packs and drops only its unflushed tail",()=>fixture(async directory=>{
+test("a killed worker leaves every completed owner durable",()=>fixture(async directory=>{
  const child=Bun.spawn([process.execPath,fileURLToPath(new URL("./👷️child/📜️script.ts",import.meta.url)),directory],{
   stdout:"pipe",stderr:"inherit",
  });
@@ -100,7 +100,7 @@ test("a killed worker leaves completed packs and drops only its unflushed tail",
  }
  const resumed=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port());
  expect(await resumed.read(suffix(0))).toEqual(result(0,1));
- expect(await resumed.read(suffix(1))).toBeUndefined();
+ expect(await resumed.read(suffix(1))).toEqual(result(1,1));
 }));
 
 test("alternating scoped writers preserve each other and the cache owns both pack and temporary",()=>fixture(async directory=>{
@@ -185,7 +185,7 @@ test("the selected writer publishes a pack that the next selected writer restore
  },{owner:"owner-checkpoint-law",maximumElapsedMilliseconds:60000});
 },60000);
 
-test("a full journal rolls its oldest slot and oversized leaves are ordinary misses",()=>fixture(async directory=>{
+test("a full journal rolls its oldest slot keeping its live owners and oversized leaves are ordinary misses",()=>fixture(async directory=>{
  const writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port());
  writer.save(suffix(0),result(0,1));
  writer.save(suffix(1),result(1,1));writer.flush();
@@ -197,7 +197,7 @@ test("a full journal rolls its oldest slot and oversized leaves are ordinary mis
  await writeFile(join(directory,"ff.pack"),Buffer.concat([Buffer.from(JSON.stringify(header)+"\n"),bytes.subarray(newline+1)]));
  const reopened=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port());
  reopened.save(suffix(2),result(2,1));
- expect(await reopened.read(suffix(0))).toBeUndefined();
+ expect(await reopened.read(suffix(0))).toEqual(result(0,1));
  expect(await reopened.read(suffix(1))).toEqual(result(1,1));
  expect(await reopened.read(suffix(2))).toEqual(result(2,1));
  expect((await readdir(directory)).sort()).toEqual([first!,"ff.pack"]);
@@ -233,18 +233,29 @@ test("large owner facts and quota refusal do not publish bytes",()=>fixture(asyn
  expect(await readdir(directory)).toEqual([]);
 }));
 
-test("a worker killed mid-discovery loses at most the declared flush interval of owners, so a restart resumes instead of starting from zero",()=>fixture(async directory=>{
- expect(schema.$defs.Limits.const.flushMilliseconds).toBeLessThanOrEqual(15000);
- const realNow=Date.now;let clock=realNow();Date.now=()=>clock;
- try{
-  const writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port());
-  writer.save(suffix(0),result(0,1));
-  clock+=schema.$defs.Limits.const.flushMilliseconds;
-  writer.save(suffix(1),result(1,1));
-  const resumed=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port());
-  expect(await resumed.read(suffix(0))).toEqual(result(0,1));
-  expect(await resumed.read(suffix(1))).toEqual(result(1,1));
- }finally{Date.now=realNow;}
+test("every completed owner is durable at once, so retries of a killed read accumulate monotonically",()=>fixture(async directory=>{
+ const {owners,completedPerAttempt,refusedFirstPublish}=cases.accumulation,suffixOf=(at:number)=>"owner-"+at+"\0[[],[]]",entry=(at:number)=>({facts:{project:{name:"owner-"+at,targets:{}},files:[],dependencies:[]},rows:[{kind:"exists"as const,path:"/root/"+at,fact:true}]});
+ let refused=refusedFirstPublish,done=0;
+ const restore=async(writer:Awaited<ReturnType<typeof openOwnerCheckpointV1>>)=>{let count=0;for(let at=0;at<owners;at++)if(await writer.read(suffixOf(at)))count++;return count;};
+ for(const completed of completedPerAttempt){
+  const writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,{...port(),publish:(_paths,_plan,write)=>{if(refused){refused=false;return false;}write();return true;}});
+  expect(await restore(writer)).toBe(done);
+  for(let at=done;at<done+completed;at++)writer.save(suffixOf(at),entry(at));
+  done+=completed;
+ }
+ expect(await restore(await openOwnerCheckpointV1(directory,cases.scope,cases.format,port()))).toBe(owners);
+}));
+
+test("a refused publish keeps the owner pending and the next completion persists both",()=>fixture(async directory=>{
+ let refuse=true;
+ const writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,{...port(),publish:(_paths,_plan,write)=>{if(refuse)return false;write();return true;}});
+ writer.save(suffix(0),result(0,1));
+ expect(await readdir(directory)).toEqual([]);
+ refuse=false;
+ writer.save(suffix(1),result(1,1));
+ const reopened=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port());
+ expect(await reopened.read(suffix(0))).toEqual(result(0,1));
+ expect(await reopened.read(suffix(1))).toEqual(result(1,1));
 }));
 
 test("the flush of an aborted read writes the unflushed owners without live control, and a restart serves them",()=>fixture(async directory=>{

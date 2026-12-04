@@ -23,5 +23,13 @@
       },
       "cwd": "/live"
     }
-  ]
+  ],
+  "preparedCut": {
+    "root": [
+      ".cache",
+      "s",
+      "0123456789ab"
+    ],
+    "matchingViews": 3
+  }
 }

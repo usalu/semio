@@ -59,6 +59,48 @@ class ControlTest(unittest.TestCase):
                 self.assertEqual((out / 'tag-report.json').read_text(), 'second attempt passed')
                 self.assertEqual((archive / 'evidence' / evidence.relative_to(out)).read_text(), 'first evidence')
 
+    def test_grant_must_match_both_live_lineages(self):
+        with tempfile.TemporaryDirectory(dir=HERE / '🗑️generated') as folder:
+            out = Path(folder)
+            message = 'Firefox can’t establish a connection to the server at ws://127.0.0.1:6022/semio-stream-mux.'
+            error = {'level': 'error', 'text': message, 'at': 2000}
+            scenario = json.dumps([{'name': 'step'}])
+            report = {'url': 'http://127.0.0.1:6022/', 'errors': [error], 'consoleErrors': [error], 'all': [error], 'stepResults': [{'name': 'step', 'result': 'ok', 'newErrors': [message]}], 'run': {'url': 'http://127.0.0.1:6022/', 'startedAt': '1970-01-01T00:00:01Z', 'finishedAt': '1970-01-01T00:00:20Z', 'expectedSteps': 1, 'ranSteps': 1, 'passed': False, 'savedFiles': {}, 'scenarioSha256': hashlib.sha256(scenario.encode()).hexdigest(), 'failures': ['console: ' + message, 'step step: ok', 'TimeoutError: The operation timed out.'], 'receiptFailure': {'phase': 'post-scenario', 'endpoint': 'http://127.0.0.1:6022/plugin/%F0%9F%A7%BE%EF%B8%8Freceipt.json', 'attemptStartedAt': 3000, 'failedAt': 13000, 'name': 'TimeoutError'}}}
+            journal = out / 'journal.jsonl'
+            journal.write_text('\n'.join(json.dumps({'version': 1, 'observed': False, 'atMs': at, 'id': '10.a', 'pid': 10, 'kind': 'granted', 'action': action}) for at, action in [(1500, 'suspend'), (14000, 'resume')]))
+            grant = {'id': 'grant', 'pid': 10, 'reservedMegabytes': 1200, 'startMs': 500, 'subject': '10.a'}
+            before = {'version': 1, 'capturedAt': '1970-01-01T00:00:01.100Z', 'url': report['url'], 'endpoint': 'ws://127.0.0.1:6022/semio-stream-mux', 'journal': str(journal), 'listener': {'id': '11.b', 'pid': 11}, 'ancestors': [{'id': '10.a', 'pid': 10}], 'grants': [grant]}
+            after = dict(before, capturedAt='1970-01-01T00:00:15Z')
+            (out / 'tag-report.json').write_text(json.dumps(report))
+            (out / 'tag-preview-metadata.json').write_text(json.dumps(before))
+            after_path = out / 'tag-preview-metadata-after.json'
+            for broken in [dict(after, grants=[]), dict(after, grants=[dict(grant, id='other')]), dict(after, ancestors=[{'id': '10.other', 'pid': 10}])]:
+                after_path.write_text(json.dumps(broken))
+                self.assertFalse(control.prepare(out, 'tag', scenario))
+                self.assertEqual(list(out.glob('tag-preview-retry-*')), [])
+            after_path.write_text(json.dumps(after))
+            self.assertTrue(control.prepare(out, 'tag', scenario))
+            archive, = out.glob('tag-preview-retry-*')
+            self.assertTrue((archive / 'tag-preview-metadata-after.json').is_file())
+            self.assertEqual(json.loads((archive / 'tag-report.json').read_text()), report)
+
+    def test_preflight_timeout_pins_scenario_and_both_live_grants(self):
+        with tempfile.TemporaryDirectory(dir=HERE / '🗑️generated') as folder:
+            out=Path(folder); scenario=json.dumps([{'name':'one','save':{'path':'@run/a'}}]); journal=out/'journal.jsonl'
+            report={'url':'http://127.0.0.1:6022/', 'errors':[], 'consoleErrors':[], 'all':[], 'stepResults':[], 'run':{'url':'http://127.0.0.1:6022/', 'startedAt':'1970-01-01T00:00:01Z', 'finishedAt':'1970-01-01T00:00:20Z', 'expectedSteps':1, 'ranSteps':0, 'savedFiles':{}, 'passed':False, 'scenarioSha256':hashlib.sha256(scenario.encode()).hexdigest(), 'failures':['TimeoutError: The operation timed out.'], 'receiptFailure':{'phase':'preflight', 'endpoint':'http://127.0.0.1:6022/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%8F%AD%EF%B8%8Fprocess/%F0%9F%A7%BE%EF%B8%8Freceipt.json', 'attemptStartedAt':3000, 'failedAt':13000, 'name':'TimeoutError'}}}
+            journal.write_text('\n'.join(json.dumps({'version':1,'observed':False,'atMs':at,'id':'10.a','pid':10,'kind':'granted','action':action}) for at,action in [(2000,'suspend'),(14000,'resume')]))
+            grant={'id':'grant','pid':10,'reservedMegabytes':1200,'startMs':500,'subject':'10.a'}
+            before={'version':1,'capturedAt':'1970-01-01T00:00:01.100Z','url':report['url'],'endpoint':'ws://127.0.0.1:6022/semio-stream-mux','journal':str(journal),'listener':{'id':'11.b','pid':11},'ancestors':[{'id':'10.a','pid':10}],'grants':[grant]}
+            after=dict(before,capturedAt='1970-01-01T00:00:15Z'); receipt=out/'receipt.json'; receipt.write_text('{"wasmSha256":"pinned"}')
+            report['run']['hubReceipt']=json.loads(receipt.read_text())
+            (out/'tag-report.json').write_text(json.dumps(report)); (out/'tag-preview-metadata.json').write_text(json.dumps(before)); after_path=out/'tag-preview-metadata-after.json'
+            with patch.dict(os.environ, {'HUB_RECEIPT':str(receipt)}):
+                for broken in [dict(after,grants=[]),dict(after,capturedAt='1970-01-01T00:00:12Z')]:
+                    after_path.write_text(json.dumps(broken)); self.assertFalse(control.prepare(out,'tag',scenario))
+                after_path.write_text(json.dumps(after)); self.assertFalse(control.prepare(out,'tag',scenario+' '))
+                receipt.write_text('{"wasmSha256":"changed"}'); self.assertFalse(control.prepare(out,'tag',scenario)); receipt.write_text('{"wasmSha256":"pinned"}')
+                self.assertTrue(control.prepare(out,'tag',scenario)); archive,=out.glob('tag-preview-retry-*'); self.assertTrue((archive/'tag-report.json').is_file())
+
     def test_recorded_mixed_report_does_not_retry(self):
         source = HERE / '🗑️generated/d1202published6-historyedit-focus-report.json'
         journal = Path(os.environ.get('PREVIEW_RETRY_JOURNAL', ''))

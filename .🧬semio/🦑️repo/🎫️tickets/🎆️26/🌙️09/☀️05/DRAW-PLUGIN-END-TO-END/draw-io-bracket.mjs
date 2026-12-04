@@ -10,6 +10,10 @@ const [run, pin, only = "export-png-tiny,export-png-default,export-pdf", sourceM
 if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(run ?? "") || !/^[0-9a-f]{64}$/.test(pin ?? "")) throw Error("Expected run slug and exact component SHA");
 if (sourceMode !== undefined && sourceMode !== "--strict") throw Error("Expected --strict source mode");
 const requireCurrentSource = sourceMode === "--strict";
+const emitterPin = process.env.IO28_EMITTER_PIN;
+if (emitterPin !== undefined && (!requireCurrentSource || !/^(?:[0-9a-f]{64}:){2}[0-9a-f]{64}$/.test(emitterPin))) {
+  throw Error("Emitter verification requires --strict and the exact binary, receipt, and index SHA-256 pin");
+}
 const port = process.env.S_OS_PORT ?? "6064";
 if (!/^[1-9]\d{3,4}$/.test(port) || Number(port) < 1024 || Number(port) > 65535) throw Error("Expected S_OS_PORT between 1024 and 65535");
 const existingStrictLog = process.env.IO28_EXISTING_STRICT_LOG;
@@ -19,7 +23,7 @@ if (existingStrictLog !== undefined && (!requireCurrentSource || process.env.S_O
 const origin = `http://127.0.0.1:${port}/`;
 const root = process.cwd(), ticket = dirname(fileURLToPath(import.meta.url)), generated = join(ticket, "🗑️generated");
 const moduleDir = join(root, ".cache/b/p/m/browser/prototype/modules/🖍️draw");
-const reportPath = join(generated, `bracket-${run}.json`), report = { run, pin, origin, requireCurrentSource, existingStrictLog, status: "running", stages: [], checkpoints: [], probes: [], journeys: [] };
+const reportPath = join(generated, `bracket-${run}.json`), report = { run, pin, origin, requireCurrentSource, existingStrictLog, emitterPin, status: "running", stages: [], checkpoints: [], probes: [], journeys: [] };
 const save = (flag = "w") => writeFile(reportPath, JSON.stringify(report, null, 2) + "\n", { flag });
 await save("wx");
 const env = { ...process.env, DRAW_NATIVE_BUILD_MODE: "prototype", SEMIO_OFFLOAD: "never", SEMIO_VITE_HMR: "0", S_OS_PORT: port }; delete env.SEMIO_DEV_STALE_COMPONENT_POLICY;
@@ -57,14 +61,15 @@ function verifyCurrentSource(name, model) {
 async function checkpoint(name, model, baseline) {
   verifyCurrentSource(name, model);
   const head = await verifyDrawHead(pin); if (resolve(head.model) !== resolve(model) || (report.head && head.generation !== report.head.generation)) throw Error("active Draw model head changed");
-  const verify = await invoke([...tool, join(ticket, "verify-published-draw-receipt.ts"), model, moduleDir]);
+  const verify = await invoke([...tool, join(ticket, "verify-published-draw-receipt.ts"), model, moduleDir, ...(emitterPin ? [emitterPin] : [])]);
   if (verify.code !== 0) throw Error(`model verification failed: ${verify.err.slice(-1000)}`);
   const modelProof = JSON.parse(verify.out.trim().split("\n").at(-1)); if (modelProof.sha !== pin) throw Error("model pin changed");
   const response = await fetch(receiptUrl, { cache: "no-store", signal: AbortSignal.timeout(15000) }); if (!response.ok) throw Error(`receipt HTTP ${response.status}`);
   const served = await response.json(); if (served.wasmSha256 !== pin || served.semanticDescriptorSha256 !== modelProof.semantic) throw Error("served receipt changed");
+  if (requireCurrentSource && served.sourceTreeDigest !== head.sourceTreeDigest) throw Error("served receipt differs from the current source identity");
   const cores = await invoke(["tools", "exec", "--light", "python", "--", join(ticket, "verify-served-draw-cores-25.py"), origin, moduleDir]); if (cores.code !== 0) throw Error(`core verification failed: ${cores.err.slice(-1000)}`);
   const lines = cores.out.trim().split("\n").filter(line => /^\S+\.wasm \d+ [a-f0-9]{64}$/.test(line)); if (lines.length !== 3 || (baseline && JSON.stringify(lines) !== JSON.stringify(baseline))) throw Error("served core identities missing or changed");
-  report.checkpoints.push({ name, at: new Date().toISOString(), head, served: { wasmSha256: served.wasmSha256, semanticDescriptorSha256: served.semanticDescriptorSha256 }, cores: lines }); await save(); return lines;
+  report.checkpoints.push({ name, at: new Date().toISOString(), head, emitter: modelProof.emitter, served: { wasmSha256: served.wasmSha256, semanticDescriptorSha256: served.semanticDescriptorSha256, sourceTreeDigest: served.sourceTreeDigest }, cores: lines }); await save(); return lines;
 }
 async function prepareOwnedServer() {
   if ((await stage("support", plugin, ["support"])).code !== 0) throw Error("support failed");

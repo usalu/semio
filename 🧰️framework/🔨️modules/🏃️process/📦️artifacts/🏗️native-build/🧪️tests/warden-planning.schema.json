@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","required":["signal","aborted","pid","start","atMs","retry"],"properties":{"signal":{"type":"string"},"aborted":{"type":"boolean"},"pid":{"type":"integer"},"start":{"type":"string"},"atMs":{"type":"integer"},"retry":{"type":"boolean"}},"additionalProperties":false}}
